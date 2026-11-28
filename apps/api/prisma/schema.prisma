@@ -149,6 +149,35 @@ enum NotificationType {
   ACCOUNT_RESTRICTION_LIFTED
   TRUST_ALERT
   VERIFICATION_ADDITIONAL_INFO_REQUIRED
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  BOOKING_STARTED
+  REVIEW_REPORTED
+  REVIEW_MODERATED
+  REVIEW_RATING_CHANGED
+  PAYMENT_INITIATED
+  PAYMENT_PENDING
+  PAYMENT_SUCCEEDED
+  PAYMENT_FAILED
+  REFUND_INITIATED
+  REFUND_COMPLETED
+  SUBSCRIPTION_STARTED
+  SUBSCRIPTION_RENEWED
+  SUBSCRIPTION_PAYMENT_FAILED
+  ACCOUNT_WELCOME
+  ACCOUNT_VERIFIED
+  ACCOUNT_UPDATED
+  PHONE_VERIFIED
+  PASSWORD_CHANGED
+  PASSWORD_RESET_REQUESTED
+  NEW_LOGIN
+  SECURITY_ALERT
+  SERVICE_LISTING_APPROVED
+  SERVICE_LISTING_REJECTED
+  SYSTEM_ANNOUNCEMENT
+  MAINTENANCE_SCHEDULED
+  POLICY_UPDATE
+  FEATURE_AVAILABLE
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -165,6 +194,10 @@ enum NotificationCategory {
   TRUST
   SUBSCRIPTION
   DISCOVERY
+  PAYMENTS
+  ACCOUNT
+  SECURITY
+  SYSTEM
 }
 
 enum ReportTargetType {
@@ -415,6 +448,10 @@ model User {
   // language should not need a migration. Constrained to SUPPORTED_LOCALES in
   // apps/api/src/common/locales.ts by UpdateLocaleDto.
   locale          String     @default("en")
+  quietHoursEnabled Boolean   @default(false)
+  quietHoursStart String     @default("22:00")
+  quietHoursEnd   String     @default("07:00")
+  notificationTimezone String @default("Africa/Kigali")
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -440,6 +477,7 @@ model User {
   contactCodes    ContactVerificationCode[]
   notificationPreferences NotificationPreference[]
   pushSubscriptions       PushSubscription[]
+  expoPushSubscriptions   ExpoPushSubscription[]
   savedSearches           SavedSearch[]
   ownedWorkspaces         Workspace[]
   workspaceMemberships    WorkspaceMembership[]
@@ -1397,6 +1435,8 @@ model ConversationParticipant {
 
   @@unique([conversationId, clientId, providerId])
   @@index([conversationId])
+  @@index([clientId])
+  @@index([providerId])
   @@map("conversation_participants")
 }
 
@@ -1413,6 +1453,7 @@ model Message {
   attachments  MessageAttachment[]
 
   @@index([conversationId])
+  @@index([conversationId, createdAt])
   @@index([senderId])
   @@map("messages")
 }
@@ -1575,6 +1616,8 @@ model NotificationPreference {
   inApp    Boolean              @default(true)
   push     Boolean              @default(true)
   email    Boolean              @default(false)
+  sms      Boolean              @default(false)
+  whatsapp Boolean              @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1597,6 +1640,19 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+model ExpoPushSubscription {
+  id         String   @id @default(uuid())
+  userId     String
+  token      String   @unique
+  deviceName String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("expo_push_subscriptions")
 }
 
 // A client's standing search criteria (spec §10 "New provider matching
@@ -1628,18 +1684,58 @@ model SavedSearch {
 model Notification {
   id        String            @id @default(uuid())
   userId    String
+  eventKey  String?
   type      NotificationType
   title     String
   body      String?
   data      Json?
   readAt    DateTime?
+  archivedAt DateTime?
   createdAt DateTime          @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, eventKey])
   @@index([userId])
   @@index([type])
   @@map("notifications")
+}
+
+model NotificationOutbox {
+  id           String           @id @default(uuid())
+  eventKey     String           @unique
+  userId       String
+  type         NotificationType
+  payload      Json
+  status       String           @default("PENDING")
+  attempts     Int              @default(0)
+  lastError    String?
+  availableAt  DateTime         @default(now())
+  createdAt    DateTime         @default(now())
+  processedAt  DateTime?
+
+  @@index([status, availableAt])
+  @@map("notification_outbox")
+}
+
+model NotificationDelivery {
+  id                String   @id @default(uuid())
+  eventKey          String
+  userId            String
+  channel           String
+  status            String
+  provider          String?
+  providerMessageId String?
+  attempts          Int      @default(1)
+  error             String?
+  sentAt            DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([eventKey, channel])
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("notification_deliveries")
 }
 
 // ---------- Reports / Disputes ----------

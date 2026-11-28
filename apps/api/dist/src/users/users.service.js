@@ -18,15 +18,17 @@ const common_1 = require("@nestjs/common");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const prisma_service_1 = require("../prisma/prisma.service");
+const notifications_service_1 = require("../notifications/notifications.service");
 const audit_log_service_1 = require("../common/services/audit-log.service");
 const storage_interface_1 = require("../files/storage.interface");
 const verification_service_1 = require("../verification/verification.service");
 let UsersService = UsersService_1 = class UsersService {
-    constructor(prisma, audit, storage, verification) {
+    constructor(prisma, audit, storage, verification, notifications) {
         this.prisma = prisma;
         this.audit = audit;
         this.storage = storage;
         this.verification = verification;
+        this.notifications = notifications;
         this.logger = new common_1.Logger(UsersService_1.name);
     }
     async findById(id) {
@@ -72,7 +74,8 @@ let UsersService = UsersService_1 = class UsersService {
             update.lastName = data.lastName;
         if (data.avatarUrl !== undefined)
             update.avatarUrl = data.avatarUrl;
-        if (Object.keys(update).length === 0)
+        const changedFields = Object.keys(update);
+        if (changedFields.length === 0)
             return this.findById(id);
         if (nextPhone) {
             const existing = await this.prisma.user.findFirst({
@@ -108,6 +111,14 @@ let UsersService = UsersService_1 = class UsersService {
                 this.logger.warn(`Could not audit phone change for ${id}: ${err.message}`);
             });
         }
+        await this.notifications.notify({
+            userId: id,
+            type: 'ACCOUNT_UPDATED',
+            title: 'Account updated',
+            body: 'Your account details were updated.',
+            data: { changedFields, phoneChanged },
+            dedupeKey: `account-updated:${id}:${Date.now()}`,
+        });
         return this.findById(id);
     }
     async updateLocale(id, locale) {
@@ -372,6 +383,7 @@ exports.UsersService = UsersService = UsersService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(2, (0, common_1.Inject)(storage_interface_1.STORAGE_SERVICE)),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        audit_log_service_1.AuditLogService, Object, verification_service_1.VerificationService])
+        audit_log_service_1.AuditLogService, Object, verification_service_1.VerificationService,
+        notifications_service_1.NotificationsService])
 ], UsersService);
 //# sourceMappingURL=users.service.js.map

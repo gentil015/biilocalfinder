@@ -29,7 +29,9 @@ export function routeForNotification(input: NotificationRouteInput, role?: strin
   const providerId = stringData(data, 'providerId');
   if (providerId) return { pathname: '/provider/[id]', params: { id: providerId } };
   const type = input.type ?? stringData(data, 'type') ?? '';
-  if (type === 'VERIFICATION_UPDATED' || type === 'VERIFICATION_EXPIRING') return '/verification';
-  if (type === 'NEW_REVIEW' || type === 'REVIEW_RESPONSE') return '/reviews';
+  if (['VERIFICATION_UPDATED', 'VERIFICATION_EXPIRING', 'VERIFICATION_ADDITIONAL_INFO_REQUIRED', 'SERVICE_LISTING_APPROVED', 'SERVICE_LISTING_REJECTED', 'FRAUD_REPORT_SUBMITTED', 'FRAUD_REPORT_UPDATE', 'TRUST_ALERT', 'ACCOUNT_VERIFIED', 'PHONE_VERIFIED'].includes(type)) return '/verification';
+  if (['NEW_REVIEW', 'REVIEW_RESPONSE', 'REVIEW_REPORTED', 'REVIEW_MODERATED', 'REVIEW_RATING_CHANGED'].includes(type)) return '/reviews';
+  if (['PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED', 'SUBSCRIPTION_EXPIRING', 'SUBSCRIPTION_EXPIRED', 'SUBSCRIPTION_STARTED', 'SUBSCRIPTION_RENEWED', 'SUBSCRIPTION_PAYMENT_FAILED'].includes(type)) return '/account';
+  if (['ACCOUNT_WELCOME', 'ACCOUNT_UPDATED', 'ACCOUNT_RESTRICTED', 'ACCOUNT_RESTRICTION_LIFTED', 'PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'NEW_LOGIN', 'SECURITY_ALERT', 'SYSTEM_ANNOUNCEMENT', 'MAINTENANCE_SCHEDULED', 'POLICY_UPDATE', 'FEATURE_AVAILABLE'].includes(type)) return '/account';
   return null;
 }

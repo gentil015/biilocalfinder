@@ -1,10 +1,16 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { NotificationCategory } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { NotificationsService } from './notifications.service';
 import { UpdatePreferenceDto } from './dto/update-preference.dto';
 import { RegisterPushSubscriptionDto } from './dto/register-push-subscription.dto';
+import { RegisterExpoPushSubscriptionDto } from './dto/register-expo-push-subscription.dto';
+import { UpdateNotificationSettingsDto } from './dto/update-notification-settings.dto';
+import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
 
 @ApiTags('notifications')
 @ApiBearerAuth()
@@ -18,13 +24,47 @@ export class NotificationsController {
     @CurrentUser() user: { id: string },
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('category') category?: string,
+    @Query('unreadOnly') unreadOnly?: string,
+    @Query('archived') archived?: string,
   ) {
-    return this.notificationsService.findMine(user.id, Number(page) || 1, Number(limit) || 20);
+    const parsedCategory = Object.values(NotificationCategory).includes(category as NotificationCategory)
+      ? (category as NotificationCategory)
+      : undefined;
+    return this.notificationsService.findMine(
+      user.id,
+      Number(page) || 1,
+      Number(limit) || 20,
+      {
+        ...(parsedCategory ? { category: parsedCategory } : {}),
+        ...(unreadOnly === 'true' ? { unreadOnly: true } : {}),
+        ...(archived === 'true' ? { archived: true } : {}),
+      },
+    );
   }
 
-  @Patch(':id/read')
-  markRead(@CurrentUser() user: { id: string }, @Param('id') id: string) {
-    return this.notificationsService.markRead(id, user.id);
+  @Get('settings')
+  getSettings(@CurrentUser() user: { id: string }) {
+    return this.notificationsService.getNotificationSettings(user.id);
+  }
+
+  @Patch('settings')
+  updateSettings(@CurrentUser() user: { id: string }, @Body() dto: UpdateNotificationSettingsDto) {
+    return this.notificationsService.updateNotificationSettings(user.id, dto);
+  }
+
+  @Get('admin/deliveries')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  getDeliveries(@Query('userId') userId?: string) {
+    return this.notificationsService.getDeliveryAnalytics(userId);
+  }
+
+  @Post('admin/broadcast')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  broadcast(@Body() dto: AdminBroadcastDto) {
+    return this.notificationsService.broadcast(dto);
   }
 
   @Patch('read-all')
@@ -50,5 +90,30 @@ export class NotificationsController {
   @Delete('push-subscriptions')
   removePush(@CurrentUser() user: { id: string }, @Body('endpoint') endpoint: string) {
     return this.notificationsService.removePushSubscription(user.id, endpoint);
+  }
+
+  @Post('expo-push-subscriptions')
+  registerExpoPush(@CurrentUser() user: { id: string }, @Body() dto: RegisterExpoPushSubscriptionDto) {
+    return this.notificationsService.registerExpoPushSubscription(user.id, dto);
+  }
+
+  @Delete('expo-push-subscriptions')
+  removeExpoPush(@CurrentUser() user: { id: string }, @Body('token') token: string) {
+    return this.notificationsService.removeExpoPushSubscription(user.id, token);
+  }
+
+  @Patch(':id/read')
+  markRead(@CurrentUser() user: { id: string }, @Param('id') id: string) {
+    return this.notificationsService.markRead(id, user.id);
+  }
+
+  @Patch(':id/archive')
+  archive(@CurrentUser() user: { id: string }, @Param('id') id: string) {
+    return this.notificationsService.archive(id, user.id);
+  }
+
+  @Delete(':id')
+  remove(@CurrentUser() user: { id: string }, @Param('id') id: string) {
+    return this.notificationsService.remove(id, user.id);
   }
 }

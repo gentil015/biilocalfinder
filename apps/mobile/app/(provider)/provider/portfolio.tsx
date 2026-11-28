@@ -17,7 +17,7 @@ import {
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -30,6 +30,7 @@ import { Input } from '@/src/components/ui/Input';
 import { MenuRow } from '@/src/components/ui/MenuRow';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
+import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
@@ -350,25 +351,18 @@ export default function ProviderPortfolioScreen() {
           {offeringsData.length ? (
             <View style={{ gap: theme.spacing.sm }}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>Service</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.spacing.sm }}>
-                <Chip
-                  label="No service"
-                  tone="neutral"
-                  selected={serviceId === ''}
-                  onPress={() => setServiceId('')}
-                />
-                {offeringsData.map((offering) => {
-                  const value = offering.service?.id ?? offering.serviceId;
-                  return (
-                    <Chip
-                      key={offering.id}
-                      label={offering.title ?? offering.service?.name ?? 'Service'}
-                      selected={serviceId === offering.serviceId || serviceId === value}
-                      onPress={() => setServiceId(value)}
-                    />
-                  );
-                })}
-              </ScrollView>
+              <SearchableChips
+                options={offeringsData.map((offering) => ({
+                  id: offering.service?.id ?? offering.serviceId,
+                  label: offering.title ?? offering.service?.name ?? 'Service',
+                }))}
+                selectedIds={serviceId ? [serviceId] : []}
+                onSelect={setServiceId}
+                onClear={() => setServiceId('')}
+                clearLabel="No service"
+                placeholder="Search services"
+                emptyLabel="No services match your search."
+              />
             </View>
           ) : null}
         </View>
@@ -538,25 +532,18 @@ export default function ProviderPortfolioScreen() {
           {offeringsData.length ? (
             <View style={{ gap: theme.spacing.sm }}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>Service</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.spacing.sm }}>
-                <Chip
-                  label="No change"
-                  tone="neutral"
-                  selected={editServiceId === ''}
-                  onPress={() => setEditServiceId('')}
-                />
-                {offeringsData.map((offering) => {
-                  const value = offering.service?.id ?? offering.serviceId;
-                  return (
-                    <Chip
-                      key={offering.id}
-                      label={offering.title ?? offering.service?.name ?? 'Service'}
-                      selected={editServiceId === value}
-                      onPress={() => setEditServiceId(value)}
-                    />
-                  );
-                })}
-              </ScrollView>
+              <SearchableChips
+                options={offeringsData.map((offering) => ({
+                  id: offering.service?.id ?? offering.serviceId,
+                  label: offering.title ?? offering.service?.name ?? 'Service',
+                }))}
+                selectedIds={editServiceId ? [editServiceId] : []}
+                onSelect={setEditServiceId}
+                onClear={() => setEditServiceId('')}
+                clearLabel="No change"
+                placeholder="Search services"
+                emptyLabel="No services match your search."
+              />
             </View>
           ) : null}
           <View style={styles.row}>

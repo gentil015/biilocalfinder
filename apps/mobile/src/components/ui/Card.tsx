@@ -16,6 +16,7 @@ export function Card({
   children,
   style,
   onPress,
+  onLongPress,
   variant = 'default',
   accessibilityLabel,
   accessibilityState,
@@ -23,7 +24,8 @@ export function Card({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
-  variant?: 'default' | 'elevated' | 'muted';
+  onLongPress?: () => void;
+  variant?: 'default' | 'elevated' | 'muted' | 'flat';
   accessibilityLabel?: AccessibilityProps['accessibilityLabel'];
   accessibilityState?: AccessibilityProps['accessibilityState'];
 }) {
@@ -32,8 +34,9 @@ export function Card({
     variant === 'muted' ? colors.surfaceAlt : variant === 'elevated' ? colors.surfaceElevated : colors.surface;
   const cardStyle = [
     styles.card,
-    { backgroundColor: background, borderColor: colors.border },
+    { backgroundColor: background, borderColor: variant === 'flat' ? 'transparent' : colors.border },
     variant === 'elevated' && elevation.subtle,
+    variant === 'flat' && styles.flat,
     style,
   ];
   if (onPress) {
@@ -43,6 +46,7 @@ export function Card({
         accessibilityLabel={accessibilityLabel}
         accessibilityState={accessibilityState}
         onPress={onPress}
+        onLongPress={onLongPress}
         style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
       >
         {children}
@@ -93,4 +97,5 @@ const styles = StyleSheet.create({
   },
   headerText: { flexShrink: 1, gap: spacing.xs },
   pressed: { opacity: 0.85 },
+  flat: { borderWidth: 0 },
 });

@@ -1577,13 +1577,36 @@ export const customerAssistApi = {
     }),
 };
 
+export interface NotificationQuery {
+  limit?: number;
+  category?: string;
+  unreadOnly?: boolean;
+  archived?: boolean;
+}
+
 export const notificationsApi = {
-  list: (page = 1) => authRequest<any>(`/notifications?page=${page}`),
+  list: (page = 1, query: NotificationQuery = {}) => {
+    const params = new URLSearchParams({ page: String(page) });
+    if (query.limit) params.set('limit', String(query.limit));
+    if (query.category) params.set('category', query.category);
+    if (query.unreadOnly) params.set('unreadOnly', 'true');
+    if (query.archived) params.set('archived', 'true');
+    return authRequest<any>(`/notifications?${params.toString()}`);
+  },
   markRead: (id: string) => authRequest<any>(`/notifications/${id}/read`, { method: 'PATCH' }),
   markAllRead: () => authRequest<any>('/notifications/read-all', { method: 'PATCH' }),
+  archive: (id: string) => authRequest<any>(`/notifications/${id}/archive`, { method: 'PATCH' }),
+  remove: (id: string) => authRequest<any>(`/notifications/${id}`, { method: 'DELETE' }),
   getPreferences: () => authRequest<any[]>('/notifications/preferences'),
-  updatePreference: (data: { category: string; inApp: boolean; push: boolean; email: boolean }) =>
+  updatePreference: (data: { category: string; inApp?: boolean; push?: boolean; email?: boolean; sms?: boolean; whatsapp?: boolean }) =>
     authRequest<any[]>('/notifications/preferences', { method: 'PATCH', body: JSON.stringify(data) }),
+  getSettings: () => authRequest<any>('/notifications/settings'),
+  updateSettings: (data: { quietHoursEnabled?: boolean; quietHoursStart?: string; quietHoursEnd?: string; notificationTimezone?: string }) =>
+    authRequest<any>('/notifications/settings', { method: 'PATCH', body: JSON.stringify(data) }),
+  getDeliveries: (userId?: string) =>
+    authRequest<any>(`/notifications/admin/deliveries${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`),
+  broadcast: (data: Record<string, unknown>) =>
+    authRequest<any>('/notifications/admin/broadcast', { method: 'POST', body: JSON.stringify(data) }),
   getPushPublicKey: () => request<{ publicKey: string | null }>('/notifications/push-public-key'),
   registerPush: (data: { endpoint: string; p256dh: string; auth: string; userAgent?: string }) =>
     authRequest<any>('/notifications/push-subscriptions', { method: 'POST', body: JSON.stringify(data) }),

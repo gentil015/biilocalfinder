@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { HttpOnlyGuards } from './common/guards/http-only.guard';
 import { BullModule } from '@nestjs/bullmq';
 import { PrismaModule } from './prisma/prisma.module';
 import { CommonModule } from './common/common.module';
@@ -115,8 +116,9 @@ function parseRedisUrl(url: string) {
     TrustSafetyModule,
   ],
   providers: [
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
-    { provide: APP_GUARD, useClass: CsrfGuard },
+    ThrottlerGuard,
+    CsrfGuard,
+    { provide: APP_GUARD, useClass: HttpOnlyGuards },
     { provide: APP_INTERCEPTOR, useClass: WorkspaceContextInterceptor },
   ],
 })

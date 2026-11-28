@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ReportStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ResolveReportDto } from './dto/resolve-report.dto';
@@ -13,6 +14,7 @@ export class ReportsService {
   constructor(
     private prisma: PrismaService,
     private auditLog: AuditLogService,
+    private notifications: NotificationsService,
   ) {}
 
   // Confirms the target actually exists before filing a report against it —
@@ -49,9 +51,47 @@ export class ReportsService {
       throw new BadRequestException('You already have an open report for this. An admin will review it.');
     }
 
-    return this.prisma.report.create({
+    const report = await this.prisma.report.create({
       data: { reporterId, targetType: dto.targetType, targetId: dto.targetId, category: dto.category, reason: dto.reason, details: dto.details },
     });
+
+    if (dto.targetType === 'REVIEW') {
+      const review = await this.prisma.review.findUnique({
+        where: { id: report.targetId },
+        select: { id: true, providerId: true, provider: { select: { userId: true, user: { select: { id: true } } } } },
+      });
+      const ownerUserId = review?.provider?.userId ?? review?.provider?.user?.id;
+      const data: Record<string, unknown> = {
+        reportId: report.id,
+        reviewId: report.targetId,
+        reporterId: report.reporterId,
+        category: report.category,
+        reason: report.reason,
+        details: report.details,
+        status: 'OPEN',
+        ...(review?.providerId ? { providerId: review.providerId } : {}),
+      };
+      await this.notifications.notify({
+        userId: reporterId,
+        type: 'REVIEW_REPORTED',
+        title: 'Report submitted',
+        body: 'Thanks for reporting this review. Our team will review it shortly.',
+        data,
+        dedupeKey: `review-reported:${report.id}:${reporterId}`,
+      });
+      if (ownerUserId && ownerUserId !== reporterId) {
+        await this.notifications.notify({
+          userId: ownerUserId,
+          type: 'REVIEW_REPORTED',
+          title: 'Review reported',
+          body: `A review on your listing was reported (${report.category}). Our team will review it shortly.`,
+          data,
+          dedupeKey: `review-reported:${report.id}:${ownerUserId}`,
+        });
+      }
+    }
+
+    return report;
   }
 
   async findMine(reporterId: string) {

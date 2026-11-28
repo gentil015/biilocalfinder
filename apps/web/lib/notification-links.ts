@@ -1,0 +1,94 @@
+interface NotificationLike {
+  type: string;
+  data?: Record<string, unknown> | null;
+}
+
+function stringData(item: NotificationLike, key: string): string | null {
+  const value = item.data?.[key];
+  return typeof value === 'string' ? value : null;
+}
+
+export function notificationHref(item: NotificationLike, isProvider: boolean): string | null {
+  const bookingId = stringData(item, 'bookingId');
+  const requestId = stringData(item, 'requestId');
+  const conversationId = stringData(item, 'conversationId');
+  const disputeId = stringData(item, 'disputeId');
+  const providerId = stringData(item, 'providerId');
+  const savedSearchId = stringData(item, 'savedSearchId');
+
+  switch (item.type) {
+    case 'NEW_MESSAGE':
+    case 'DISPUTE_RESPONSE':
+      return conversationId ? `/messages/${conversationId}` : disputeId ? `/disputes/${disputeId}` : null;
+    case 'NEW_SERVICE_REQUEST':
+      return requestId ? `/provider/requests/${requestId}` : null;
+    case 'NEW_QUOTE':
+    case 'QUOTE_ACCEPTED':
+    case 'QUOTE_REJECTED':
+    case 'QUOTE_UPDATED':
+      if (bookingId) return `/bookings/${bookingId}`;
+      if (requestId) return isProvider ? `/provider/requests/${requestId}` : `/requests/${requestId}`;
+      return isProvider ? '/provider/requests' : '/requests';
+    case 'BOOKING_CREATED':
+    case 'BOOKING_UPDATED':
+    case 'BOOKING_COMPLETED':
+    case 'BOOKING_REMINDER':
+    case 'BOOKING_CANCELLED':
+    case 'BOOKING_RESCHEDULED':
+    case 'BOOKING_STARTED':
+    case 'PAYMENT_INITIATED':
+    case 'PAYMENT_PENDING':
+    case 'PAYMENT_SUCCEEDED':
+    case 'PAYMENT_FAILED':
+    case 'REFUND_INITIATED':
+    case 'REFUND_COMPLETED':
+      return bookingId ? `/bookings/${bookingId}` : null;
+    case 'NEW_REVIEW':
+    case 'REVIEW_MODERATED':
+    case 'REVIEW_RATING_CHANGED':
+    case 'REVIEW_REPORTED':
+      return providerId ? `/providers/${providerId}#reviews` : '/providers';
+    case 'REVIEW_RESPONSE':
+      return providerId ? `/providers/${providerId}` : null;
+    case 'VERIFICATION_UPDATED':
+    case 'VERIFICATION_EXPIRING':
+    case 'VERIFICATION_ADDITIONAL_INFO_REQUIRED':
+    case 'SERVICE_LISTING_APPROVED':
+    case 'SERVICE_LISTING_REJECTED':
+    case 'ACCOUNT_VERIFIED':
+    case 'PHONE_VERIFIED':
+    case 'FRAUD_REPORT_SUBMITTED':
+    case 'FRAUD_REPORT_UPDATE':
+    case 'TRUST_ALERT':
+      return isProvider ? '/provider/verification' : '/account/verification';
+    case 'SUBSCRIPTION_EXPIRING':
+    case 'SUBSCRIPTION_EXPIRED':
+    case 'SUBSCRIPTION_STARTED':
+    case 'SUBSCRIPTION_RENEWED':
+    case 'SUBSCRIPTION_PAYMENT_FAILED':
+      return '/dashboard';
+    case 'FAVORITE_PROVIDER_AVAILABLE':
+      return providerId ? `/providers/${providerId}` : null;
+    case 'NEW_PROVIDER_MATCH':
+      return savedSearchId ? '/saved-searches' : `/saved-searches`;
+    case 'DISPUTE_OPENED':
+    case 'DISPUTE_UNDER_REVIEW':
+    case 'DISPUTE_RESOLVED':
+      return disputeId ? `/disputes/${disputeId}` : null;
+    case 'ACCOUNT_WELCOME':
+    case 'ACCOUNT_UPDATED':
+    case 'ACCOUNT_RESTRICTED':
+    case 'ACCOUNT_RESTRICTION_LIFTED':
+    case 'PASSWORD_CHANGED':
+    case 'PASSWORD_RESET_REQUESTED':
+    case 'NEW_LOGIN':
+    case 'SECURITY_ALERT':
+    case 'SYSTEM_ANNOUNCEMENT':
+    case 'MAINTENANCE_SCHEDULED':
+    case 'POLICY_UPDATE':
+    case 'FEATURE_AVAILABLE':
+      return '/account';
+    default:
+      return null;
+  }
+}

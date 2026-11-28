@@ -25,6 +25,7 @@ export default function robots(): MetadataRoute.Robots {
           '/reset-password',
           '/saved-searches',
           '/settings',
+          '/verify-email',
         ],
       },
     ],

@@ -17,6 +17,7 @@ import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
+import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
@@ -431,16 +432,18 @@ export default function ProviderServicesScreen() {
             ) : services.isLoading ? (
               <ListSkeleton rows={2} />
             ) : services.data?.length ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                {services.data.map((service) => (
-                  <Chip
-                    key={service.id}
-                    label={service.name}
-                    selected={service.id === selectedServiceId}
-                    onPress={() => selectService(service.id)}
-                  />
-                ))}
-              </View>
+              <SearchableChips
+                options={services.data.map((service) => ({ id: service.id, label: service.name }))}
+                selectedIds={selectedServiceId ? [selectedServiceId] : []}
+                onSelect={selectService}
+                onClear={() => {
+                  setValue('serviceId', '', { shouldValidate: true, shouldDirty: true });
+                  setAttributeValues({});
+                }}
+                clearLabel="Any"
+                placeholder="Search services"
+                emptyLabel="No services match your search."
+              />
             ) : (
               <Notice message="No catalog services are available yet." tone="info" />
             )}

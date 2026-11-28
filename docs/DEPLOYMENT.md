@@ -73,16 +73,17 @@ URI already has query parameters). `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
 and `SUPABASE_SECRET_KEY` are not used for Prisma database connections; keep
 the secret API key server-side if another feature later needs it.
 
-This repository currently has no committed Prisma migrations. To initialize
-a **new, empty** Supabase database, run `npx prisma migrate dev --name init`
-from `apps/api` with both URLs configured; review and commit the generated
-migration. Then apply the required scripts from
-`apps/api/prisma/manual-sql` using `DIRECT_URL`, following the ordering and
-notes in `apps/api/prisma/migrations_notes/README.md`. Enable the `postgis`
-and `vector` extensions in Supabase before running the scripts that use them.
-Do not run the initialization command against a database containing data.
-Once migrations are committed, deploy schema changes with
-`npx prisma migrate deploy`.
+This repository has committed Prisma migrations under `apps/api/prisma/migrations`.
+For a **new, empty** Supabase database, deploy them with
+`npx prisma migrate deploy` from `apps/api` with both URLs configured. Then
+apply the required scripts from `apps/api/prisma/manual-sql` using
+`DIRECT_URL`, following the ordering and notes in
+`apps/api/prisma/migrations_notes/README.md`. Enable the `postgis` and
+`vector` extensions in Supabase before running the scripts that use them.
+Do not run `prisma migrate dev --name init` against a database containing data.
+The notification infrastructure migration
+`20261128150000_notification_infrastructure/migration.sql` is additive and
+must be deployed before the API version that uses outbox/delivery tracking.
 
 The production Compose file still starts its local Postgres service, but the
 API will use the Supabase endpoint configured by `DATABASE_URL`.

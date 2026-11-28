@@ -24,13 +24,16 @@ import { Card } from '@/src/components/ui/Card';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
+import { SearchBar } from '@/src/components/ui/SearchBar';
 import { SegmentedControl, type SegmentOption } from '@/src/components/ui/SegmentedControl';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/src/components/ui/States';
 import { queryKeys, useOfferings, useVerification } from '@/src/hooks/queries';
+import { authApi } from '@/src/services/api/endpoints/auth';
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
+import { useAuthStore } from '@/src/stores/auth.store';
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
@@ -56,7 +59,7 @@ const TYPE_OPTIONS: SegmentOption<VerificationType>[] = TYPES.map((item) => ({
 const NEXT_STEP_ROUTES: Record<string, string> = {
   ADD_PHONE: '/verify-contact',
   VERIFY_PHONE: '/verify-contact',
-  VERIFY_EMAIL: '/verify-contact',
+  VERIFY_EMAIL: '/verify-email',
 };
 
 const NEXT_STEP_COPY: Record<string, string> = {
@@ -180,17 +183,30 @@ export default function VerificationScreen() {
   const offerings = useOfferings();
   const [type, setType] = useState<VerificationType>('IDENTITY');
   const [serviceOfferingId, setServiceOfferingId] = useState('');
+  const [offeringQuery, setOfferingQuery] = useState('');
   const [legalName, setLegalName] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [note, setNote] = useState('');
   const [document, setDocument] = useState<{ storageKey: string; name: string; sizeBytes?: number } | null>(null);
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [picking, setPicking] = useState(false);
+  const user = useAuthStore((state) => state.user);
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
 
   const serviceOfferings = useMemo(
     () => (offerings.data ?? []).filter((offering) => offering.isActive !== false),
     [offerings.data],
   );
+  const filteredServiceOfferings = useMemo(() => {
+    const needle = offeringQuery.trim().toLowerCase();
+    if (!needle) return serviceOfferings;
+    return serviceOfferings.filter((offering) =>
+      `${offering.title ?? ''} ${offering.service?.name ?? ''}`.toLowerCase().includes(needle),
+    );
+  }, [serviceOfferings, offeringQuery]);
   const serviceTypeDisabled = !offerings.isPending && serviceOfferings.length === 0;
 
   useEffect(() => {
@@ -251,6 +267,40 @@ export default function VerificationScreen() {
       setNotice({ message: toApiError(error).message, tone: 'error' });
     } finally {
       setPicking(false);
+    }
+  };
+
+  const sendEmailCode = async () => {
+    if (emailBusy) return;
+    setEmailBusy(true);
+    setEmailNotice(null);
+    try {
+      await authApi.requestContactCode('EMAIL');
+      setEmailCodeSent(true);
+    } catch (error) {
+      setEmailNotice({ message: toApiError(error).message, tone: 'error' });
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const confirmEmailCode = async () => {
+    if (emailBusy || emailCode.length !== 6) return;
+    setEmailBusy(true);
+    setEmailNotice(null);
+    try {
+      await authApi.confirmContactCode('EMAIL', emailCode);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.verification }),
+        useAuthStore.getState().refreshUser(),
+      ]);
+      setEmailCode('');
+      setEmailCodeSent(false);
+      setNotice({ message: 'Email address verified.', tone: 'success' });
+    } catch (error) {
+      setEmailNotice({ message: toApiError(error).message, tone: 'error' });
+    } finally {
+      setEmailBusy(false);
     }
   };
 
@@ -405,6 +455,43 @@ export default function VerificationScreen() {
               </SectionBlock>
             ) : null}
 
+            {verification.isSuccess && emailVerified === false ? (
+              <SectionBlock
+                eyebrow="EMAIL VERIFICATION"
+                title="Verify your email"
+                subtitle="Confirm the one-time code sent to your inbox to complete contact verification."
+                icon={<Mail size={18} color={colors.primaryDark} />}
+              >
+                <View style={{ gap: theme.spacing.md }}>
+                  <Text style={[typography.body, { color: colors.text }]}>{user?.email ?? 'Email on file'}</Text>
+                  <Input
+                    label="6-digit email code"
+                    value={emailCode}
+                    onChangeText={(value) => setEmailCode(value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="123456"
+                    keyboardType="number-pad"
+                    autoCapitalize="none"
+                  />
+                  {emailNotice ? <Notice message={emailNotice.message} tone={emailNotice.tone} /> : null}
+                  <Button
+                    label={emailCodeSent ? 'Resend code' : 'Send code'}
+                    variant="secondary"
+                    onPress={() => void sendEmailCode()}
+                    loading={emailBusy}
+                    disabled={emailBusy}
+                    fullWidth
+                  />
+                  <Button
+                    label="Verify email"
+                    onPress={() => void confirmEmailCode()}
+                    loading={emailBusy}
+                    disabled={emailBusy || emailCode.length !== 6}
+                    fullWidth
+                  />
+                </View>
+              </SectionBlock>
+            ) : null}
+
             {verification.isSuccess && nextSteps.length ? (
               <SectionBlock
                 eyebrow="ACTION REQUIRED"
@@ -505,7 +592,13 @@ export default function VerificationScreen() {
                 serviceOfferings.length ? (
                   <View style={styles.checkList}>
                     <Text style={[typography.bodyStrong, { color: colors.text }]}>Service offering</Text>
-                    {serviceOfferings.map((offering) => {
+                    <SearchBar
+                      value={offeringQuery}
+                      onChangeText={setOfferingQuery}
+                      placeholder="Search service offerings"
+                      onClear={() => setOfferingQuery('')}
+                    />
+                    {filteredServiceOfferings.map((offering) => {
                       const selected = offering.id === serviceOfferingId;
                       return (
                         <Pressable
@@ -535,6 +628,11 @@ export default function VerificationScreen() {
                         </Pressable>
                       );
                     })}
+                    {!filteredServiceOfferings.length ? (
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>
+                        No service offerings match your search.
+                      </Text>
+                    ) : null}
                   </View>
                 ) : (
                   <View style={{ gap: spacing.sm }}>

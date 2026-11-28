@@ -318,7 +318,15 @@ export interface ServiceRequestItem {
   assignedMembership?: { id: string; user?: { id: string; firstName?: string; lastName?: string } | null } | null;
   serviceOffering?: OfferingItem | null;
   location?: { id: string; label?: string | null; city?: string | null } | null;
-  attributeSnapshots?: Array<{ name?: string; label?: string; value?: unknown }>;
+  attributeSnapshots?: Array<{
+    id?: string;
+    name?: string;
+    label?: string;
+    value?: unknown;
+    attributeName?: string;
+    attributeValue?: unknown;
+    displayValue?: unknown;
+  }>;
   booking?: BookingItem | null;
 }
 
@@ -360,7 +368,14 @@ export interface ConversationItem {
   serviceRequestId?: string | null;
   createdAt: string;
   updatedAt: string;
-  participants?: Array<{ id: string; firstName?: string; lastName?: string; avatarUrl?: string | null; role?: string }>;
+  participants?: Array<{
+    id: string;
+    firstName?: string;
+    lastName?: string;
+    avatarUrl?: string | null;
+    role?: string;
+    lastReadAt?: string | null;
+  }>;
   lastMessage?: ChatMessage | null;
   serviceRequest?: { id: string; title: string } | null;
   provider?: { id: string; businessName?: string; avatarUrl?: string | null } | null;
@@ -373,8 +388,15 @@ export interface ChatMessage {
   senderId: string;
   body?: string | null;
   createdAt: string;
+  readAt?: string | null;
   sender?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null };
-  attachments?: Array<{ storageKey: string; url?: string; mimeType?: string; fileName?: string }>;
+  attachments?: Array<{
+    storageKey: string;
+    url?: string;
+    mimeType?: string;
+    fileName?: string;
+    sizeBytes?: number;
+  }>;
 }
 
 export interface OfferingImage {
@@ -414,6 +436,7 @@ export interface NotificationItem {
   body?: string | null;
   data?: Record<string, unknown> | null;
   readAt?: string | null;
+  archivedAt?: string | null;
   createdAt: string;
 }
 
@@ -424,6 +447,18 @@ export interface NotificationPreference {
   inApp: boolean;
   push: boolean;
   email: boolean;
+  sms?: boolean;
+  whatsapp?: boolean;
+  smsAvailable?: boolean;
+  whatsappAvailable?: boolean;
+}
+
+export interface NotificationSettings {
+  locale: string;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  notificationTimezone: string;
 }
 
 export interface SelectedLocation {

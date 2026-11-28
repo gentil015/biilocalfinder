@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -17,7 +18,8 @@ import { MAX_VIDEO_UPLOAD_BYTES } from '../files/storage.interface';
 import { MessagingService } from './messaging.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { StartConversationDto } from './dto/start-conversation.dto';
-import { SocketServerRegistry } from '../realtime/socket-server-registry.service';
+import { ListConversationsDto } from './dto/list-conversations.dto';
+import { ListMessagesDto } from './dto/list-messages.dto';
 import { WorkspaceScoped } from '../common/workspace/workspace-scoped.decorator';
 
 // REST fallback for message history and sending — the socket gateway is
@@ -28,24 +30,13 @@ import { WorkspaceScoped } from '../common/workspace/workspace-scoped.decorator'
 @WorkspaceScoped()
 @Controller()
 export class MessagingController {
-  constructor(
-    private messagingService: MessagingService,
-    private registry: SocketServerRegistry,
-  ) {}
+  constructor(private messagingService: MessagingService) {}
 
   // Direct enquiry: opens (or reuses) the client's thread with a provider
   // without posting a service request first.
   @Post('conversations')
-  async startConversation(@CurrentUser() user: { id: string }, @Body() dto: StartConversationDto) {
-    const result = await this.messagingService.startConversation(user.id, dto);
-    if (result.message) {
-      this.registry.emitToRoom(
-        SocketServerRegistry.conversationRoom(result.id),
-        'message:new',
-        result.message,
-      );
-    }
-    return result;
+  startConversation(@CurrentUser() user: { id: string }, @Body() dto: StartConversationDto) {
+    return this.messagingService.startConversation(user.id, dto);
   }
 
   @Get('conversations/:id')
@@ -54,13 +45,17 @@ export class MessagingController {
   }
 
   @Get('conversations')
-  listConversations(@CurrentUser() user: { id: string }) {
-    return this.messagingService.listConversations(user.id);
+  listConversations(@CurrentUser() user: { id: string }, @Query() query: ListConversationsDto) {
+    return this.messagingService.listConversations(user.id, query);
   }
 
   @Get('conversations/:id/messages')
-  listMessages(@CurrentUser() user: { id: string }, @Param('id') id: string) {
-    return this.messagingService.listMessages(id, user.id);
+  listMessages(
+    @CurrentUser() user: { id: string },
+    @Param('id') id: string,
+    @Query() query: ListMessagesDto,
+  ) {
+    return this.messagingService.listMessages(id, user.id, query);
   }
 
   @ApiConsumes('multipart/form-data')
@@ -75,14 +70,8 @@ export class MessagingController {
   }
 
   @Post('conversations/:id/messages')
-  async sendMessage(
-    @CurrentUser() user: { id: string },
-    @Param('id') id: string,
-    @Body() dto: SendMessageDto,
-  ) {
-    const message = await this.messagingService.sendMessage(id, user.id, dto.body, dto.attachments);
-    this.registry.emitToRoom(SocketServerRegistry.conversationRoom(id), 'message:new', message);
-    return message;
+  sendMessage(@CurrentUser() user: { id: string }, @Param('id') id: string, @Body() dto: SendMessageDto) {
+    return this.messagingService.sendMessage(id, user.id, dto.body, dto.attachments);
   }
 
   @Patch('conversations/:id/read')

@@ -1,6 +1,8 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useFocusEffect } from 'expo-router';
 import { ClipboardList, LayoutDashboard, MessageCircle, UserRound, Wrench } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { useConversations } from '@/src/hooks/queries';
 import { getTabScreenOptions } from '@/src/navigation/tabBarOptions';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -9,7 +11,14 @@ export default function ProviderTabsLayout() {
   const { colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const conversations = useConversations();
-  const unread = conversations.data?.reduce((total, item) => total + (item.unreadCount ?? 0), 0) ?? 0;
+  const [hidden, setHidden] = useState<string[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      void messagingPreferences.snapshot().then((preferences) => setHidden(preferences.hidden));
+    }, []),
+  );
+  const unread =
+    conversations.data?.filter((item) => !hidden.includes(item.id)).reduce((total, item) => total + (item.unreadCount ?? 0), 0) ?? 0;
 
   return (
     <Tabs screenOptions={getTabScreenOptions(colors, bottom)}>

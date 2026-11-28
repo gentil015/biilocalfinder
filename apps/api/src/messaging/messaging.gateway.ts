@@ -1,5 +1,6 @@
 import { Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { RestrictionType } from '@prisma/client';
 import {
   ConnectedSocket,
   MessageBody,
@@ -13,23 +14,34 @@ import {
 import { Server, Socket } from 'socket.io';
 import { MessagingService } from './messaging.service';
 import { SocketServerRegistry } from '../realtime/socket-server-registry.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { ACCESS_COOKIE, getCookie } from '../auth/session-cookies';
+import { isAllowedOrigin } from '../common/utils/cors';
 
 interface AuthedSocket extends Socket {
   data: { userId: string };
 }
 
-// One online-presence counter per user (a user can have multiple tabs/
-// devices open — only go "offline" when the last socket disconnects).
 const onlineCounts = new Map<string, number>();
+const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const messageRate = new Map<string, number[]>();
+const typingRate = new Map<string, number[]>();
 
-function socketOrigins(): string[] | boolean {
-  const configured = process.env.CORS_ORIGIN?.split(',').map((origin) => origin.trim()).filter(Boolean);
-  if (configured?.length) return configured;
-  return process.env.NODE_ENV === 'production' ? false : true;
+function allow(counter: Map<string, number[]>, key: string, max: number, windowMs: number) {
+  const now = Date.now();
+  const recent = (counter.get(key) ?? []).filter((timestamp) => now - timestamp < windowMs);
+  if (recent.length >= max) {
+    counter.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  counter.set(key, recent);
+  return true;
 }
 
-@WebSocketGateway({ cors: { origin: socketOrigins(), credentials: true } })
+@WebSocketGateway({
+  cors: { origin: (origin, callback) => callback(null, isAllowedOrigin(origin)), credentials: true },
+})
 export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger('MessagingGateway');
 
@@ -39,6 +51,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     private jwt: JwtService,
     private messagingService: MessagingService,
     private registry: SocketServerRegistry,
+    private prisma: PrismaService,
   ) {}
 
   afterInit(server: Server) {
@@ -52,13 +65,44 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
         getCookie(socket.handshake as any, ACCESS_COOKIE);
       if (!token) throw new UnauthorizedException();
       const payload = this.jwt.verify(token, { secret: process.env.JWT_SECRET });
-      socket.data.userId = payload.sub;
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: {
+          id: true,
+          status: true,
+          accountRestrictions: {
+            where: {
+              status: 'ACTIVE',
+              restrictionType: {
+                in: [RestrictionType.TEMPORARY_SUSPENSION, RestrictionType.PERMANENT_SUSPENSION],
+              },
+              OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+            },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      });
+      if (!user || user.status !== 'ACTIVE' || user.accountRestrictions.length > 0) {
+        throw new UnauthorizedException();
+      }
 
+      socket.data.userId = payload.sub;
       socket.join(SocketServerRegistry.userRoom(payload.sub));
+      const partners = await this.messagingService.conversationPartnerUserIds(payload.sub);
       const count = (onlineCounts.get(payload.sub) ?? 0) + 1;
       onlineCounts.set(payload.sub, count);
+      socket.emit('presence:snapshot', {
+        userIds: partners.filter((userId) => (onlineCounts.get(userId) ?? 0) > 0),
+      });
+
       if (count === 1) {
-        socket.broadcast.emit('presence:update', { userId: payload.sub, online: true });
+        partners.forEach((userId) =>
+          this.registry.emitToRoom(SocketServerRegistry.userRoom(userId), 'presence:update', {
+            userId: payload.sub,
+            online: true,
+          }),
+        );
       }
     } catch {
       this.logger.warn('Rejected unauthenticated socket connection');
@@ -66,20 +110,37 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     }
   }
 
-  handleDisconnect(socket: AuthedSocket) {
+  async handleDisconnect(socket: AuthedSocket) {
     const userId = socket.data?.userId;
     if (!userId) return;
+    typingTimers.forEach((timer, key) => {
+      if (key.startsWith(`${socket.id}:`)) {
+        clearTimeout(timer);
+        typingTimers.delete(key);
+      }
+    });
+    messageRate.delete(socket.id);
+    typingRate.delete(socket.id);
+    this.registry.clearActiveConversation(userId);
     const count = Math.max((onlineCounts.get(userId) ?? 1) - 1, 0);
     onlineCounts.set(userId, count);
     if (count === 0) {
-      socket.broadcast.emit('presence:update', { userId, online: false });
+      const partners = await this.messagingService.conversationPartnerUserIds(userId).catch(() => []);
+      partners.forEach((partnerId) =>
+        this.registry.emitToRoom(SocketServerRegistry.userRoom(partnerId), 'presence:update', {
+          userId,
+          online: false,
+        }),
+      );
     }
   }
 
   @SubscribeMessage('conversation:join')
   async onJoinConversation(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
+    if (typeof conversationId !== 'string') throw new Error('Invalid conversation');
     await this.messagingService.assertParticipant(conversationId, socket.data.userId);
     socket.join(SocketServerRegistry.conversationRoom(conversationId));
+    this.registry.setActiveConversation(socket.data.userId, conversationId);
   }
 
   @SubscribeMessage('typing')
@@ -87,10 +148,34 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     @ConnectedSocket() socket: AuthedSocket,
     @MessageBody() payload: { conversationId: string; isTyping: boolean },
   ) {
+    if (!payload || typeof payload.conversationId !== 'string' || typeof payload.isTyping !== 'boolean') {
+      throw new Error('Invalid typing payload');
+    }
+    if (!allow(typingRate, socket.id, 20, 10_000)) throw new Error('Too many typing updates');
     await this.messagingService.assertParticipant(payload.conversationId, socket.data.userId);
-    socket
-      .to(SocketServerRegistry.conversationRoom(payload.conversationId))
-      .emit('typing', { userId: socket.data.userId, isTyping: payload.isTyping });
+
+    const key = `${socket.id}:${payload.conversationId}`;
+    const existing = typingTimers.get(key);
+    if (existing) clearTimeout(existing);
+    this.registry.emitToRoom(
+      SocketServerRegistry.conversationRoom(payload.conversationId),
+      'typing',
+      { userId: socket.data.userId, isTyping: payload.isTyping },
+    );
+
+    if (payload.isTyping) {
+      typingTimers.set(
+        key,
+        setTimeout(() => {
+          typingTimers.delete(key);
+          this.registry.emitToRoom(
+            SocketServerRegistry.conversationRoom(payload.conversationId),
+            'typing',
+            { userId: socket.data.userId, isTyping: false },
+          );
+        }, 3000),
+      );
+    }
   }
 
   @SubscribeMessage('message:send')
@@ -103,6 +188,8 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
       attachments?: { storageKey: string }[];
     },
   ) {
+    if (!payload || typeof payload.conversationId !== 'string') throw new Error('Invalid message payload');
+    if (!allow(messageRate, socket.id, 10, 10_000)) throw new Error('Too many messages');
     const body = typeof payload.body === 'string' ? payload.body : undefined;
     if (body && body.length > 5000) throw new Error('Invalid message body');
     const attachments = Array.isArray(payload.attachments) ? payload.attachments : [];
@@ -112,24 +199,12 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     if (attachments.some((attachment) => typeof attachment?.storageKey !== 'string')) {
       throw new Error('Invalid attachment');
     }
-    const message = await this.messagingService.sendMessage(
-      payload.conversationId,
-      socket.data.userId,
-      body,
-      attachments,
-    );
-    this.registry.emitToRoom(SocketServerRegistry.conversationRoom(payload.conversationId), 'message:new', message);
+    return this.messagingService.sendMessage(payload.conversationId, socket.data.userId, body, attachments);
+  }
 
-    const otherUserIds = await this.messagingService.otherParticipantUserIds(
-      payload.conversationId,
-      socket.data.userId,
-    );
-    otherUserIds.forEach((uid) =>
-      this.registry.emitToRoom(SocketServerRegistry.userRoom(uid), 'conversation:updated', {
-        conversationId: payload.conversationId,
-      }),
-    );
-
-    return message;
+  @SubscribeMessage('message:read')
+  async onMessageRead(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
+    if (typeof conversationId !== 'string') throw new Error('Invalid conversation');
+    return this.messagingService.markRead(conversationId, socket.data.userId);
   }
 }

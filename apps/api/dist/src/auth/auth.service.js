@@ -24,6 +24,7 @@ const slugify_1 = require("../common/utils/slugify");
 const register_dto_1 = require("./dto/register.dto");
 const auth_email_templates_1 = require("./auth-email-templates");
 const email_sender_1 = require("../notifications/channels/email-sender");
+const notifications_service_1 = require("../notifications/notifications.service");
 const terms_constants_1 = require("../legal/terms.constants");
 const ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN ?? '15m';
 const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? '30d';
@@ -35,10 +36,11 @@ const RESET_REQUEST_RESPONSE = {
 };
 const RESET_REQUEST_MIN_MS = 300;
 let AuthService = AuthService_1 = class AuthService {
-    constructor(prisma, jwt, emailSender) {
+    constructor(prisma, jwt, emailSender, notifications) {
         this.prisma = prisma;
         this.jwt = jwt;
         this.emailSender = emailSender;
+        this.notifications = notifications;
         this.logger = new common_1.Logger(AuthService_1.name);
     }
     async register(dto) {
@@ -106,6 +108,19 @@ let AuthService = AuthService_1 = class AuthService {
             }
             throw err;
         }
+        await this.notifications.notify({
+            userId: user.id,
+            type: 'ACCOUNT_WELCOME',
+            title: 'Welcome to Bii LocalFinder',
+            body: 'Your account is ready. Complete your profile to get started.',
+            data: {
+                role: user.role,
+                source: 'password',
+                firstName: dto.firstName,
+                lastName: dto.lastName,
+            },
+            dedupeKey: `account-welcome:${user.id}`,
+        });
         return this.issueTokens(user.id, user.email, user.role);
     }
     async uniqueWorkspaceSlug(tx, name) {
@@ -118,7 +133,7 @@ let AuthService = AuthService_1 = class AuthService {
         }
         return candidate;
     }
-    async login(dto) {
+    async login(dto, deviceName = 'a new device') {
         const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
         if (!user || !user.passwordHash)
             throw new common_1.UnauthorizedException('Invalid credentials');
@@ -126,9 +141,21 @@ let AuthService = AuthService_1 = class AuthService {
         if (!valid)
             throw new common_1.UnauthorizedException('Invalid credentials');
         await this.assertAccountActive(user.id, user.status);
-        return this.issueTokens(user.id, user.email, user.role);
+        const session = await this.issueTokens(user.id, user.email, user.role);
+        await this.notifyNewLogin(user.id, deviceName, 'password');
+        return session;
     }
-    async authenticateWithGoogle(identity, dto) {
+    async notifyNewLogin(userId, deviceName, method) {
+        await this.notifications.notify({
+            userId,
+            type: 'NEW_LOGIN',
+            title: 'New sign-in',
+            body: `Your account was signed in from ${deviceName}.`,
+            data: { deviceName, loginAt: new Date().toISOString(), method },
+            dedupeKey: `new-login:${userId}:${Date.now()}`,
+        });
+    }
+    async authenticateWithGoogle(identity, dto, deviceName = 'a new device') {
         const existingBySub = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
         if (existingBySub) {
             await this.assertAccountActive(existingBySub.id, existingBySub.status);
@@ -140,7 +167,9 @@ let AuthService = AuthService_1 = class AuthService {
                     ...(existingBySub.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
                 },
             });
-            return this.issueTokens(updated.id, updated.email, updated.role);
+            const session = await this.issueTokens(updated.id, updated.email, updated.role);
+            await this.notifyNewLogin(updated.id, deviceName, 'google');
+            return session;
         }
         const existingByEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
         if (existingByEmail) {
@@ -160,7 +189,9 @@ let AuthService = AuthService_1 = class AuthService {
                     ...(existingByEmail.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
                 },
             });
-            return this.issueTokens(linked.id, linked.email, linked.role);
+            const session = await this.issueTokens(linked.id, linked.email, linked.role);
+            await this.notifyNewLogin(linked.id, deviceName, 'google');
+            return session;
         }
         return this.registerWithGoogle(identity, dto);
     }
@@ -226,6 +257,19 @@ let AuthService = AuthService_1 = class AuthService {
             }
             throw err;
         }
+        await this.notifications.notify({
+            userId: user.id,
+            type: 'ACCOUNT_WELCOME',
+            title: 'Welcome to Bii LocalFinder',
+            body: 'Your account is ready. Complete your profile to get started.',
+            data: {
+                role: user.role,
+                source: 'google',
+                firstName: identity.firstName,
+                lastName: identity.lastName,
+            },
+            dedupeKey: `account-welcome:${user.id}`,
+        });
         return this.issueTokens(user.id, user.email, user.role);
     }
     async assertAccountActive(userId, status) {
@@ -313,12 +357,20 @@ let AuthService = AuthService_1 = class AuthService {
                     data: { usedAt: new Date() },
                 });
                 const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
-                await this.prisma.passwordResetToken.create({
+                const token = await this.prisma.passwordResetToken.create({
                     data: {
                         userId: user.id,
                         tokenHash: this.hashResetCode(code),
                         expiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRES_MS),
                     },
+                });
+                await this.notifications.notify({
+                    userId: user.id,
+                    type: 'PASSWORD_RESET_REQUESTED',
+                    title: 'Password reset requested',
+                    body: 'A password reset was requested for your account.',
+                    data: { requestedAt: new Date().toISOString() },
+                    dedupeKey: `password-reset-requested:${token.id}`,
                 });
                 try {
                     await this.emailSender.send((0, auth_email_templates_1.passwordResetCodeEmail)(user.email, user.firstName, code));
@@ -360,6 +412,14 @@ let AuthService = AuthService_1 = class AuthService {
                 data: { revokedAt: new Date() },
             });
         });
+        await this.notifications.notify({
+            userId: stored.userId,
+            type: 'PASSWORD_CHANGED',
+            title: 'Password changed',
+            body: 'Your password was changed. Contact support if this was not you.',
+            data: { reason: 'password_reset', changedAt: new Date().toISOString() },
+            dedupeKey: `password-changed:${stored.id}`,
+        });
         return { success: true };
     }
     async issueTokens(userId, email, role) {
@@ -387,6 +447,6 @@ exports.AuthService = AuthService = AuthService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(2, (0, common_1.Inject)(email_sender_1.EMAIL_SENDER)),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        jwt_1.JwtService, Object])
+        jwt_1.JwtService, Object, notifications_service_1.NotificationsService])
 ], AuthService);
 //# sourceMappingURL=auth.service.js.map

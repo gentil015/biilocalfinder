@@ -24,6 +24,12 @@ export const LOCALES = [
     englishName: 'Kinyarwanda',
     dir: 'ltr',
   },
+  {
+    code: 'fr',
+    nativeName: 'Français',
+    englishName: 'French',
+    dir: 'ltr',
+  },
 ] as const;
 
 export type LocaleCode = (typeof LOCALES)[number]['code'];
@@ -85,6 +91,12 @@ const EN = {
     'Pick a channel per update type. Turning everything off for a category is allowed — nothing is forced on.',
   'notifications.updateType': 'Update type',
   'notifications.error': 'Could not save that change',
+  'notifications.quietHours': 'Quiet hours',
+  'notifications.quietHoursDescription': 'Delay non-urgent push, email, SMS, and WhatsApp while you are asleep.',
+  'notifications.quietStart': 'Quiet hours start',
+  'notifications.quietEnd': 'Quiet hours end',
+  'notifications.timezone': 'Notification timezone',
+  'notifications.center': 'Notification center',
 
   'personalization.loading': 'Loading your settings…',
   'personalization.title': 'Personalization',
@@ -164,6 +176,23 @@ const EN = {
   'register.footer': 'Already have an account?',
   'register.footerAction': 'Log in',
   'register.asideFooter': 'Join as a client or a provider in under a minute.',
+  'verifyEmail.eyebrow': 'One last step',
+  'verifyEmail.heading': 'Verify your email',
+  'verifyEmail.subtitle': 'Enter the 6-digit code we sent to your email address.',
+  'verifyEmail.title': 'Check your inbox',
+  'verifyEmail.codeLabel': 'Verification code',
+  'verifyEmail.placeholder': '6-digit code',
+  'verifyEmail.send': 'Send code',
+  'verifyEmail.resend': 'Resend code',
+  'verifyEmail.sending': 'Sending…',
+  'verifyEmail.verify': 'Verify email',
+  'verifyEmail.verifying': 'Verifying…',
+  'verifyEmail.sendFailed': 'We could not send the code. Please try again.',
+  'verifyEmail.verifyFailed': 'That code did not work. Check it and try again.',
+  'verifyEmail.success': 'Email verified',
+  'verifyEmail.skip': 'Continue without verifying',
+  'verifyEmail.verifiedAlready': 'Your email is already verified.',
+  'verifyEmail.hint': 'The code expires in 10 minutes.',
   'register.termsPrefix': 'I have read and agree to the',
   'register.termsLink': 'Terms and Conditions',
   'footer.terms': 'Terms and Conditions',
@@ -706,6 +735,12 @@ const RW: Record<MessageKey, string> = {
     'Hitamo uburyo bwo kumenyeshwa kuri buri bwoko bw’amakuru. Ushobora no kuzimya uburyo bwose ku bwoko runaka.',
   'notifications.updateType': 'Ubwoko bw’imenyesha',
   'notifications.error': 'Ntitwashoboye guhindura ibi',
+  'notifications.quietHours': 'Igihe cyo kutumenyeshwa',
+  'notifications.quietHoursDescription': 'Gutinza ubutumwa budatunganye mu gihe uryamye.',
+  'notifications.quietStart': 'Gutangira kutumenyeshwa',
+  'notifications.quietEnd': 'Gusoza kutumenyeshwa',
+  'notifications.timezone': 'Igihe cy’imenyesha',
+  'notifications.center': 'Ikigo cy’ubutumwa',
 
   'personalization.loading': 'Birimo gufungura igenamiterere ryawe…',
   'personalization.title': 'Uko porogaramu ihuza n’ibyo ukeneye',
@@ -787,6 +822,23 @@ const RW: Record<MessageKey, string> = {
   'register.footerAction': 'Injira',
   'register.asideFooter':
     'Fungura konti nk’umukiriya cyangwa nk’utanga serivisi mu gihe kitarenze umunota.',
+  'verifyEmail.eyebrow': 'Intambwe ya nyuma',
+  'verifyEmail.heading': 'Emeza imeyili yawe',
+  'verifyEmail.subtitle': 'Andika kode y’inyuguti 6 yoherejwe kuri imeyili yawe.',
+  'verifyEmail.title': 'Reba muri imeyili yawe',
+  'verifyEmail.codeLabel': 'Kode y’emeza',
+  'verifyEmail.placeholder': 'Kode y’inyuguti 6',
+  'verifyEmail.send': 'Ohereza kode',
+  'verifyEmail.resend': 'Ohereza kode mu yindi nshuro',
+  'verifyEmail.sending': 'Birimo kohereza…',
+  'verifyEmail.verify': 'Emeza imeyili',
+  'verifyEmail.verifying': 'Birimo kugenzura…',
+  'verifyEmail.sendFailed': 'Ntibashoboye kohereza kode. Ongera ugerageze.',
+  'verifyEmail.verifyFailed': 'Iyo kode ntiyakoraga. Isuzume hanyuma wongere ugerageze.',
+  'verifyEmail.success': 'Imeyili yemejwe',
+  'verifyEmail.skip': 'Komeza utarayemeza',
+  'verifyEmail.verifiedAlready': 'Imeyili yawe yamaze kwemezwa.',
+  'verifyEmail.hint': 'Kode izarangira nyuma y’iminota 10.',
   'register.termsPrefix': 'Nasomye kandi nemeye',
   'register.termsLink': 'Amabwiriza n’Amategeko',
   'footer.terms': 'Amabwiriza n’Amategeko',
@@ -1252,9 +1304,47 @@ const RW: Record<MessageKey, string> = {
   'aiSearch.skippedPlural': ' ({count} byasigaye)',
 };
 
+const FR: Partial<Record<MessageKey, string>> = {
+  'common.settings': 'Paramètres',
+  'common.loading': 'Chargement…',
+  'common.saving': 'Enregistrement…',
+  'common.save': 'Enregistrer',
+  'common.saved': 'Enregistré',
+  'common.cancel': 'Annuler',
+  'languages.eyebrow': 'Paramètres',
+  'languages.title': 'Langue',
+  'languages.description':
+    "Choisissez la langue utilisée par l'application. Votre choix est enregistré et vous suit sur tous vos appareils.",
+  'languages.panelTitle': "Langue de l'application",
+  'languages.panelDescription': 'Une langue à la fois. Les changements s’appliquent immédiatement.',
+  'languages.current': 'Actuelle',
+  'languages.formatsIn': 'Les dates et les nombres seront formatés pour',
+  'languages.regionNote':
+    'Cela change uniquement la langue de l’interface. Le contenu rédigé par les prestataires — descriptions, avis, devis — reste dans sa langue d’origine.',
+  'languages.save': 'Enregistrer la langue',
+  'languages.saving': 'Enregistrement…',
+  'languages.saved': 'Langue enregistrée.',
+  'languages.error': "Impossible d'enregistrer la langue. Réessayez.",
+  'languages.useLanguage': 'Utiliser {name}',
+  'languages.selectedLabel': 'Langue sélectionnée',
+  'notifications.title': 'Notifications',
+  'notifications.thisDevice': 'Cet appareil',
+  'notifications.deliveryChannels': 'Canaux de diffusion',
+  'notifications.quietHours': 'Heures de silence',
+  'notifications.quietHoursDescription': 'Reporter les notifications non urgentes pendant votre sommeil.',
+  'notifications.quietStart': 'Début des heures de silence',
+  'notifications.quietEnd': 'Fin des heures de silence',
+  'notifications.timezone': 'Fuseau horaire des notifications',
+  'notifications.center': 'Centre de notifications',
+  'auth.email': 'Adresse e-mail',
+  'auth.password': 'Mot de passe',
+  'auth.forgotPassword': 'Mot de passe oublié ?',
+};
+
 export const MESSAGES: Record<LocaleCode, Record<MessageKey, string>> = {
   en: EN,
   rw: RW,
+  fr: { ...EN, ...FR },
 };
 
 const PROVIDER_COPY_RW: Record<string, string> = {
@@ -1947,9 +2037,28 @@ const PROVIDER_COPY_RW_EXTRA: Record<string, string> = {
     'Videwo zigomba kuba ibikorwa byawe nyakuri — videwo zakozwe na AI, izafashwe ahandi cyangwa izatijwe ntizemewe.',
 };
 
+const PROVIDER_COPY_FR: Record<string, string> = {
+  Inbox: 'Boîte de réception',
+  Messages: 'Messages',
+  'Chats with providers, whether you messaged them directly or started with a service request.':
+    'Conversations avec les prestataires, que vous les ayez contactés directement ou à partir d’une demande de service.',
+  'Loading your inbox…': 'Chargement de votre boîte de réception…',
+  'No conversations yet': 'Aucune conversation pour le moment',
+  'Message a provider from their profile, or post a request and let them reply.':
+    'Contactez un prestataire depuis son profil ou publiez une demande et attendez sa réponse.',
+  'Post a request': 'Publier une demande',
+  Conversation: 'Conversation',
+  Video: 'Vidéo',
+  Photo: 'Photo',
+  'No messages yet': 'Aucun message pour le moment',
+  'Looking for something specific? Search providers to start a new thread.':
+    'Vous cherchez quelque chose ? Recherchez des prestataires pour commencer une nouvelle conversation.',
+};
+
 export function translateMessage(locale: LocaleCode, message: string): string {
   const key = messageKeyForEnglish(message);
   if (key) return MESSAGES[locale][key];
+  if (locale === 'fr') return PROVIDER_COPY_FR[message] ?? message;
   if (locale !== 'rw') return message;
   const translated = PROVIDER_COPY_RW[message] ?? PROVIDER_COPY_RW_EXTRA[message];
   if (translated) return translated;

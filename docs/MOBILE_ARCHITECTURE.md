@@ -128,7 +128,7 @@ Components: `Button`, `IconButton`, `Card`, `PressableCard`, `Input`, `TextArea`
 
 **Messaging:** conversation query (REST) → socket connect with Bearer → join conversation room → `message:new` updates query cache; send uses socket ack with REST fallback; `notification:new` invalidates notification queries and shows local notification when app is foregrounded.
 
-**Notifications:** `expo-notifications` permission and token obtained on explicit user opt-in; token cached locally; in-app/socket notifications are authoritative. Native-token backend registration is a documented extension point (`NativePushTokenService` interface) with a no-op implementation until endpoint exists; UI never displays "push enabled" based only on local token.
+**Notifications:** `expo-notifications` permission and token obtained on explicit user opt-in; token is registered via `POST /notifications/expo-push-subscriptions` and removed via the matching DELETE endpoint. In-app/socket notifications remain authoritative; remote push is attempted only when the deployment has Expo/EAS credentials configured, and provider acceptance is never presented as confirmed device delivery.
 
 ## 9. Security design
 
@@ -152,7 +152,7 @@ Components: `Button`, `IconButton`, `Card`, `PressableCard`, `Input`, `TextArea`
 | --- | --- |
 | Expo 58 / RN 0.88 package drift | Pin versions from bundled modules; run `npx expo-doctor` and typecheck |
 | Backend subscription code currently broken/deleted | Honest status UI, no purchase simulation, documented follow-up |
-| No native push endpoint | Socket + in-app notifications now; interface-ready extension later |
+| Remote push cannot be verified without Expo/EAS credentials | Socket + in-app notifications remain authoritative; push dispatch is configuration-gated and delivery claims stay honest |
 | Working tree already dirty | Never reset/stage/commit unrelated changes; only add mobile + docs |
 | API unavailable during development | Screens show real empty/network errors; no fake data fallback |
 | Multiple providers per user | Workspace header from `/workspaces`; server-validated |

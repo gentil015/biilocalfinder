@@ -300,11 +300,24 @@ export default function ProviderVerificationPage() {
         </ol>
       </Panel>
 
-      <ContactVerificationPanel
-        className="mb-6"
-        savePhone={(phone) => providersApi.updateMe({ phone })}
-        onChanged={refresh}
-      />
+      {!data.emailVerified ? (
+        <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
+          <p className="font-semibold">{tr('Verify your email address')}</p>
+          <p className="mt-1 text-warning-800">
+            {tr('Confirm the code sent to your inbox to complete contact verification.')}
+          </p>
+          <a href="#contact-verification" className="btn-secondary btn-sm mt-3">
+            {tr('Go to email verification')}
+          </a>
+        </div>
+      ) : null}
+
+      <div id="contact-verification" className="mb-6">
+        <ContactVerificationPanel
+          savePhone={(phone) => providersApi.updateMe({ phone })}
+          onChanged={refresh}
+        />
+      </div>
 
       <Panel
         title={tr("Identity verification")}

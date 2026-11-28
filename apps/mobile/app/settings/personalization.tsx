@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Button } from '@/src/components/ui/Button';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { Chip } from '@/src/components/ui/Chip';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
+import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
@@ -238,17 +238,14 @@ export default function PersonalizationSettingsScreen() {
             {categories.isError ? (
               <ErrorState message="Categories could not be loaded." onRetry={() => void categories.refetch()} />
             ) : categoryOptions.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                {categoryOptions.map((category) => (
-                  <Chip
-                    key={category.id}
-                    label={category.name}
-                    selected={preferredCategories.includes(category.id)}
-                    disabled={patch.isPending}
-                    onPress={() => toggleCategory(category.id)}
-                  />
-                ))}
-              </ScrollView>
+              <SearchableChips
+                options={categoryOptions.map((category) => ({ id: category.id, label: category.name }))}
+                selectedIds={preferredCategories}
+                onSelect={toggleCategory}
+                disabled={patch.isPending}
+                placeholder="Search categories"
+                emptyLabel="No categories match your search."
+              />
             ) : (
               <EmptyState title="No categories" message="Categories are not available yet." />
             )}
@@ -260,17 +257,14 @@ export default function PersonalizationSettingsScreen() {
             {services.isError ? (
               <ErrorState message="Services could not be loaded." onRetry={() => void services.refetch()} />
             ) : serviceOptions.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                {serviceOptions.map((service) => (
-                  <Chip
-                    key={service.id}
-                    label={service.name}
-                    selected={preferredServices.includes(service.id)}
-                    disabled={patch.isPending}
-                    onPress={() => toggleService(service.id)}
-                  />
-                ))}
-              </ScrollView>
+              <SearchableChips
+                options={serviceOptions.map((service) => ({ id: service.id, label: service.name }))}
+                selectedIds={preferredServices}
+                onSelect={toggleService}
+                disabled={patch.isPending}
+                placeholder="Search services"
+                emptyLabel="No services match your search."
+              />
             ) : (
               <EmptyState title="No services" message="Services are not available yet." />
             )}
@@ -346,7 +340,6 @@ export default function PersonalizationSettingsScreen() {
 
 const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  chips: { gap: 8, paddingVertical: 4 },
   interestRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   strength: { flexDirection: 'row', gap: 3, alignItems: 'center' },
   strengthBar: { width: 10, height: 20 },

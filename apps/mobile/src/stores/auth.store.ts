@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { clearQueryCache } from '@/src/services/api/client';
+import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { usersApi } from '@/src/services/api/endpoints/users';
 import { workspacesApi } from '@/src/services/api/endpoints/workspaces';
 import { cacheStore, tokenStore } from '@/src/services/storage/token-store';
 import { signOutGoogle } from '@/src/services/auth/google';
+import { unregisterExpoPushToken } from '@/src/services/notifications/local';
 import { useAppStore } from './app.store';
 import type { AuthTokens, AuthUser, WorkspaceSummary } from '@/src/types/api';
 
@@ -36,6 +38,7 @@ async function loadContext(): Promise<{ user: AuthUser; workspaces: WorkspaceSum
 async function clearSessionCaches(): Promise<void> {
   clearQueryCache();
   await cacheStore.clearSessionData();
+  await messagingPreferences.clear();
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -93,6 +96,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     }
     await signOutGoogle().catch(() => undefined);
+    await unregisterExpoPushToken();
     await tokenStore.clear();
     await useAppStore.getState().setActiveWorkspace(null);
     await clearSessionCaches();

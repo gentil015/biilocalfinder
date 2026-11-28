@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, Check, CheckCheck } from 'lucide-react-native';
+import { Archive, Bell, Check, CheckCheck, Search, Trash2 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
@@ -13,29 +13,41 @@ import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
-import { queryKeys, useNotificationPreferences, useNotifications } from '@/src/hooks/queries';
+import { queryKeys, useNotificationPreferences, useNotificationSettings, useNotifications } from '@/src/hooks/queries';
+import { useI18n } from '@/src/i18n';
 import { routeForNotification } from '@/src/navigation/notification-routes';
 import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
-import type { NotificationItem } from '@/src/types/api';
+import type { NotificationItem, NotificationPreference } from '@/src/types/api';
 import { formatDate, humanize } from '@/src/utils/format';
 
 type Tab = 'list' | 'preferences';
+type Scope = 'all' | 'unread' | 'archived';
+type Channel = 'inApp' | 'push' | 'email' | 'sms' | 'whatsapp';
 
 export default function NotificationsScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const { t } = useI18n();
   const { colors, borderWidth } = useTheme();
   const role = useAuthStore((state) => state.user?.role);
   const [tab, setTab] = useState<Tab>(params.tab === 'preferences' ? 'preferences' : 'list');
+  const [scope, setScope] = useState<Scope>('all');
+  const [category, setCategory] = useState('');
+  const [search, setSearch] = useState('');
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
-  const notifications = useNotifications();
+  const notifications = useNotifications({
+    ...(scope === 'unread' ? { unreadOnly: true } : {}),
+    ...(scope === 'archived' ? { archived: true } : {}),
+    ...(category ? { category } : {}),
+  });
   const preferences = useNotificationPreferences();
+  const settings = useNotificationSettings();
 
   useEffect(() => {
     setTab(params.tab === 'preferences' ? 'preferences' : 'list');
@@ -45,6 +57,7 @@ export default function NotificationsScreen() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
       queryClient.invalidateQueries({ queryKey: queryKeys.preferences }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.notificationSettings }),
     ]);
   };
 
@@ -57,8 +70,18 @@ export default function NotificationsScreen() {
     mutationFn: () => notificationsApi.markAllRead(),
     onSuccess: async () => {
       await invalidate();
-      showToast('All notifications marked as read.', 'success');
+      showToast(t('notifications.readAll'), 'success');
     },
+    onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
+  });
+  const archive = useMutation({
+    mutationFn: (id: string) => notificationsApi.archive(id),
+    onSuccess: invalidate,
+    onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => notificationsApi.remove(id),
+    onSuccess: invalidate,
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
   const updatePreference = useMutation({
@@ -66,34 +89,52 @@ export default function NotificationsScreen() {
     onSuccess: invalidate,
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
+  const updateSettings = useMutation({
+    mutationFn: notificationsApi.updateSettings,
+    onSuccess: invalidate,
+    onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
+  });
 
   const unread = notifications.data?.unreadCount ?? 0;
+  const items = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const source = notifications.data?.items ?? [];
+    return term
+      ? source.filter((item) => `${item.title} ${item.body ?? ''}`.toLowerCase().includes(term))
+      : source;
+  }, [notifications.data?.items, search]);
   const grouped = useMemo(() => {
     const groups: Array<{ label: string; items: NotificationItem[] }> = [];
-    (notifications.data?.items ?? []).forEach((item) => {
+    items.forEach((item) => {
       const label = formatDate(item.createdAt);
       const last = groups[groups.length - 1];
       if (last?.label === label) last.items.push(item);
       else groups.push({ label, items: [item] });
     });
     return groups;
-  }, [notifications.data?.items]);
+  }, [items]);
 
   const open = (item: NotificationItem, route: Href) => {
     if (!item.readAt) markRead.mutate(item.id);
     router.push(route);
   };
 
+  const togglePreference = (preference: NotificationPreference, channel: Channel) => {
+    if (channel === 'sms' && !preference.smsAvailable) return;
+    if (channel === 'whatsapp' && !preference.whatsappAvailable) return;
+    updatePreference.mutate({ ...preference, [channel]: !preference[channel] });
+  };
+
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Notifications"
-        eyebrow={unread ? `${unread} unread` : 'Inbox'}
+        title={t('notifications.title')}
+        eyebrow={unread ? t('messaging.unread', { count: unread }) : t('notifications.inbox')}
         subtitle="Activity across your marketplace"
         action={
           unread ? (
             <Button
-              label="Read all"
+              label={t('notifications.readAll')}
               size="sm"
               variant="secondary"
               icon={<CheckCheck size={14} color={colors.primaryDark} />}
@@ -107,72 +148,134 @@ export default function NotificationsScreen() {
         value={tab}
         onChange={setTab}
         options={[
-          { label: 'Inbox', value: 'list', count: unread || undefined },
-          { label: 'Settings', value: 'preferences' },
+          { label: t('notifications.inbox'), value: 'list', count: unread || undefined },
+          { label: t('notifications.settings'), value: 'preferences' },
         ]}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       {tab === 'list' ? (
-        notifications.isError ? (
-          <ErrorState message="Notifications could not be loaded." onRetry={() => void notifications.refetch()} />
-        ) : notifications.isPending ? (
-          <ListSkeleton rows={4} />
-        ) : notifications.data?.items.length ? (
-          grouped.map((group) => (
-            <View key={group.label} style={{ gap: spacing.sm }}>
-              <SectionHeader title={group.label} />
-              {group.items.map((item) => {
-                const route = routeForNotification(item, role);
-                return (
-                  <Card
-                    key={item.id}
-                    variant={item.readAt ? 'default' : 'elevated'}
-                    onPress={route ? () => open(item, route) : undefined}
-                    style={[styles.notification, { borderWidth: borderWidth.thin, borderColor: item.readAt ? colors.border : colors.primary }]}
-                  >
-                    <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
-                      <Bell size={16} color={colors.primaryDark} />
-                    </View>
-                    <View style={styles.detail}>
-                      <View style={styles.titleRow}>
-                        <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                        {!item.readAt ? <Badge label="New" tone="accent" /> : null}
-                      </View>
-                      {item.body ? <Text style={[typography.small, { color: colors.textMuted }]}>{item.body}</Text> : null}
-                      <View style={styles.meta}>
-                        <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(item.createdAt)}</Text>
-                        {item.readAt ? (
-                          <View style={styles.read}>
-                            <Check size={14} color={colors.success} />
-                            <Text style={[typography.caption, { color: colors.success }]}>Read</Text>
-                          </View>
-                        ) : null}
-                        {route ? (
-                          <Text style={[typography.caption, { color: colors.primaryDark }]}>Open</Text>
-                        ) : null}
-                      </View>
-                    </View>
-                  </Card>
-                );
-              })}
-            </View>
-          ))
-        ) : (
-          <EmptyState
-            icon={<Bell size={28} color={colors.primary} />}
-            title="You're all caught up"
-            message="New activity will show up here."
+        <View style={{ gap: spacing.md }}>
+          <SegmentedControl<Scope>
+            value={scope}
+            onChange={setScope}
+            options={[
+              { label: t('notifications.all'), value: 'all' },
+              { label: t('notifications.unread'), value: 'unread' },
+              { label: t('notifications.archived'), value: 'archived' },
+            ]}
           />
-        )
-      ) : preferences.isError ? (
-        <ErrorState message="Preferences could not be loaded." onRetry={() => void preferences.refetch()} />
-      ) : preferences.isPending ? (
-        <ListSkeleton rows={3} />
+          <View style={[styles.search, { borderColor: colors.border }]}>
+            <Search size={16} color={colors.textMuted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t('notifications.search')}
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel={t('notifications.search')}
+              style={[typography.small, { color: colors.text, flex: 1 }]}
+            />
+          </View>
+          <SegmentedControl<string>
+            value={category}
+            onChange={setCategory}
+            options={[
+              { label: t('notifications.all'), value: '' },
+              ...(preferences.data ?? []).map((preference) => ({
+                label: preference.label ?? humanize(preference.category),
+                value: preference.category,
+              })),
+            ]}
+          />
+          {notifications.isError ? (
+            <ErrorState message="Notifications could not be loaded." onRetry={() => void notifications.refetch()} />
+          ) : notifications.isPending ? (
+            <ListSkeleton rows={4} />
+          ) : grouped.length ? (
+            grouped.map((group) => (
+              <View key={group.label} style={{ gap: spacing.sm }}>
+                <SectionHeader title={group.label} />
+                {group.items.map((item) => {
+                  const route = routeForNotification(item, role);
+                  return (
+                    <Card
+                      key={item.id}
+                      variant={item.readAt ? 'default' : 'elevated'}
+                      onPress={route ? () => open(item, route) : undefined}
+                      style={[styles.notification, { borderWidth: borderWidth.thin, borderColor: item.readAt ? colors.border : colors.primary }]}
+                    >
+                      <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
+                        <Bell size={16} color={colors.primaryDark} />
+                      </View>
+                      <View style={styles.detail}>
+                        <View style={styles.titleRow}>
+                          <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={1}>
+                            {item.title}
+                          </Text>
+                          {!item.readAt ? <Badge label="New" tone="accent" /> : null}
+                        </View>
+                        {item.body ? <Text style={[typography.small, { color: colors.textMuted }]}>{item.body}</Text> : null}
+                        <View style={styles.meta}>
+                          <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(item.createdAt)}</Text>
+                          {route ? (
+                            <Text style={[typography.caption, { color: colors.primaryDark }]}>Open</Text>
+                          ) : null}
+                        </View>
+                        <View style={styles.actions}>
+                          {!item.readAt && scope !== 'archived' ? (
+                            <Button label={t('notifications.markRead')} size="sm" variant="secondary" icon={<Check size={13} />} onPress={() => markRead.mutate(item.id)} />
+                          ) : null}
+                          {!item.archivedAt && scope !== 'archived' ? (
+                            <Button label={t('notifications.archive')} size="sm" variant="secondary" icon={<Archive size={13} />} onPress={() => archive.mutate(item.id)} />
+                          ) : null}
+                          <Button label={t('notifications.delete')} size="sm" variant="secondary" icon={<Trash2 size={13} />} onPress={() => remove.mutate(item.id)} />
+                        </View>
+                      </View>
+                    </Card>
+                  );
+                })}
+              </View>
+            ))
+          ) : (
+            <EmptyState icon={<Bell size={28} color={colors.primary} />} title={t('notifications.empty')} message="New activity will show up here." />
+          )}
+        </View>
+      ) : preferences.isError || settings.isError ? (
+        <ErrorState message={t('notifications.error')} onRetry={() => void invalidate()} />
+      ) : preferences.isPending || settings.isPending ? (
+        <ListSkeleton rows={4} />
       ) : (
         <View style={{ gap: spacing.sm }}>
+          <Card>
+            <SectionHeader title={t('notifications.quietHours')} subtitle="Non-urgent channels are delayed during this window." />
+            <View style={styles.prefRow}>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{t('notifications.quietHours')}</Text>
+              <Switch
+                value={settings.data?.quietHoursEnabled}
+                onValueChange={(value) => updateSettings.mutate({ quietHoursEnabled: value })}
+              />
+            </View>
+            <TextInput
+              value={settings.data?.quietHoursStart}
+              onChangeText={(value) => updateSettings.mutate({ quietHoursStart: value })}
+              placeholder="22:00"
+              accessibilityLabel={t('notifications.quietStart')}
+              style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+            />
+            <TextInput
+              value={settings.data?.quietHoursEnd}
+              onChangeText={(value) => updateSettings.mutate({ quietHoursEnd: value })}
+              placeholder="07:00"
+              accessibilityLabel={t('notifications.quietEnd')}
+              style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+            />
+            <TextInput
+              value={settings.data?.notificationTimezone}
+              onChangeText={(value) => updateSettings.mutate({ notificationTimezone: value })}
+              accessibilityLabel={t('notifications.timezone')}
+              style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+            />
+          </Card>
           <SectionHeader title="Delivery channels" subtitle="Choose how you hear about each kind of activity." />
           {preferences.data?.map((preference) => (
             <Card key={preference.category}>
@@ -182,17 +285,24 @@ export default function NotificationsScreen() {
               {preference.description ? (
                 <Text style={[typography.caption, { color: colors.textMuted }]}>{preference.description}</Text>
               ) : null}
-              {(['inApp', 'push', 'email'] as const).map((channel) => (
-                <View key={channel} style={styles.prefRow}>
-                  <Text style={[typography.small, { color: colors.textSecondary }]}>{humanize(channel)}</Text>
-                  <Switch
-                    value={preference[channel]}
-                    accessibilityLabel={`${preference.label ?? humanize(preference.category)} ${humanize(channel)}`}
-                    disabled={updatePreference.isPending}
-                    onValueChange={(value) => updatePreference.mutate({ ...preference, [channel]: value })}
-                  />
-                </View>
-              ))}
+              {(['inApp', 'push', 'email', 'sms', 'whatsapp'] as Channel[]).map((channel) => {
+                const unavailable =
+                  (channel === 'sms' && !preference.smsAvailable) ||
+                  (channel === 'whatsapp' && !preference.whatsappAvailable);
+                return (
+                  <View key={channel} style={styles.prefRow}>
+                    <Text style={[typography.small, { color: colors.textSecondary }]}>
+                      {channel === 'sms' ? t('notifications.sms') : channel === 'whatsapp' ? t('notifications.whatsapp') : humanize(channel)}
+                      {unavailable ? ` · ${t('notifications.unavailable')}` : ''}
+                    </Text>
+                    <Switch
+                      value={Boolean(preference[channel])}
+                      disabled={unavailable || updatePreference.isPending}
+                      onValueChange={() => togglePreference(preference, channel)}
+                    />
+                  </View>
+                );
+              })}
             </Card>
           ))}
           {!preferences.data?.length ? (
@@ -210,6 +320,8 @@ const styles = StyleSheet.create({
   detail: { flex: 1, gap: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  read: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actions: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 4 },
   prefRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, height: 42 },
+  input: { borderWidth: 1, borderRadius: 10, height: 40, paddingHorizontal: 10, marginTop: 6 },
 });

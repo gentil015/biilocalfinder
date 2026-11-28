@@ -22,7 +22,6 @@ export default function ForgotPasswordScreen() {
   const theme = useTheme();
   const { colors } = theme;
   const router = useRouter();
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
     control,
@@ -38,57 +37,43 @@ export default function ForgotPasswordScreen() {
       <AppScreenHeader
         eyebrow="Account recovery"
         title="Reset your password"
-        subtitle="We will email you a code if an account exists for that address."
+        subtitle="Enter your email and we will send you a 6-digit reset code."
       />
 
-      {sent ? (
-        <Card variant="elevated">
-          <View style={{ gap: theme.spacing.md }}>
-            <Notice message="If the account exists, a reset code has been sent. Check your email." tone="success" />
-            <Button
-              label="Back to sign in"
-              variant="secondary"
-              onPress={() => router.replace('/login')}
-              fullWidth
-            />
-          </View>
-        </Card>
-      ) : (
-        <Card variant="elevated">
-          <View style={{ gap: theme.spacing.md }}>
-            <FormInput
-              label="Email"
-              control={control}
-              name="email"
-              error={errors.email?.message}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            <Notice message={error} tone="error" />
-            <Button
-              label="Send reset code"
-              loading={isSubmitting}
-              disabled={isSubmitting}
-              onPress={handleSubmit(async (values) => {
-                setError(null);
-                try {
-                  await authApi.requestPasswordReset(values.email);
-                  setSent(true);
-                } catch (caught) {
-                  setError(toApiError(caught).message);
-                }
-              })}
-              fullWidth
-            />
-            <Link
-              href="/login"
-              style={[typography.small, { color: colors.primaryDark, textAlign: 'center' }]}
-            >
-              Back to sign in
-            </Link>
-          </View>
-        </Card>
-      )}
+      <Card variant="elevated">
+        <View style={{ gap: theme.spacing.md }}>
+          <FormInput
+            label="Email"
+            control={control}
+            name="email"
+            error={errors.email?.message}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <Notice message={error} tone="error" />
+          <Button
+            label="Send reset code"
+            loading={isSubmitting}
+            disabled={isSubmitting}
+            onPress={handleSubmit(async (values) => {
+              setError(null);
+              try {
+                await authApi.requestPasswordReset(values.email);
+                router.replace({ pathname: '/reset-password', params: { email: values.email } });
+              } catch (caught) {
+                setError(toApiError(caught).message);
+              }
+            })}
+            fullWidth
+          />
+          <Link
+            href="/login"
+            style={[typography.small, { color: colors.primaryDark, textAlign: 'center' }]}
+          >
+            Back to sign in
+          </Link>
+        </View>
+      </Card>
     </Screen>
   );
 }

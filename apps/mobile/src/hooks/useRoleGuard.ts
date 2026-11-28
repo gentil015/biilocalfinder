@@ -39,6 +39,7 @@ export function useGuestGuard() {
 
   useEffect(() => {
     if (status !== 'authenticated') return;
+    if (user?.emailVerified === false) return;
     const target = homeForRole(user?.role, activeExperience);
     if (pathname !== target) router.replace(target);
   }, [status, user, router, pathname, activeExperience]);

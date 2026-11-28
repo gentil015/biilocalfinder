@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from 'lucide-react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { type Control, type FieldPath, type FieldValues, useController, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
@@ -16,30 +16,31 @@ import { Screen } from '@/src/components/ui/Screen';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { spacing } from '@/src/theme/metrics';
+import { spacing, typography } from '@/src/theme/metrics';
 import { resetPasswordSchema } from '@/src/utils/validation';
 
 type Values = z.infer<typeof resetPasswordSchema>;
 
 export default function ResetPasswordScreen() {
-  const params = useLocalSearchParams<{ token?: string }>();
+  const params = useLocalSearchParams<{ token?: string; code?: string; email?: string }>();
   const router = useRouter();
   const theme = useTheme();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const initialCode = params.code ?? params.token ?? '';
   const {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { token: params.token ?? '', newPassword: '', confirmPassword: '' },
+    defaultValues: { code: initialCode, newPassword: '', confirmPassword: '' },
   });
 
   const onSubmit = async (values: Values) => {
     setError(null);
     try {
-      await authApi.resetPassword(values.token, values.newPassword);
+      await authApi.resetPassword(values.code, values.newPassword);
       setDone(true);
     } catch (caught) {
       setError(toApiError(caught).message);
@@ -51,7 +52,11 @@ export default function ResetPasswordScreen() {
       <AppScreenHeader
         eyebrow="Account recovery"
         title="Choose a new password"
-        subtitle={params.token ? 'Use a new password you have not used here before.' : undefined}
+        subtitle={
+          params.email
+            ? `Enter the 6-digit code sent to ${params.email}.`
+            : 'Enter the 6-digit code from your reset email.'
+        }
       />
 
       {done ? (
@@ -59,13 +64,25 @@ export default function ResetPasswordScreen() {
           <Notice message="Password updated. You can sign in now." tone="success" />
           <Button
             label="Go to sign in"
-            onPress={() => router.replace('/login')}
+            onPress={() => router.replace('/login?reset=1')}
             fullWidth
           />
         </Card>
       ) : (
         <Card variant="elevated">
           <View style={{ gap: theme.spacing.md }}>
+            <FormInput
+              label="Reset code"
+              control={control}
+              name="code"
+              error={errors.code?.message}
+              keyboardType="number-pad"
+              autoCapitalize="none"
+              maxLength={6}
+              textContentType="oneTimeCode"
+              placeholder="123456"
+              hint="Use the 6-digit code from your email"
+            />
             <PasswordField
               label="New password"
               control={control}
@@ -79,7 +96,6 @@ export default function ResetPasswordScreen() {
               name="confirmPassword"
               error={errors.confirmPassword?.message}
             />
-            <Notice message={errors.token?.message ?? null} tone="warning" />
             <Notice message={error} tone="error" />
             <Button
               label="Update password"
@@ -88,6 +104,12 @@ export default function ResetPasswordScreen() {
               disabled={isSubmitting}
               fullWidth
             />
+            <Link
+              href="/forgot-password"
+              style={[typography.small, { color: theme.colors.primaryDark, textAlign: 'center' }]}
+            >
+              Request a new code
+            </Link>
           </View>
         </Card>
       )}

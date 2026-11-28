@@ -23,6 +23,8 @@ Two important pre-existing conditions were found and are **not caused by this wo
 
 Native push notifications (Expo push tokens / FCM / APNs) are **not supported by the current backend**. It only registers Web Push (`endpoint`, `p256dh`, `auth`) subscriptions. This is the largest genuine backend gap for mobile; see §8.
 
+> **Current status (2026-11-28):** the backend now registers Expo push tokens via `POST /notifications/expo-push-subscriptions`, dispatches through Expo's push API when configured, and tracks provider acceptance separately from confirmed delivery. `EXPO_PROJECT_ID` should be set for EAS projects. Web Push and email use `VAPID_*` and `SMTP_*`; SMS/WhatsApp are optional and disabled until `TWILIO_*` or `WHATSAPP_*` are configured. Provider acceptance is not claimed as device delivery, and the messaging UI still only shows `Sent` after server acknowledgement and `Read` when the other participant's `lastReadAt` proves it.
+
 ---
 
 ## 2. Repository layout and conventions
@@ -164,11 +166,11 @@ Admin (mobile defers to the existing web dashboard): `/admin/dashboard`, `/admin
 
 ### 3.5 Notifications and jobs
 
-- `NotificationType` has 28 values (quotes, bookings, messages, verification, reviews, disputes, trust, subscription, discovery).
-- Categories: `QUOTES`, `MESSAGES`, `BOOKINGS`, `REVIEWS`, `TRUST`, `SUBSCRIPTION`, `DISCOVERY`; defaults `{ inApp: true, push: true, email: false }` (`notifications/notification-categories.ts:49-54`).
-- Preferences are per category `PATCH /notifications/preferences` `{ category, inApp, push, email }`.
-- Deep links already exist for `NEW_MESSAGE` (conversationId), `NEW_SERVICE_REQUEST` (requestId), booking lifecycle (bookingId) in `notifications/notification-links.ts:24-51`.
-- BullMQ processor gates in-app/push/email independently; stale Web Push subscriptions (404/410) are deleted (`notifications.processor.ts:34-98`, `channels/push-sender.ts:50-66`).
+- Notification types now cover quotes, bookings, messages, verification, reviews, disputes, trust, account/security, payments/subscriptions (when a real payment integration exists), and system announcements.
+- Categories include `QUOTES`, `MESSAGES`, `BOOKINGS`, `REVIEWS`, `TRUST`, `SUBSCRIPTION`, `DISCOVERY`, `PAYMENTS`, `ACCOUNT`, `SECURITY`, and `SYSTEM`. Defaults include `inApp`, `push`, `email`, `sms`, and `whatsapp`; unavailable channels are visibly disabled.
+- Preferences are managed through `PATCH /notifications/preferences` and `PATCH /notifications/settings` for quiet hours/timezone. Mandatory security notifications cannot be opted out of.
+- Deep links cover conversations, requests, bookings, disputes, reviews, verification, account, subscription/payment, and saved searches in `notifications/notification-links.ts` and the mobile `routeForNotification` helper.
+- BullMQ dispatch is backed by a retryable `NotificationOutbox` and per-channel `NotificationDelivery` records; in-app, web push, Expo push, SMTP email, Twilio SMS, and WhatsApp Cloud adapters are gated by configuration and user preferences. Provider acceptance is tracked as `ACCEPTED`, never as confirmed device delivery.
 
 ### 3.6 Storage and media
 
@@ -264,8 +266,8 @@ Prisma exposes `latitude`/`longitude`; PostGIS columns are added manually in `ap
 | --- | --- | --- | --- |
 | 1 | Working tree already has 59 modified/deleted files; subscription module, payment adapters and billing pages are deleted | Repo state is not HEAD; must not overwrite | Preserve all changes; document; no reset or commit |
 | 2 | `service-offerings.service.ts:7` imports deleted `EntitlementsService`; DI still expects it | API source does not compile in current tree | Pre-existing bug; do not silently fix. Mobile subscription UI will show an honest "not available" state |
-| 3 | No native push-token endpoint; only Web Push `PushSubscription` (`endpoint`, `p256dh`, `auth`) | Expo/FCM/APNs tokens cannot be registered; server cannot send native push | Implement in-app/socket notifications + local notification display now; design smallest compatible backend extension (native token model + Expopush sender) as a separately documented follow-up, not a fake client-side success |
-| 4 | Backend has no mobile-app version/config, no device-token invalidation endpoint for Expo tokens | Need client-side token lifecycle | Store token locally, unregister on logout where possible, tolerate 404/410-like responses |
+| 3 | Native push requires a configured Expo project and EAS credentials in the deployment environment | Remote push cannot be runtime-verified without real credentials | In-app/socket notifications remain authoritative; Expo delivery is attempted only when token registration and provider config exist, and UI never claims delivery from provider acceptance |
+| 4 | Backend has no mobile-app version/config; Expo token invalidation is via `DELETE /notifications/expo-push-subscriptions` | Need client-side token lifecycle | Store token locally, unregister on logout where possible, tolerate 404/410-like responses |
 | 5 | No dedicated "recently viewed" endpoint; personalization `interactions` + `/personalization/home` exist | Home can show real recently-viewed sections only if backend returns them | Use `/personalization/home` payload; never synthesize providers/ratings |
 | 6 | Provider `userId` is not unique; multiple providers per user | Role switching needs provider context | Call `/workspaces` and send `x-workspace-id`; use `/providers/me/profile` for active context |
 | 7 | Manual SQL objects (PostGIS geom, pgvector, provider applications, `isPublic`, assignments, invitation tables) are not in committed migrations | Fresh DB deployments can miss capabilities | Document; mobile depends on running API, not on DB state |
@@ -291,6 +293,6 @@ Prisma exposes `latitude`/`longitude`; PostGIS columns are added manually in `ap
 
 ## 10. Stage 1 conclusion
 
-The mobile application can be built entirely against the existing API, with Bearer auth in SecureStore and workspace-aware requests. No backend rewrite, database duplication, or fake data is required. The only material feature gap is **native push registration**, which will be handled honestly (in-app + socket notifications, documented backend extension path) rather than simulated. The pre-existing subscription-module deletion and broken import are documented as out-of-scope blockers for subscription functionality.
+The mobile application can be built entirely against the existing API, with Bearer auth in SecureStore and workspace-aware requests. No backend rewrite, database duplication, or fake data is required. Native push registration is implemented with honest delivery accounting; real push delivery still requires deployed Expo/EAS credentials and runtime device testing. Payment/refund/subscription event notifications remain intentionally unwired until a real payment integration exists. The pre-existing subscription-module deletion and broken import are documented as out-of-scope blockers for subscription functionality.
 
 **Next stage:** write `docs/MOBILE_PRD.md`, `docs/MOBILE_ARCHITECTURE.md` and `docs/MOBILE_ROADMAP.md`, then create the `apps/mobile` foundation.

@@ -9,6 +9,7 @@ import {
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { STORAGE_SERVICE, StorageService } from '../files/storage.interface';
 import { VerificationService } from '../verification/verification.service';
@@ -22,6 +23,7 @@ export class UsersService {
     private audit: AuditLogService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
     private verification: VerificationService,
+    private notifications: NotificationsService,
   ) {}
 
   async findById(id: string) {
@@ -67,7 +69,8 @@ export class UsersService {
     if (data.firstName !== undefined) update.firstName = data.firstName;
     if (data.lastName !== undefined) update.lastName = data.lastName;
     if (data.avatarUrl !== undefined) update.avatarUrl = data.avatarUrl;
-    if (Object.keys(update).length === 0) return this.findById(id);
+    const changedFields = Object.keys(update);
+    if (changedFields.length === 0) return this.findById(id);
 
     if (nextPhone) {
       const existing = await this.prisma.user.findFirst({
@@ -108,6 +111,15 @@ export class UsersService {
         this.logger.warn(`Could not audit phone change for ${id}: ${(err as Error).message}`);
       });
     }
+
+    await this.notifications.notify({
+      userId: id,
+      type: 'ACCOUNT_UPDATED',
+      title: 'Account updated',
+      body: 'Your account details were updated.',
+      data: { changedFields, phoneChanged },
+      dedupeKey: `account-updated:${id}:${Date.now()}`,
+    });
 
     return this.findById(id);
   }

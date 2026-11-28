@@ -21,6 +21,10 @@ export interface EmailSender {
 
 export const EMAIL_SENDER = 'EMAIL_SENDER';
 
+export function isEmailConfigured(): boolean {
+  return Boolean(process.env.SMTP_HOST);
+}
+
 @Injectable()
 export class LoggingEmailSender implements EmailSender {
   private readonly logger = new Logger('EmailSender');

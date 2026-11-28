@@ -1,0 +1,136 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { View } from 'react-native';
+import { z } from 'zod';
+import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
+import { Button } from '@/src/components/ui/Button';
+import { Card } from '@/src/components/ui/Card';
+import { FormInput } from '@/src/components/ui/FormInput';
+import { Notice } from '@/src/components/ui/Notice';
+import { Screen } from '@/src/components/ui/Screen';
+import { postAuthRouteForRole } from '@/src/navigation/role-routes';
+import { authApi } from '@/src/services/api/endpoints/auth';
+import { toApiError } from '@/src/services/api/errors';
+import { useAppStore } from '@/src/stores/app.store';
+import { useAuthStore } from '@/src/stores/auth.store';
+import { useTheme } from '@/src/theme/ThemeProvider';
+import { otpSchema } from '@/src/utils/validation';
+
+type Values = z.infer<typeof otpSchema>;
+
+export default function VerifyEmailScreen() {
+  const router = useRouter();
+  const theme = useTheme();
+  const user = useAuthStore((state) => state.user);
+  const authStatus = useAuthStore((state) => state.status);
+  const [codeSent, setCodeSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const requested = useRef(false);
+  const sendingRef = useRef(false);
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<Values>({
+    resolver: zodResolver(otpSchema),
+    defaultValues: { code: '' },
+  });
+
+  const finish = useCallback(async () => {
+    const role = useAuthStore.getState().user?.role;
+    if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
+    router.replace(postAuthRouteForRole(role));
+  }, [router]);
+
+  const requestCode = useCallback(async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setMessage(null);
+    try {
+      await authApi.requestContactCode('EMAIL');
+      setCodeSent(true);
+    } catch (error) {
+      setMessage(toApiError(error).message);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authStatus === 'anonymous') {
+      router.replace('/login');
+    }
+  }, [authStatus, router]);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || requested.current) return;
+    requested.current = true;
+    if (useAuthStore.getState().user?.emailVerified === true) {
+      void finish();
+      return;
+    }
+    void requestCode();
+  }, [authStatus, finish, requestCode]);
+
+  const confirm = async (values: Values) => {
+    setMessage(null);
+    try {
+      await authApi.confirmContactCode('EMAIL', values.code);
+      await useAuthStore.getState().refreshUser();
+      await finish();
+    } catch (error) {
+      setMessage(toApiError(error).message);
+    }
+  };
+
+  return (
+    <Screen contentStyle={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.xxl }}>
+      <AppScreenHeader
+        eyebrow="One last step"
+        title="Verify your email"
+        subtitle={
+          user?.email
+            ? `We sent a 6-digit code to ${user.email}. Enter it below to finish setting up your account.`
+            : 'We sent a 6-digit code to your email address. Enter it below to finish setting up.'
+        }
+      />
+
+      <Card variant="elevated">
+        <View style={{ gap: theme.spacing.md }}>
+          <FormInput
+            label="6-digit email code"
+            control={control}
+            name="code"
+            error={errors.code?.message}
+            keyboardType="number-pad"
+            autoCapitalize="none"
+          />
+          <Notice message={errors.code?.message ?? null} tone="warning" />
+          <Notice message={message} tone="error" />
+          <Button
+            label="Verify email"
+            onPress={handleSubmit(confirm)}
+            loading={isSubmitting}
+            disabled={isSubmitting || !codeSent}
+            fullWidth
+          />
+          <Button
+            label={codeSent ? 'Resend code' : 'Send code'}
+            variant="secondary"
+            onPress={() => void requestCode()}
+            loading={sending}
+            disabled={sending}
+            fullWidth
+          />
+        </View>
+      </Card>
+
+      <Button label="Skip for now" variant="ghost" onPress={() => void finish()} fullWidth />
+    </Screen>
+  );
+}

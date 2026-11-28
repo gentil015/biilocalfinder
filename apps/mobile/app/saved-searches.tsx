@@ -2,17 +2,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Trash2 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
+import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
@@ -158,17 +158,15 @@ export default function SavedSearchesScreen() {
         ) : categoryOptions.length ? (
           <View style={{ gap: spacing.sm }}>
             <Text style={[typography.bodyStrong, { color: colors.text }]}>Category</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              <Chip label="Any" selected={!categoryId} onPress={() => { setCategoryId(''); setServiceId(''); }} />
-              {categoryOptions.map((category) => (
-                <Chip
-                  key={category.id}
-                  label={category.name}
-                  selected={categoryId === category.id}
-                  onPress={() => { setCategoryId(category.id); setServiceId(''); }}
-                />
-              ))}
-            </ScrollView>
+            <SearchableChips
+              options={categoryOptions.map((category) => ({ id: category.id, label: category.name }))}
+              selectedIds={categoryId ? [categoryId] : []}
+              onSelect={(id) => { setCategoryId(id); setServiceId(''); }}
+              onClear={() => { setCategoryId(''); setServiceId(''); }}
+              clearLabel="Any"
+              placeholder="Search categories"
+              emptyLabel="No categories match your search."
+            />
           </View>
         ) : null}
         {categoryId ? (
@@ -179,17 +177,15 @@ export default function SavedSearchesScreen() {
           ) : services.data?.length ? (
             <View style={{ gap: spacing.sm }}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>Service</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                <Chip label="Any" selected={!serviceId} onPress={() => setServiceId('')} />
-                {services.data.map((service) => (
-                  <Chip
-                    key={service.id}
-                    label={service.name}
-                    selected={serviceId === service.id}
-                    onPress={() => setServiceId(service.id)}
-                  />
-                ))}
-              </ScrollView>
+              <SearchableChips
+                options={services.data.map((service) => ({ id: service.id, label: service.name }))}
+                selectedIds={serviceId ? [serviceId] : []}
+                onSelect={setServiceId}
+                onClear={() => setServiceId('')}
+                clearLabel="Any"
+                placeholder="Search services"
+                emptyLabel="No services match your search."
+              />
             </View>
           ) : (
             <Notice message="No services for this category." tone="info" />
@@ -267,7 +263,6 @@ export default function SavedSearchesScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: { gap: 8, paddingVertical: 4 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 },
 });

@@ -12,6 +12,10 @@ describe('NotificationsService email defaults', () => {
           Promise.resolve(rows.find((row) => row.category === where.userId_category.category) ?? null),
         ),
       },
+      notificationOutbox: {
+        upsert: jest.fn().mockResolvedValue({}),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       user: { findUnique: jest.fn().mockResolvedValue({ role }) },
     };
     return { service: new NotificationsService(prisma, queue) };
@@ -45,12 +49,45 @@ describe('NotificationsService email defaults', () => {
   });
 });
 
+describe('NotificationsService dedupe', () => {
+  it('uses a stable BullMQ job id when a dedupe key is supplied', async () => {
+    const queue: any = { add: jest.fn(), addBulk: jest.fn() };
+    const prisma: any = {
+      notificationOutbox: { upsert: jest.fn().mockResolvedValue({}) },
+    };
+    const service = new NotificationsService(prisma, queue);
+    const data = {
+      userId: 'u1',
+      type: NotificationType.NEW_MESSAGE,
+      title: 'New message',
+      dedupeKey: 'message:m1:u1',
+    };
+
+    await service.notify(data);
+
+    expect(queue.add).toHaveBeenCalledWith(
+      'dispatch',
+      expect.objectContaining(data),
+      expect.objectContaining({ jobId: 'message:m1:u1' }),
+    );
+  });
+});
+
 describe('NotificationsService queue failures', () => {
   const data = { userId: 'u1', type: NotificationType.NEW_SERVICE_REQUEST, title: 'New service request' };
 
+  function prismaMock() {
+    return {
+      notificationOutbox: {
+        upsert: jest.fn().mockResolvedValue({}),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    } as any;
+  }
+
   it('does not fail the caller when a single notification cannot be queued', async () => {
     const queue: any = { add: jest.fn().mockRejectedValue(new Error('redis down')), addBulk: jest.fn() };
-    const service = new NotificationsService({} as any, queue);
+    const service = new NotificationsService(prismaMock(), queue);
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
 
     await expect(service.notify(data)).resolves.toBeUndefined();
@@ -58,9 +95,20 @@ describe('NotificationsService queue failures', () => {
 
   it('does not fail the caller when bulk notifications cannot be queued', async () => {
     const queue: any = { add: jest.fn(), addBulk: jest.fn().mockRejectedValue(new Error('redis down')) };
-    const service = new NotificationsService({} as any, queue);
+    const service = new NotificationsService(prismaMock(), queue);
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
 
     await expect(service.notifyMany([data])).resolves.toBeUndefined();
+  });
+
+  it('does not fail the caller when the outbox write fails', async () => {
+    const prisma = prismaMock();
+    prisma.notificationOutbox.upsert.mockRejectedValue(new Error('db down'));
+    const queue: any = { add: jest.fn(), addBulk: jest.fn() };
+    const service = new NotificationsService(prisma, queue);
+    jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+
+    await expect(service.notify(data)).resolves.toBeUndefined();
+    expect(queue.add).not.toHaveBeenCalled();
   });
 });

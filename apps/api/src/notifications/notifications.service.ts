@@ -1,13 +1,35 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { randomUUID } from 'crypto';
 import { NotificationCategory, NotificationType, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CATEGORY_LABELS, DEFAULT_PREFERENCE, NOTIFICATION_TYPE_CATEGORY } from './notification-categories';
+import {
+  CATEGORY_LABELS,
+  DEFAULT_PREFERENCE,
+  NOTIFICATION_TYPE_CATEGORY,
+  NotificationChannel,
+  NotificationPriority,
+  isMandatoryNotification,
+  priorityForType,
+} from './notification-categories';
 import { UpdatePreferenceDto } from './dto/update-preference.dto';
 import { RegisterPushSubscriptionDto } from './dto/register-push-subscription.dto';
+import { RegisterExpoPushSubscriptionDto } from './dto/register-expo-push-subscription.dto';
+import { UpdateNotificationSettingsDto } from './dto/update-notification-settings.dto';
+import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
+import { isSmsConfigured } from './channels/sms-sender';
+import { isWhatsAppConfigured } from './channels/whatsapp-sender';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
+export const NOTIFICATION_OUTBOX_RECOVERY_JOB = 'recover-outbox';
 
 export interface NotificationJobData {
   userId: string;
@@ -15,17 +37,34 @@ export interface NotificationJobData {
   title: string;
   body?: string;
   data?: Record<string, unknown>;
+  dedupeKey?: string;
+  eventKey?: string;
+  priority?: NotificationPriority;
+  channels?: NotificationChannel[];
+  category?: NotificationCategory;
+  locale?: string;
+  delayMs?: number;
 }
 
-// Providers run their business off the platform, so email is on by default
-// for them — their account email is the address they registered with. Clients
-// keep email off by default and can opt in from notification settings.
+export interface NotificationListFilter {
+  category?: NotificationCategory;
+  unreadOnly?: boolean;
+  archived?: boolean;
+}
+
 function defaultEmailForRole(role: UserRole | null | undefined): boolean {
   return role === UserRole.PROVIDER;
 }
 
+function defaultTypeForCategory(category: NotificationCategory): NotificationType {
+  const type = (Object.keys(NOTIFICATION_TYPE_CATEGORY) as NotificationType[]).find(
+    (value) => NOTIFICATION_TYPE_CATEGORY[value] === category,
+  );
+  return type ?? NotificationType.SYSTEM_ANNOUNCEMENT;
+}
+
 @Injectable()
-export class NotificationsService {
+export class NotificationsService implements OnModuleInit {
   private readonly logger = new Logger(NotificationsService.name);
 
   constructor(
@@ -33,54 +72,228 @@ export class NotificationsService {
     @InjectQueue(NOTIFICATIONS_QUEUE) private queue: Queue<NotificationJobData>,
   ) {}
 
-  // Callers (ServiceRequests/Quotes/Bookings/Reviews/Verification/
-  // Favorites/SavedSearches) just enqueue a job — they never touch
-  // in-app/push/email directly or check the user's preferences themselves;
-  // NotificationsProcessor is the one place that fans out to channels.
-  async notify(data: NotificationJobData) {
+  async onModuleInit() {
+    try {
+      await this.queue.add(
+        NOTIFICATION_OUTBOX_RECOVERY_JOB,
+        {} as NotificationJobData,
+        {
+          jobId: NOTIFICATION_OUTBOX_RECOVERY_JOB,
+          repeat: { every: 60_000 },
+          removeOnComplete: true,
+          removeOnFail: true,
+        },
+      );
+    } catch (err) {
+      this.logger.warn(`Could not schedule outbox recovery: ${(err as Error).message}`);
+    }
+  }
+
+  async notify(input: NotificationJobData) {
+    const eventKey = input.eventKey ?? input.dedupeKey ?? randomUUID();
+    const data: NotificationJobData = {
+      ...input,
+      eventKey,
+      dedupeKey: input.dedupeKey ?? eventKey,
+      priority: input.priority ?? priorityForType(input.type),
+      category: input.category ?? NOTIFICATION_TYPE_CATEGORY[input.type],
+    };
+
+    try {
+      await this.prisma.notificationOutbox.upsert({
+        where: { eventKey },
+        create: {
+          eventKey,
+          userId: data.userId,
+          type: data.type,
+          payload: data as any,
+        },
+        update: {
+          status: 'PENDING',
+          attempts: 0,
+          lastError: null,
+          availableAt: new Date(),
+          payload: data as any,
+        },
+      });
+    } catch (err) {
+      this.logger.warn(`Could not write notification outbox (${data.type}): ${(err as Error).message}`);
+      return;
+    }
+
+    await this.enqueue(data);
+  }
+
+  async notifyMany(items: NotificationJobData[]) {
+    if (items.length === 0) return;
+    const prepared = items.map((input) => {
+      const eventKey = input.eventKey ?? input.dedupeKey ?? randomUUID();
+      return {
+        ...input,
+        eventKey,
+        dedupeKey: input.dedupeKey ?? eventKey,
+        priority: input.priority ?? priorityForType(input.type),
+        category: input.category ?? NOTIFICATION_TYPE_CATEGORY[input.type],
+      } satisfies NotificationJobData;
+    });
+
+    try {
+      await this.prisma.notificationOutbox.createMany({
+        data: prepared.map((data) => ({
+          eventKey: data.eventKey!,
+          userId: data.userId,
+          type: data.type,
+          payload: data as any,
+          availableAt: new Date(Date.now() + (data.delayMs ?? 0)),
+        })),
+        skipDuplicates: true,
+      });
+    } catch (err) {
+      this.logger.warn(`Could not write ${prepared.length} outbox rows: ${(err as Error).message}`);
+      return;
+    }
+
+    try {
+      await this.queue.addBulk(
+        prepared.map((data) => ({
+          name: 'dispatch',
+          data,
+          opts: {
+            jobId: data.dedupeKey,
+            attempts: 3,
+            backoff: { type: 'exponential' as const, delay: 2000 },
+            ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
+          },
+        })),
+      );
+    } catch (err) {
+      this.logger.warn(`Could not enqueue ${prepared.length} notifications: ${(err as Error).message}`);
+    }
+  }
+
+  private async enqueue(data: NotificationJobData) {
     try {
       await this.queue.add('dispatch', data, {
         attempts: 3,
         backoff: { type: 'exponential', delay: 2000 },
+        ...(data.dedupeKey ? { jobId: data.dedupeKey } : {}),
+        ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
       });
     } catch (err) {
       this.logger.warn(`Could not enqueue notification (${data.type}): ${(err as Error).message}`);
     }
   }
 
-  // Bulk version for fan-out cases (a public request matching many
-  // providers). One round-trip to Redis instead of one per recipient —
-  // important when a broadcast legitimately matches dozens of providers.
-  async notifyMany(items: NotificationJobData[]) {
-    if (items.length === 0) return;
-    try {
-      await this.queue.addBulk(
-        items.map((data) => ({
-          name: 'dispatch',
-          data,
-          opts: {
-            attempts: 3,
-            backoff: { type: 'exponential' as const, delay: 2000 },
-          },
-        })),
-      );
-    } catch (err) {
-      this.logger.warn(`Could not enqueue ${items.length} notifications: ${(err as Error).message}`);
-    }
+  async claimOutboxEvent(eventKey: string | undefined, attempts = 1) {
+    if (!eventKey) return;
+    await this.prisma.notificationOutbox.updateMany({
+      where: { eventKey },
+      data: { status: 'PROCESSING', attempts: Math.max(attempts, 1) },
+    });
   }
 
-  async findMine(userId: string, page = 1, limit = 20) {
+  async completeOutboxEvent(eventKey: string | undefined, status: 'DONE' | 'FAILED', error?: string) {
+    if (!eventKey) return;
+    await this.prisma.notificationOutbox.updateMany({
+      where: { eventKey, status: { not: 'DONE' } },
+      data: {
+        status,
+        lastError: error ? error.slice(0, 1000) : null,
+        processedAt: new Date(),
+      },
+    });
+  }
+
+  async trackDelivery(
+    eventKey: string | undefined,
+    userId: string,
+    channel: string,
+    result: { status: string; provider?: string; providerMessageId?: string; error?: string },
+  ) {
+    if (!eventKey) return;
+    const data = {
+      status: result.status,
+      provider: result.provider,
+      providerMessageId: result.providerMessageId,
+      error: result.error?.slice(0, 1000),
+      sentAt: result.status === 'ACCEPTED' || result.status === 'DELIVERED' ? new Date() : null,
+      attempts: 1,
+    };
+    await this.prisma.notificationDelivery.upsert({
+      where: { eventKey_channel: { eventKey, channel } },
+      create: { eventKey, userId, channel, ...data },
+      update: {
+        ...data,
+        attempts: { increment: 1 } as any,
+      },
+    });
+  }
+
+  async recoverPendingOutbox() {
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        eventKey: string;
+        userId: string;
+        type: NotificationType;
+        payload: NotificationJobData;
+        attempts: number;
+      }>
+    >`
+      UPDATE "notification_outbox"
+      SET status = 'PROCESSING', attempts = attempts + 1, "lastError" = NULL
+      WHERE status IN ('PENDING', 'PROCESSING')
+        AND "availableAt" <= NOW()
+        AND attempts < 5
+      ORDER BY "availableAt" ASC
+      LIMIT 100
+      RETURNING "eventKey", "userId", "type", payload, attempts
+    `;
+    if (rows.length === 0) return 0;
+
+    await this.queue.addBulk(
+      rows.map((row) => ({
+        name: 'dispatch',
+        data: {
+          ...row.payload,
+          eventKey: row.eventKey,
+          userId: row.userId,
+          type: row.type,
+        } as NotificationJobData,
+        opts: {
+          jobId: row.eventKey,
+          attempts: 3,
+          backoff: { type: 'exponential' as const, delay: 2000 },
+        },
+      })),
+    );
+    return rows.length;
+  }
+
+  async findMine(userId: string, page = 1, limit = 20, filters: NotificationListFilter = {}) {
+    const safeLimit = Math.min(Math.max(limit, 1), 100);
+    const types = filters.category
+      ? (Object.keys(NOTIFICATION_TYPE_CATEGORY) as NotificationType[]).filter(
+          (type) => NOTIFICATION_TYPE_CATEGORY[type] === filters.category,
+        )
+      : undefined;
+    const where = {
+      userId,
+      archivedAt: filters.archived ? { not: null } : null,
+      ...(filters.unreadOnly ? { readAt: null } : {}),
+      ...(types ? { type: { in: types } } : {}),
+    };
+
     const [items, total, unreadCount] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
-        where: { userId },
+        where,
         orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
+        skip: (Math.max(page, 1) - 1) * safeLimit,
+        take: safeLimit,
       }),
-      this.prisma.notification.count({ where: { userId } }),
-      this.prisma.notification.count({ where: { userId, readAt: null } }),
+      this.prisma.notification.count({ where }),
+      this.prisma.notification.count({ where: { userId, archivedAt: null, readAt: null } }),
     ]);
-    return { items, total, unreadCount, page, limit };
+    return { items, total, unreadCount, page: Math.max(page, 1), limit: safeLimit };
   }
 
   async markRead(id: string, userId: string) {
@@ -91,20 +304,25 @@ export class NotificationsService {
 
   async markAllRead(userId: string) {
     await this.prisma.notification.updateMany({
-      where: { userId, readAt: null },
+      where: { userId, archivedAt: null, readAt: null },
       data: { readAt: new Date() },
     });
     return { success: true };
   }
 
-  // ---------------------------------------------------------------------
-  // Preferences
-  // ---------------------------------------------------------------------
+  async archive(id: string, userId: string) {
+    const notification = await this.prisma.notification.findUnique({ where: { id } });
+    if (!notification || notification.userId !== userId) throw new NotFoundException('Notification not found');
+    return this.prisma.notification.update({ where: { id }, data: { archivedAt: new Date() } });
+  }
 
-  // A missing row means "use the defaults" (schema.prisma column defaults
-  // == DEFAULT_PREFERENCE) — every category still appears with a sensible
-  // state on first visit, without a signup-time job populating every row
-  // for every user.
+  async remove(id: string, userId: string) {
+    const notification = await this.prisma.notification.findUnique({ where: { id } });
+    if (!notification || notification.userId !== userId) throw new NotFoundException('Notification not found');
+    await this.prisma.notification.delete({ where: { id } });
+    return { success: true };
+  }
+
   async getPreferences(userId: string) {
     const [rows, user] = await Promise.all([
       this.prisma.notificationPreference.findMany({ where: { userId } }),
@@ -112,6 +330,9 @@ export class NotificationsService {
     ]);
     const byCategory = new Map(rows.map((r: any) => [r.category, r]));
     const defaultEmail = defaultEmailForRole(user?.role);
+    const smsAvailable = isSmsConfigured();
+    const whatsappAvailable = isWhatsAppConfigured();
+
     return (Object.keys(CATEGORY_LABELS) as NotificationCategory[]).map((category) => {
       const row = byCategory.get(category) as any;
       return {
@@ -120,22 +341,58 @@ export class NotificationsService {
         inApp: row?.inApp ?? DEFAULT_PREFERENCE.inApp,
         push: row?.push ?? DEFAULT_PREFERENCE.push,
         email: row?.email ?? defaultEmail,
+        sms: row?.sms ?? DEFAULT_PREFERENCE.sms,
+        whatsapp: row?.whatsapp ?? DEFAULT_PREFERENCE.whatsapp,
+        smsAvailable,
+        whatsappAvailable,
       };
     });
   }
 
   async updatePreference(userId: string, dto: UpdatePreferenceDto) {
+    const fields = (['inApp', 'push', 'email', 'sms', 'whatsapp'] as const).reduce<Record<string, boolean>>(
+      (acc, key) => {
+        if (dto[key] !== undefined) acc[key] = dto[key] as boolean;
+        return acc;
+      },
+      {},
+    );
     await this.prisma.notificationPreference.upsert({
       where: { userId_category: { userId, category: dto.category } },
-      create: { userId, category: dto.category, inApp: dto.inApp, push: dto.push, email: dto.email },
-      update: { inApp: dto.inApp, push: dto.push, email: dto.email },
+      create: { userId, category: dto.category, ...DEFAULT_PREFERENCE, ...fields },
+      update: fields,
     });
     return this.getPreferences(userId);
   }
 
-  // Used by NotificationsProcessor — resolves a NotificationType straight
-  // to the effective preference, so callers never need to know about
-  // NOTIFICATION_TYPE_CATEGORY themselves.
+  async getNotificationSettings(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        locale: true,
+        quietHoursEnabled: true,
+        quietHoursStart: true,
+        quietHoursEnd: true,
+        notificationTimezone: true,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async updateNotificationSettings(userId: string, dto: UpdateNotificationSettingsDto) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(dto.quietHoursEnabled !== undefined ? { quietHoursEnabled: dto.quietHoursEnabled } : {}),
+        ...(dto.quietHoursStart !== undefined ? { quietHoursStart: dto.quietHoursStart } : {}),
+        ...(dto.quietHoursEnd !== undefined ? { quietHoursEnd: dto.quietHoursEnd } : {}),
+        ...(dto.notificationTimezone !== undefined ? { notificationTimezone: dto.notificationTimezone } : {}),
+      },
+    });
+    return this.getNotificationSettings(userId);
+  }
+
   async getEffectivePreferenceForType(userId: string, type: NotificationType) {
     const category = NOTIFICATION_TYPE_CATEGORY[type];
     const [row, user] = await Promise.all([
@@ -149,17 +406,13 @@ export class NotificationsService {
       inApp: row?.inApp ?? DEFAULT_PREFERENCE.inApp,
       push: row?.push ?? DEFAULT_PREFERENCE.push,
       email: row?.email ?? defaultEmailForRole(user?.role),
+      sms: row?.sms ?? DEFAULT_PREFERENCE.sms,
+      whatsapp: row?.whatsapp ?? DEFAULT_PREFERENCE.whatsapp,
+      mandatory: isMandatoryNotification(type),
     };
   }
 
-  // ---------------------------------------------------------------------
-  // Push subscriptions
-  // ---------------------------------------------------------------------
-
   async registerPushSubscription(userId: string, dto: RegisterPushSubscriptionDto) {
-    // A browser can re-register the same endpoint (e.g. after clearing
-    // permission and re-subscribing); upsert on the unique endpoint rather
-    // than erroring, and re-point it at whichever user asked most recently.
     return this.prisma.pushSubscription.upsert({
       where: { endpoint: dto.endpoint },
       create: { userId, endpoint: dto.endpoint, p256dh: dto.p256dh, auth: dto.auth, userAgent: dto.userAgent },
@@ -170,5 +423,83 @@ export class NotificationsService {
   async removePushSubscription(userId: string, endpoint: string) {
     await this.prisma.pushSubscription.deleteMany({ where: { userId, endpoint } });
     return { success: true };
+  }
+
+  async registerExpoPushSubscription(userId: string, dto: RegisterExpoPushSubscriptionDto) {
+    const existing = await this.prisma.expoPushSubscription.findUnique({ where: { token: dto.token } });
+    if (existing && existing.userId !== userId) {
+      throw new ForbiddenException('This push token belongs to another account');
+    }
+    return this.prisma.expoPushSubscription.upsert({
+      where: { token: dto.token },
+      create: { userId, token: dto.token, deviceName: dto.deviceName },
+      update: { userId, deviceName: dto.deviceName },
+    });
+  }
+
+  async removeExpoPushSubscription(userId: string, token: string) {
+    await this.prisma.expoPushSubscription.deleteMany({ where: { userId, token } });
+    return { success: true };
+  }
+
+  async broadcast(dto: AdminBroadcastDto) {
+    if (!dto.userIds?.length && !dto.role && !dto.category) {
+      throw new BadRequestException('Broadcasts must target user IDs, a role, or a category');
+    }
+    const type = dto.type ?? (dto.category ? defaultTypeForCategory(dto.category) : NotificationType.SYSTEM_ANNOUNCEMENT);
+    const users = await this.prisma.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        ...(dto.userIds?.length ? { id: { in: dto.userIds } } : {}),
+        ...(dto.role ? { role: dto.role } : {}),
+      },
+      select: { id: true },
+      take: dto.limit ?? 1000,
+    });
+    if (users.length === 0) return { recipients: 0, broadcastId: randomUUID() };
+
+    const broadcastId = randomUUID();
+    const delayMs = dto.sendAt ? Math.max(0, new Date(dto.sendAt).getTime() - Date.now()) : 0;
+    await this.notifyMany(
+      users.map((user) => ({
+        userId: user.id,
+        type,
+        title: dto.title,
+        body: dto.body,
+        data: { ...(dto.data ?? {}), broadcastId },
+        eventKey: `${broadcastId}:${user.id}`,
+        dedupeKey: `${dto.dedupePrefix ?? broadcastId}:${user.id}`,
+        priority: dto.priority ?? priorityForType(type),
+        channels: dto.channels,
+        category: dto.category ?? NOTIFICATION_TYPE_CATEGORY[type],
+        delayMs,
+      })),
+    );
+    return { recipients: users.length, broadcastId };
+  }
+
+  async getDeliveryAnalytics(userId?: string) {
+    const [byStatus, byChannel, recent] = await this.prisma.$transaction([
+      this.prisma.notificationDelivery.groupBy({
+        by: ['status'],
+        where: userId ? { userId } : undefined,
+        _count: { _all: true },
+      }),
+      this.prisma.notificationDelivery.groupBy({
+        by: ['channel'],
+        where: userId ? { userId } : undefined,
+        _count: { _all: true },
+      }),
+      this.prisma.notificationDelivery.findMany({
+        where: userId ? { userId } : undefined,
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+    ]);
+    return {
+      byStatus: Object.fromEntries(byStatus.map((row) => [row.status, row._count._all])),
+      byChannel: Object.fromEntries(byChannel.map((row) => [row.channel, row._count._all])),
+      recent,
+    };
   }
 }

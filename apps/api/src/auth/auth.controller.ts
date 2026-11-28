@@ -42,7 +42,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('login')
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.authService.login(dto);
+    const session = await this.authService.login(dto, this.deviceLabel(req));
     return this.sendSession(req, res, session);
   }
 
@@ -50,7 +50,7 @@ export class AuthController {
   @Post('google')
   async google(@Body() dto: GoogleAuthDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const identity = await this.googleAuthService.verifyIdToken(dto.idToken);
-    const session = await this.authService.authenticateWithGoogle(identity, dto);
+    const session = await this.authService.authenticateWithGoogle(identity, dto, this.deviceLabel(req));
     return this.sendSession(req, res, session);
   }
 
@@ -109,6 +109,17 @@ export class AuthController {
   @Post('password-reset/confirm')
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.newPassword);
+  }
+
+  private deviceLabel(req: Request): string {
+    const ua = req.headers['user-agent'];
+    if (typeof ua !== 'string') return 'a new device';
+    const value = ua.toLowerCase();
+    if (value.includes('android')) return 'Android';
+    if (value.includes('iphone') || value.includes('ipad') || value.includes('ios')) return 'iOS';
+    if (value.includes('mac os') || value.includes('macintosh')) return 'Mac';
+    if (value.includes('windows')) return 'Windows';
+    return 'a new device';
   }
 
   private sendSession(

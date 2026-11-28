@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, BellRing, Settings } from 'lucide-react';
 import { notificationsApi } from '@/lib/api';
+import { notificationHref } from '@/lib/notification-links';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
 import { EmptyState } from '@/components/ui/page';
@@ -17,66 +18,6 @@ interface NotificationItem {
   data: Record<string, unknown> | null;
   readAt: string | null;
   createdAt: string;
-}
-
-function stringData(item: NotificationItem, key: string): string | null {
-  const value = item.data?.[key];
-  return typeof value === 'string' ? value : null;
-}
-
-// Every notification already carries the identifier its destination needs
-// (the API does the same mapping for email deep-links in
-// notification-links.ts). Keep the client-side map here so an in-app
-// notification is actually actionable instead of a dead line of text.
-function notificationHref(item: NotificationItem, isProvider: boolean): string | null {
-  const bookingId = stringData(item, 'bookingId');
-  const requestId = stringData(item, 'requestId');
-  const conversationId = stringData(item, 'conversationId');
-  const disputeId = stringData(item, 'disputeId');
-  const providerId = stringData(item, 'providerId');
-  const savedSearchId = stringData(item, 'savedSearchId');
-
-  switch (item.type) {
-    case 'NEW_MESSAGE':
-      return conversationId ? `/messages/${conversationId}` : null;
-    case 'NEW_SERVICE_REQUEST':
-      return requestId ? `/provider/requests/${requestId}` : null;
-    case 'NEW_QUOTE':
-    case 'QUOTE_ACCEPTED':
-    case 'QUOTE_REJECTED':
-    case 'QUOTE_UPDATED':
-      if (bookingId) return `/bookings/${bookingId}`;
-      if (requestId) return isProvider ? `/provider/requests/${requestId}` : `/requests/${requestId}`;
-      return isProvider ? '/provider/requests' : '/requests';
-    case 'BOOKING_CREATED':
-    case 'BOOKING_UPDATED':
-    case 'BOOKING_COMPLETED':
-    case 'BOOKING_REMINDER':
-      return bookingId ? `/bookings/${bookingId}` : null;
-    case 'NEW_REVIEW':
-      return '/provider/reviews';
-    case 'REVIEW_RESPONSE':
-      // The recipient is the client — the provider's public profile is the
-      // only surface where they can see the reply and review context.
-      return providerId ? `/providers/${providerId}` : null;
-    case 'VERIFICATION_UPDATED':
-    case 'VERIFICATION_EXPIRING':
-      return '/provider/verification';
-    case 'SUBSCRIPTION_EXPIRING':
-    case 'SUBSCRIPTION_EXPIRED':
-      return '/dashboard';
-    case 'FAVORITE_PROVIDER_AVAILABLE':
-      return providerId ? `/providers/${providerId}` : null;
-    case 'NEW_PROVIDER_MATCH':
-      return savedSearchId ? '/saved-searches' : null;
-    case 'DISPUTE_OPENED':
-    case 'DISPUTE_RESPONSE':
-    case 'DISPUTE_UNDER_REVIEW':
-    case 'DISPUTE_RESOLVED':
-      return disputeId ? `/disputes/${disputeId}` : null;
-    default:
-      return null;
-  }
 }
 
 export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right' }) {
@@ -227,6 +168,13 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
           )}
 
           <div className="border-t border-ink-200 p-1.5">
+            <Link
+              href="/notifications"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-ink-600 transition hover:bg-ink-50 hover:text-ink-950"
+            >
+              <Bell className="h-3.5 w-3.5" aria-hidden="true" /> {tr("View all notifications")}
+            </Link>
             <Link
               href="/settings/notifications"
               onClick={() => setOpen(false)}

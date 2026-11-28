@@ -9,7 +9,7 @@
  * note at the top of that file). When the monorepo gains real workspaces, fold
  * this into a shared `Locale` type rather than keeping two lists.
  */
-export const SUPPORTED_LOCALES = ['en', 'rw'] as const;
+export const SUPPORTED_LOCALES = ['en', 'rw', 'fr'] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 

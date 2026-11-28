@@ -7,6 +7,7 @@ import * as Sentry from '@sentry/node';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
+import { isAllowedOrigin } from './common/utils/cors';
 
 // Monitoring integration points (spec §Monitoring — "prepare integration
 // points... do not over-engineer"). Sentry activates only if SENTRY_DSN is
@@ -44,23 +45,8 @@ async function bootstrap() {
   app.use(requestIdMiddleware);
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: true, limit: '1mb' }));
-  const corsOrigin = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(',')
-        .map((o) => o.trim())
-        .filter(Boolean)
-    : [];
   app.enableCors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      if (corsOrigin.includes(origin)) return callback(null, true);
-      if (process.env.NODE_ENV !== 'production') return callback(null, true);
-      // No wildcard preview domains in production: an open *.vercel.app
-      // allowlist lets anyone host a page that makes credentialed calls.
-      if (process.env.ALLOW_VERCEL_PREVIEWS === 'true' && origin.endsWith('.vercel.app')) {
-        return callback(null, true);
-      }
-      return callback(null, false);
-    },
+    origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
     credentials: true,
   });
 

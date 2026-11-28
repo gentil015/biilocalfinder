@@ -402,12 +402,19 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <main className="page-workspace pb-28 pt-6 md:pb-12 md:pt-8">
-      {/* ------------------------------------------------------------------
-          Hero. A night surface with the aurora mesh, so the profile opens on
-          the same light as the landing page. Identity, trust and the primary
-          actions sit here; the proof numbers run across the base.
-          ------------------------------------------------------------------ */}
-      <header className="relative overflow-hidden rounded-3xl bg-home-night text-white shadow-xl animate-fade-up">
+      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium text-ink-500">
+        <Link href="/" className="hover:text-brand-700">Home</Link>
+        <span aria-hidden="true" className="text-ink-300">/</span>
+        <Link
+          href={topCategory ? `/search?q=${encodeURIComponent(topCategory)}` : '/search'}
+          className="hover:text-brand-700"
+        >
+          {topCategory ?? 'Find a provider'}
+        </Link>
+        <span aria-hidden="true" className="text-ink-300">/</span>
+        <span className="truncate font-semibold text-ink-800">{provider.businessName}</span>
+      </nav>
+      <header id="overview" className="relative scroll-mt-24 overflow-hidden rounded-3xl bg-home-night text-white shadow-xl animate-fade-up">
         <div className="pointer-events-none absolute inset-0 bg-home-aurora" aria-hidden="true" />
         <div className="home-grain pointer-events-none absolute inset-0" aria-hidden="true" />
         <div
@@ -424,8 +431,8 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
         <div className="relative flex flex-col gap-6 p-5 sm:p-7 md:flex-row md:items-center md:justify-between md:p-8">
           <div className="flex min-w-0 items-center gap-4 sm:gap-5">
             <div className="relative shrink-0">
-              <div className="absolute -inset-3 rounded-[28px] bg-home-mint/20 blur-2xl" aria-hidden="true" />
-              <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 to-brand-900 shadow-2xl ring-1 ring-inset ring-white/15 sm:h-24 sm:w-24">
+              <div className="absolute -inset-3 rounded-[32px] bg-home-mint/20 blur-2xl" aria-hidden="true" />
+              <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-500 to-brand-900 shadow-2xl ring-1 ring-inset ring-white/15 sm:h-28 sm:w-28">
                 {avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -448,6 +455,12 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                   status={provider.verificationStatus}
                   businessVerified={provider.businessVerified}
                 />
+                {topCategory && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-2xs font-semibold text-white/80 backdrop-blur">
+                    <Wrench className="h-3 w-3 text-home-mint" aria-hidden="true" />
+                    {topCategory}
+                  </span>
+                )}
                 {reviewCount > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-2xs font-bold uppercase tracking-wide text-white backdrop-blur">
                     <Star className="h-3 w-3 fill-rating-400 text-rating-400" aria-hidden="true" />
@@ -488,12 +501,15 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
             </div>
           </div>
 
-          {/* Desktop actions */}
-          <div className="hidden w-56 shrink-0 flex-col gap-2 md:flex">
+          <div className="hidden w-64 shrink-0 flex-col gap-2 md:flex">
             <Link href={`/requests/new?providerId=${provider.id}`} className="btn-on-dark w-full">
-              Request a booking
+              Request a free quote
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
+            <a href="#services" className="btn-on-dark-ghost w-full">
+              Browse services
+              <Wrench className="h-4 w-4" aria-hidden="true" />
+            </a>
             <MessageProviderButton
               providerId={provider.id}
               providerName={provider.businessName}
@@ -542,6 +558,26 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
         />
       </div>
 
+      <nav
+        aria-label="Profile sections"
+        className="sticky top-16 z-20 -mx-1 mb-6 mt-4 flex gap-1 overflow-x-auto rounded-2xl border border-ink-200 bg-surface/90 p-1.5 shadow-xs backdrop-blur md:mx-0 md:w-fit"
+      >
+        {[
+          ['overview', 'Overview'],
+          ['services', `Services · ${services.length}`],
+          ['work', 'Work'],
+          ['reviews', 'Reviews'],
+        ].map(([href, label]) => (
+          <a
+            key={href}
+            href={`#${href}`}
+            className="shrink-0 rounded-xl px-3 py-2 text-xs font-bold text-ink-600 transition hover:bg-brand-50 hover:text-brand-800"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
         {/* Left column */}
         <div className="min-w-0 space-y-6">
@@ -566,9 +602,11 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
             </section>
           )}
 
-          <ProviderServicesCatalogue providerId={provider.id} providerName={provider.businessName} services={services} />
+          <div id="services" className="scroll-mt-28">
+            <ProviderServicesCatalogue providerId={provider.id} providerName={provider.businessName} services={services} />
+          </div>
 
-          <section className="surface-card p-5 sm:p-6">
+          <section id="work" className="surface-card scroll-mt-28 p-5 sm:p-6">
             <SectionHeading icon={Images} eyebrow="Proof of work" title="Portfolio" />
             <PortfolioGallery projects={provider.portfolios ?? []} />
           </section>
@@ -653,7 +691,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
             </section>
           )}
 
-          <section className="surface-card p-5 sm:p-6">
+          <section id="reviews" className="surface-card scroll-mt-28 p-5 sm:p-6">
             <SectionHeading
               icon={MessageSquareQuote}
               eyebrow="Reputation"
@@ -872,12 +910,46 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                 </>
               )}
 
+              <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
+                <h3 className="card-title">How booking works</h3>
+                <ol className="mt-3 space-y-3">
+                  {[
+                    {
+                      icon: MessageSquareQuote,
+                      title: 'Send a free request',
+                      body: 'Tell the provider what you need and when.',
+                    },
+                    {
+                      icon: CalendarClock,
+                      title: 'Review the quote',
+                      body: 'Ask questions, then accept only if it fits.',
+                    },
+                    {
+                      icon: BadgeCheck,
+                      title: 'Book with confidence',
+                      body: 'Contact details unlock once a booking is accepted.',
+                    },
+                  ].map((step, index) => (
+                    <li key={step.title} className="flex gap-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-2xs font-extrabold text-white">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-ink-900">{step.title}</p>
+                        <p className="mt-0.5 text-2xs leading-relaxed text-ink-500">{step.body}</p>
+                      </div>
+                      <step.icon className="ml-auto h-4 w-4 shrink-0 text-brand-500" aria-hidden="true" />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
               <div className="section-divider" />
               <ServesYourAreaCheck providerId={provider.id} />
 
               <div className="space-y-2 pt-1">
                 <Link href={`/requests/new?providerId=${provider.id}`} className="btn-primary w-full">
-                  Request a booking
+                  Request a free quote
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <MessageProviderButton
@@ -962,7 +1034,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
           label="Message"
         />
         <Link href={`/requests/new?providerId=${provider.id}`} className="btn-primary flex-[1.4]">
-          Request a booking
+          Request a free quote
         </Link>
       </div>
     </main>

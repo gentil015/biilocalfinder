@@ -54,6 +54,10 @@ const SORTS: { value: SortOption; label: string; hint: string }[] = [
   { value: 'available_now', label: 'Available now', hint: 'Free today' },
 ];
 
+function hasAiCriteria(chips: SearchChip[]): boolean {
+  return chips.some((chip) => !(chip.key === 'urgency' && chip.value === 'normal'));
+}
+
 type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;
 
 /** One parsed AI criterion. Display-only: everything it shows was validated
@@ -126,7 +130,12 @@ function SearchResults() {
   const searchParams = useSearchParams();
   const { t, locale, translateMessage } = useI18n();
   const compare = useCompareSelection();
-  const [query, setQuery] = useState(searchParams.get('q') ?? '');
+  const urlQuery = searchParams.get('q') ?? '';
+  const urlServiceId = searchParams.get('serviceId') ?? undefined;
+  const urlCategoryId = searchParams.get('categoryId') ?? undefined;
+  const [query, setQuery] = useState(urlQuery);
+  const [serviceId, setServiceId] = useState<string | undefined>(urlServiceId);
+  const [categoryId, setCategoryId] = useState<string | undefined>(urlCategoryId);
   const [sort, setSort] = useState<SortOption>('recommended');
   const [minRating, setMinRating] = useState<number | undefined>();
   const [verifiedOnly, setVerifiedOnly] = useState(false);
@@ -147,7 +156,11 @@ function SearchResults() {
   //   failed     → API/parse error: plain keyword fallback + a notice
   const [aiState, setAiState] = useState<'off' | 'pending' | 'ready' | 'failed'>('off');
   const [aiParsed, setAiParsed] = useState<ParsedSearchResult | null>(null);
-  const aiParseStarted = useRef(false);
+  const aiParseStartedFor = useRef<string | null>(null);
+
+  useEffect(() => setQuery(urlQuery), [urlQuery]);
+  useEffect(() => setServiceId(urlServiceId), [urlServiceId]);
+  useEffect(() => setCategoryId(urlCategoryId), [urlCategoryId]);
 
   const localizedSorts = SORTS.map((s) => ({
     ...s,
@@ -160,7 +173,7 @@ function SearchResults() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const aiHasCriteria = !!aiParsed && aiParsed.chips.length > 0;
+  const aiHasCriteria = !!aiParsed && hasAiCriteria(aiParsed.chips);
 
   function runAiSearch(sentence: string) {
     setAiState('pending');
@@ -190,10 +203,10 @@ function SearchResults() {
   // the `q` that came along with it. The ref keeps React StrictMode's
   // double-invoked effects from burning a second (throttled) AI call.
   useEffect(() => {
-    if (searchParams.get('ai') !== '1' || aiParseStarted.current) return;
+    if (searchParams.get('ai') !== '1') return;
     const sentence = (searchParams.get('q') ?? '').trim();
-    if (!sentence) return;
-    aiParseStarted.current = true;
+    if (!sentence || aiParseStartedFor.current === sentence) return;
+    aiParseStartedFor.current = sentence;
     runAiSearch(sentence);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
@@ -220,8 +233,8 @@ function SearchResults() {
         // The user's own keyword (if they typed one) narrows instead of the
         // AI's tokens; with an empty box the parsed keywords are used.
         q: (query || ai?.filters.q) || undefined,
-        serviceId: ai?.filters.serviceId,
-        categoryId: ai?.filters.categoryId,
+        serviceId: serviceId ?? ai?.filters.serviceId,
+        categoryId: categoryId ?? ai?.filters.categoryId,
         sort,
         minRating: minRating ?? ai?.filters.minRating,
         verifiedOnly: verifiedOnly || ai?.filters.verifiedOnly || undefined,
@@ -250,6 +263,8 @@ function SearchResults() {
     };
   }, [
     query,
+    serviceId,
+    categoryId,
     sort,
     minRating,
     verifiedOnly,
@@ -294,9 +309,11 @@ function SearchResults() {
   /** Number of filters narrowing the result set — drives the badge on the
    *  mobile Filters button, so a user who has filtered always knows it. */
   const activeFilterCount =
-    (minRating ? 1 : 0) + (verifiedOnly ? 1 : 0) + (availableNow ? 1 : 0) + (radiusKm ? 1 : 0);
+    (serviceId ? 1 : 0) + (categoryId ? 1 : 0) + (minRating ? 1 : 0) + (verifiedOnly ? 1 : 0) + (availableNow ? 1 : 0) + (radiusKm ? 1 : 0);
 
   function clearFilters() {
+    setServiceId(undefined);
+    setCategoryId(undefined);
     setMinRating(undefined);
     setVerifiedOnly(false);
     setAvailableNow(false);

@@ -91,6 +91,18 @@ function LoginForm() {
           </h1>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-500">{t('login.description')}</p>
 
+          <div className="mt-5 flex flex-wrap gap-2">
+            {AUTH_POINTS_CLIENT.map(({ icon: Icon, titleKey }) => (
+              <span
+                key={titleKey}
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand-200/70 bg-brand-50/60 px-2.5 py-1 text-[11px] font-semibold text-brand-800"
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {t(titleKey)}
+              </span>
+            ))}
+          </div>
+
           <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-5">
             {justReset && (
               <div

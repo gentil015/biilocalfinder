@@ -30,7 +30,7 @@ export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const resetPasswordSchema = z
   .object({
-    token: z.string().min(1, 'Missing reset token'),
+    code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your email'),
     newPassword: passwordSchema,
     confirmPassword: z.string(),
   })

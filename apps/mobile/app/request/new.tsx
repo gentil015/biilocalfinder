@@ -15,6 +15,8 @@ import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
+import { SearchableChips } from '@/src/components/ui/SearchableChips';
+import { SearchBar } from '@/src/components/ui/SearchBar';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { filesApi } from '@/src/services/api/endpoints/files';
@@ -194,6 +196,7 @@ export default function NewServiceRequestScreen() {
   const locationId = (storedLocation as unknown as { id?: string } | null)?.id ?? paramValue(params.locationId);
   const locationLabel = storedLocation?.label ?? paramValue(params.locationLabel);
   const [categoryId, setCategoryId] = useState<string | undefined>();
+  const [serviceQuery, setServiceQuery] = useState('');
   const services = useServices(categoryId);
   const allServices = useServices(undefined);
   const [images, setImages] = useState<Array<{ key: string; url: string; uploading?: boolean; error?: string }>>([]);
@@ -235,6 +238,11 @@ export default function NewServiceRequestScreen() {
   const dateOptions = useMemo(() => Array.from({ length: 14 }, (_, i) => toDateStr(addDays(new Date(), i))), []);
   const timeOptions = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
   const serviceOptions = (categoryId ? services.data : allServices.data) ?? [];
+  const filteredServiceOptions = useMemo(() => {
+    const needle = serviceQuery.trim().toLowerCase();
+    if (!needle) return serviceOptions;
+    return serviceOptions.filter((service) => service.name.toLowerCase().includes(needle));
+  }, [serviceOptions, serviceQuery]);
   const selectedServiceName = (allServices.data ?? services.data ?? []).find((s) => s.id === selectedServiceId)?.name;
   const attributeCategoryId = (allServices.data ?? services.data ?? []).find((s) => s.id === selectedServiceId)?.categoryId ?? categoryId;
   const categoryAttributes = useQuery({
@@ -384,14 +392,23 @@ export default function NewServiceRequestScreen() {
               </Card>
             ) : (
               <FormSection label="SERVICE" icon={<Wrench size={18} color={colors.primaryDark} />} title="Choose a service" subtitle="Pick the closest match or enter a service ID.">
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  <Chip label="All" selected={!categoryId} onPress={() => setCategoryId(undefined)} />
-                  {categories.data?.slice(0, 10).map((c) => (
-                    <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(categoryId === c.id ? undefined : c.id)} />
-                  ))}
-                </ScrollView>
+                <SearchableChips
+                  options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
+                  selectedIds={categoryId ? [categoryId] : []}
+                  onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceQuery(''); }}
+                  onClear={() => { setCategoryId(undefined); setServiceQuery(''); }}
+                  clearLabel="All"
+                  placeholder="Search categories"
+                  emptyLabel="No categories match your search."
+                />
+                <SearchBar
+                  value={serviceQuery}
+                  onChangeText={setServiceQuery}
+                  placeholder="Search services"
+                  onClear={() => setServiceQuery('')}
+                />
                 <View style={styles.optionGrid}>
-                  {serviceOptions.slice(0, 12).map((service) => {
+                  {filteredServiceOptions.map((service) => {
                     const selected = selectedServiceId === service.id;
                     return (
                       <Pressable
@@ -417,6 +434,9 @@ export default function NewServiceRequestScreen() {
                     );
                   })}
                 </View>
+                {!filteredServiceOptions.length ? (
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>No services match your search.</Text>
+                ) : null}
                 {errors.serviceId ? <Text style={[typography.caption, { color: colors.danger }]}>{errors.serviceId.message}</Text> : null}
                 {showServiceIdInput || !selectedServiceId ? (
                   <FormInput label="Service ID" control={control} name="serviceId" error={errors.serviceId?.message} placeholder="Select a service above or paste an ID" editable={!params.serviceId} />

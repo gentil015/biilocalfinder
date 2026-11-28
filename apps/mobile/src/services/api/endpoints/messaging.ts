@@ -1,15 +1,96 @@
-import { apiRequest } from '../client';
+import { apiRequest, toQueryString } from '../client';
 import type { ChatMessage, ConversationItem } from '@/src/types/api';
 
+export interface ConversationQuery {
+  page?: number;
+  limit?: number;
+}
+
+export interface MessageQuery {
+  limit?: number;
+  before?: string;
+}
+
+type RawConversation = {
+  id: string;
+  providerId?: string | null;
+  clientId?: string | null;
+  serviceRequestId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  unreadCount?: number;
+  serviceRequest?: { id: string; title: string } | null;
+  provider?: { id: string; businessName?: string; avatarUrl?: string | null; user?: { avatarUrl?: string | null } | null } | null;
+  client?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null; user?: { firstName?: string; lastName?: string; avatarUrl?: string | null } | null } | null;
+  participants?: Array<{
+    id?: string;
+    clientId?: string | null;
+    providerId?: string | null;
+    lastReadAt?: string | null;
+    client?: { user?: { id?: string; firstName?: string; lastName?: string; avatarUrl?: string | null } | null } | null;
+    provider?: {
+      id?: string;
+      businessName?: string;
+      user?: { id?: string; firstName?: string; lastName?: string; avatarUrl?: string | null } | null;
+    } | null;
+  }>;
+  lastMessage?: ChatMessage | null;
+  messages?: ChatMessage[];
+};
+
+function normalizeConversation(raw: RawConversation): ConversationItem {
+  const participants = (raw.participants ?? [])
+    .map((participant) => {
+      const user = participant.client?.user ?? participant.provider?.user;
+      return {
+        id: user?.id ?? participant.id ?? '',
+        firstName: user?.firstName,
+        lastName: user?.lastName,
+        avatarUrl: user?.avatarUrl ?? undefined,
+        role: participant.client ? 'CLIENT' : participant.provider ? 'PROVIDER' : undefined,
+        lastReadAt: participant.lastReadAt ?? undefined,
+      };
+    })
+    .filter((participant) => participant.id);
+
+  return {
+    id: raw.id,
+    providerId: raw.providerId ?? raw.provider?.id ?? null,
+    clientId: raw.clientId ?? raw.client?.id ?? null,
+    serviceRequestId: raw.serviceRequestId ?? raw.serviceRequest?.id ?? null,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    participants,
+    lastMessage: raw.lastMessage ?? raw.messages?.[0] ?? null,
+    serviceRequest: raw.serviceRequest ?? null,
+    provider: raw.provider
+      ? {
+          id: raw.provider.id,
+          businessName: raw.provider.businessName,
+          avatarUrl: raw.provider.avatarUrl ?? raw.provider.user?.avatarUrl ?? null,
+        }
+      : null,
+    unreadCount: raw.unreadCount ?? 0,
+  };
+}
+
 export const messagingApi = {
-  conversations: () => apiRequest<ConversationItem[]>('/conversations'),
-  conversation: (id: string) => apiRequest<ConversationItem>(`/conversations/${id}`),
-  messages: (id: string) => apiRequest<ChatMessage[]>(`/conversations/${id}/messages`),
-  createConversation: (providerId: string, body?: string) =>
-    apiRequest<ConversationItem & { created: boolean; message?: ChatMessage }>('/conversations', {
+  conversations: async (query: ConversationQuery = {}) => {
+    const suffix = toQueryString({ ...query });
+    const rows = await apiRequest<RawConversation[]>(`/conversations${suffix}`);
+    return rows.map(normalizeConversation);
+  },
+  conversation: async (id: string) =>
+    normalizeConversation(await apiRequest<RawConversation>(`/conversations/${id}`)),
+  messages: (id: string, query: MessageQuery = {}) =>
+    apiRequest<ChatMessage[]>(`/conversations/${id}/messages${toQueryString({ ...query })}`),
+  createConversation: async (providerId: string, body?: string) => {
+    const raw = await apiRequest<RawConversation & { created: boolean; message?: ChatMessage }>('/conversations', {
       method: 'POST',
       body: JSON.stringify({ providerId, ...(body ? { body } : {}) }),
-    }),
+    });
+    return { ...normalizeConversation(raw), created: raw.created, message: raw.message };
+  },
   sendMessage: (id: string, body: string, attachments?: Array<{ storageKey: string }>) =>
     apiRequest<ChatMessage>(`/conversations/${id}/messages`, {
       method: 'POST',

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsEnum } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
 import { NotificationCategory } from '@prisma/client';
 
 export class UpdatePreferenceDto {
@@ -7,15 +7,28 @@ export class UpdatePreferenceDto {
   @IsEnum(NotificationCategory)
   category: NotificationCategory;
 
-  @ApiProperty({ description: 'Show this category in the notification center at all' })
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsBoolean()
-  inApp: boolean;
+  inApp?: boolean;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsBoolean()
-  push: boolean;
+  push?: boolean;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsBoolean()
-  email: boolean;
+  email?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  sms?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  whatsapp?: boolean;
 }

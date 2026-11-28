@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
   BarChart3,
+  BellRing,
   ChevronDown,
   FolderTree,
   ShieldCheck,
@@ -46,6 +47,7 @@ const ADMIN_NAV: { label: string; href: string; icon: LucideIcon }[] = [
   { label: 'Disputes', href: '/admin/disputes', icon: Scale },
   { label: 'Reports', href: '/admin/reports', icon: Flag },
   { label: 'Personalization', href: '/admin/personalization', icon: SlidersHorizontal },
+  { label: 'Notifications', href: '/admin/notifications', icon: BellRing },
 ];
 
 function isActive(pathname: string, href: string) {

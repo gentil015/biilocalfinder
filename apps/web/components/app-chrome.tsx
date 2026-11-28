@@ -9,7 +9,7 @@ import { NavigationHistoryTracker } from '@/components/back-button';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
 
 function isAuthPath(pathname: string) {
-  return pathname === '/login' || pathname === '/register';
+  return pathname === '/login' || pathname === '/register' || pathname === '/verify-email';
 }
 
 function isAppShellPath(pathname: string) {

@@ -1,10 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Clock, Heart, MapPin, MessageCircle, Phone, Shield, Star } from 'lucide-react-native';
+import {
+  ArrowRight,
+  BadgeCheck,
+  CalendarClock,
+  Clock,
+  Heart,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Shield,
+  Sparkles,
+  Star,
+} from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ProviderServicesCatalogue } from '@/src/components/domain/ProviderServicesCatalogue';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ProviderServicesCatalogue } from '@/src/components/domain/ProviderServicesCatalogue';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
 import { AvailabilityBadge, AvailabilityDetails, Avatar, Badge, VerificationBadge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -13,6 +25,7 @@ import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice } from '@/src/components/ui/Notice';
+import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { ListSkeleton, ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
@@ -21,7 +34,6 @@ import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { toApiError } from '@/src/services/api/errors';
 import { queryKeys, useFavorites, useProvider, useProviderReviews, useReviewSummary } from '@/src/hooks/queries';
 import type {
-  OfferingItem,
   ProviderEducation,
   ProviderExperience,
   ProviderPortfolio,
@@ -31,53 +43,23 @@ import { elevation } from '@/src/theme/elevation';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import { formatDate, formatMoney, humanize } from '@/src/utils/format';
 
-type AttributeEntry = {
-  categoryAttribute?: { name?: string; label?: string } | null;
-  textValue?: unknown;
-  numberValue?: unknown;
-  booleanValue?: unknown;
-  jsonValue?: unknown;
-  value?: unknown;
-  name?: string;
-  label?: string;
+type ProfileTab = 'overview' | 'services' | 'reviews';
+
+const PROVIDER_TYPE_LABELS: Record<string, string> = {
+  INDIVIDUAL: 'Independent professional',
+  TEAM: 'Team',
+  BUSINESS: 'Business',
+  AGENCY: 'Agency',
 };
 
-type OfferingAttribute = { key: string; label: string; value: string };
+function providerTypeLabel(type?: string | null): string {
+  if (!type) return 'Local provider';
+  return PROVIDER_TYPE_LABELS[type] ?? 'Local provider';
+}
 
 function displayDate(value?: string | null): string {
   if (!value) return '';
   return /^\d{4}-\d{2}-\d{2}/.test(value) ? formatDate(value) : value;
-}
-
-function formatAttributeValue(value: unknown): string {
-  if (value === null || value === undefined) return '—';
-  if (Array.isArray(value)) return value.map(formatAttributeValue).join(', ');
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    const nested = record.value ?? record.textValue ?? record.numberValue ?? record.booleanValue ?? record.jsonValue;
-    if (nested !== undefined) return formatAttributeValue(nested);
-    return JSON.stringify(value);
-  }
-  return String(value);
-}
-
-function offeringAttributes(value: OfferingItem['attributeValues']): OfferingAttribute[] {
-  if (!value) return [];
-  if (Array.isArray(value)) {
-    return (value as unknown as AttributeEntry[])
-      .map((entry, index) => {
-        const label = humanize(
-          entry.categoryAttribute?.label ?? entry.categoryAttribute?.name ?? entry.label ?? entry.name ?? '',
-        );
-        const raw = entry.textValue ?? entry.numberValue ?? entry.booleanValue ?? entry.jsonValue ?? entry.value;
-        return label ? { key: `${index}`, label, value: formatAttributeValue(raw) } : null;
-      })
-      .filter((item): item is OfferingAttribute => Boolean(item));
-  }
-  return Object.entries(value)
-    .map(([key, raw]) => ({ key, label: humanize(key), value: formatAttributeValue(raw) }))
-    .filter((item) => item.label.length > 0 && item.value !== '—');
 }
 
 function periodLabel(start?: string | null, end?: string | null, current?: boolean | null): string {
@@ -89,6 +71,7 @@ export default function ProviderDetailScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const [tab, setTab] = useState<ProfileTab>('overview');
   const [notice, setNotice] = useState<string | null>(null);
   const [contactDetails, setContactDetails] = useState<{ phone?: string | null; email?: string | null } | null>(null);
   const [showContact, setShowContact] = useState(false);
@@ -131,7 +114,10 @@ export default function ProviderDetailScreen() {
   const data = provider.data;
   const offerings = data?.serviceOfferings?.length ? data.serviceOfferings : (data?.services ?? []);
   const summary = reviewSummary.data ?? data?.reviewSummary ?? null;
-  const activeOffering = useMemo(() => offerings.find((o) => o.id === selectedOfferingId) ?? offerings[0], [offerings, selectedOfferingId]);
+  const activeOffering = useMemo(
+    () => offerings.find((offering) => offering.id === selectedOfferingId) ?? offerings[0],
+    [offerings, selectedOfferingId],
+  );
   const serviceId = activeOffering?.service?.id ?? offerings[0]?.service?.id;
   const serviceOfferingId = activeOffering?.id;
 
@@ -146,9 +132,20 @@ export default function ProviderDetailScreen() {
   const responsePct = data.responseRateSummary?.percentage;
   const distribution = Object.entries(summary?.distribution ?? {}).filter(([, count]) => typeof count === 'number');
   const subratings = Object.entries(summary?.subratings ?? {}).filter(([, value]) => typeof value === 'number');
+  const startingPrice = offerings.reduce<number | null>((lowest, offering) => {
+    const amount = Number(offering.basePrice);
+    if (!Number.isFinite(amount)) return lowest;
+    return lowest == null || amount < lowest ? amount : lowest;
+  }, null);
+  const currency = offerings.find((offering) => offering.currency)?.currency ?? 'RWF';
+  const ratingSource = typeof data.rating === 'number' && data.rating > 0 ? data.rating : summary?.average;
+  const rating = typeof ratingSource === 'number' && Number.isFinite(ratingSource) && ratingSource > 0 ? ratingSource : null;
+  const reviewCount = typeof data.reviewCount === 'number' ? data.reviewCount : summary?.total;
+  const activeOfferingName = activeOffering?.title ?? activeOffering?.service?.name ?? null;
+
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 }}>
+      <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.heroWrap, { backgroundColor: colors.primary }]}>
           <View style={styles.heroTop}>
             <AppScreenHeader title="" back onBack={() => router.back()} />
@@ -167,212 +164,294 @@ export default function ProviderDetailScreen() {
             {data.logoUrl ? (
               <Image source={{ uri: data.logoUrl }} style={styles.heroAvatar} contentFit="cover" />
             ) : (
-              <Avatar uri={data.avatarUrl} name={data.businessName} size={76} />
+              <Avatar uri={data.avatarUrl} name={data.businessName} size={80} />
             )}
             <View style={{ flex: 1, gap: spacing.xs }}>
+              <Text style={[typography.eyebrow, { color: colors.gold }]}>{providerTypeLabel(data.providerType)}</Text>
               <Text style={[typography.h2, { color: colors.white }]}>{data.businessName}</Text>
               <View style={styles.badges}>
                 <VerificationBadge status={data.verificationStatus} />
                 <AvailabilityBadge status={data.availabilityStatus} />
+                {data.businessVerified ? <Badge label="Business verified" tone="success" /> : null}
               </View>
-              <View style={styles.rating}>
-                <Star size={15} color={colors.gold} fill={colors.gold} />
-                <Text style={[typography.small, { color: colors.white }]}>
-                  {typeof data.rating === 'number' && Number.isFinite(data.rating) && data.rating > 0
-                    ? `${data.rating.toFixed(1)}${typeof data.reviewCount === 'number' ? ` (${data.reviewCount} reviews)` : ''}`
-                    : 'Not enough data yet'}
-                </Text>
+              <View style={styles.heroMeta}>
+                {rating != null ? (
+                  <View style={styles.heroPill}>
+                    <Star size={14} color={colors.gold} fill={colors.gold} />
+                    <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>
+                      {rating.toFixed(1)}{typeof reviewCount === 'number' ? ` · ${reviewCount} reviews` : ''}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.heroPill}><Text style={[typography.caption, { color: 'rgba(255,255,255,0.76)' }]}>New on BII LocalFinder</Text></View>
+                )}
+                {locationLabel ? (
+                  <View style={styles.heroPill}>
+                    <MapPin size={14} color="rgba(255,255,255,0.8)" />
+                    <Text style={[typography.caption, { color: 'rgba(255,255,255,0.82)' }]} numberOfLines={1}>{locationLabel}</Text>
+                  </View>
+                ) : null}
               </View>
             </View>
           </View>
+          <View style={styles.heroFooter}>
+            <View>
+              <Text style={[typography.caption, { color: 'rgba(255,255,255,0.62)' }]}>Starting price</Text>
+              <Text style={[typography.bodyStrong, { color: colors.white }]}>
+                {startingPrice != null ? `From ${formatMoney(startingPrice, currency)}` : 'Request a quote'}
+              </Text>
+            </View>
+            <Pressable onPress={() => setTab('services')} style={styles.heroLink} hitSlop={8}>
+              <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>View services</Text>
+              <ArrowRight size={15} color={colors.white} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={[styles.tabsWrap, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+          <SegmentedControl
+            options={[
+              { label: 'Overview', value: 'overview' },
+              { label: `Services · ${offerings.length}`, value: 'services' },
+              { label: typeof reviewCount === 'number' ? `Reviews · ${reviewCount}` : 'Reviews', value: 'reviews' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
         </View>
 
         <View style={styles.content}>
           {notice ? <Notice message={notice} tone="warning" /> : null}
-          {data.description || data.bio ? <Text style={[typography.body, { color: colors.textSecondary }]}>{data.description ?? data.bio}</Text> : null}
 
-          <View style={styles.stats}>
-            <Stat label="Experience" value={typeof data.yearsOfExperience === 'number' ? `${data.yearsOfExperience} yrs` : '—'} icon={<Clock size={14} color={colors.primary} />} />
-            <Stat label="Jobs done" value={typeof data.completedJobCount === 'number' ? String(data.completedJobCount) : '—'} icon={<BadgeCheck size={14} color={colors.primary} />} />
-            <Stat label="Response" value={responsePct != null ? `${Math.round(responsePct)}%` : '—'} icon={<Shield size={14} color={colors.primary} />} />
-          </View>
-
-          <Card variant="muted">
-            <View style={{ gap: spacing.sm }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>Trust & service area</Text>
-              {locationLabel ? (
-                <View style={styles.locationRow}><MapPin size={16} color={colors.primary} /><Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>{locationLabel}</Text></View>
-              ) : null}
-              {data.businessVerified ? (
-                <View style={styles.locationRow}><BadgeCheck size={16} color={colors.success} /><Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>Business verified by BII LocalFinder</Text></View>
-              ) : null}
-              {data.serviceAreas?.length ? (
-                <Text style={[typography.caption, { color: colors.textMuted }]}>Service areas: {data.serviceAreas.map((a) => a.label).filter(Boolean).slice(0, 3).join(', ')}{data.serviceAreas.length > 3 ? ` +${data.serviceAreas.length - 3}` : ''}</Text>
-              ) : null}
-            </View>
-          </Card>
-
-          <Card variant="muted">
-            <View style={{ gap: spacing.sm }}>
-              <View style={styles.row}>
-                <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Availability</Text>
-                <AvailabilityBadge status={data.availabilityStatus} />
-              </View>
-              <AvailabilityDetails
-                nextAvailableLabel={data.availability?.nextAvailableLabel}
-                todayHours={data.availability?.todayHours}
-              />
-            </View>
-          </Card>
-
-          <ProviderServicesCatalogue
-            providerId={id!}
-            offerings={offerings}
-            selectedId={activeOffering?.id}
-            onSelect={(offeringId) => setSelectedOfferingId(offeringId)}
-            onBook={(offering) => router.push({
-              pathname: '/request/new',
-              params: {
-                providerId: id!,
-                ...(offering.service?.id ? { serviceId: offering.service.id } : serviceId ? { serviceId } : {}),
-                serviceOfferingId: offering.id,
-              },
-            })}
-          />
-
-          <View>
-            <SectionHeader title="Client reviews" subtitle={summary ? `${summary.total} total` : 'Not enough data yet'} />
-            {summary ? (
+          {tab === 'overview' ? (
+            <>
               <Card variant="muted">
-                <View style={styles.summaryGrid}>
-                  <SummaryStat label="Average" value={summary.average != null && Number.isFinite(summary.average) ? summary.average.toFixed(1) : '—'} />
-                  <SummaryStat label="Reviews" value={String(summary.total)} />
-                  <SummaryStat label="Verified" value={summary.verifiedCount != null ? String(summary.verifiedCount) : '—'} />
-                  <SummaryStat label="With photos" value={summary.withPhotosCount != null ? String(summary.withPhotosCount) : '—'} />
+                <View style={styles.cardHeading}>
+                  <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
+                    <Sparkles size={16} color={colors.primaryDark} />
+                  </View>
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Text style={[typography.eyebrow, { color: colors.primary }]}>ABOUT</Text>
+                    <Text style={[typography.h3, { color: colors.text }]}>What you can expect</Text>
+                  </View>
                 </View>
-                {distribution.length ? (
-                  <View style={styles.summaryRows}>
-                    {distribution.map(([label, count]) => (
-                      <View key={label} style={styles.summaryRow}>
-                        <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]}>{humanize(label)}</Text>
-                        <Text style={[typography.caption, { color: colors.text, fontWeight: '600' }]}>{count}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-                {subratings.length ? (
-                  <View style={styles.summaryRows}>
-                    {subratings.map(([label, value]) => (
-                      <View key={label} style={styles.summaryRow}>
-                        <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]}>{humanize(label)}</Text>
-                        <Text style={[typography.caption, { color: colors.text, fontWeight: '600' }]}>{Number(value).toFixed(1)}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
+                <Text style={[typography.small, { color: colors.textSecondary }]}>
+                  {data.description || data.bio || 'This provider has not added a description yet. Send a free request to ask about their services and availability.'}
+                </Text>
               </Card>
-            ) : null}
-            {reviews.isError ? (
-              <ErrorState message="Reviews could not be loaded." onRetry={() => void reviews.refetch()} />
-            ) : reviews.isLoading ? (
-              <ListSkeleton rows={2} />
-            ) : reviews.data?.items.length ? (
-              <View style={{ gap: spacing.sm }}>
-                {reviews.data.items.slice(0, 5).map((review) => <ReviewCard key={review.id} review={review} />)}
-              </View>
-            ) : (
-              <EmptyState title="No reviews yet" message="Reviews appear here after completed bookings." />
-            )}
-          </View>
 
-          {data.experiences?.length ? (
-            <View>
-              <SectionHeader title="Work experience" />
-              <View style={{ gap: spacing.sm }}>
-                {data.experiences.map((experience: ProviderExperience) => {
-                  const title = [experience.title, experience.company].filter(Boolean).join(' · ');
-                  const period = periodLabel(experience.startDate, experience.endDate, experience.isCurrent);
-                  if (!title && !period && !experience.description) return null;
-                  return (
-                    <Card key={experience.id} variant="muted">
-                      {title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{title}</Text> : null}
-                      {period ? <Text style={[typography.caption, { color: colors.primary }]}>{period}</Text> : null}
-                      {experience.description ? (
-                        <Text style={[typography.small, { color: colors.textSecondary }]}>{experience.description}</Text>
-                      ) : null}
-                    </Card>
-                  );
-                })}
+              <View style={styles.stats}>
+                <Stat label="Experience" value={typeof data.yearsOfExperience === 'number' ? `${data.yearsOfExperience} yrs` : 'New'} icon={<Clock size={14} color={colors.primary} />} />
+                <Stat label="Jobs done" value={typeof data.completedJobCount === 'number' ? String(data.completedJobCount) : '—'} icon={<BadgeCheck size={14} color={colors.primary} />} />
+                <Stat label="Response" value={responsePct != null ? `${Math.round(responsePct)}%` : '—'} icon={<Shield size={14} color={colors.primary} />} />
               </View>
-            </View>
+
+              <View>
+                <SectionHeader title="Quick facts" subtitle="The details buyers check most" />
+                <Card variant="muted">
+                  <InfoRow icon={<MapPin size={16} color={colors.primary} />} label="Location" value={locationLabel ?? 'Not set'} />
+                  <InfoRow icon={<CalendarClock size={16} color={colors.primary} />} label="Availability" value={data.availability?.nextAvailableLabel ?? data.availability?.todayHours ?? data.availabilityStatus ?? 'Not set'} />
+                  {data.serviceAreas?.length ? (
+                    <InfoRow
+                      icon={<Shield size={16} color={colors.primary} />}
+                      label="Service areas"
+                      value={data.serviceAreas.slice(0, 3).map((area) => area.label).filter(Boolean).join(', ') || `${data.serviceAreas.length} areas`}
+                    />
+                  ) : null}
+                  {activeOfferingName ? <InfoRow icon={<Sparkles size={16} color={colors.primary} />} label="Popular service" value={activeOfferingName} /> : null}
+                </Card>
+              </View>
+
+              <View>
+                <SectionHeader title="How booking works" subtitle="No payment is taken on BII LocalFinder" />
+                <Card>
+                  {[
+                    { icon: MessageCircle, title: 'Send a free request', body: 'Tell the provider what you need and when.' },
+                    { icon: CalendarClock, title: 'Review the quote', body: 'Ask questions, then accept only if it fits.' },
+                    { icon: BadgeCheck, title: 'Book with confidence', body: 'Contact details unlock after acceptance.' },
+                  ].map((step, index) => (
+                    <ProcessStep
+                      key={step.title}
+                      step={step}
+                      index={index}
+                      icon={<step.icon size={16} color={colors.primaryDark} />}
+                    />
+                  ))}
+                </Card>
+              </View>
+
+              {data.portfolios?.length ? (
+                <View>
+                  <SectionHeader title="Recent work" subtitle={`${data.portfolios.length} project${data.portfolios.length === 1 ? '' : 's'}`} />
+                  <View style={{ gap: spacing.sm }}>
+                    {data.portfolios.slice(0, 3).map((portfolio: ProviderPortfolio) => {
+                      const images = portfolio.images ?? [];
+                      return (
+                        <Card key={portfolio.id} variant="muted">
+                          {portfolio.title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{portfolio.title}</Text> : null}
+                          {portfolio.service?.name ? <Text style={[typography.caption, { color: colors.primary }]}>{portfolio.service.name}</Text> : null}
+                          {portfolio.description ? <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={3}>{portfolio.description}</Text> : null}
+                          {images.length ? (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.portfolioImages}>
+                              {images.slice(0, 6).map((image) => {
+                                const uri = image.url ?? image.storageKey;
+                                if (!uri) return null;
+                                return <Image key={image.id} source={{ uri }} style={styles.portfolioImage} contentFit="cover" cachePolicy="memory-disk" />;
+                              })}
+                            </ScrollView>
+                          ) : null}
+                          {portfolio.isBeforeAfter ? <Badge label="Before & after" tone="accent" /> : null}
+                        </Card>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+
+              {data.experiences?.length ? (
+                <View>
+                  <SectionHeader title="Experience" />
+                  <View style={{ gap: spacing.sm }}>
+                    {data.experiences.map((experience: ProviderExperience) => {
+                      const title = [experience.title, experience.company].filter(Boolean).join(' · ');
+                      const period = periodLabel(experience.startDate, experience.endDate, experience.isCurrent);
+                      if (!title && !period && !experience.description) return null;
+                      return (
+                        <Card key={experience.id} variant="muted">
+                          {title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{title}</Text> : null}
+                          {period ? <Text style={[typography.caption, { color: colors.primary }]}>{period}</Text> : null}
+                          {experience.description ? <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={3}>{experience.description}</Text> : null}
+                        </Card>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+
+              {data.educations?.length ? (
+                <View>
+                  <SectionHeader title="Education" />
+                  <View style={{ gap: spacing.sm }}>
+                    {data.educations.map((education: ProviderEducation) => {
+                      const title = [education.degree, education.fieldOfStudy].filter(Boolean).join(' in ') || education.school;
+                      const period = periodLabel(education.startDate, education.endDate, education.isCurrent);
+                      if (!title && !period && !education.description) return null;
+                      return (
+                        <Card key={education.id} variant="muted">
+                          {title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{title}</Text> : null}
+                          {education.school && education.school !== title ? <Text style={[typography.small, { color: colors.textSecondary }]}>{education.school}</Text> : null}
+                          {period ? <Text style={[typography.caption, { color: colors.primary }]}>{period}</Text> : null}
+                        </Card>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+            </>
           ) : null}
 
-          {data.educations?.length ? (
-            <View>
-              <SectionHeader title="Education" />
-              <View style={{ gap: spacing.sm }}>
-                {data.educations.map((education: ProviderEducation) => {
-                  const title = [education.degree, education.fieldOfStudy].filter(Boolean).join(' in ') || education.school;
-                  const period = periodLabel(education.startDate, education.endDate, education.isCurrent);
-                  if (!title && !period && !education.description) return null;
-                  return (
-                    <Card key={education.id} variant="muted">
-                      {title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{title}</Text> : null}
-                      {education.school && education.school !== title ? (
-                        <Text style={[typography.small, { color: colors.textSecondary }]}>{education.school}</Text>
-                      ) : null}
-                      {period ? <Text style={[typography.caption, { color: colors.primary }]}>{period}</Text> : null}
-                      {education.description ? (
-                        <Text style={[typography.small, { color: colors.textSecondary }]}>{education.description}</Text>
-                      ) : null}
-                    </Card>
-                  );
+          {tab === 'services' ? (
+            <>
+              <Card variant="muted">
+                <SectionHeader title="Choose a service" subtitle="Your selection is included in the request" />
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>{activeOfferingName ?? 'Custom service request'}</Text>
+                <Text style={[typography.small, { color: colors.primaryDark }]}>
+                  {activeOffering?.basePrice != null
+                    ? formatMoney(activeOffering.basePrice, activeOffering.currency ?? currency)
+                    : 'Price agreed in your quote'}
+                </Text>
+              </Card>
+
+              <ProviderServicesCatalogue
+                providerId={id!}
+                offerings={offerings}
+                selectedId={activeOffering?.id}
+                onSelect={(offeringId) => setSelectedOfferingId(offeringId)}
+                onBook={(offering) => router.push({
+                  pathname: '/request/new',
+                  params: {
+                    providerId: id!,
+                    ...(offering.service?.id ? { serviceId: offering.service.id } : serviceId ? { serviceId } : {}),
+                    serviceOfferingId: offering.id,
+                  },
                 })}
+              />
+
+              <View>
+                <SectionHeader title="Availability" />
+                <Card variant="muted">
+                  <View style={styles.row}>
+                    <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Current status</Text>
+                    <AvailabilityBadge status={data.availabilityStatus} />
+                  </View>
+                  <AvailabilityDetails
+                    nextAvailableLabel={data.availability?.nextAvailableLabel}
+                    todayHours={data.availability?.todayHours}
+                  />
+                </Card>
               </View>
-            </View>
+            </>
           ) : null}
 
-          {data.portfolios?.length ? (
+          {tab === 'reviews' ? (
             <View>
-              <SectionHeader title="Portfolio" />
-              <View style={{ gap: spacing.md }}>
-                {data.portfolios.map((portfolio: ProviderPortfolio) => {
-                  const images = portfolio.images ?? [];
-                  return (
-                    <Card key={portfolio.id} variant="muted">
-                      {portfolio.title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{portfolio.title}</Text> : null}
-                      {portfolio.service?.name ? (
-                        <Text style={[typography.caption, { color: colors.primary }]}>{portfolio.service.name}</Text>
-                      ) : null}
-                      {portfolio.description ? (
-                        <Text style={[typography.small, { color: colors.textSecondary }]}>{portfolio.description}</Text>
-                      ) : null}
-                      {portfolio.projectDate ? (
-                        <Text style={[typography.caption, { color: colors.textMuted }]}>{displayDate(portfolio.projectDate)}</Text>
-                      ) : null}
-                      {portfolio.isBeforeAfter ? <Badge label="Before & after" tone="accent" /> : null}
-                      {images.length ? (
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.portfolioImages}>
-                          {images.map((image) => {
-                            const uri = image.url ?? image.storageKey;
-                            if (!uri) return null;
-                            return (
-                              <View key={image.id} style={styles.portfolioImageWrap}>
-                                <Image source={{ uri }} style={styles.portfolioImage} contentFit="cover" cachePolicy="memory-disk" />
-                                {image.caption ? (
-                                  <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
-                                    {image.caption}
-                                  </Text>
-                                ) : null}
-                              </View>
-                            );
-                          })}
-                        </ScrollView>
-                      ) : null}
-                    </Card>
-                  );
-                })}
-              </View>
+              <SectionHeader title="Client reviews" subtitle={typeof reviewCount === 'number' ? `${reviewCount} total` : 'Not enough data yet'} />
+              {summary ? (
+                <Card variant="muted">
+                  <View style={styles.reviewHero}>
+                    <Text style={[typography.metric, { color: colors.primaryDark }]}>{rating?.toFixed(1) ?? '—'}</Text>
+                    <View style={{ gap: spacing.xs }}>
+                      <View style={styles.ratingStars}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            size={15}
+                            color={rating != null && star <= Math.round(rating) ? colors.gold : colors.border}
+                            fill={rating != null && star <= Math.round(rating) ? colors.gold : 'transparent'}
+                          />
+                        ))}
+                      </View>
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>Only clients with completed bookings can review.</Text>
+                    </View>
+                  </View>
+                  <View style={styles.summaryGrid}>
+                    <SummaryStat label="Reviews" value={String(summary.total ?? 0)} />
+                    <SummaryStat label="Verified" value={summary.verifiedCount != null ? String(summary.verifiedCount) : '—'} />
+                    <SummaryStat label="With photos" value={summary.withPhotosCount != null ? String(summary.withPhotosCount) : '—'} />
+                  </View>
+                  {distribution.length ? (
+                    <View style={styles.summaryRows}>
+                      {distribution.map(([label, count]) => (
+                        <View key={label} style={styles.summaryRow}>
+                          <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]}>{humanize(label)}</Text>
+                          <Text style={[typography.caption, { color: colors.text, fontWeight: '600' }]}>{count}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                  {subratings.length ? (
+                    <View style={styles.summaryRows}>
+                      {subratings.map(([label, value]) => (
+                        <View key={label} style={styles.summaryRow}>
+                          <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]}>{humanize(label)}</Text>
+                          <Text style={[typography.caption, { color: colors.text, fontWeight: '600' }]}>{Number(value).toFixed(1)}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </Card>
+              ) : null}
+              {reviews.isError ? (
+                <ErrorState message="Reviews could not be loaded." onRetry={() => void reviews.refetch()} />
+              ) : reviews.isLoading ? (
+                <ListSkeleton rows={2} />
+              ) : reviews.data?.items.length ? (
+                <View style={{ gap: spacing.sm }}>
+                  {reviews.data.items.slice(0, 5).map((review) => <ReviewCard key={review.id} review={review} />)}
+                </View>
+              ) : (
+                <EmptyState title="No reviews yet" message="Reviews appear here after completed bookings." />
+              )}
             </View>
           ) : null}
         </View>
@@ -404,7 +483,7 @@ export default function ProviderDetailScreen() {
 
       <View style={[styles.actionBar, { backgroundColor: colors.surfaceElevated, borderTopColor: colors.border }]}>
         <Button
-          label="Request service"
+          label="Request quote"
           onPress={() => router.push({ pathname: '/request/new', params: { providerId: id!, ...(serviceId ? { serviceId } : {}), ...(serviceOfferingId ? { serviceOfferingId } : {}) } })}
           style={{ flex: 1 }}
         />
@@ -415,12 +494,12 @@ export default function ProviderDetailScreen() {
   );
 }
 
-function Stat({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
+function Stat({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.statHead}>{icon}<Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text></View>
-      <Text style={[typography.h3, { color: colors.primaryDark }]} numberOfLines={1}>{value}</Text>
+      <Text style={[styles.statValue, { color: colors.primaryDark }]} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
@@ -435,29 +514,66 @@ function SummaryStat({ label, value }: { label: string; value: string }) {
   );
 }
 
+function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.factRow}>
+      <View style={styles.factIcon}>{icon}</View>
+      <Text style={[typography.caption, { color: colors.textMuted, width: 92 }]}>{label}</Text>
+      <Text style={[typography.small, { color: colors.text, flex: 1 }]} numberOfLines={2}>{value}</Text>
+    </View>
+  );
+}
+
+function ProcessStep({ step, index, icon }: { step: { title: string; body: string }; index: number; icon: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.processRow}>
+      <View style={[styles.processIcon, { backgroundColor: colors.primary }]}>
+        <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>{index + 1}</Text>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{step.title}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{step.body}</Text>
+      </View>
+      {icon}
+      <ArrowRight size={14} color={colors.textMuted} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  heroWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.md },
+  scrollContent: { paddingBottom: 110 },
+  heroWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   hero: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  heroAvatar: { width: 76, height: 76, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.15)' },
+  heroAvatar: { width: 80, height: 80, borderRadius: radius.xl, backgroundColor: 'rgba(255,255,255,0.15)' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  rating: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  heroMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 },
+  heroPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  heroFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: spacing.md },
+  heroLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing.xs },
+  tabsWrap: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.lg },
+  cardHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  iconTile: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   stats: { flexDirection: 'row', gap: spacing.sm },
   stat: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
   statHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  locationRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
-  row: { flexDirection: 'row', gap: spacing.md },
-  offeringFacts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  attributes: { gap: spacing.xs },
-  attributeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
+  statValue: { fontSize: 21, lineHeight: 25, fontWeight: '700', letterSpacing: -0.4 },
+  row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
+  factRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  factIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
+  processRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  processIcon: { width: 28, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  reviewHero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  ratingStars: { flexDirection: 'row', gap: 3 },
   summaryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   summaryStat: { flex: 1, minWidth: 72, borderWidth: 1, borderRadius: radius.sm, padding: spacing.sm, gap: spacing.xs },
   summaryRows: { gap: spacing.xs },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   portfolioImages: { gap: spacing.sm },
-  portfolioImageWrap: { width: 140, gap: spacing.xs },
-  portfolioImage: { width: 140, height: 110, borderRadius: radius.sm },
+  portfolioImage: { width: 118, height: 92, borderRadius: radius.sm },
   actionBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1 },
   favoriteButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1 },
   pressed: { opacity: 0.72 },

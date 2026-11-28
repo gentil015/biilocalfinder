@@ -12,6 +12,8 @@ interface InputProps {
   secureTextEntry?: boolean;
   keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'numeric' | 'number-pad';
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  maxLength?: number;
+  textContentType?: 'oneTimeCode' | 'none';
   multiline?: boolean;
   numberOfLines?: number;
   editable?: boolean;
@@ -29,6 +31,8 @@ export function Input({
   secureTextEntry,
   keyboardType = 'default',
   autoCapitalize = 'sentences',
+  maxLength,
+  textContentType,
   multiline,
   numberOfLines,
   editable = true,
@@ -47,6 +51,7 @@ export function Input({
         autoCapitalize={autoCapitalize}
         editable={editable}
         keyboardType={keyboardType}
+        maxLength={maxLength}
         multiline={multiline}
         numberOfLines={numberOfLines}
         onBlur={onBlur}
@@ -54,6 +59,7 @@ export function Input({
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         secureTextEntry={secureTextEntry}
+        textContentType={textContentType}
         style={[
           styles.input,
           multiline && styles.multiline,

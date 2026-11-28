@@ -1,52 +1,54 @@
 import { NotificationType } from '@prisma/client';
 
-// Deep-links a notification back into the web app, so a notification email
-// can carry a "View booking" button instead of ending in dead text. This is
-// deliberately a pure function of (type, data): callers already put the
-// identifier the recipient needs into `data` (bookingId, …), and the
-// processor is the one place every channel passes through — so the mapping
-// lives here rather than being repeated in each service.
-//
-// Returning null is the common, correct case: many notifications have no
-// single page to land on, and their email is plain text with no button.
 export interface NotificationLink {
   href: string;
   label: string;
 }
 
-// WEB_URL is the web app's origin — the same value the password-reset email
-// builds its link from (auth-email-templates.ts). Trailing slashes are
-// trimmed so a configured value can't produce `//bookings/…`.
 function webUrl(): string {
   return (process.env.WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+}
+
+function str(data: Record<string, unknown> | undefined, key: string): string | undefined {
+  const value = data?.[key];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
 export function notificationLink(
   type: NotificationType,
   data: Record<string, unknown> | undefined,
 ): NotificationLink | null {
-  const conversationId = data && typeof data.conversationId === 'string' ? data.conversationId : undefined;
-  if (type === 'NEW_MESSAGE' && conversationId) {
-    return { href: `${webUrl()}/messages/${conversationId}`, label: 'View message' };
-  }
+  const base = webUrl();
+  const conversationId = str(data, 'conversationId');
+  const requestId = str(data, 'requestId');
+  const bookingId = str(data, 'bookingId');
+  const disputeId = str(data, 'disputeId');
+  const reviewId = str(data, 'reviewId');
+  const providerId = str(data, 'providerId');
 
-  const requestId = data && typeof data.requestId === 'string' ? data.requestId : undefined;
-  if (type === 'NEW_SERVICE_REQUEST' && requestId) {
-    return { href: `${webUrl()}/provider/requests/${requestId}`, label: 'View request' };
+  if (conversationId && (type === 'NEW_MESSAGE' || type === 'DISPUTE_RESPONSE')) {
+    return { href: `${base}/messages/${conversationId}`, label: 'View message' };
   }
-
-  const bookingId = data && typeof data.bookingId === 'string' ? data.bookingId : undefined;
-  if (!bookingId) return null;
-
-  switch (type) {
-    // The booking detail page resolves the viewer's role itself, so both the
-    // client and the provider land on the same URL.
-    case 'BOOKING_CREATED':
-    case 'BOOKING_UPDATED':
-    case 'BOOKING_COMPLETED':
-    case 'BOOKING_REMINDER':
-      return { href: `${webUrl()}/bookings/${bookingId}`, label: 'View booking' };
-    default:
-      return null;
+  if (requestId && ['NEW_SERVICE_REQUEST', 'NEW_QUOTE', 'QUOTE_ACCEPTED', 'QUOTE_REJECTED', 'QUOTE_UPDATED'].includes(type)) {
+    return { href: `${base}/provider/requests/${requestId}`, label: 'View request' };
   }
+  if (bookingId && ['BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
+    return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };
+  }
+  if (disputeId && ['DISPUTE_OPENED', 'DISPUTE_RESPONSE', 'DISPUTE_UNDER_REVIEW', 'DISPUTE_RESOLVED'].includes(type)) {
+    return { href: `${base}/disputes/${disputeId}`, label: 'View dispute' };
+  }
+  if (reviewId && ['NEW_REVIEW', 'REVIEW_RESPONSE', 'REVIEW_REPORTED', 'REVIEW_MODERATED', 'REVIEW_RATING_CHANGED'].includes(type)) {
+    return { href: providerId ? `${base}/providers/${providerId}#reviews` : `${base}/providers`, label: 'View review' };
+  }
+  if (['VERIFICATION_UPDATED', 'VERIFICATION_EXPIRING', 'VERIFICATION_ADDITIONAL_INFO_REQUIRED', 'SERVICE_LISTING_APPROVED', 'SERVICE_LISTING_REJECTED', 'ACCOUNT_VERIFIED', 'PHONE_VERIFIED', 'FRAUD_REPORT_SUBMITTED', 'FRAUD_REPORT_UPDATE', 'TRUST_ALERT'].includes(type)) {
+    return { href: `${base}/account/verification`, label: 'View verification' };
+  }
+  if (['ACCOUNT_WELCOME', 'ACCOUNT_UPDATED', 'ACCOUNT_RESTRICTED', 'ACCOUNT_RESTRICTION_LIFTED', 'PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'NEW_LOGIN', 'SECURITY_ALERT', 'SUBSCRIPTION_EXPIRING', 'SUBSCRIPTION_EXPIRED', 'SUBSCRIPTION_STARTED', 'SUBSCRIPTION_RENEWED', 'SUBSCRIPTION_PAYMENT_FAILED', 'SYSTEM_ANNOUNCEMENT', 'MAINTENANCE_SCHEDULED', 'POLICY_UPDATE', 'FEATURE_AVAILABLE'].includes(type)) {
+    return { href: `${base}/account`, label: 'View account' };
+  }
+  if (['FAVORITE_PROVIDER_AVAILABLE', 'NEW_PROVIDER_MATCH'].includes(type)) {
+    return { href: `${base}/saved-searches`, label: 'View saved searches' };
+  }
+  return null;
 }

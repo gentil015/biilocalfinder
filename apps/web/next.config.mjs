@@ -64,11 +64,13 @@ const PRIVATE_ROUTES = [
   '/saved-searches',
   '/settings',
   '/settings/:path*',
+  '/verify-email',
 ];
 
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: { cpus: 2 },
   images: {
     remotePatterns: [{ protocol: 'http', hostname: 'localhost' }],
   },

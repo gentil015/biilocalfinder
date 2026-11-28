@@ -76,11 +76,16 @@ function RegisterForm() {
         termsVersion: CURRENT_TERMS_VERSION,
       });
       justRegistered.current = true;
-      await adoptSession(tokens);
+      const me = await adoptSession(tokens);
       const requestedNext = new URLSearchParams(window.location.search).get('next');
       const next =
         requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : null;
-      router.push(next ?? (role === 'PROVIDER' ? '/provider/onboarding' : '/'));
+      const destination = next ?? (role === 'PROVIDER' ? '/provider/onboarding' : '/');
+      if (!me.emailVerified) {
+        router.push(`/verify-email?next=${encodeURIComponent(destination)}`);
+        return;
+      }
+      router.push(destination);
     } catch (err) {
       justRegistered.current = false;
       setError(err instanceof ApiError ? err.message : t('register.failed'));

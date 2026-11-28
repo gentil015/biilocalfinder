@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { StorageService } from '../files/storage.interface';
 import { VerificationService } from '../verification/verification.service';
@@ -7,8 +8,9 @@ export declare class UsersService {
     private audit;
     private storage;
     private verification;
+    private notifications;
     private readonly logger;
-    constructor(prisma: PrismaService, audit: AuditLogService, storage: StorageService, verification: VerificationService);
+    constructor(prisma: PrismaService, audit: AuditLogService, storage: StorageService, verification: VerificationService, notifications: NotificationsService);
     findById(id: string): Promise<any>;
     updateMe(id: string, data: {
         phone?: string | null;

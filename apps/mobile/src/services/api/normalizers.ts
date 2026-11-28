@@ -119,12 +119,28 @@ export function normalizeBooking(value: Loose): BookingItem {
 
 export function normalizeServiceRequest(value: Loose): ServiceRequestItem {
   const assignedTo = value.assignedTo ?? value.assignedMembership?.user ?? null;
+  const attributeSnapshots = Array.isArray(value.attributeSnapshots)
+    ? value.attributeSnapshots.map((snapshot: Loose) => {
+        const label = text(snapshot.label) ?? text(snapshot.name) ?? text(snapshot.attributeName);
+        const attributeName = text(snapshot.attributeName) ?? text(snapshot.name) ?? text(snapshot.label);
+        const rawValue = snapshot.value ?? snapshot.attributeValue ?? snapshot.displayValue;
+        return {
+          ...snapshot,
+          id: text(snapshot.id) ?? undefined,
+          label: label ?? 'Detail',
+          name: label ?? 'Detail',
+          attributeName: attributeName ?? 'Detail',
+          value: rawValue,
+          attributeValue: rawValue,
+        };
+      })
+    : [];
   return {
     ...value,
     assignedTo,
     assignedMembership: value.assignedMembership ?? null,
     serviceOffering: value.serviceOffering ? normalizeOffering(value.serviceOffering) : null,
-    attributeSnapshots: Array.isArray(value.attributeSnapshots) ? value.attributeSnapshots : [],
+    attributeSnapshots,
     booking: value.booking ? normalizeBooking(value.booking) : null,
   };
 }

@@ -27,6 +27,7 @@ import type { AuthUser } from '@/src/types/api';
 const LOCALES = [
   { code: 'en', label: 'English' },
   { code: 'rw', label: 'Kinyarwanda' },
+  { code: 'fr', label: 'Français' },
 ] as const;
 
 const DELETE_PHRASE = 'DELETE';

@@ -23,8 +23,11 @@ describe('MessagingService.startConversation', () => {
       },
       conversationParticipant: { findFirst: jest.fn(), findMany: jest.fn(), update: jest.fn() },
       workspaceMembership: { findUnique: jest.fn() },
-      message: { create: jest.fn(), findMany: jest.fn(), updateMany: jest.fn() },
-      $transaction: jest.fn(),
+      message: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn(), count: jest.fn().mockResolvedValue(0) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction: jest.fn((input: any) =>
+        Array.isArray(input) ? Promise.all(input) : input(prisma),
+      ),
     };
     providerContext = { getProviderIdsForUser: jest.fn() };
     notifications = { notify: jest.fn() };
@@ -64,7 +67,6 @@ describe('MessagingService.startConversation', () => {
       conversationId: 'conv-new',
       sender: { firstName: 'Aline', lastName: 'Mukamana' },
     });
-    prisma.$transaction.mockImplementation((ops: any[]) => Promise.all(ops));
   });
 
   it('creates a conversation with no service request attached', async () => {
@@ -127,6 +129,7 @@ describe('MessagingService.startConversation', () => {
         type: 'NEW_MESSAGE',
         body: 'Aline Mukamana: Any update?',
         data: { conversationId: 'conv-existing' },
+        dedupeKey: 'message:msg-1:provider-user-1',
       }),
     );
     expect(notifications.notify).not.toHaveBeenCalledWith(
@@ -262,6 +265,7 @@ describe('MessagingService attachments', () => {
           sender: { firstName: 'Aline', lastName: 'Mukamana' },
         }),
         updateMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
       },
       $transaction: jest.fn((ops: any[]) => Promise.all(ops)),
     };
@@ -356,5 +360,91 @@ describe('MessagingService attachments', () => {
         { storageKey: 'message-attachments/conv-1/someone-else/photo.jpg' },
       ]),
     ).rejects.toThrow('Invalid attachment reference');
+  });
+});
+
+describe('MessagingService pagination and read state', () => {
+  let service: MessagingService;
+  let prisma: any;
+  let registry: any;
+
+  const lastReadAt = new Date('2026-01-01T10:00:00.000Z');
+
+  beforeEach(() => {
+    prisma = {
+      clientProfile: { findUnique: jest.fn().mockResolvedValue({ id: 'client-1', userId: 'client-user-1' }) },
+      providerContext: { getProviderIdsForUser: jest.fn().mockResolvedValue([]) },
+      conversation: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'conv-1',
+            participants: [{ id: 'part-1', clientId: 'client-1', lastReadAt }],
+          },
+        ]),
+        findUnique: jest.fn(),
+      },
+      conversationParticipant: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'part-1', clientId: 'client-1', lastReadAt }),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { client: { userId: 'client-user-1' }, provider: null },
+            { client: null, provider: { userId: 'provider-user-1' } },
+          ]),
+        update: jest.fn(),
+      },
+      workspaceMembership: { findUnique: jest.fn() },
+      message: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'newer' }, { id: 'older' }]),
+        count: jest.fn().mockResolvedValue(3),
+        updateMany: jest.fn(),
+      },
+    };
+    registry = { emitToRoom: jest.fn() };
+    service = new MessagingService(
+      prisma,
+      { getProviderIdsForUser: jest.fn().mockResolvedValue([]) } as any,
+      { notify: jest.fn() } as any,
+      undefined,
+      undefined,
+      registry,
+    );
+  });
+
+  it('paginates conversations and counts only unread messages after lastReadAt', async () => {
+    const rows = await service.listConversations('client-user-1', { page: 2, limit: 20 });
+
+    expect(prisma.conversation.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 20 }));
+    expect(prisma.message.count).toHaveBeenCalledWith({
+      where: { conversationId: 'conv-1', senderId: { not: 'client-user-1' }, createdAt: { gt: lastReadAt } },
+    });
+    expect(rows[0].unreadCount).toBe(3);
+  });
+
+  it('returns the requested page of messages in chronological order', async () => {
+    const rows = await service.listMessages('conv-1', 'client-user-1', {
+      limit: 10,
+      before: '2026-02-01T00:00:00.000Z',
+    });
+
+    expect(prisma.message.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { conversationId: 'conv-1', createdAt: { lt: new Date('2026-02-01T00:00:00.000Z') } },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      }),
+    );
+    expect(rows).toEqual([{ id: 'older' }, { id: 'newer' }]);
+  });
+
+  it('emits a read event with the server timestamp', async () => {
+    await service.markRead('conv-1', 'client-user-1');
+
+    expect(prisma.conversationParticipant.update).toHaveBeenCalled();
+    expect(registry.emitToRoom).toHaveBeenCalledWith(
+      expect.stringContaining('provider-user-1'),
+      'message:read',
+      expect.objectContaining({ conversationId: 'conv-1', userId: 'client-user-1' }),
+    );
   });
 });

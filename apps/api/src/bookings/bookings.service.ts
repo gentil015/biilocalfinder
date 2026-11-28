@@ -103,15 +103,45 @@ export class BookingsService {
     const otherUserId = role === 'CLIENT' ? provider.userId : client.userId;
     const serviceName = await this.serviceName(booking.serviceRequestId);
     const statusLabel = BOOKING_STATUS_LABELS[dto.status] ?? dto.status.toLowerCase();
+    const type =
+      dto.status === 'COMPLETED'
+        ? 'BOOKING_COMPLETED'
+        : dto.status === 'CANCELLED'
+          ? 'BOOKING_CANCELLED'
+          : dto.status === 'IN_PROGRESS'
+            ? 'BOOKING_STARTED'
+            : 'BOOKING_UPDATED';
+    const title =
+      dto.status === 'COMPLETED'
+        ? 'Booking completed'
+        : dto.status === 'CANCELLED'
+          ? 'Booking cancelled'
+          : dto.status === 'IN_PROGRESS'
+            ? 'Booking started'
+            : `Booking ${statusLabel}`;
+    const counterpart = counterpartName(role, provider.businessName, client);
+    const body =
+      dto.status === 'COMPLETED'
+        ? `Your booking for ${serviceName} with ${counterpart} has been marked complete.`
+        : dto.status === 'CANCELLED'
+          ? `Your booking for ${serviceName} with ${counterpart} has been cancelled.`
+          : `Your booking for ${serviceName} with ${counterpart} is now ${statusLabel}.`;
+    const data: Record<string, unknown> = {
+      bookingId: id,
+      fromStatus: booking.status,
+      toStatus: dto.status,
+    };
+    if (dto.status === 'CANCELLED') {
+      if (dto.note) data.note = dto.note;
+      if (updated.cancelledAt) data.cancelledAt = updated.cancelledAt;
+    }
     await this.notifications.notify({
       userId: otherUserId,
-      type: dto.status === 'COMPLETED' ? 'BOOKING_COMPLETED' : 'BOOKING_UPDATED',
-      title: dto.status === 'COMPLETED' ? 'Booking completed' : `Booking ${statusLabel}`,
-      body:
-        dto.status === 'COMPLETED'
-          ? `Your booking for ${serviceName} with ${counterpartName(role, provider.businessName, client)} has been marked complete.`
-          : `Your booking for ${serviceName} with ${counterpartName(role, provider.businessName, client)} is now ${statusLabel}.`,
-      data: { bookingId: id },
+      type,
+      title,
+      body,
+      data,
+      dedupeKey: `booking-status:${id}:${dto.status}`,
     });
 
     if (dto.status === 'COMPLETED') {

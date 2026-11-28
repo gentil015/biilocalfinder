@@ -12,7 +12,7 @@ async function parse(plain: Record<string, unknown>) {
 }
 
 describe('UpdateLocaleDto', () => {
-  it.each(['en', 'rw'])('accepts the supported tag %j', async (locale) => {
+  it.each(['en', 'rw', 'fr'])('accepts the supported tag %j', async (locale) => {
     const { dto, errors } = await parse({ locale });
 
     expect(errors).toHaveLength(0);
@@ -22,7 +22,7 @@ describe('UpdateLocaleDto', () => {
   // The column is a plain TEXT, so this check is the only thing standing
   // between a client and a locale nothing can render — an unknown tag would
   // otherwise be persisted and fall back silently at every call site.
-  it.each(['fr', 'EN', 'rw-RW', 'en-GB', '', 'rw; DROP TABLE users'])(
+  it.each(['EN', 'rw-RW', 'en-GB', '', 'rw; DROP TABLE users'])(
     'rejects %j',
     async (locale) => {
       const { errors } = await parse({ locale });

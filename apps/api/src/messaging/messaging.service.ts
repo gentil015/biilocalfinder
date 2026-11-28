@@ -12,8 +12,11 @@ import {
   StorageService,
 } from '../files/storage.interface';
 import { sniffMime } from '../verification/file-sniffer';
+import { SocketServerRegistry } from '../realtime/socket-server-registry.service';
 import { StartConversationDto } from './dto/start-conversation.dto';
 import { MAX_MESSAGE_ATTACHMENTS, MessageAttachmentRefDto } from './dto/send-message.dto';
+import type { ListConversationsDto } from './dto/list-conversations.dto';
+import type { ListMessagesDto } from './dto/list-messages.dto';
 
 export const MESSAGE_ATTACHMENT_PREFIX = 'message-attachments';
 
@@ -38,6 +41,13 @@ const CONVERSATION_INCLUDE = {
     },
   },
   serviceRequest: { select: { id: true, title: true, status: true } },
+  provider: {
+    select: {
+      id: true,
+      businessName: true,
+      user: { select: { avatarUrl: true } },
+    },
+  },
 } as const;
 
 @Injectable()
@@ -48,7 +58,26 @@ export class MessagingService {
     private notifications: NotificationsService,
     private workspaceContext?: WorkspaceContextService,
     @Inject(STORAGE_SERVICE) private storage?: StorageService,
+    private registry?: SocketServerRegistry,
   ) {}
+
+  private emit(conversationId: string, event: string, payload: unknown) {
+    this.registry?.emitToRoom(SocketServerRegistry.conversationRoom(conversationId), event, payload);
+  }
+
+  private emitToUser(userId: string, event: string, payload: unknown) {
+    this.registry?.emitToRoom(SocketServerRegistry.userRoom(userId), event, payload);
+  }
+
+  private async unreadCount(conversationId: string, userId: string, lastReadAt?: Date | null) {
+    return this.prisma.message.count({
+      where: {
+        conversationId,
+        senderId: { not: userId },
+        ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
+      },
+    });
+  }
 
   // Single conversation per (client, provider) pair. A client who already has
   // a thread with a provider — including one created by posting a service
@@ -71,39 +100,28 @@ export class MessagingService {
       throw new ForbiddenException('You cannot start a conversation with yourself');
     }
 
-    const existing = await this.prisma.conversation.findFirst({
-      // Two separate `some` clauses on the same relation have to be combined
-      // with AND — repeating the `participants` key would just overwrite the
-      // first condition.
-      where: {
-        AND: [
-          { participants: { some: { clientId: clientProfile.id } } },
-          { participants: { some: { providerId: provider.id } } },
-        ],
-      },
-      select: { id: true },
-    });
-
-    let conversationId: string;
-    let created = false;
-
-    if (existing) {
-      conversationId = existing.id;
-    } else {
-      const conversation = await this.prisma.conversation.create({
+    const { conversationId, created } = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`${clientProfile.id}:${provider.id}`}), 0)`;
+      const existing = await tx.conversation.findFirst({
+        where: {
+          AND: [
+            { participants: { some: { clientId: clientProfile.id } } },
+            { participants: { some: { providerId: provider.id } } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (existing) return { conversationId: existing.id, created: false };
+      const conversation = await tx.conversation.create({
         data: {
-          // serviceRequestId is intentionally left null: this is a direct
-          // enquiry, not a quote trail. The column is nullable for exactly
-          // this case.
           participants: {
             create: [{ clientId: clientProfile.id }, { providerId: provider.id }],
           },
         },
         select: { id: true },
       });
-      conversationId = conversation.id;
-      created = true;
-    }
+      return { conversationId: conversation.id, created: true };
+    });
 
     let firstMessage = null;
     if (dto.body) {
@@ -115,16 +133,19 @@ export class MessagingService {
   }
 
   async getConversation(conversationId: string, userId: string) {
-    await this.assertParticipant(conversationId, userId);
+    const viewer = await this.assertParticipant(conversationId, userId);
     const conversation = await this.prisma.conversation.findUnique({
       where: { id: conversationId },
       include: CONVERSATION_INCLUDE,
     });
     if (!conversation) throw new NotFoundException('Conversation not found');
-    return conversation;
+    return {
+      ...conversation,
+      unreadCount: await this.unreadCount(conversationId, userId, viewer.lastReadAt),
+    };
   }
 
-  async listConversations(userId: string) {
+  async listConversations(userId: string, query: ListConversationsDto = {}) {
     const [clientProfile, providerIds] = await Promise.all([
       this.prisma.clientProfile.findUnique({ where: { userId } }),
       this.providerContext.getProviderIdsForUser(userId),
@@ -145,7 +166,9 @@ export class MessagingService {
         }
       : {};
 
-    return this.prisma.conversation.findMany({
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(50, Math.max(1, query.limit ?? 50));
+    const rows = await this.prisma.conversation.findMany({
       where: {
         ...memberScope,
         participants: {
@@ -160,8 +183,21 @@ export class MessagingService {
       include: {
         participants: {
           include: {
-            client: { include: { user: { select: { firstName: true, lastName: true, avatarUrl: true } } } },
-            provider: { select: { id: true, businessName: true } },
+            client: { include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } } },
+            provider: {
+              select: {
+                id: true,
+                businessName: true,
+                user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
+              },
+            },
+          },
+        },
+        provider: {
+          select: {
+            id: true,
+            businessName: true,
+            user: { select: { avatarUrl: true } },
           },
         },
         messages: {
@@ -172,18 +208,39 @@ export class MessagingService {
         serviceRequest: { select: { id: true, title: true } },
       },
       orderBy: { updatedAt: 'desc' },
-      take: 50,
+      skip: (page - 1) * limit,
+      take: limit,
     });
+
+    return Promise.all(
+      rows.map(async (row: any) => {
+        const viewerParticipant = row.participants.find(
+          (participant: any) =>
+            (clientProfile && participant.clientId === clientProfile.id) ||
+            providerIds.includes(participant.providerId),
+        );
+        return {
+          ...row,
+          unreadCount: await this.unreadCount(row.id, userId, viewerParticipant?.lastReadAt),
+        };
+      }),
+    );
   }
 
-  async listMessages(conversationId: string, userId: string) {
+  async listMessages(conversationId: string, userId: string, query: ListMessagesDto = {}) {
     await this.assertParticipant(conversationId, userId);
-    return this.prisma.message.findMany({
-      where: { conversationId },
+    const limit = Math.min(100, Math.max(1, query.limit ?? 50));
+    const before = query.before ? new Date(query.before) : undefined;
+    const rows = await this.prisma.message.findMany({
+      where: {
+        conversationId,
+        ...(before && !Number.isNaN(before.getTime()) ? { createdAt: { lt: before } } : {}),
+      },
       include: MESSAGE_INCLUDE,
-      orderBy: { createdAt: 'asc' },
-      take: 200,
+      orderBy: { createdAt: 'desc' },
+      take: limit,
     });
+    return rows.reverse();
   }
 
   // Images and videos share one upload endpoint so the composer can attach
@@ -274,11 +331,12 @@ export class MessagingService {
       this.prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } }),
     ]);
 
-    // Every reply — not just the opening message of a new thread — notifies
-    // the other participants. Both the socket gateway and the REST fallback
-    // call this one method, so notifications can't drift between the two
-    // transports.
+    this.emit(conversationId, 'message:new', message);
+
     const recipientIds = await this.otherParticipantUserIds(conversationId, senderId);
+    recipientIds.forEach((userId) =>
+      this.emitToUser(userId, 'conversation:updated', { conversationId, lastMessage: message }),
+    );
     if (recipientIds.length > 0) {
       const senderName =
         `${message.sender?.firstName ?? ''} ${message.sender?.lastName ?? ''}`.trim() || 'Someone';
@@ -297,6 +355,7 @@ export class MessagingService {
             title: 'New message',
             body: `${senderName}: ${preview}`,
             data: { conversationId },
+            dedupeKey: `message:${message.id}:${userId}`,
           }),
         ),
       );
@@ -307,15 +366,20 @@ export class MessagingService {
 
   async markRead(conversationId: string, userId: string) {
     const participant = await this.assertParticipant(conversationId, userId);
+    const readAt = new Date();
     await this.prisma.conversationParticipant.update({
       where: { id: participant.id },
-      data: { lastReadAt: new Date() },
+      data: { lastReadAt: readAt },
     });
     await this.prisma.message.updateMany({
       where: { conversationId, senderId: { not: userId }, readAt: null },
-      data: { readAt: new Date() },
+      data: { readAt },
     });
-    return { success: true };
+    const recipientIds = await this.otherParticipantUserIds(conversationId, userId);
+    recipientIds.forEach((recipientId) =>
+      this.emitToUser(recipientId, 'message:read', { conversationId, userId, readAt }),
+    );
+    return { success: true, readAt };
   }
 
   // Returns the participant row (also used to identify the *other*
@@ -373,6 +437,53 @@ export class MessagingService {
       }
     }
     return participant;
+  }
+
+  async conversationPartnerUserIds(userId: string): Promise<string[]> {
+    const [clientProfile, providerIds] = await Promise.all([
+      this.prisma.clientProfile.findUnique({ where: { userId } }),
+      this.providerContext.getProviderIdsForUser(userId),
+    ]);
+    if (!clientProfile && providerIds.length === 0) return [];
+    const active = this.workspaceContext?.getForUser(userId);
+    const memberScope =
+      active?.role === 'MEMBER'
+        ? {
+            OR: [
+              { serviceRequest: { assignedMembershipId: active.membershipId } },
+              ...(clientProfile ? [{ participants: { some: { clientId: clientProfile.id } } }] : []),
+            ],
+          }
+        : {};
+    const conversations = await this.prisma.conversation.findMany({
+      where: {
+        AND: [
+          {
+            participants: {
+              some: {
+                OR: [
+                  ...(clientProfile ? [{ clientId: clientProfile.id }] : []),
+                  ...providerIds.map((providerId) => ({ providerId })),
+                ],
+              },
+            },
+          },
+          memberScope,
+        ],
+      },
+      select: {
+        participants: {
+          include: {
+            client: { select: { userId: true } },
+            provider: { select: { userId: true } },
+          },
+        },
+      },
+    });
+    const userIds = conversations
+      .flatMap((conversation: any) => conversation.participants)
+      .map((participant: any) => participant.client?.userId ?? participant.provider?.userId);
+    return [...new Set(userIds)].filter((id: string | undefined): id is string => !!id && id !== userId);
   }
 
   async otherParticipantUserIds(conversationId: string, excludeUserId: string): Promise<string[]> {

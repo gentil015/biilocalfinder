@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { getExpoPushTokenAsync } from 'expo-notifications';
+import { Platform } from 'react-native';
 import { DEFAULT_ACTION_IDENTIFIER } from 'expo-notifications/build/NotificationsEmitter';
 import { useLastNotificationResponse } from 'expo-notifications/build/useLastNotificationResponse';
 import { AppErrorBoundary } from '@/src/components/layout/AppErrorBoundary';
 import { ToastProvider } from '@/src/components/ui/Toast';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
+import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { clearQueryCache, setActiveQueryClient, setUnauthorizedHandler } from '@/src/services/api/client';
+import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import { routeForNotification } from '@/src/navigation/notification-routes';
-import { bindNotificationEvents, configureLocalNotifications } from '@/src/services/notifications/local';
+import {
+  bindNotificationEvents,
+  configureLocalNotifications,
+  unregisterExpoPushToken,
+} from '@/src/services/notifications/local';
 import { cacheStore } from '@/src/services/storage/token-store';
 import { disconnectSocket } from '@/src/services/socket';
 import { useAppStore } from '@/src/stores/app.store';
+import { I18nProvider } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { ThemeProvider, useTheme } from '@/src/theme/ThemeProvider';
 
@@ -30,6 +39,8 @@ export default function RootLayout() {
   const authStatus = useAuthStore((state) => state.status);
   const role = useAuthStore((state) => state.user?.role);
   const router = useRouter();
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
   const lastNotificationResponse = useLastNotificationResponse();
   const handledNotificationId = useRef<string | null>(null);
 
@@ -37,7 +48,9 @@ export default function RootLayout() {
     setActiveQueryClient(queryClient);
     setUnauthorizedHandler(async () => {
       clearQueryCache();
+      await unregisterExpoPushToken();
       await cacheStore.clearSessionData();
+      await messagingPreferences.clear();
       useAuthStore.getState().reset();
     });
     void configureLocalNotifications().catch(() => undefined);
@@ -48,18 +61,32 @@ export default function RootLayout() {
   }, [bootstrap, queryClient]);
 
   useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
     if (authStatus !== 'authenticated') {
       disconnectSocket();
       return;
     }
     let cancelled = false;
     let dispose: (() => void) | undefined;
-    void bindNotificationEvents()
+    void bindNotificationEvents((data) => {
+      const conversationId = typeof data.conversationId === 'string' ? data.conversationId : null;
+      return !(conversationId && pathnameRef.current.startsWith(`/messages/${conversationId}`));
+    })
       .then((cleanup) => {
         if (cancelled) cleanup();
         else dispose = cleanup;
       })
       .catch(() => undefined);
+    void (async () => {
+      if (Platform.OS === 'web') return;
+      const granted = await configureLocalNotifications().catch(() => false);
+      if (!granted || cancelled) return;
+      const token = await getExpoPushTokenAsync();
+      await notificationsApi.registerExpoPush(token.data, Platform.OS);
+    })().catch(() => undefined);
     return () => {
       cancelled = true;
       dispose?.();
@@ -90,7 +117,9 @@ export default function RootLayout() {
       <AppErrorBoundary>
         <ToastProvider>
           <QueryClientProvider client={queryClient}>
-            <ThemedStack />
+            <I18nProvider>
+              <ThemedStack />
+            </I18nProvider>
           </QueryClientProvider>
         </ToastProvider>
       </AppErrorBoundary>

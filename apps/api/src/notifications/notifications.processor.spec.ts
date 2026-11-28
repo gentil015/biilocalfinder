@@ -1,19 +1,22 @@
 import { NotificationsProcessor } from './notifications.processor';
+import { notificationLink } from './notification-links';
 
-// Exercises the processor's email branch directly with fakes, so the
-// integration (preference/verification gating + rich HTML for mapped types,
-// plain fallback otherwise) is covered without a database or an SMTP server.
 describe('NotificationsProcessor.dispatchEmail', () => {
   const originalWebUrl = process.env.WEB_URL;
+  const originalSmtpHost = process.env.SMTP_HOST;
   const sent: Array<{ to: string; subject: string; body: string; html?: string }> = [];
 
   beforeEach(() => {
     process.env.WEB_URL = 'https://app.bii.example';
+    process.env.SMTP_HOST = 'smtp.example.com';
     sent.length = 0;
   });
 
   afterEach(() => {
-    process.env.WEB_URL = originalWebUrl;
+    if (originalWebUrl === undefined) delete process.env.WEB_URL;
+    else process.env.WEB_URL = originalWebUrl;
+    if (originalSmtpHost === undefined) delete process.env.SMTP_HOST;
+    else process.env.SMTP_HOST = originalSmtpHost;
   });
 
   function build(overrides: { emailVerified?: boolean; firstName?: string } = {}) {
@@ -32,19 +35,29 @@ describe('NotificationsProcessor.dispatchEmail', () => {
       getEffectivePreferenceForType: jest.fn().mockResolvedValue({ category: 'BOOKINGS', inApp: false, push: false, email: true }),
     };
     const emailSender: any = { send: jest.fn(async (m: any) => void sent.push(m)) };
-    const processor = new NotificationsProcessor(prisma, registry, notifications, { send: jest.fn() } as any, emailSender);
-    return { processor };
+    const smsSender: any = { isConfigured: jest.fn().mockReturnValue(false), send: jest.fn() };
+    const whatsappSender: any = { isConfigured: jest.fn().mockReturnValue(false), send: jest.fn() };
+    const processor = new NotificationsProcessor(
+      prisma,
+      registry,
+      notifications,
+      { send: jest.fn(), isConfigured: jest.fn().mockReturnValue(false) } as any,
+      emailSender,
+      smsSender,
+      whatsappSender,
+    );
+    return { processor, user };
   }
 
   it('sends branded HTML with a booking CTA for a booking-lifecycle type', async () => {
-    const { processor } = build();
-    await (processor as any).dispatchEmail({
-      userId: 'u1',
-      type: 'BOOKING_UPDATED',
-      title: 'Booking confirmed',
-      body: 'Your booking is now confirmed.',
-      data: { bookingId: 'bk_1' },
-    });
+    const { processor, user } = build();
+    await (processor as any).dispatchEmail(
+      { userId: 'u1', type: 'BOOKING_UPDATED', title: 'Booking confirmed', body: 'Your booking is now confirmed.', data: { bookingId: 'bk_1' } },
+      user,
+      'Booking confirmed',
+      'Your booking is now confirmed.',
+      notificationLink('BOOKING_UPDATED', { bookingId: 'bk_1' }),
+    );
 
     expect(sent).toHaveLength(1);
     expect(sent[0].subject).toBe('Booking confirmed');
@@ -53,14 +66,14 @@ describe('NotificationsProcessor.dispatchEmail', () => {
   });
 
   it('falls back to plain subject/body for a type with no deep link', async () => {
-    const { processor } = build();
-    await (processor as any).dispatchEmail({
-      userId: 'u1',
-      type: 'NEW_MESSAGE',
-      title: 'New message',
-      body: 'You have a new message.',
-      data: {},
-    });
+    const { processor, user } = build();
+    await (processor as any).dispatchEmail(
+      { userId: 'u1', type: 'NEW_MESSAGE', title: 'New message', body: 'You have a new message.', data: {} },
+      user,
+      'New message',
+      'You have a new message.',
+      notificationLink('NEW_MESSAGE', {}),
+    );
 
     expect(sent).toHaveLength(1);
     expect(sent[0].html).toBeUndefined();
@@ -68,14 +81,14 @@ describe('NotificationsProcessor.dispatchEmail', () => {
   });
 
   it('never emails an unverified address', async () => {
-    const { processor } = build({ emailVerified: false });
-    await (processor as any).dispatchEmail({
-      userId: 'u1',
-      type: 'BOOKING_UPDATED',
-      title: 'Booking confirmed',
-      body: 'x',
-      data: { bookingId: 'bk_1' },
-    });
+    const { processor, user } = build({ emailVerified: false });
+    await (processor as any).dispatchEmail(
+      { userId: 'u1', type: 'BOOKING_UPDATED', title: 'Booking confirmed', body: 'x', data: { bookingId: 'bk_1' } },
+      user,
+      'Booking confirmed',
+      'x',
+      notificationLink('BOOKING_UPDATED', { bookingId: 'bk_1' }),
+    );
     expect(sent).toHaveLength(0);
   });
 });

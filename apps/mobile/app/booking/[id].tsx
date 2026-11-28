@@ -1,15 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { CalendarDays, Flag, ImagePlus, MessageCircle, Star, X } from 'lucide-react-native';
+import {
+  CalendarDays,
+  Check,
+  ChevronRight,
+  CircleCheck,
+  Clock3,
+  CreditCard,
+  Flag,
+  ImagePlus,
+  MessageCircle,
+  Sparkles,
+  Star,
+  X,
+} from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { Avatar } from '@/src/components/ui/Badges';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
@@ -22,7 +35,7 @@ import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, formatMoney, humanize, statusLabel } from '@/src/utils/format';
+import { formatDate, formatMoney, formatTime, humanize, statusLabel } from '@/src/utils/format';
 
 const reviewSchema = z.object({
   rating: z.string().min(1, 'Choose a rating').refine((value) => Number(value) >= 1 && Number(value) <= 5, 'Choose a rating'),
@@ -34,18 +47,84 @@ const reviewSchema = z.object({
 });
 type ReviewValues = z.infer<typeof reviewSchema>;
 
+const BOOKING_STEPS = ['Accepted', 'Confirmed', 'In progress', 'Completed'];
+const BOOKING_STATUS_STEP: Record<string, number> = {
+  REQUESTED: 0,
+  QUOTED: 0,
+  NEGOTIATING: 0,
+  ACCEPTED: 0,
+  CONFIRMED: 1,
+  IN_PROGRESS: 2,
+  COMPLETED: 3,
+  CANCELLED: -1,
+};
+
+const SUB_RATINGS = [
+  { field: 'qualityRating', label: 'Quality' },
+  { field: 'communicationRating', label: 'Communication' },
+  { field: 'professionalismRating', label: 'Professionalism' },
+  { field: 'valueRating', label: 'Value' },
+] as const;
+
+function bookingGuidance(status: string, isProvider: boolean): { title: string; detail: string } {
+  switch (status) {
+    case 'ACCEPTED':
+      return isProvider
+        ? { title: 'Confirm this booking', detail: 'The quote is accepted. Confirm the booking so the schedule is locked in.' }
+        : { title: 'Waiting for confirmation', detail: 'Your quote is accepted. Confirm the details with your professional before work begins.' };
+    case 'CONFIRMED':
+      return { title: 'Ready to go', detail: 'The schedule is confirmed. Your professional will mark the job in progress when work starts.' };
+    case 'IN_PROGRESS':
+      return { title: 'Work is underway', detail: 'Your professional is working on the job. Message them if anything changes.' };
+    case 'COMPLETED':
+      return { title: 'Job complete', detail: 'The booking is finished. Clients can leave a review to help other people choose well.' };
+    case 'CANCELLED':
+      return { title: 'Booking cancelled', detail: 'This booking is closed. If something went wrong, you can report an issue.' };
+    default:
+      return { title: 'Booking details', detail: 'Review the agreed details and use the actions below if you need help.' };
+  }
+}
+
 function StarInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
   const { colors } = useTheme();
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text>
-      <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+    <View style={styles.starInput}>
+      <View style={styles.starInputHeader}>
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{label}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{value ? `${value} / 5` : 'Not selected'}</Text>
+      </View>
+      <View style={styles.starRow}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${label} ${n} star${n === 1 ? '' : 's'}`} onPress={() => onChange(n)}>
-            <Star size={28} color={n <= value ? colors.gold : colors.borderStrong} fill={n <= value ? colors.gold : 'transparent'} />
+          <Pressable
+            key={n}
+            accessibilityRole="button"
+            accessibilityLabel={`${label} ${n} star${n === 1 ? '' : 's'}`}
+            onPress={() => onChange(n)}
+            style={styles.starHit}
+          >
+            <Star size={30} color={n <= value ? colors.gold : colors.borderStrong} fill={n <= value ? colors.gold : 'transparent'} />
           </Pressable>
         ))}
       </View>
+    </View>
+  );
+}
+
+function DetailRow({ label, value, icon, mono = false }: { label: string; value: string; icon?: ReactNode; mono?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.detailRow}>
+      <View style={styles.detailLabel}>
+        {icon}
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text>
+      </View>
+      <Text
+        style={[typography.body, { color: colors.text, flex: 1, textAlign: 'right', fontFamily: mono ? 'monospace' : undefined }]}
+        numberOfLines={mono ? 1 : 3}
+        selectable={mono}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -114,133 +193,316 @@ export default function BookingDetailScreen() {
     onError: (error) => setNotice(toApiError(error).message),
   });
 
-  if (booking.isLoading) return <Screen><AppScreenHeader title="Booking" /><Text style={[typography.body, { color: colors.textMuted }]}>Loading booking…</Text></Screen>;
-  if (booking.isError || !booking.data) return <Screen><AppScreenHeader title="Booking" /><ErrorState message="Booking not found." onRetry={() => void booking.refetch()} /></Screen>;
+  const refresh = async () => {
+    await Promise.all([booking.refetch(), reviewState.refetch()]);
+  };
+
+  if (booking.isLoading) {
+    return (
+      <Screen>
+        <AppScreenHeader title="Booking" />
+        <Text style={[typography.body, { color: colors.textMuted }]}>Loading booking…</Text>
+      </Screen>
+    );
+  }
+  if (booking.isError || !booking.data) {
+    return (
+      <Screen>
+        <AppScreenHeader title="Booking" />
+        <ErrorState message="Booking not found." onRetry={() => void booking.refetch()} />
+      </Screen>
+    );
+  }
+
   const data = booking.data;
   const isProvider = data.viewerRole === 'PROVIDER';
-  const history = (data.statusHistory ?? []) as Array<{ status?: string; toStatus?: string; note?: string | null; createdAt: string }>;
+  const history = [...((data.statusHistory ?? []) as Array<{ fromStatus?: string; status?: string; toStatus?: string; note?: string | null; createdAt: string }>)].reverse();
   const assignedUser = data.assignedMembership?.user;
   const assignedName = [assignedUser?.firstName, assignedUser?.lastName].filter(Boolean).join(' ');
+  const counterpartName = isProvider
+    ? [data.client?.firstName, data.client?.lastName].filter(Boolean).join(' ') || 'Client'
+    : data.provider?.businessName ?? 'Professional';
+  const counterpartAvatar = isProvider ? data.client?.avatarUrl : data.provider?.avatarUrl;
+  const currentStep = BOOKING_STATUS_STEP[data.status] ?? 0;
+  const guidance = bookingGuidance(data.status, isProvider);
+  const scheduledLabel = data.scheduledAt
+    ? `${formatDate(data.scheduledAt)} · ${formatTime(data.scheduledAt) || 'Time to be confirmed'}`
+    : formatDate(data.createdAt);
+  const contactLabel = [data.contact?.phone, data.contact?.email].filter(Boolean).join(' · ');
+  const noticeTone = notice?.includes('updated') || notice?.includes('Thank') ? 'success' : notice ? 'error' : 'info';
+
   return (
-    <Screen>
-      <AppScreenHeader title="Booking" subtitle={data.request?.title ?? 'Service booking'} />
-      <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl }}>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
-          <Text style={[typography.h2, { color: colors.text, flex: 1 }]}>{data.request?.title ?? 'Booking'}</Text>
-          <Badge label={statusLabel.booking(data.status)} tone={data.status === 'CANCELLED' ? 'danger' : data.status === 'COMPLETED' ? 'success' : 'accent'} />
-        </View>
-        <Notice message={notice} tone={notice?.includes('updated') || notice?.includes('Thank') ? 'success' : notice ? 'error' : 'info'} />
+    <Screen
+      refreshControl={
+        <RefreshControl
+          refreshing={booking.isFetching && !booking.isLoading}
+          onRefresh={() => void refresh()}
+          tintColor={colors.primary}
+        />
+      }
+      contentStyle={styles.content}
+    >
+      <AppScreenHeader title="Booking details" subtitle={data.request?.title ?? 'Service booking'} />
 
-        <Card variant="muted">
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>{isProvider ? data.client?.firstName ?? 'Client' : data.provider?.businessName ?? 'Provider'}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <CalendarDays size={14} color={colors.textMuted} />
-            <Text style={[typography.small, { color: colors.textMuted }]}>{formatDate(data.scheduledAt ?? data.createdAt)}</Text>
+      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
+        <View style={styles.heroTop}>
+          <Text style={[typography.eyebrow, { color: colors.gold }]}>BOOKING</Text>
+          <View style={[styles.heroPill, { backgroundColor: colors.goldSoft }]}>
+            <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
+              {statusLabel.booking(data.status)}
+            </Text>
           </View>
-          <Text style={[typography.h2, { color: colors.primaryDark, marginTop: spacing.sm }]}>{formatMoney(data.agreedPrice, data.currency)}</Text>
-          {data.contact?.phone || data.contact?.email ? <Text style={[typography.small, { color: colors.textSecondary, marginTop: spacing.xs }]}>{data.contact.phone ?? data.contact.email}</Text> : null}
-          {assignedName ? <Text style={[typography.small, { color: colors.textSecondary, marginTop: spacing.xs }]}>Assigned member: {assignedName}</Text> : null}
-          {data.paymentArrangementNote ? <Text style={[typography.small, { color: colors.textSecondary, marginTop: spacing.xs }]}>Payment: {data.paymentArrangementNote}</Text> : null}
-        </Card>
+        </View>
+        <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{data.request?.title ?? 'Service booking'}</Text>
+        <View style={styles.counterpart}>
+          <Avatar uri={counterpartAvatar} name={counterpartName} size={44} />
+          <View style={styles.counterpartCopy}>
+            <Text style={[typography.caption, { color: colors.textOnPrimary, opacity: 0.78 }]}>
+              {isProvider ? 'Client' : 'Service provider'}
+            </Text>
+            <Text style={[typography.bodyStrong, { color: colors.textOnPrimary }]} numberOfLines={1}>{counterpartName}</Text>
+          </View>
+        </View>
+        <View style={styles.heroStats}>
+          <View style={[styles.heroStat, { backgroundColor: colors.goldSoft }]}>
+            <CalendarDays size={16} color={colors.primaryDark} />
+            <Text style={[typography.caption, { color: colors.primaryDark, opacity: 0.78 }]}>Scheduled</Text>
+            <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]} numberOfLines={2}>{scheduledLabel}</Text>
+          </View>
+          <View style={[styles.heroStat, { backgroundColor: colors.goldSoft }]}>
+            <CreditCard size={16} color={colors.primaryDark} />
+            <Text style={[typography.caption, { color: colors.primaryDark, opacity: 0.78 }]}>Agreed price</Text>
+            <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]} numberOfLines={2}>
+              {formatMoney(data.agreedPrice, data.currency)}
+            </Text>
+          </View>
+        </View>
+      </View>
 
-        <Card>
-          <SectionHeader title="Status timeline" />
-          <View style={{ gap: spacing.md }}>
-            {history.length ? history.map((event, index) => {
-              const status = event.status ?? event.toStatus ?? '';
-              return (
+      <Notice message={notice} tone={noticeTone} />
+
+      <Card style={styles.guideCard}>
+        <View style={styles.guideHeading}>
+          <View style={[styles.guideIcon, { backgroundColor: colors.primarySoft }]}>
+            <Sparkles size={18} color={colors.primaryDark} />
+          </View>
+          <View style={styles.guideCopy}>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>WHAT HAPPENS NOW</Text>
+            <Text style={[typography.h3, { color: colors.text }]}>{guidance.title}</Text>
+            <Text style={[typography.small, { color: colors.textSecondary }]}>{guidance.detail}</Text>
+          </View>
+        </View>
+        <View style={styles.progressRow}>
+          {BOOKING_STEPS.map((label, index) => (
+            <View key={label} style={styles.progressStep}>
+              <View
+                style={[
+                  styles.progressBar,
+                  { backgroundColor: data.status !== 'CANCELLED' && index <= currentStep ? colors.primary : colors.border },
+                ]}
+              />
+              <Text
+                style={[
+                  typography.caption,
+                  { color: data.status !== 'CANCELLED' && index <= currentStep ? colors.primaryDark : colors.textMuted, fontSize: 10 },
+                ]}
+                numberOfLines={2}
+              >
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <SectionHeader title="Quick actions" subtitle="Common things you may need for this booking" />
+        <View style={styles.actionRow}>
+          {!isProvider && data.providerId ? (
+            <Button
+              label="Message"
+              variant="secondary"
+              icon={<MessageCircle size={16} color={colors.primaryDark} />}
+              loading={messageMutation.isPending}
+              onPress={() => messageMutation.mutate(data.providerId!)}
+              style={styles.actionButton}
+            />
+          ) : null}
+          <Button
+            label="Report issue"
+            variant="ghost"
+            icon={<Flag size={16} color={colors.primaryDark} />}
+            onPress={() => router.push({ pathname: '/disputes/new', params: { bookingId: data.id } })}
+            style={styles.actionButton}
+          />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/request/[id]', params: { id: data.requestId } })}
+          style={styles.linkRow}
+        >
+          <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600', flex: 1 }]}>View original request</Text>
+          <ChevronRight size={16} color={colors.primary} />
+        </Pressable>
+      </Card>
+
+      <Card>
+        <SectionHeader title="Agreement" subtitle="The details for this service" />
+        <View style={styles.details}>
+          <DetailRow label="Scheduled" value={scheduledLabel} icon={<CalendarDays size={15} color={colors.textMuted} />} />
+          <DetailRow label="Agreed price" value={formatMoney(data.agreedPrice, data.currency)} icon={<CreditCard size={15} color={colors.textMuted} />} />
+          <DetailRow label="Created" value={formatDate(data.createdAt)} icon={<Clock3 size={15} color={colors.textMuted} />} />
+          <DetailRow label="Booking ID" value={data.id} mono />
+          {contactLabel ? <DetailRow label="Contact" value={contactLabel} icon={<MessageCircle size={15} color={colors.textMuted} />} /> : null}
+          {assignedName ? <DetailRow label="Assigned member" value={assignedName} /> : null}
+          {data.paymentArrangementNote ? <DetailRow label="Payment note" value={data.paymentArrangementNote} /> : null}
+          {data.note && data.note !== data.paymentArrangementNote ? <DetailRow label="Note" value={data.note} /> : null}
+        </View>
+      </Card>
+
+      <Card>
+        <SectionHeader title="Status timeline" subtitle="Newest updates first" />
+        <View style={styles.timeline}>
+          {history.length ? history.map((event, index) => {
+            const status = event.status ?? event.toStatus ?? '';
+            const label = status ? statusLabel.booking(status) : humanize('STATUS_UPDATED');
+            const fromStatus = event.fromStatus;
+            const changeLabel = fromStatus ? `${statusLabel.booking(fromStatus)} → ${label}` : label;
+            return (
               <View key={`${status}-${event.createdAt}-${index}`} style={styles.timelineRow}>
-                <View style={[styles.dot, { backgroundColor: index === history.length - 1 ? colors.primary : colors.borderStrong }]} />
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={styles.timelineRail}>
+                  <View style={[styles.timelineDot, { backgroundColor: index === 0 ? colors.primary : colors.borderStrong }]}>
+                    {index === 0 ? <Check size={12} color={colors.white} /> : null}
+                  </View>
+                  {index < history.length - 1 ? <View style={[styles.timelineLine, { backgroundColor: colors.border }]} /> : null}
+                </View>
+                <View style={styles.timelineCopy}>
                   <View style={styles.timelineHeading}>
-                    <Text style={[typography.small, { color: colors.text, fontWeight: '600', flex: 1 }]}>{status ? statusLabel.booking(status) : humanize('STATUS_UPDATED')}</Text>
+                    <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{changeLabel}</Text>
                     <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(event.createdAt)}</Text>
                   </View>
-                  {event.note ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{event.note}</Text> : null}
+                  {index === 0 ? <Text style={[typography.caption, { color: colors.primary }]}>Latest update</Text> : null}
+                  {event.note ? <Text style={[typography.small, { color: colors.textSecondary }]}>{event.note}</Text> : null}
                 </View>
               </View>
-              );
-            }) : (
-              <Text style={[typography.small, { color: colors.textMuted }]}>No status history yet.</Text>
-            )}
+            );
+          }) : (
+            <Text style={[typography.small, { color: colors.textMuted }]}>No status history yet.</Text>
+          )}
+        </View>
+      </Card>
+
+      {isProvider && ['ACCEPTED', 'CONFIRMED', 'IN_PROGRESS'].includes(data.status) ? (
+        <Card>
+          <SectionHeader title="Update status" subtitle="Move this booking to the next stage" />
+          <View style={styles.statusActions}>
+            {data.status === 'ACCEPTED' ? <Button label="Confirm" size="sm" onPress={() => statusMutation.mutate('CONFIRMED')} loading={statusMutation.isPending} /> : null}
+            {data.status === 'CONFIRMED' ? <Button label="Start work" size="sm" onPress={() => statusMutation.mutate('IN_PROGRESS')} loading={statusMutation.isPending} /> : null}
+            {data.status === 'IN_PROGRESS' ? <Button label="Complete" size="sm" onPress={() => statusMutation.mutate('COMPLETED')} loading={statusMutation.isPending} /> : null}
+            <Button label="Cancel" size="sm" variant="danger" onPress={() => statusMutation.mutate('CANCELLED')} loading={statusMutation.isPending} />
           </View>
         </Card>
+      ) : null}
 
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          {!isProvider && data.providerId ? (
-            <Button label="Message provider" variant="secondary" icon={<MessageCircle size={16} />} loading={messageMutation.isPending} onPress={() => messageMutation.mutate(data.providerId!)} style={{ flex: 1 }} />
-          ) : null}
-          <Button label="Report issue" variant="ghost" icon={<Flag size={16} />} onPress={() => router.push({ pathname: '/disputes/new', params: { bookingId: data.id } })} style={{ flex: 1 }} />
-        </View>
-
-        {isProvider && ['ACCEPTED', 'CONFIRMED', 'IN_PROGRESS'].includes(data.status) ? (
-          <View>
-            <SectionHeader title="Update status" />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              {data.status === 'ACCEPTED' ? <Button label="Confirm" size="sm" onPress={() => statusMutation.mutate('CONFIRMED')} loading={statusMutation.isPending} /> : null}
-              {data.status === 'CONFIRMED' ? <Button label="Start work" size="sm" onPress={() => statusMutation.mutate('IN_PROGRESS')} loading={statusMutation.isPending} /> : null}
-              {data.status === 'IN_PROGRESS' ? <Button label="Complete" size="sm" onPress={() => statusMutation.mutate('COMPLETED')} loading={statusMutation.isPending} /> : null}
-              <Button label="Cancel" size="sm" variant="danger" onPress={() => statusMutation.mutate('CANCELLED')} loading={statusMutation.isPending} />
+      {!isProvider && reviewState.isError ? (
+        <ErrorState message="Review status could not be loaded." onRetry={() => void reviewState.refetch()} />
+      ) : !isProvider && data.status === 'COMPLETED' && reviewState.data?.canReview ? (
+        <Card style={styles.reviewCard}>
+          <SectionHeader title="Leave a review" subtitle="Tell others how the service went" />
+          {reviewState.data.reviewDeadline ? (
+            <View style={[styles.reviewDeadline, { backgroundColor: colors.primarySoft }]}>
+              <CircleCheck size={16} color={colors.primaryDark} />
+              <Text style={[typography.caption, { color: colors.primaryDark, flex: 1 }]}>
+                You can review until {formatDate(reviewState.data.reviewDeadline)}
+              </Text>
             </View>
-          </View>
-        ) : null}
-
-        {!isProvider && reviewState.isError ? (
-          <ErrorState message="Review status could not be loaded." onRetry={() => void reviewState.refetch()} />
-        ) : !isProvider && data.status === 'COMPLETED' && reviewState.data?.canReview ? (
-          <View style={{ gap: spacing.md }}>
-            <SectionHeader title="Leave a review" subtitle="Your feedback helps other clients." />
-            <Card style={{ gap: spacing.md }}>
-              <StarInput label="Overall rating" value={ratingValue} onChange={(n) => setValue('rating', String(n), { shouldValidate: true })} />
-              {!ratingValue ? <Text style={[typography.caption, { color: colors.textMuted }]}>Choose a rating before submitting.</Text> : null}
-              <FormInput label="Comment" control={control} name="comment" multiline numberOfLines={4} placeholder="Share your experience" />
-              <View style={styles.subratings}>
-                {(['qualityRating', 'communicationRating', 'professionalismRating', 'valueRating'] as const).map((field) => (
-                  <View key={field} style={{ width: '48%' }}>
-                    <FormInput label={field.replace('Rating', '').replace(/^\w/, (c) => c.toUpperCase()) + ' (1-5)'} control={control} name={field} keyboardType="numeric" />
-                  </View>
-                ))}
+          ) : null}
+          <StarInput label="Overall rating" value={ratingValue} onChange={(n) => setValue('rating', String(n), { shouldValidate: true })} />
+          <FormInput label="Comment" control={control} name="comment" multiline numberOfLines={4} placeholder="What went well? What should others know?" />
+          <View style={styles.subratings}>
+            {SUB_RATINGS.map((item) => (
+              <View key={item.field} style={styles.subrating}>
+                <FormInput label={`${item.label} (1-5)`} control={control} name={item.field} keyboardType="numeric" />
               </View>
-              <Pressable accessibilityRole="button" onPress={() => void uploadReviewPhotos()} style={[styles.upload, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
-                <ImagePlus size={18} color={colors.primaryDark} />
-                <Text style={[typography.small, { color: colors.primaryDark }]}>Add photos</Text>
-              </Pressable>
-              {reviewPhotos.length ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                  {reviewPhotos.map((photo, index) => (
-                    <View key={`${photo.storageKey}-${index}`} style={styles.imageWrap}>
-                      <ExpoImage source={{ uri: photo.url }} style={styles.image} contentFit="cover" />
-                      {photo.uploading ? <View style={[styles.imageOverlay, { backgroundColor: colors.overlay }]}><Text style={[styles.overlayText, { color: colors.white }]}>…</Text></View> : null}
-                      <Pressable accessibilityRole="button" accessibilityLabel="Remove review photo" onPress={() => setReviewPhotos((c) => c.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
-                        <X size={12} color={colors.white} />
-                      </Pressable>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              <Button
-                label="Submit review"
-                onPress={handleSubmit((values) => reviewMutation.mutate(values))}
-                loading={reviewMutation.isPending}
-                disabled={!ratingValue || reviewPhotos.some((p) => p.uploading)}
-              />
-            </Card>
+            ))}
           </View>
-        ) : null}
-      </ScrollView>
+          <Pressable accessibilityRole="button" onPress={() => void uploadReviewPhotos()} style={[styles.upload, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
+            <ImagePlus size={18} color={colors.primaryDark} />
+            <Text style={[typography.small, { color: colors.primaryDark }]}>Add photos</Text>
+          </Pressable>
+          {reviewPhotos.length ? (
+            <View style={styles.photoGrid}>
+              {reviewPhotos.map((photo, index) => (
+                <View key={`${photo.storageKey}-${index}`} style={styles.imageWrap}>
+                  <ExpoImage source={{ uri: photo.url }} style={styles.image} contentFit="cover" />
+                  {photo.uploading ? <View style={[styles.imageOverlay, { backgroundColor: colors.overlay }]}><Text style={[styles.overlayText, { color: colors.white }]}>…</Text></View> : null}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Remove review photo" onPress={() => setReviewPhotos((c) => c.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
+                    <X size={12} color={colors.white} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <Button
+            label="Submit review"
+            onPress={handleSubmit((values) => reviewMutation.mutate(values))}
+            loading={reviewMutation.isPending}
+            disabled={!ratingValue || reviewPhotos.some((p) => p.uploading)}
+            fullWidth
+          />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  timelineRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  content: { gap: spacing.lg, paddingBottom: spacing.xxl },
+  hero: {
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    gap: spacing.md,
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  heroPill: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  counterpart: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  counterpartCopy: { flex: 1, gap: 2 },
+  heroStats: { flexDirection: 'row', gap: spacing.sm },
+  heroStat: { flex: 1, minWidth: 0, padding: spacing.md, borderRadius: radius.md, gap: 2 },
+  guideCard: { gap: spacing.lg },
+  guideHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  guideIcon: { width: 38, height: 38, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  guideCopy: { flex: 1, gap: 3 },
+  progressRow: { flexDirection: 'row', gap: spacing.xs },
+  progressStep: { flex: 1, minWidth: 0, gap: 5 },
+  progressBar: { height: 4, borderRadius: 2 },
+  actionRow: { flexDirection: 'row', gap: spacing.sm },
+  actionButton: { flex: 1 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
+  details: { gap: spacing.sm },
+  detailRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
+  detailLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 0 },
+  timeline: { gap: spacing.md },
+  timelineRow: { flexDirection: 'row', gap: spacing.md },
+  timelineRail: { width: 14, alignItems: 'center' },
+  timelineDot: { width: 14, height: 14, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  timelineLine: { width: 2, flex: 1, minHeight: 24, marginTop: 4 },
+  timelineCopy: { flex: 1, gap: 3 },
   timelineHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dot: { width: 12, height: 12, borderRadius: 6, marginTop: 4 },
+  statusActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  reviewCard: { gap: spacing.md },
+  reviewDeadline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
+  starInput: { gap: spacing.sm },
+  starInputHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  starRow: { flexDirection: 'row', gap: spacing.xs },
+  starHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  subratings: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  subrating: { width: '48%' },
   upload: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 48, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.md },
+  photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   imageWrap: { position: 'relative' },
   image: { width: 64, height: 64, borderRadius: radius.sm },
   imageOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   overlayText: { fontSize: 12, fontWeight: '700' },
   remove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  subratings: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

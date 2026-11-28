@@ -362,6 +362,23 @@ let VerificationService = VerificationService_1 = class VerificationService {
             expiresAt: expiresAt.toISOString(),
         });
         await this.notifyProvider(record.provider.userId, record.type, `Your ${TYPE_LABEL[record.type]} verification was approved`, `Valid until ${expiresAt.toISOString().slice(0, 10)}.`, id);
+        if (record.type === 'SERVICE' && record.serviceOfferingId) {
+            await this.notifications.notify({
+                userId: record.provider.userId,
+                type: 'SERVICE_LISTING_APPROVED',
+                title: 'Your service listing was approved',
+                body: `Valid until ${expiresAt.toISOString().slice(0, 10)}.`,
+                data: {
+                    verificationId: id,
+                    serviceOfferingId: record.serviceOfferingId,
+                    providerId: record.providerId,
+                    status: 'VERIFIED',
+                    decisionNote: dto.note,
+                    expiresAt: expiresAt.toISOString(),
+                },
+                dedupeKey: `service-listing:${id}:VERIFIED`,
+            });
+        }
         return updated;
     }
     async reject(id, adminId, dto, now = new Date()) {
@@ -381,6 +398,22 @@ let VerificationService = VerificationService_1 = class VerificationService {
             reason: dto.reason,
         });
         await this.notifyProvider(record.provider.userId, record.type, `Your ${TYPE_LABEL[record.type]} verification was not approved`, dto.reason, id);
+        if (record.type === 'SERVICE' && record.serviceOfferingId) {
+            await this.notifications.notify({
+                userId: record.provider.userId,
+                type: 'SERVICE_LISTING_REJECTED',
+                title: 'Your service listing was not approved',
+                body: dto.reason,
+                data: {
+                    verificationId: id,
+                    serviceOfferingId: record.serviceOfferingId,
+                    providerId: record.providerId,
+                    status: 'REJECTED',
+                    decisionNote: dto.reason,
+                },
+                dedupeKey: `service-listing:${id}:REJECTED`,
+            });
+        }
         return updated;
     }
     async suspend(id, adminId, dto, now = new Date()) {

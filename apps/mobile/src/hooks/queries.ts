@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { discoveryApi, type ProviderSearchParams } from '@/src/services/api/endpoints/discovery';
-import { messagingApi } from '@/src/services/api/endpoints/messaging';
-import { notificationsApi } from '@/src/services/api/endpoints/notifications';
+import { messagingApi, type ConversationQuery, type MessageQuery } from '@/src/services/api/endpoints/messaging';
+import { notificationsApi, type NotificationQuery } from '@/src/services/api/endpoints/notifications';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { workspacesApi } from '@/src/services/api/endpoints/workspaces';
@@ -23,6 +23,7 @@ export const queryKeys = {
   bookings: (provider: boolean) => ['bookings', provider] as const,
   notifications: ['notifications'] as const,
   preferences: ['notification-preferences'] as const,
+  notificationSettings: ['notification-settings'] as const,
   conversations: ['conversations'] as const,
   messages: (id: string) => ['messages', id] as const,
   offerings: ['provider', 'offerings'] as const,
@@ -131,9 +132,9 @@ export function useBookings(provider = false) {
   });
 }
 
-export function useNotifications() {
-  const queryKey = useWorkspaceScopedKey(queryKeys.notifications);
-  return useQuery({ queryKey, queryFn: () => notificationsApi.list() });
+export function useNotifications(options: NotificationQuery = {}) {
+  const queryKey = useWorkspaceScopedKey([...queryKeys.notifications, options]);
+  return useQuery({ queryKey, queryFn: () => notificationsApi.list(1, { limit: 100, ...options }) });
 }
 
 export function useNotificationPreferences() {
@@ -141,16 +142,23 @@ export function useNotificationPreferences() {
   return useQuery({ queryKey, queryFn: () => notificationsApi.preferences() });
 }
 
-export function useConversations() {
-  const queryKey = useWorkspaceScopedKey(queryKeys.conversations);
-  return useQuery({ queryKey, queryFn: () => messagingApi.conversations() });
+export function useNotificationSettings() {
+  const queryKey = useWorkspaceScopedKey(queryKeys.notificationSettings);
+  return useQuery({ queryKey, queryFn: () => notificationsApi.settings() });
 }
 
-export function useMessages(id: string | undefined) {
-  const queryKey = useWorkspaceScopedKey(queryKeys.messages(id ?? ''));
+export function useConversations(query: ConversationQuery = {}) {
+  const workspaceKey = useWorkspaceScopedKey(queryKeys.conversations);
+  const queryKey = [...workspaceKey, query.page ?? 1, query.limit ?? 50] as const;
+  return useQuery({ queryKey, queryFn: () => messagingApi.conversations(query) });
+}
+
+export function useMessages(id: string | undefined, query: MessageQuery = {}) {
+  const workspaceKey = useWorkspaceScopedKey(queryKeys.messages(id ?? ''));
+  const queryKey = [...workspaceKey, query.limit ?? 50, query.before ?? null] as const;
   return useQuery({
     queryKey,
-    queryFn: () => messagingApi.messages(id!),
+    queryFn: () => messagingApi.messages(id!, query),
     enabled: Boolean(id),
     refetchInterval: 15_000,
   });

@@ -6,6 +6,7 @@ describe('UsersService phone changes', () => {
   let prisma: any;
   let verification: any;
   let audit: any;
+  let notifications: { notify: jest.Mock };
 
   const currentUser = {
     id: 'user-1',
@@ -38,7 +39,8 @@ describe('UsersService phone changes', () => {
       recomputeForUser: jest.fn().mockResolvedValue(undefined),
     };
     audit = { log: jest.fn().mockResolvedValue(undefined) };
-    service = new UsersService(prisma, audit, {} as any, verification);
+    notifications = { notify: jest.fn().mockResolvedValue(undefined) };
+    service = new UsersService(prisma, audit, {} as any, verification, notifications as any);
   });
 
   it('clears verification, consumes pending codes, and recomputes every owned provider when the number changes', async () => {
@@ -61,6 +63,14 @@ describe('UsersService phone changes', () => {
     expect(verification.recomputeProvider).toHaveBeenNthCalledWith(2, prisma, 'provider-2');
     expect(verification.recomputeForUser).toHaveBeenCalledWith('user-1');
     expect(audit.log).toHaveBeenCalledWith('user-1', 'USER_PHONE_CHANGED', 'User', 'user-1');
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'ACCOUNT_UPDATED',
+        data: { changedFields: ['phone', 'phoneVerified'], phoneChanged: true },
+      }),
+    );
+    expect(notifications.notify.mock.calls[0][0].dedupeKey).toMatch(/^account-updated:user-1:\d+$/);
   });
 
   it('keeps verification and pending codes when the same number is saved again', async () => {
@@ -78,6 +88,13 @@ describe('UsersService phone changes', () => {
     expect(verification.recomputeProvider).not.toHaveBeenCalled();
     expect(verification.recomputeForUser).not.toHaveBeenCalled();
     expect(audit.log).not.toHaveBeenCalled();
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'ACCOUNT_UPDATED',
+        data: { changedFields: ['phone'], phoneChanged: false },
+      }),
+    );
   });
 
   it('clears verification when the number is removed', async () => {
@@ -92,6 +109,13 @@ describe('UsersService phone changes', () => {
       data: { phone: null, phoneVerified: false },
     });
     expect(verification.recomputeForUser).toHaveBeenCalledWith('user-1');
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'ACCOUNT_UPDATED',
+        data: { changedFields: ['phone', 'phoneVerified'], phoneChanged: true },
+      }),
+    );
   });
 
   it('rejects a number already owned by another account', async () => {
@@ -102,5 +126,17 @@ describe('UsersService phone changes', () => {
       BadRequestException,
     );
     expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('does not write or notify for a no-op update', async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce({ phone: '+250700000000' })
+      .mockResolvedValueOnce(currentUser);
+
+    await service.updateMe('user-1', {});
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
   });
 });

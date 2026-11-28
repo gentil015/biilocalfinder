@@ -20,6 +20,7 @@ export interface SessionUser {
   avatarUrl: string | null;
   role: 'CLIENT' | 'PROVIDER' | 'ADMIN';
   status: string;
+  emailVerified: boolean;
   // BCP-47 tag from the account's `locale` column; see lib/locales.ts. Absent
   // from older API responses, which is why LocaleProvider re-resolves it.
   locale?: string;

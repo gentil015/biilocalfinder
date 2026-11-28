@@ -4,18 +4,21 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com"
+        "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com",
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.biilocalfinder.com"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com"
+        "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com",
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.biilocalfinder.com"
       }
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com"
+        "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com",
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.biilocalfinder.com"
       }
     }
   },

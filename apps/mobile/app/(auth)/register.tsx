@@ -73,9 +73,10 @@ export default function RegisterScreen() {
         termsVersion: CURRENT_TERMS_VERSION,
       });
       await signIn(tokens);
-      const role = useAuthStore.getState().user?.role;
+      const currentUser = useAuthStore.getState().user;
+      const role = currentUser?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      router.replace(postAuthRouteForRole(role));
+      router.replace(currentUser?.emailVerified === false ? '/verify-email' : postAuthRouteForRole(role));
     } catch (error) {
       setFormError(toApiError(error).message);
     }

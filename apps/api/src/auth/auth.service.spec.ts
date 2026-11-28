@@ -1,18 +1,22 @@
 import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { CURRENT_TERMS_VERSION } from '../legal/terms.constants';
 
 const termsAcceptance = { termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION };
+const realBcryptHash = jest.requireActual<typeof import('bcrypt')>('bcrypt').hash;
 
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: any;
   let jwt: JwtService;
   let emailSender: { send: jest.Mock };
+  let notifications: { notify: jest.Mock };
 
   beforeEach(() => {
+    jest.spyOn(bcrypt, 'hash').mockImplementation(((data: string) => realBcryptHash(data, 4)) as never);
     prisma = {
       user: {
         findFirst: jest.fn(),
@@ -36,10 +40,15 @@ describe('AuthService', () => {
       },
     };
     emailSender = { send: jest.fn().mockResolvedValue(undefined) };
+    notifications = { notify: jest.fn().mockResolvedValue(undefined) };
     jwt = new JwtService();
-    service = new AuthService(prisma, jwt, emailSender);
+    service = new AuthService(prisma, jwt, emailSender, notifications as any);
     process.env.JWT_SECRET = 'test-secret';
     process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('rejects registration when the email is already taken', async () => {
@@ -151,6 +160,14 @@ describe('AuthService', () => {
         riskLevel: 'LOW',
       }),
     });
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'ACCOUNT_WELCOME',
+        data: { role: 'PROVIDER', source: 'password', firstName: 'Jean', lastName: 'Plumber' },
+        dedupeKey: 'account-welcome:user-1',
+      }),
+    );
   });
 
   it('maps a unique-constraint violation to 409, so a registration racing the duplicate pre-check is not a 500', async () => {
@@ -215,6 +232,30 @@ describe('AuthService', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('notifies about a successful login with the device label and no raw user agent', async () => {
+    const bcrypt = require('bcrypt');
+    const hash = await bcrypt.hash('password123', 4);
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'user-1',
+      email: 'x@example.com',
+      passwordHash: hash,
+      status: 'ACTIVE',
+      role: 'CLIENT',
+    });
+
+    await service.login({ email: 'x@example.com', password: 'password123' }, 'Android');
+
+    expect(notifications.notify).toHaveBeenCalledTimes(1);
+    expect(notifications.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        type: 'NEW_LOGIN',
+        data: { deviceName: 'Android', loginAt: expect.any(String), method: 'password' },
+      }),
+    );
+    expect(notifications.notify.mock.calls[0][0].dedupeKey).toMatch(/^new-login:user-1:\d+$/);
+  });
+
   describe('password reset', () => {
     const user = { id: 'user-1', email: 'a@example.com', firstName: 'A' };
 
@@ -232,7 +273,7 @@ describe('AuthService', () => {
 
     it('stores only a hash of the emailed token, never the token itself', async () => {
       prisma.user.findUnique.mockResolvedValue(user);
-      prisma.passwordResetToken.create.mockResolvedValue({});
+      prisma.passwordResetToken.create.mockResolvedValue({ id: 'prt-1' });
 
       await service.requestPasswordReset('a@example.com');
 
@@ -248,6 +289,15 @@ describe('AuthService', () => {
         require('crypto').createHmac('sha256', 'test-secret').update(code).digest('hex'),
       );
       expect(data.expiresAt.getTime()).toBeGreaterThan(Date.now());
+      expect(notifications.notify).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          type: 'PASSWORD_RESET_REQUESTED',
+          data: { requestedAt: expect.any(String) },
+          dedupeKey: 'password-reset-requested:prt-1',
+        }),
+      );
+      expect(JSON.stringify(notifications.notify.mock.calls[0][0])).not.toContain(code);
     });
 
     it('retires outstanding tokens so only the newest emailed link still works', async () => {
@@ -273,6 +323,7 @@ describe('AuthService', () => {
       });
       expect(emailSender.send).not.toHaveBeenCalled();
       expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
+      expect(notifications.notify).not.toHaveBeenCalled();
     });
 
     it('still answers generically when the email provider fails, so SMTP state cannot enumerate accounts', async () => {
@@ -321,6 +372,14 @@ describe('AuthService', () => {
         where: { userId: 'user-1', revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
+      expect(notifications.notify).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          type: 'PASSWORD_CHANGED',
+          data: { reason: 'password_reset', changedAt: expect.any(String) },
+          dedupeKey: 'password-changed:prt-1',
+        }),
+      );
     });
 
     it('rejects an unknown, used, or expired token with one generic 400, and writes nothing', async () => {

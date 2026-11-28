@@ -6,8 +6,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ContactChannel } from '@prisma/client';
+import { ContactChannel, SecurityEventType } from '@prisma/client';
 import * as crypto from 'crypto';
+import { emailVerificationCodeEmail } from '../auth/auth-email-templates';
+import { EMAIL_SENDER, EmailSender } from '../notifications/channels/email-sender';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OTP_SENDER, OtpSender } from './otp-sender';
 import { VerificationService } from './verification.service';
@@ -23,6 +26,8 @@ export class ContactVerificationService {
     private prisma: PrismaService,
     private verification: VerificationService,
     @Inject(OTP_SENDER) private sender: OtpSender,
+    @Inject(EMAIL_SENDER) private emailSender: EmailSender,
+    private notifications: NotificationsService,
   ) {}
 
   // Only a keyed hash of the code is stored. Binding userId + channel +
@@ -79,7 +84,11 @@ export class ContactVerificationService {
       },
     });
 
-    await this.sender.send(channel, target, code);
+    if (channel === 'EMAIL') {
+      await this.emailSender.send(emailVerificationCodeEmail(target, user.firstName || 'there', code));
+    } else {
+      await this.sender.send(channel, target, code);
+    }
     return { sent: true, expiresInMinutes: CODE_TTL_MINUTES };
   }
 
@@ -119,10 +128,29 @@ export class ContactVerificationService {
         where: { id: userId },
         data: channel === 'EMAIL' ? { emailVerified: true } : { phoneVerified: true },
       }),
+      this.prisma.securityEvent.create({
+        data: {
+          userId,
+          eventType:
+            channel === 'EMAIL'
+              ? SecurityEventType.EMAIL_VERIFICATION_COMPLETED
+              : SecurityEventType.PHONE_VERIFICATION_COMPLETED,
+          dedupeKey: `${channel.toLowerCase()}-verified:${record.id}`,
+        },
+      }),
     ]);
 
-    // Phone ownership is part of the "Verified Provider" rule.
-    if (channel === 'PHONE') await this.verification.recomputeForUser(userId);
+    await this.verification.recomputeForUser(userId);
+
+    const isEmail = channel === ContactChannel.EMAIL;
+    await this.notifications.notify({
+      userId,
+      type: isEmail ? 'ACCOUNT_VERIFIED' : 'PHONE_VERIFIED',
+      title: isEmail ? 'Account verified' : 'Phone verified',
+      body: isEmail ? 'Your account has been verified.' : 'Your phone number has been verified.',
+      data: { channel, verifiedAt: new Date().toISOString() },
+      dedupeKey: `contact-verified:${userId}:${channel}`,
+    });
 
     return { verified: true, channel };
   }

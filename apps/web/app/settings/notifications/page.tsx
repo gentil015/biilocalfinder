@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, BellRing, MessageSquare, Mail } from 'lucide-react';
+import { AlertCircle, BellRing, MessageSquare, Mail, MessageCircle, Smartphone } from 'lucide-react';
 import { notificationsApi, ApiError } from '@/lib/api';
 import { PushSubscribeButton } from '@/components/push-subscribe-button';
 import { useI18n } from '@/components/locale-provider';
@@ -14,7 +14,11 @@ const CHANNELS = [
   { key: 'inApp', label: 'In-app', icon: MessageSquare },
   { key: 'push', label: 'Push', icon: BellRing },
   { key: 'email', label: 'Email', icon: Mail },
+  { key: 'sms', label: 'SMS', icon: Smartphone },
+  { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
 ] as const;
+
+type ChannelKey = (typeof CHANNELS)[number]['key'];
 
 function ChannelSwitch({
   checked,
@@ -56,32 +60,67 @@ function ChannelSwitch({
 export default function NotificationSettingsPage() {
   const { t } = useI18n();
   const [prefs, setPrefs] = useState<any[]>([]);
+  const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    notificationsApi
-      .getPreferences()
-      .then(setPrefs)
+    Promise.all([notificationsApi.getPreferences(), notificationsApi.getSettings()])
+      .then(([nextPrefs, nextSettings]) => {
+        setPrefs(nextPrefs);
+        setSettings(nextSettings);
+      })
+      .catch(() => setError(t('notifications.error')))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
-  async function toggle(category: string, channel: 'inApp' | 'push' | 'email') {
+  async function toggle(category: string, channel: ChannelKey) {
     const current = prefs.find((p) => p.category === category);
     if (!current) return;
+    if ((channel === 'sms' && !current.smsAvailable) || (channel === 'whatsapp' && !current.whatsappAvailable)) return;
     const next = { ...current, [channel]: !current[channel] };
     setPrefs((prev) => prev.map((p) => (p.category === category ? next : p)));
     setSavingKey(`${category}:${channel}`);
     setError(null);
     try {
-      await notificationsApi.updatePreference({ category, inApp: next.inApp, push: next.push, email: next.email });
+      await notificationsApi.updatePreference({
+        category,
+        inApp: next.inApp,
+        push: next.push,
+        email: next.email,
+        sms: next.sms,
+        whatsapp: next.whatsapp,
+      });
     } catch (err) {
       setPrefs((prev) => prev.map((p) => (p.category === category ? current : p))); // revert
       setError(err instanceof ApiError ? err.message : t('notifications.error'));
     } finally {
       setSavingKey(null);
     }
+  }
+
+  async function saveSettings(next: Record<string, unknown>) {
+    setSavingSettings(true);
+    setError(null);
+    const previous = settings;
+    setSettings((current: any) => ({ ...current, ...next }));
+    try {
+      setSettings(await notificationsApi.updateSettings(next));
+    } catch (err) {
+      setSettings(previous);
+      setError(err instanceof ApiError ? err.message : t('notifications.error'));
+    } finally {
+      setSavingSettings(false);
+    }
+  }
+
+  function channelDisabled(preference: any, key: ChannelKey) {
+    if (savingKey === `${preference.category}:${key}`) return true;
+    if (key === 'sms' && !preference.smsAvailable) return true;
+    if (key === 'whatsapp' && !preference.whatsappAvailable) return true;
+    return false;
   }
 
   if (loading) {
@@ -117,6 +156,44 @@ export default function NotificationSettingsPage() {
       </Panel>
 
       <Panel
+        title={t('notifications.quietHours')}
+        description={t('notifications.quietHoursDescription')}
+        className="mb-6"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <ChannelSwitch
+            checked={!!settings?.quietHoursEnabled}
+            label={t('notifications.quietHours')}
+            onClick={() => void saveSettings({ quietHoursEnabled: !settings?.quietHoursEnabled })}
+            disabled={savingSettings}
+          />
+          <input
+            type="time"
+            aria-label={t('notifications.quietStart')}
+            value={settings?.quietHoursStart ?? '22:00'}
+            onChange={(event) => void saveSettings({ quietHoursStart: event.target.value })}
+            disabled={!settings?.quietHoursEnabled || savingSettings}
+            className="h-10 rounded-xl border border-ink-200 bg-surface px-3 text-sm"
+          />
+          <input
+            type="time"
+            aria-label={t('notifications.quietEnd')}
+            value={settings?.quietHoursEnd ?? '07:00'}
+            onChange={(event) => void saveSettings({ quietHoursEnd: event.target.value })}
+            disabled={!settings?.quietHoursEnabled || savingSettings}
+            className="h-10 rounded-xl border border-ink-200 bg-surface px-3 text-sm"
+          />
+          <input
+            aria-label={t('notifications.timezone')}
+            value={settings?.notificationTimezone ?? 'Africa/Kigali'}
+            onChange={(event) => void saveSettings({ notificationTimezone: event.target.value })}
+            disabled={savingSettings}
+            className="h-10 w-full rounded-xl border border-ink-200 bg-surface px-3 text-sm sm:w-56"
+          />
+        </div>
+      </Panel>
+
+      <Panel
         title={t('notifications.deliveryChannels')}
         description={t('notifications.deliveryChannelsDescription')}
         bodyClassName="p-0"
@@ -129,7 +206,7 @@ export default function NotificationSettingsPage() {
             <div key={p.category} className="border-b border-ink-100 px-4 py-4 last:border-0">
               <p className="text-sm font-semibold text-ink-900">{p.label}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{p.description}</p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {CHANNELS.map(({ key, label, icon: Icon }) => (
                   <div
                     key={key}
@@ -143,7 +220,7 @@ export default function NotificationSettingsPage() {
                       checked={!!p[key]}
                       label={`${label} for ${p.label}`}
                       onClick={() => toggle(p.category, key)}
-                      disabled={savingKey === `${p.category}:${key}`}
+                      disabled={channelDisabled(p, key)}
                     />
                   </div>
                 ))}
@@ -153,8 +230,9 @@ export default function NotificationSettingsPage() {
         </div>
 
         <div className="hidden table-wrap sm:block">
-          <div className="min-w-[24rem]">
-            <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,6rem)] items-center gap-2 border-b border-ink-200 bg-ink-50/60 px-5 py-3">
+            <div className="min-w-[34rem]">
+
+            <div className="grid grid-cols-[minmax(0,1fr)_repeat(5,4.5rem)] items-center gap-2 border-b border-ink-200 bg-ink-50/60 px-5 py-3">
               <span className="text-2xs font-bold uppercase tracking-wider text-ink-500">
                 {t('notifications.updateType')}
               </span>
@@ -171,7 +249,7 @@ export default function NotificationSettingsPage() {
             {prefs.map((p) => (
               <div
                 key={p.category}
-                className="grid grid-cols-[minmax(0,1fr)_repeat(3,6rem)] items-center gap-2 border-b border-ink-100 px-5 py-4 last:border-0"
+                className="grid grid-cols-[minmax(0,1fr)_repeat(5,4.5rem)] items-center gap-2 border-b border-ink-100 px-5 py-4 last:border-0"
               >
                 <div className="min-w-0">
                   {/* Category labels and descriptions are English-only: they
@@ -188,7 +266,7 @@ export default function NotificationSettingsPage() {
                       checked={!!p[key]}
                       label={`${label} for ${p.label}`}
                       onClick={() => toggle(p.category, key)}
-                      disabled={savingKey === `${p.category}:${key}`}
+                      disabled={channelDisabled(p, key)}
                     />
                   </div>
                 ))}

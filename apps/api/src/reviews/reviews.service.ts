@@ -24,6 +24,11 @@ const PUBLIC_REVIEW_INCLUDE = {
   images: { orderBy: { position: 'asc' as const }, select: { id: true, url: true } },
 } satisfies Prisma.ReviewInclude;
 
+const MODERATION_REVIEW_INCLUDE = {
+  client: { select: { userId: true } },
+  provider: { select: { userId: true } },
+} satisfies Prisma.ReviewInclude;
+
 @Injectable()
 export class ReviewsService {
   constructor(
@@ -373,7 +378,10 @@ export class ReviewsService {
   }
 
   async hide(reviewId: string, adminId: string, dto: HideReviewDto, now = new Date()) {
-    const review = await this.prisma.review.findUnique({ where: { id: reviewId } });
+    const review = await this.prisma.review.findUnique({
+      where: { id: reviewId },
+      include: MODERATION_REVIEW_INCLUDE,
+    });
     if (!review) throw new NotFoundException('Review not found');
     if (review.status === 'HIDDEN') return review;
 
@@ -386,11 +394,15 @@ export class ReviewsService {
       return r;
     });
     await this.auditLog.log(adminId, 'REVIEW_HIDDEN', 'Review', reviewId, { providerId: review.providerId, reason: dto.reason });
+    await this.notifyReviewModerated(review, 'HIDDEN', updated);
     return updated;
   }
 
   async restore(reviewId: string, adminId: string) {
-    const review = await this.prisma.review.findUnique({ where: { id: reviewId } });
+    const review = await this.prisma.review.findUnique({
+      where: { id: reviewId },
+      include: MODERATION_REVIEW_INCLUDE,
+    });
     if (!review) throw new NotFoundException('Review not found');
     if (review.status === 'PUBLISHED') return review;
 
@@ -403,6 +415,48 @@ export class ReviewsService {
       return r;
     });
     await this.auditLog.log(adminId, 'REVIEW_RESTORED', 'Review', reviewId, { providerId: review.providerId });
+    await this.notifyReviewModerated(review, 'PUBLISHED', updated);
     return updated;
+  }
+
+  private async notifyReviewModerated(
+    review: {
+      id: string;
+      providerId: string;
+      client: { userId: string };
+      provider: { userId: string };
+    },
+    status: 'HIDDEN' | 'PUBLISHED',
+    updated: { hiddenReason?: string | null; hiddenAt?: Date | null },
+  ) {
+    const data: Record<string, unknown> = {
+      reviewId: review.id,
+      providerId: review.providerId,
+      status,
+    };
+    if (updated.hiddenReason) data.reason = updated.hiddenReason;
+    if (updated.hiddenAt) data.hiddenAt = updated.hiddenAt;
+    const body =
+      status === 'HIDDEN'
+        ? `A moderator hid this review${updated.hiddenReason ? `: ${updated.hiddenReason}` : '.'}`
+        : 'A moderator restored this review and it is public again.';
+    await Promise.all([
+      this.notifications.notify({
+        userId: review.client.userId,
+        type: 'REVIEW_MODERATED',
+        title: status === 'HIDDEN' ? 'Your review was hidden' : 'Your review was restored',
+        body,
+        data,
+        dedupeKey: `review-moderated:${review.id}:${status}:${review.client.userId}`,
+      }),
+      this.notifications.notify({
+        userId: review.provider.userId,
+        type: 'REVIEW_MODERATED',
+        title: status === 'HIDDEN' ? 'Review on your listing hidden' : 'Review on your listing restored',
+        body,
+        data,
+        dedupeKey: `review-moderated:${review.id}:${status}:${review.provider.userId}`,
+      }),
+    ]);
   }
 }

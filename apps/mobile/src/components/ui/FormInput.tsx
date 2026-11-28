@@ -12,6 +12,8 @@ interface FormInputProps<T extends FieldValues> {
   secureTextEntry?: boolean;
   keyboardType?: KeyboardType;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  maxLength?: number;
+  textContentType?: 'oneTimeCode' | 'none';
   multiline?: boolean;
   numberOfLines?: number;
   hint?: string;

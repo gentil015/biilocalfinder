@@ -12,6 +12,7 @@ import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { Screen } from '@/src/components/ui/Screen';
+import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
@@ -60,6 +61,9 @@ type CategoryAttribute = {
 
 function asString(v: string | string[] | undefined) { return Array.isArray(v) ? v[0] : v; }
 function asBool(v: string | string[] | undefined) { return asString(v) === 'true'; }
+function hasParsedCriteria(parsed: { chips?: Array<{ key: string; value: string }> }): boolean {
+  return (parsed.chips ?? []).some((chip) => !(chip.key === 'urgency' && chip.value === 'normal'));
+}
 function asNumber(v: string): number | undefined {
   if (!v.trim()) return undefined;
   const parsed = Number(v);
@@ -288,8 +292,8 @@ export default function ExploreScreen() {
         radiusKm: clampNumber(asNumber(radiusKm), 1, 200, 15)!,
         consentToProcess: aiConsent,
       }),
-    onSuccess: async (parsed) => {
-      const nextQ = parsed.filters.q ?? '';
+    onSuccess: async (parsed, message) => {
+      const nextQ = parsed.filters.q ?? (hasParsedCriteria(parsed) ? '' : message);
       const nextCategory = parsed.filters.categoryId ?? categoryId;
       const nextService = parsed.filters.serviceId ?? serviceId;
       const nextRadius = clampNumberString(
@@ -381,12 +385,14 @@ export default function ExploreScreen() {
   };
 
   const attributeChips = Object.entries(attributes).map(([slug, value]) => ({ key: `attribute:${slug}`, label: `${slug}: ${value}` }));
+  const activeSortLabel = SORTS.find((option) => option.value === sort)?.label ?? 'Recommended';
   const activeFilterCount = [
     categoryId, serviceId, verifiedOnly ? '1' : undefined, radiusKm !== '15' ? '1' : undefined,
     minRating || undefined, minPrice || undefined, maxPrice || undefined, minExperience || undefined,
-    availableNow ? '1' : undefined, ...Object.keys(attributes),
+    availableNow ? '1' : undefined, sort !== 'recommended' ? '1' : undefined, ...Object.keys(attributes),
   ].filter(Boolean).length;
   const activeChips = [
+    sort !== 'recommended' ? { key: 'sort', label: activeSortLabel } : null,
     categoryId ? { key: 'categoryId', label: categories.data?.find((c) => c.id === categoryId)?.name ?? 'Category' } : null,
     serviceId ? { key: 'serviceId', label: services.data?.find((s) => s.id === serviceId)?.name ?? 'Service' } : null,
     verifiedOnly ? { key: 'verifiedOnly', label: 'Verified only' } : null,
@@ -410,6 +416,7 @@ export default function ExploreScreen() {
     });
   };
   const clearFilter = (key: string) => {
+    if (key === 'sort') { setSort('recommended'); router.setParams({ sort: '' }); }
     if (key === 'categoryId') { setCategoryId(undefined); setServiceId(undefined); router.setParams({ categoryId: '', serviceId: '' }); }
     if (key === 'serviceId') { setServiceId(undefined); router.setParams({ serviceId: '' }); }
     if (key === 'verifiedOnly') { setVerifiedOnly(false); router.setParams({ verifiedOnly: '' }); }
@@ -446,22 +453,21 @@ export default function ExploreScreen() {
   const filterableAttributes = asCategoryAttributes(categoryAttributes.data);
 
   return (
-    <Screen scroll={false} padded={false} contentStyle={styles.root}>
-      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <View style={styles.heroTop}>
-          <View style={styles.heroCopy}>
-            <Text style={[typography.eyebrow, { color: colors.gold }]}>DISCOVER</Text>
-            <Text style={[typography.h1, { color: colors.textOnPrimary }]}>Find your perfect pro</Text>
-            <Text style={[typography.small, { color: colors.textOnPrimary, opacity: 0.86 }]}>
-              Browse trusted local professionals for any job.
-            </Text>
-          </View>
-          <View style={[styles.heroIcon, { backgroundColor: colors.goldSoft }]}>
-            <Sparkles size={22} color={colors.primaryDark} />
-          </View>
-        </View>
+    <Screen
+      scroll
+      padded={false}
+      contentStyle={styles.root}
+      refreshControl={
+        <RefreshControl
+          refreshing={results.isFetching && !results.isLoading}
+          onRefresh={() => void results.refetch()}
+          tintColor={colors.primary}
+        />
+      }
+    >
+      <View style={[styles.searchHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <View style={styles.searchRow}>
-          <View style={{ flex: 1 }}>
+          <View style={styles.searchField}>
             <SearchBar
               value={query}
               onChangeText={setQuery}
@@ -471,74 +477,27 @@ export default function ExploreScreen() {
             />
           </View>
           <IconButton
-            icon={<SlidersHorizontal size={20} color={colors.primaryDark} />}
-            label="Filters"
+            icon={<SlidersHorizontal size={20} />}
+            label="Search filters and tools"
             variant="surface"
             size={52}
             onPress={() => setShowFilters(true)}
             badgeCount={activeFilterCount || undefined}
           />
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/location')} style={[styles.locationPill, { borderColor: colors.goldSoft }]}>
-          <MapPin size={14} color={colors.gold} />
-          <Text style={[typography.caption, { color: colors.textOnPrimary, flex: 1 }]} numberOfLines={1}>
-            {locationLabel}
-          </Text>
-          <Text style={[typography.caption, { color: colors.gold, fontWeight: '600' }]}>Change</Text>
-        </Pressable>
       </View>
 
-      <View style={styles.toolbar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sortRow}>
-          {SORTS.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              selected={sort === option.value}
-              onPress={() => { setSort(option.value); router.setParams({ sort: option.value !== 'recommended' ? option.value : '' }); }}
-            />
-          ))}
-        </ScrollView>
-        <View style={styles.actionRow}>
-          <View style={styles.viewToggle}>
-            <SegmentedControl
-              options={[{ label: 'List', value: 'list' }, { label: 'Map', value: 'map' }]}
-              value={viewMode}
-              onChange={setViewMode}
-            />
-          </View>
-          <View style={styles.inlineActions}>
-            <IconButton icon={<Sparkles size={18} />} label="Ask AI" variant="ghost" size={40} onPress={() => setShowAi(true)} />
-            <IconButton icon={<Bookmark size={18} />} label="Save search" variant="ghost" size={40} onPress={saveSearch} />
-            <IconButton
-              icon={<Scale size={18} />}
-              label="Compare providers"
-              variant={compareIds.length >= 2 ? 'primary' : 'ghost'}
-              size={40}
-              disabled={compareIds.length < 2}
-              onPress={() => router.push({ pathname: '/compare', params: { ids: compareIds.join(',') } })}
-              badgeCount={compareIds.length || undefined}
-            />
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.resultStrip}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[typography.eyebrow, { color: colors.primary }]}>RESULTS</Text>
+      <Pressable accessibilityRole="button" onPress={() => setShowFilters(true)} style={styles.resultStrip}>
+        <View style={styles.resultCopy}>
           <Text style={[typography.h3, { color: colors.text }]}>
             {results.data ? `${results.data.total} professional${results.data.total === 1 ? '' : 's'} found` : 'Searching…'}
           </Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>
+            {activeSortLabel} · Within {radiusKm} km · {locationLabel}
+          </Text>
         </View>
-        {!selectedLocation ? (
-          <Pressable accessibilityRole="button" onPress={() => void applyLocation()} style={styles.locationAction}>
-            <Navigation size={14} color={colors.primaryDark} />
-            <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '600' }]}>Use my location</Text>
-          </Pressable>
-        ) : (
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Within {radiusKm} km</Text>
-        )}
-      </View>
+        <SlidersHorizontal size={16} color={colors.primary} />
+      </Pressable>
 
       {activeChips.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeFilters}>
@@ -571,10 +530,7 @@ export default function ExploreScreen() {
             ))}
         </MapView>
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.list}
-          refreshControl={<RefreshControl refreshing={results.isFetching && !results.isLoading} onRefresh={() => void results.refetch()} tintColor={colors.primary} />}
-        >
+        <View style={styles.list}>
           {results.isLoading ? (
             <ListSkeleton rows={4} />
           ) : results.data?.items.length ? (
@@ -612,7 +568,7 @@ export default function ExploreScreen() {
               onAction={clearAll}
             />
           )}
-        </ScrollView>
+        </View>
       )}
 
       {compareIds.length ? (
@@ -634,7 +590,7 @@ export default function ExploreScreen() {
 
       <BottomSheet
         visible={showFilters}
-        title="Filters"
+        title="Filters & tools"
         onClose={() => setShowFilters(false)}
         footer={
           <Button
@@ -646,26 +602,104 @@ export default function ExploreScreen() {
       >
         <View style={styles.sheetContent}>
           <Text style={[typography.caption, { color: colors.textMuted }]}>
-            Narrow your results by category, location, price, and provider details.
+            Narrow your results, then use the quick tools without leaving the search.
           </Text>
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>CATEGORY</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>LOCATION</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => { setShowFilters(false); router.push('/location'); }}
+              style={[styles.locationRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+            >
+              <MapPin size={16} color={colors.primary} />
+              <Text style={[typography.body, { color: colors.text, flex: 1 }]} numberOfLines={1}>{locationLabel}</Text>
+              <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '600' }]}>Change</Text>
+            </Pressable>
+            {!selectedLocation ? (
+              <Button
+                label="Use my location"
+                icon={<Navigation size={16} color={colors.primaryDark} />}
+                variant="ghost"
+                size="sm"
+                onPress={() => void applyLocation()}
+              />
+            ) : null}
+          </View>
+          <View style={styles.filterSection}>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>SORT</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sheetChips}>
-              <Chip label="Any" selected={!categoryId} onPress={() => { setCategoryId(undefined); setServiceId(undefined); }} />
-              {categories.data?.map((c) => (
-                <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => { setCategoryId(c.id === categoryId ? undefined : c.id); setServiceId(undefined); }} />
+              {SORTS.map((option) => (
+                <Chip
+                  key={option.value}
+                  label={option.label}
+                  selected={sort === option.value}
+                  onPress={() => setSort(option.value)}
+                />
               ))}
             </ScrollView>
+          </View>
+          <View style={styles.filterSection}>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>VIEW</Text>
+            <SegmentedControl
+              options={[{ label: 'List', value: 'list' }, { label: 'Map', value: 'map' }]}
+              value={viewMode}
+              onChange={setViewMode}
+            />
+          </View>
+          <View style={styles.filterSection}>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>QUICK TOOLS</Text>
+            <View style={styles.toolGrid}>
+              <Button
+                label="Ask AI"
+                icon={<Sparkles size={16} color={colors.primaryDark} />}
+                variant="secondary"
+                size="sm"
+                style={styles.toolButton}
+                onPress={() => { setShowFilters(false); setShowAi(true); }}
+              />
+              <Button
+                label="Save search"
+                icon={<Bookmark size={16} color={colors.primaryDark} />}
+                variant="secondary"
+                size="sm"
+                style={styles.toolButton}
+                onPress={() => { setShowFilters(false); saveSearch(); }}
+              />
+              <Button
+                label="Compare"
+                icon={<Scale size={16} color={colors.primaryDark} />}
+                variant="secondary"
+                size="sm"
+                style={styles.toolButton}
+                disabled={compareIds.length < 2}
+                onPress={() => { setShowFilters(false); router.push({ pathname: '/compare', params: { ids: compareIds.join(',') } }); }}
+              />
+            </View>
+          </View>
+          <View style={styles.filterSection}>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>CATEGORY</Text>
+            <SearchableChips
+              options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
+              selectedIds={categoryId ? [categoryId] : []}
+              onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceId(undefined); }}
+              onClear={() => { setCategoryId(undefined); setServiceId(undefined); }}
+              clearLabel="Any"
+              placeholder="Search categories"
+              emptyLabel="No categories match your search."
+            />
           </View>
           {categoryId && services.data?.length ? (
             <View style={styles.filterSection}>
               <Text style={[typography.eyebrow, { color: colors.primary }]}>SERVICE</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sheetChips}>
-                <Chip label="Any" selected={!serviceId} onPress={() => setServiceId(undefined)} />
-                {services.data.map((s) => (
-                  <Chip key={s.id} label={s.name} selected={serviceId === s.id} onPress={() => setServiceId(serviceId === s.id ? undefined : s.id)} />
-                ))}
-              </ScrollView>
+              <SearchableChips
+                options={services.data.map((service) => ({ id: service.id, label: service.name }))}
+                selectedIds={serviceId ? [serviceId] : []}
+                onSelect={(id) => setServiceId(serviceId === id ? undefined : id)}
+                onClear={() => setServiceId(undefined)}
+                clearLabel="Any"
+                placeholder="Search services"
+                emptyLabel="No services match your search."
+              />
             </View>
           ) : null}
           <View style={styles.filterSection}>
@@ -752,47 +786,27 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  hero: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.lg,
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
-  },
-  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing.lg },
-  heroCopy: { flex: 1, gap: spacing.xs },
-  heroIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  locationPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    marginTop: spacing.md,
-  },
-  toolbar: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
-  sortRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingRight: spacing.md },
-  actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  viewToggle: { width: 176 },
-  inlineActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  resultStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+  root: { flex: 1, gap: spacing.sm },
+  searchHeader: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
   },
-  locationAction: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  activeFilters: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, flexGrow: 0 },
-  notice: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  errorWrap: { padding: spacing.lg },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  searchField: { flex: 1 },
+  resultStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  resultCopy: { flex: 1, gap: 2 },
+  activeFilters: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, flexGrow: 0 },
+  notice: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
+  errorWrap: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   resultItem: { gap: spacing.xs },
   compareToggle: {
     alignSelf: 'flex-start',
@@ -804,11 +818,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
-  map: { flex: 1, marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderRadius: radius.lg },
+  map: { height: 420, marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderRadius: radius.lg },
   compareBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   sheetContent: { gap: spacing.lg },
   sheetChips: { gap: spacing.sm, paddingRight: spacing.md },
   filterSection: { gap: spacing.sm },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  toolGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  toolButton: { flex: 1, minWidth: 100 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   checkbox: { width: 22, height: 22, borderRadius: radius.sm, borderWidth: 1 },
   filterGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

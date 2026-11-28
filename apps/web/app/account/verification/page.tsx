@@ -6,7 +6,7 @@ import { useAuth } from '@/components/auth-provider';
 import { PageHeader } from '@/components/ui/page';
 
 export default function AccountVerificationPage() {
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
 
   return (
     <main className="page-narrow py-6 md:py-8">
@@ -21,10 +21,24 @@ export default function AccountVerificationPage() {
         }
       />
 
-      <ContactVerificationPanel
-        description="We send a one-time code to the address or number on your account. Verification helps protect your account and is required for trust badges."
-        onChanged={() => void refresh()}
-      />
+      {user && !user.emailVerified ? (
+        <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
+          <p className="font-semibold">Verify your email address</p>
+          <p className="mt-1 text-warning-800">
+            A one-time code was sent to your inbox. Use the email row below to confirm it.
+          </p>
+          <a href="#contact-verification" className="btn-secondary btn-sm mt-3">
+            Go to email verification
+          </a>
+        </div>
+      ) : null}
+
+      <div id="contact-verification">
+        <ContactVerificationPanel
+          description="We send a one-time code to the address or number on your account. Verification helps protect your account and is required for trust badges."
+          onChanged={() => void refresh()}
+        />
+      </div>
     </main>
   );
 }

@@ -1,0 +1,63 @@
+jest.mock('@/src/services/api/client', () => ({
+  apiRequest: jest.fn(),
+  toQueryString: jest.fn((params: Record<string, unknown>) => {
+    const entries = Object.entries(params).filter(([, value]) => value !== undefined && value !== null);
+    if (!entries.length) return '';
+    const search = new URLSearchParams(entries.map(([key, value]) => [key, String(value)]));
+    return `?${search.toString()}`;
+  }),
+}));
+
+import { apiRequest, toQueryString } from '@/src/services/api/client';
+import { messagingApi } from '@/src/services/api/endpoints/messaging';
+
+describe('messaging API', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('normalizes API participants into user ids and supports pagination', async () => {
+    (apiRequest as jest.Mock).mockResolvedValue([
+      {
+        id: 'conv-1',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-02T00:00:00.000Z',
+        unreadCount: 2,
+        participants: [
+          {
+            clientId: 'client-profile-1',
+            client: { user: { id: 'client-user-1', firstName: 'Aline', lastName: 'Mukamana' } },
+            lastReadAt: '2026-01-01T12:00:00.000Z',
+          },
+          {
+            providerId: 'provider-1',
+            provider: { id: 'provider-1', businessName: 'BassCulture DJ', user: { id: 'provider-user-1' } },
+          },
+        ],
+        provider: { id: 'provider-1', businessName: 'BassCulture DJ', user: { avatarUrl: 'avatar.png' } },
+        messages: [{ id: 'msg-1', body: 'Any update?', conversationId: 'conv-1' }],
+      },
+    ]);
+
+    const rows = await messagingApi.conversations({ page: 2, limit: 20 });
+
+    expect(toQueryString).toHaveBeenCalledWith({ page: 2, limit: 20 });
+    expect(rows[0].participants?.map((participant) => participant.id)).toEqual([
+      'client-user-1',
+      'provider-user-1',
+    ]);
+    expect(rows[0].provider?.avatarUrl).toBe('avatar.png');
+    expect(rows[0].unreadCount).toBe(2);
+    expect(rows[0].lastMessage?.body).toBe('Any update?');
+  });
+
+  it('passes cursor pagination to message history', async () => {
+    (apiRequest as jest.Mock).mockResolvedValue([]);
+
+    await messagingApi.messages('conv-1', { limit: 25, before: '2026-02-01T00:00:00.000Z' });
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      '/conversations/conv-1/messages?limit=25&before=2026-02-01T00%3A00%3A00.000Z',
+    );
+  });
+});

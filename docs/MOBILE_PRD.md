@@ -93,8 +93,8 @@ Nested: `/provider/profile/edit`, `/provider/service/new`, `/provider/service/[i
 ### 5.5 Messaging and notifications
 - REST conversation list/history plus Socket.IO for `message:new`, `conversation:updated`, `typing`, `presence:update`, `notification:new`.
 - Send via socket with REST fallback; only mark as sent after ack/response; show read state from `readAt`/`lastReadAt` only.
-- Notification center from `/notifications` with preferences; deep-link from `data.conversationId`, `requestId`, `bookingId`.
-- Expo Notifications: ask permission with context, obtain push token, display locally received notifications. **Backend native token registration is not available** (Web Push only); the app must not claim remote registration succeeded. The architecture includes a provider interface so a native-token endpoint can be added later without UI rewrites.
+- Notification center from `/notifications` with filters, archive/delete, quiet hours, channel preferences, and deep links from notification data.
+- Expo Notifications: ask permission with context, obtain push token, register it via `/notifications/expo-push-subscriptions`, and display locally received notifications. Remote push is configuration-gated; provider acceptance must not be presented as confirmed delivery.
 
 ### 5.6 Location and maps
 - `expo-location`: request "while in use" permission only when user chooses "use my location"; manual selection via `/locations/search`; store a chosen location locally for discovery defaults.

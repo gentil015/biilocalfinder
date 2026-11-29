@@ -1,3 +1,4 @@
+import { UserRole } from '@prisma/client';
 import { notificationLink } from './notification-links';
 
 describe('notificationLink', () => {
@@ -35,6 +36,26 @@ describe('notificationLink', () => {
       href: 'https://app.bii.example/provider/requests/r-1',
       label: 'View request',
     });
+  });
+
+  it('routes QUOTE_UPDATED by role', () => {
+    process.env.WEB_URL = 'https://app.bii.example';
+    expect(notificationLink('QUOTE_UPDATED', { requestId: 'r-1' }, UserRole.PROVIDER)?.href).toBe(
+      'https://app.bii.example/provider/requests/r-1',
+    );
+    expect(notificationLink('QUOTE_UPDATED', { requestId: 'r-1' }, UserRole.CLIENT)?.href).toBe(
+      'https://app.bii.example/requests/r-1',
+    );
+  });
+
+  it('routes NEW_SERVICE_REQUEST by role', () => {
+    process.env.WEB_URL = 'https://app.bii.example';
+    expect(notificationLink('NEW_SERVICE_REQUEST', { requestId: 'r-2' }, UserRole.PROVIDER)?.href).toBe(
+      'https://app.bii.example/provider/requests/r-2',
+    );
+    expect(notificationLink('NEW_SERVICE_REQUEST', { requestId: 'r-2' }, UserRole.CLIENT)?.href).toBe(
+      'https://app.bii.example/requests/r-2',
+    );
   });
 
   it('links a message notification to its conversation', () => {

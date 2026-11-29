@@ -1,4 +1,6 @@
 import { StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FieldLabel } from './FieldLabel';
+import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 
@@ -19,6 +21,8 @@ interface InputProps {
   editable?: boolean;
   hint?: string;
   containerStyle?: StyleProp<ViewStyle>;
+  required?: boolean;
+  optional?: boolean;
 }
 
 export function Input({
@@ -38,14 +42,23 @@ export function Input({
   editable = true,
   hint,
   containerStyle,
+  required,
+  optional,
 }: InputProps) {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const requirement = required ? t('common.required') : optional ? t('common.optional') : null;
+  const inputAccessibilityLabel = label
+    ? requirement
+      ? `${label}, ${requirement}`
+      : label
+    : placeholder;
   return (
     <View style={[styles.wrapper, containerStyle]}>
-      {label ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{label}</Text> : null}
+      {label ? <FieldLabel label={label} required={required} optional={optional} /> : null}
       <TextInput
         accessible
-        accessibilityLabel={label ?? placeholder}
+        accessibilityLabel={inputAccessibilityLabel}
         accessibilityHint={error ? `Error: ${error}` : hint}
         accessibilityState={{ disabled: !editable }}
         autoCapitalize={autoCapitalize}

@@ -1,5 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { Job } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import { SocketServerRegistry } from '../realtime/socket-server-registry.service';
@@ -26,6 +27,7 @@ interface DeliveryResult {
 }
 
 type NotificationUser = {
+  role: UserRole;
   email: string;
   emailVerified: boolean;
   phone: string | null;
@@ -66,6 +68,7 @@ export class NotificationsProcessor extends WorkerHost {
     const user = await this.prisma.user.findUnique({
       where: { id: data.userId },
       select: {
+        role: true,
         email: true,
         emailVerified: true,
         phone: true,
@@ -134,7 +137,7 @@ export class NotificationsProcessor extends WorkerHost {
       ...(notification ? { notificationId: notification.id } : {}),
       priority,
     };
-    const link = notificationLink(data.type, data.data);
+    const link = notificationLink(data.type, data.data, user.role);
 
     if (enabled('push')) {
       if (suppressRemote || viewingConversation) {

@@ -4,6 +4,8 @@ import { useAuthStore } from '@/src/stores/auth.store';
 export type AppLocale = 'en' | 'rw' | 'fr';
 
 const en = {
+  'common.required': 'Required',
+  'common.optional': 'Optional',
   'messaging.title': 'Messages',
   'messaging.customerWorkspace': 'Customer workspace',
   'messaging.providerWorkspace': 'Provider workspace',
@@ -466,9 +468,17 @@ const en = {
   'notifications.sms': 'SMS',
   'notifications.whatsapp': 'WhatsApp',
   'notifications.unavailable': 'Requires provider setup',
+  'notifications.open': 'Open notifications',
+  'notifications.phoneSetupTitle': 'Phone notifications',
+  'notifications.phoneSetupBody': 'Allow alerts so new requests, quotes, and booking updates reach this phone.',
+  'notifications.phoneSetupAction': 'Turn on phone notifications',
+  'notifications.phoneSetupSuccess': 'Phone notifications are on.',
+  'notifications.phoneSetupError': 'Could not turn on phone notifications. Check your device settings and try again.',
 } as const;
 
 const rw: Record<keyof typeof en, string> = {
+  'common.required': 'Birakenewe',
+  'common.optional': 'Ntibikenewe',
   'messaging.title': 'Ubutumwa',
   'messaging.customerWorkspace': 'Aho umukiriya akorera',
   'messaging.providerWorkspace': 'Aho utanga serivisi akorera',
@@ -931,9 +941,17 @@ const rw: Record<keyof typeof en, string> = {
   'notifications.sms': 'SMS',
   'notifications.whatsapp': 'WhatsApp',
   'notifications.unavailable': 'Bisaba kufenyeka kwa serivisi',
+  'notifications.open': 'Fungura ubutumwa bwo kukumenyesha',
+  'notifications.phoneSetupTitle': 'Ibyumenyesho kuri telefoni',
+  'notifications.phoneSetupBody': 'Emera ko ubutumwa bw’ibisabwa bishya, ibiciro n’imihindagurikire y’ubusabe bugera kuri iyi telefoni.',
+  'notifications.phoneSetupAction': 'Emera ibyumenyesho kuri telefoni',
+  'notifications.phoneSetupSuccess': 'Ibyumenyesho kuri telefoni birakora.',
+  'notifications.phoneSetupError': 'Ibyumenyesho kuri telefoni ntibyashoboye gukora. Genzura igenamiterere rya telefoni yawe ugerageze kandi.',
 };
 
 const fr: Record<keyof typeof en, string> = {
+  'common.required': 'Obligatoire',
+  'common.optional': 'Facultatif',
   'messaging.title': 'Messages',
   'messaging.customerWorkspace': 'Espace client',
   'messaging.providerWorkspace': 'Espace prestataire',
@@ -1396,6 +1414,12 @@ const fr: Record<keyof typeof en, string> = {
   'notifications.sms': 'SMS',
   'notifications.whatsapp': 'WhatsApp',
   'notifications.unavailable': 'Nécessite un fournisseur',
+  'notifications.open': 'Ouvrir les notifications',
+  'notifications.phoneSetupTitle': 'Notifications sur le téléphone',
+  'notifications.phoneSetupBody': 'Autorisez les alertes pour recevoir les nouvelles demandes, les devis et les mises à jour de réservation sur ce téléphone.',
+  'notifications.phoneSetupAction': 'Activer les notifications sur le téléphone',
+  'notifications.phoneSetupSuccess': 'Les notifications sur le téléphone sont activées.',
+  'notifications.phoneSetupError': 'Impossible d’activer les notifications sur le téléphone. Vérifiez les paramètres de votre appareil et réessayez.',
 };
 
 const dictionaries: Record<AppLocale, Record<keyof typeof en, string>> = { en, rw, fr };

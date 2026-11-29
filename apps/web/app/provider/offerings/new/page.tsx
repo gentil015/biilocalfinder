@@ -17,6 +17,7 @@ import {
 import { categoryGroups, type CategoryNode } from '@/lib/categories';
 import { DynamicAttributeForm } from '@/components/attributes/dynamic-attribute-form';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
+import { FieldLabel } from '@/components/ui/field-label';
 import { LocationPickerMap } from '@/components/location-picker-map';
 import { OnboardingProgress } from '@/components/onboarding-progress';
 import { PageHeader, Panel } from '@/components/ui/page';
@@ -200,9 +201,7 @@ function NewServiceOfferingForm() {
           <>
         <Panel title={tr("Choose your service")} className="mb-4">
           <div className="field">
-            <label htmlFor="offering-category" className="label">
-              {tr("Sub-category")}
-            </label>
+            <FieldLabel htmlFor="offering-category" label={tr("Sub-category")} required />
             <SearchablePicker
               id="offering-category"
               options={categoryOptions}
@@ -218,9 +217,7 @@ function NewServiceOfferingForm() {
           </div>
           {categoryId && (
             <div className="field mb-0 mt-4">
-              <label htmlFor="offering-service" className="label">
-                {tr("Service")}
-              </label>
+              <FieldLabel htmlFor="offering-service" label={tr("Service")} required />
               {services.length === 0 ? (
                 <p className="text-sm text-ink-500">
                   {tr("No services available for this sub-category yet.")}
@@ -242,9 +239,7 @@ function NewServiceOfferingForm() {
 
         <Panel title={tr("Describe it")} className="mb-4">
           <div className="field">
-            <label htmlFor="offering-title" className="label">
-              {tr("Title")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
-            </label>
+            <FieldLabel htmlFor="offering-title" label={tr("Title")} optional />
             <input
               id="offering-title"
               placeholder={tr("e.g. Wedding Photography")}
@@ -253,9 +248,7 @@ function NewServiceOfferingForm() {
             />
           </div>
           <div className="field mb-0 mt-4">
-            <label htmlFor="offering-description" className="label">
-              {tr("Description")}
-            </label>
+            <FieldLabel htmlFor="offering-description" label={tr("Description")} optional />
             <textarea
               id="offering-description"
               rows={3}
@@ -267,7 +260,7 @@ function NewServiceOfferingForm() {
 
         <Panel title={tr("Pricing & time")} className="mb-4">
           <div className="field">
-            <p className="label">{t('provider.offering.pricingTitle')}</p>
+            <FieldLabel label={t('provider.offering.pricingTitle')} required />
             <div className="grid gap-2 sm:grid-cols-3">
               {(
                 [
@@ -306,9 +299,7 @@ function NewServiceOfferingForm() {
           </div>
           {form.pricingMode !== 'DISCUSS' && (
             <div className="field mb-0 mt-4">
-              <label htmlFor="offering-price" className="label">
-                {t('provider.offering.priceLabel')}
-              </label>
+              <FieldLabel htmlFor="offering-price" label={t('provider.offering.priceLabel')} required />
               <input
                 id="offering-price"
                 type="number"
@@ -320,9 +311,7 @@ function NewServiceOfferingForm() {
             </div>
           )}
           <div className="field mb-0 mt-4">
-            <label htmlFor="offering-duration" className="label">
-              {tr("Duration")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
-            </label>
+            <FieldLabel htmlFor="offering-duration" label={tr("Duration")} optional />
             <input
               id="offering-duration"
               placeholder={tr("e.g. 2 hours, half day")}
@@ -331,9 +320,7 @@ function NewServiceOfferingForm() {
             />
           </div>
           <div className="field mb-0 mt-4">
-            <label htmlFor="offering-availability" className="label">
-              {tr("Availability note")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
-            </label>
+            <FieldLabel htmlFor="offering-availability" label={tr("Availability note")} optional />
             <input
               id="offering-availability"
               placeholder={tr("e.g. Mon–Sat, 8:00 AM – 6:00 PM")}
@@ -342,7 +329,7 @@ function NewServiceOfferingForm() {
             />
           </div>
           <div className="field mb-0 mt-4">
-            <label className="label">{tr("Service photos")} <span className="font-normal text-ink-400">{tr("(optional)")}</span></label>
+            <FieldLabel label={tr("Service photos")} optional />
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -394,6 +381,7 @@ function NewServiceOfferingForm() {
           <Panel
             title={tr("Your base location")}
             description={tr("Clients see how far away you are. Drag the pin or click the map to adjust it.")}
+            actions={<span className="field-label-badge field-label-badge-required">{t('common.required')}</span>}
             className="mb-4"
           >
             <div className="overflow-hidden rounded-xl border border-ink-200">

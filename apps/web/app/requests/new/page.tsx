@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ApiError, offeringsApi, providersApi, requestsApi, servicesApi } from '@/lib/api';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
+import { FieldLabel } from '@/components/ui/field-label';
 import { BookingPath } from '@/components/booking-path';
 import { useI18n } from '@/components/locale-provider';
 import { PageHeader, Panel } from '@/components/ui/page';
@@ -369,9 +370,7 @@ function NewServiceRequestForm() {
             {currentStep.id === 'what' && (
               <div className="space-y-5">
                 <div>
-                  <label htmlFor="service" className="label">
-                    {t('requests.simple.service')}
-                  </label>
+                  <FieldLabel htmlFor="service" label={t('requests.simple.service')} required />
                   <SearchablePicker
                     id="service"
                     options={servicePickerOptions}
@@ -395,9 +394,7 @@ function NewServiceRequestForm() {
                 </div>
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="description" className="label">
-                      {t('requests.simple.description')}
-                    </label>
+                    <FieldLabel htmlFor="description" label={t('requests.simple.description')} required />
                     <span className="text-2xs tabular text-ink-400">{form.description.length}/{DESCRIPTION_MAX}</span>
                   </div>
                   <textarea
@@ -419,9 +416,7 @@ function NewServiceRequestForm() {
 
             {currentStep.id === 'where' && (
               <div>
-                <label htmlFor="location-note" className="label">
-                  {t('requests.simple.where')}
-                </label>
+                <FieldLabel htmlFor="location-note" label={t('requests.simple.where')} required />
                 <input
                   id="location-note"
                   required
@@ -441,9 +436,7 @@ function NewServiceRequestForm() {
               <div className="space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="date" className="label">
-                      {t('requests.new.preferredDate')}
-                    </label>
+                    <FieldLabel htmlFor="date" label={t('requests.new.preferredDate')} required />
                     <input
                       id="date"
                       type="date"
@@ -457,9 +450,7 @@ function NewServiceRequestForm() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="time" className="label">
-                      {t('requests.new.preferredTime')}
-                    </label>
+                    <FieldLabel htmlFor="time" label={t('requests.new.preferredTime')} optional />
                     <input
                       id="time"
                       type="time"
@@ -469,9 +460,7 @@ function NewServiceRequestForm() {
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="notes" className="label">
-                    {t('requests.simple.details')}
-                  </label>
+                  <FieldLabel htmlFor="notes" label={t('requests.simple.details')} optional />
                   <textarea
                     id="notes"
                     rows={3}

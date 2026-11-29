@@ -4,6 +4,7 @@ import { useI18n } from '@/components/locale-provider';
 import { useId, useState } from 'react';
 import { AlertCircle, Paperclip, Plus, X } from 'lucide-react';
 import { ApiError, quotesApi } from '@/lib/api';
+import { FieldLabel } from '@/components/ui/field-label';
 
 function ListEditor({
   label,
@@ -30,9 +31,7 @@ function ListEditor({
 
   return (
     <div className="field">
-      <label htmlFor={inputId} className="label">
-        {label}
-      </label>
+      <FieldLabel htmlFor={inputId} label={label} optional />
 
       <div className="flex items-start gap-2">
         <input
@@ -156,9 +155,11 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="field">
-          <label htmlFor={priceId} className="label">
-            {currency ? t('quote.priceWithCurrency', { currency }) : t('quote.price')}
-          </label>
+          <FieldLabel
+            htmlFor={priceId}
+            label={currency ? t('quote.priceWithCurrency', { currency }) : t('quote.price')}
+            required
+          />
           <div className="relative">
             {currency && (
               <span
@@ -183,9 +184,7 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
         </div>
 
         <div className="field">
-          <label htmlFor={durationId} className="label">
-            {tr('Estimated duration')}
-          </label>
+          <FieldLabel htmlFor={durationId} label={tr('Estimated duration')} optional />
           <input
             id={durationId}
             placeholder={tr('e.g. 2 days')}
@@ -197,9 +196,7 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="field">
-          <label htmlFor={proposedDateId} className="label">
-            {tr('Proposed date')}
-          </label>
+          <FieldLabel htmlFor={proposedDateId} label={tr('Proposed date')} optional />
           <input
             id={proposedDateId}
             type="date"
@@ -208,17 +205,13 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
           />
         </div>
         <div className="field">
-          <label htmlFor={expiresAtId} className="label">
-            {tr('Quote expires')}
-          </label>
+          <FieldLabel htmlFor={expiresAtId} label={tr('Quote expires')} optional />
           <input id={expiresAtId} type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
         </div>
       </div>
 
       <div className="field">
-        <label htmlFor={descriptionId} className="label">
-          {tr('Notes for the client')} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
-        </label>
+        <FieldLabel htmlFor={descriptionId} label={tr('Notes for the client')} optional />
         <textarea
           id={descriptionId}
           rows={2}
@@ -229,9 +222,7 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
       </div>
 
       <div className="field">
-        <label htmlFor={materialsId} className="label">
-          {tr('Materials')}
-        </label>
+        <FieldLabel htmlFor={materialsId} label={tr('Materials')} optional />
         <input
           id={materialsId}
           placeholder={tr('e.g. Paint and brushes included')}
@@ -256,9 +247,7 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
       />
 
       <div className="field">
-        <label htmlFor={fileId} className="label">
-          {tr('Attachments')} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
-        </label>
+        <FieldLabel htmlFor={fileId} label={tr('Attachments')} optional />
         <label
           htmlFor={fileId}
           className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-ink-300 bg-ink-50/60 px-4 py-4 text-sm font-semibold text-ink-600 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10"

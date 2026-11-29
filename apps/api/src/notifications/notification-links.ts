@@ -1,4 +1,4 @@
-import { NotificationType } from '@prisma/client';
+import { NotificationType, UserRole } from '@prisma/client';
 
 export interface NotificationLink {
   href: string;
@@ -17,6 +17,7 @@ function str(data: Record<string, unknown> | undefined, key: string): string | u
 export function notificationLink(
   type: NotificationType,
   data: Record<string, unknown> | undefined,
+  role?: UserRole,
 ): NotificationLink | null {
   const base = webUrl();
   const conversationId = str(data, 'conversationId');
@@ -30,7 +31,8 @@ export function notificationLink(
     return { href: `${base}/messages/${conversationId}`, label: 'View message' };
   }
   if (requestId && ['NEW_SERVICE_REQUEST', 'NEW_QUOTE', 'QUOTE_REJECTED', 'QUOTE_UPDATED'].includes(type)) {
-    return { href: `${base}/provider/requests/${requestId}`, label: 'View request' };
+    const path = role !== undefined && role !== UserRole.PROVIDER ? 'requests' : 'provider/requests';
+    return { href: `${base}/${path}/${requestId}`, label: 'View request' };
   }
   if (bookingId && ['QUOTE_ACCEPTED', 'BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
     return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };

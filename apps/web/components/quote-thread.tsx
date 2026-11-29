@@ -1,10 +1,11 @@
 'use client';
 
 import { useI18n } from '@/components/locale-provider';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AlertCircle, Check, Clock, Minus, Paperclip, X } from 'lucide-react';
 import { ApiError, quotesApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
+import { FieldLabel } from '@/components/ui/field-label';
 
 export function QuoteThread({
   quote,
@@ -23,6 +24,9 @@ export function QuoteThread({
   const [counterDate, setCounterDate] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const counterPriceId = useId();
+  const counterDateId = useId();
+  const counterMessageId = useId();
 
   const latestPendingRevision = [...(quote.revisions ?? [])]
     .reverse()
@@ -235,28 +239,40 @@ export function QuoteThread({
             <div>
               <p className="label">{tr('Propose a different price')}</p>
               <div className="grid gap-2 sm:grid-cols-[160px_160px_1fr_auto]">
-                <input
-                  type="number"
-                  min={0}
-                  aria-label={t('quote.priceWithCurrency', { currency: quote.currency })}
-                  placeholder={t('quote.priceWithCurrency', { currency: quote.currency })}
-                  className="tabular"
-                  value={counterPrice}
-                  onChange={(e) => setCounterPrice(e.target.value)}
-                />
-                <input
-                  type="date"
-                  aria-label={tr('Proposed date')}
-                  value={counterDate}
-                  onChange={(e) => setCounterDate(e.target.value)}
-                />
-                <input
-                  aria-label={tr('Message')}
-                  placeholder={tr('Message (optional)')}
-                  className="min-w-0"
-                  value={counterMessage}
-                  onChange={(e) => setCounterMessage(e.target.value)}
-                />
+                <div className="field">
+                  <FieldLabel
+                    htmlFor={counterPriceId}
+                    label={t('quote.priceWithCurrency', { currency: quote.currency })}
+                    required
+                  />
+                  <input
+                    id={counterPriceId}
+                    type="number"
+                    min={0}
+                    className="tabular"
+                    value={counterPrice}
+                    onChange={(e) => setCounterPrice(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <FieldLabel htmlFor={counterDateId} label={tr('Proposed date')} optional />
+                  <input
+                    id={counterDateId}
+                    type="date"
+                    value={counterDate}
+                    onChange={(e) => setCounterDate(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <FieldLabel htmlFor={counterMessageId} label={tr('Message')} optional />
+                  <input
+                    id={counterMessageId}
+                    placeholder={tr('Message')}
+                    className="min-w-0"
+                    value={counterMessage}
+                    onChange={(e) => setCounterMessage(e.target.value)}
+                  />
+                </div>
                 <button
                   disabled={busy || !counterPrice}
                   onClick={() =>
@@ -272,7 +288,7 @@ export function QuoteThread({
                       setCounterDate('');
                     })
                   }
-                  className="btn-secondary shrink-0"
+                  className="btn-secondary shrink-0 self-end"
                 >
                   {tr('Send counter')}
                 </button>

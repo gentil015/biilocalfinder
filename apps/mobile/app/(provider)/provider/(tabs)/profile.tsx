@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
+  Bell,
   Briefcase,
   Building2,
   CalendarClock,
@@ -13,6 +14,7 @@ import {
   MapPin,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   Star,
   UserRound,
   Wrench,
@@ -36,6 +38,7 @@ import { ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState, LoadingState } from '@/src/components/ui/States';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { queryKeys, useAuthWorkspaces, useProviderProfile } from '@/src/hooks/queries';
+import { useI18n } from '@/src/i18n';
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
@@ -51,6 +54,7 @@ type Values = z.infer<typeof providerProfileFormSchema>;
 export default function ProviderProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { t } = useI18n();
   const { colors, spacing, radius, typography, borderWidth, elevation, hit, layout } = useTheme();
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
@@ -302,6 +306,8 @@ export default function ProviderProfileScreen() {
       <Card style={cardStyle}>
         <SectionHeader title="Account" />
         <View style={{ gap: spacing.xs }}>
+          <MenuRow icon={<Bell size={18} color={colors.primaryDark} />} label={t('notifications.title')} onPress={() => router.push('/notifications')} />
+          <MenuRow icon={<Smartphone size={18} color={colors.primaryDark} />} label={t('notifications.phoneSetupTitle')} onPress={() => router.push('/notifications?tab=preferences')} />
           <MenuRow icon={<Building2 size={18} color={colors.primaryDark} />} label="Workspaces" onPress={() => router.push('/workspaces')} />
           <MenuRow icon={<UserRound size={18} color={colors.primaryDark} />} label="Switch to customer mode" onPress={async () => { await useAppStore.getState().setActiveExperience('customer'); router.replace('/home'); }} />
         </View>

@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
+import { FieldLabel } from '@/src/components/ui/FieldLabel';
 import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
@@ -377,6 +378,7 @@ export default function NewServiceRequestScreen() {
             <Text style={[typography.bodyStrong, { color: colors.text }]}>{selectedServiceName ?? t('requests.simple.selectedService')}</Text>
           ) : (
             <>
+              <FieldLabel label={t('requests.simple.service')} required />
               <SearchableChips
                 options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
                 selectedIds={categoryId ? [categoryId] : []}
@@ -421,7 +423,7 @@ export default function NewServiceRequestScreen() {
           )}
           {errors.serviceId ? <Text style={[typography.caption, { color: colors.danger }]}>{t('requests.simple.errorWhat')}</Text> : null}
           {!selectedServiceOfferingId ? (
-            <FormInput label={t('requests.simple.titleLabel')} control={control} name="title" error={errors.title?.message} placeholder={t('requests.simple.titlePlaceholder')} />
+            <FormInput label={t('requests.simple.titleLabel')} control={control} name="title" error={errors.title?.message} placeholder={t('requests.simple.titlePlaceholder')} required />
           ) : null}
           <FormInput
             label={t('requests.simple.descriptionLabel')}
@@ -431,10 +433,11 @@ export default function NewServiceRequestScreen() {
             placeholder={t('requests.simple.descriptionPlaceholder')}
             multiline
             numberOfLines={4}
+            required
           />
           {attributes.length ? (
             <View style={{ gap: spacing.sm }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.serviceDetails')}</Text>
+              <FieldLabel label={t('requests.simple.serviceDetails')} optional />
               <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.serviceDetailsHint')}</Text>
               {attributes.map((attribute) => (
                 <AttributeInput
@@ -460,6 +463,7 @@ export default function NewServiceRequestScreen() {
             name="locationNote"
             error={errors.locationNote?.message}
             placeholder={t('requests.simple.wherePlaceholder')}
+            optional
           />
           {!locationNote ? <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.locationNotSet')}</Text> : null}
         </FormSection>
@@ -468,7 +472,7 @@ export default function NewServiceRequestScreen() {
           <View style={styles.fieldGroup}>
             <View style={styles.labelRow}>
               <CalendarDays size={16} color={colors.primary} />
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.dateLabel')}</Text>
+              <FieldLabel label={t('requests.simple.dateLabel')} required />
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {dateOptions.map((d) => (
@@ -477,13 +481,13 @@ export default function NewServiceRequestScreen() {
               <Chip label={t('requests.simple.dateOther')} selected={showDateInput} onPress={() => setShowDateInput((current) => !current)} />
             </ScrollView>
             {showDateInput || errors.preferredDate ? (
-              <FormInput label={t('requests.simple.dateFormat')} control={control} name="preferredDate" error={errors.preferredDate?.message} placeholder="2026-12-15" />
+              <FormInput label={t('requests.simple.dateFormat')} control={control} name="preferredDate" error={errors.preferredDate?.message} placeholder="2026-12-15" required />
             ) : null}
           </View>
           <View style={styles.fieldGroup}>
             <View style={styles.labelRow}>
               <Clock size={16} color={colors.primary} />
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.timeLabel')}</Text>
+              <FieldLabel label={t('requests.simple.timeLabel')} optional />
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               <Chip label={t('requests.simple.timeAny')} selected={!preferredTime && !showTimeInput} onPress={() => { setShowTimeInput(false); setValue('preferredTime', '', { shouldValidate: true }); }} />
@@ -493,7 +497,7 @@ export default function NewServiceRequestScreen() {
               <Chip label={t('requests.simple.dateOther')} selected={showTimeInput} onPress={() => setShowTimeInput((current) => !current)} />
             </ScrollView>
             {showTimeInput || errors.preferredTime ? (
-              <FormInput label={t('requests.simple.timeFormat')} control={control} name="preferredTime" error={errors.preferredTime?.message} placeholder="09:00" />
+              <FormInput label={t('requests.simple.timeFormat')} control={control} name="preferredTime" error={errors.preferredTime?.message} placeholder="09:00" optional />
             ) : null}
           </View>
         </FormSection>
@@ -507,9 +511,10 @@ export default function NewServiceRequestScreen() {
             multiline
             numberOfLines={3}
             placeholder={t('requests.simple.notesPlaceholder')}
+            optional
           />
           <View style={styles.fieldGroup}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.photos')}</Text>
+            <FieldLabel label={t('requests.simple.photos')} optional />
             <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.addPhotos')} onPress={() => void pickImages()} style={[styles.upload, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
               <ImagePlus size={18} color={colors.primaryDark} />
               <View style={{ gap: 2 }}>

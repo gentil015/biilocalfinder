@@ -1,4 +1,5 @@
 import type { Href } from 'expo-router';
+import type { ActiveExperience } from '@/src/stores/app.store';
 
 export interface NotificationRouteInput {
   type?: string | null;
@@ -10,7 +11,11 @@ function stringData(data: Record<string, unknown> | null | undefined, key: strin
   return typeof value === 'string' && value ? value : null;
 }
 
-export function routeForNotification(input: NotificationRouteInput, role?: string): Href | null {
+export function routeForNotification(
+  input: NotificationRouteInput,
+  role?: string,
+  activeExperience?: ActiveExperience | null,
+): Href | null {
   const data = input.data;
   const savedSearchId = stringData(data, 'savedSearchId');
   if (savedSearchId) return '/saved-searches';
@@ -22,7 +27,8 @@ export function routeForNotification(input: NotificationRouteInput, role?: strin
   if (bookingId) return { pathname: '/booking/[id]', params: { id: bookingId } };
   const requestId = stringData(data, 'requestId');
   if (requestId) {
-    return role === 'PROVIDER'
+    const providerRoute = activeExperience ? activeExperience === 'provider' : role === 'PROVIDER';
+    return providerRoute
       ? { pathname: '/provider/request/[id]', params: { id: requestId } }
       : { pathname: '/request/[id]', params: { id: requestId } };
   }

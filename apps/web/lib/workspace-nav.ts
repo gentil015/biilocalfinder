@@ -1,4 +1,4 @@
-import {
+  import {
   LayoutDashboard,
   Wrench,
   Inbox,
@@ -16,6 +16,7 @@ import {
   History,
   BriefcaseBusiness,
   GraduationCap,
+  Bell,
   type LucideIcon,
 } from 'lucide-react';
 import type { WorkspaceMemberRole, WorkspaceType } from './api';
@@ -35,6 +36,12 @@ const overview: WorkspaceNavItem = {
   label: 'Overview',
   href: (id) => `/dashboard/${id}`,
   icon: LayoutDashboard,
+  roles: ['OWNER', 'MANAGER', 'MEMBER'],
+};
+const notifications: WorkspaceNavItem = {
+  label: 'Notifications',
+  href: () => '/notifications',
+  icon: Bell,
   roles: ['OWNER', 'MANAGER', 'MEMBER'],
 };
 const requests: WorkspaceNavItem = {
@@ -158,6 +165,7 @@ const audit: WorkspaceNavItem = {
 export const WORKSPACE_NAV: Record<WorkspaceType, WorkspaceNavItem[]> = {
   INDIVIDUAL: [
     overview,
+    notifications,
     profile,
     experience,
     education,
@@ -175,6 +183,7 @@ export const WORKSPACE_NAV: Record<WorkspaceType, WorkspaceNavItem[]> = {
   ],
   TEAM: [
     overview,
+    notifications,
     profile,
     experience,
     education,
@@ -193,6 +202,7 @@ export const WORKSPACE_NAV: Record<WorkspaceType, WorkspaceNavItem[]> = {
   ],
   BUSINESS: [
     overview,
+    notifications,
     profile,
     experience,
     education,
@@ -210,6 +220,7 @@ export const WORKSPACE_NAV: Record<WorkspaceType, WorkspaceNavItem[]> = {
   ],
   AGENCY: [
     overview,
+    notifications,
     profile,
     experience,
     education,

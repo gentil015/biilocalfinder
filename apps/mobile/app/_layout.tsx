@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { getExpoPushTokenAsync } from 'expo-notifications';
-import { Platform } from 'react-native';
-import { DEFAULT_ACTION_IDENTIFIER } from 'expo-notifications/build/NotificationsEmitter';
-import { useLastNotificationResponse } from 'expo-notifications/build/useLastNotificationResponse';
+import type { NotificationResponse } from 'expo-notifications/build/Notifications.types';
 import { AppErrorBoundary } from '@/src/components/layout/AppErrorBoundary';
 import { ToastProvider } from '@/src/components/ui/Toast';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
+import { queryKeys } from '@/src/hooks/queries';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { clearQueryCache, setActiveQueryClient, setUnauthorizedHandler } from '@/src/services/api/client';
-import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import { routeForNotification } from '@/src/navigation/notification-routes';
 import {
   bindNotificationEvents,
   configureLocalNotifications,
+  DEFAULT_NOTIFICATION_ACTION_IDENTIFIER,
+  registerExpoPushToken,
+  subscribeToNotificationResponses,
   unregisterExpoPushToken,
 } from '@/src/services/notifications/local';
 import { cacheStore } from '@/src/services/storage/token-store';
@@ -38,10 +38,11 @@ export default function RootLayout() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
   const authStatus = useAuthStore((state) => state.status);
   const role = useAuthStore((state) => state.user?.role);
+  const activeExperience = useAppStore((state) => state.activeExperience);
   const router = useRouter();
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
-  const lastNotificationResponse = useLastNotificationResponse();
+  const lastNotificationResponse = useSafeNotificationResponse();
   const handledNotificationId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -72,6 +73,11 @@ export default function RootLayout() {
     let cancelled = false;
     let dispose: (() => void) | undefined;
     void bindNotificationEvents((data) => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.preferences }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.notificationSettings }),
+      ]);
       const conversationId = typeof data.conversationId === 'string' ? data.conversationId : null;
       return !(conversationId && pathnameRef.current.startsWith(`/messages/${conversationId}`));
     })
@@ -81,24 +87,22 @@ export default function RootLayout() {
       })
       .catch(() => undefined);
     void (async () => {
-      if (Platform.OS === 'web') return;
       const granted = await configureLocalNotifications().catch(() => false);
       if (!granted || cancelled) return;
-      const token = await getExpoPushTokenAsync();
-      await notificationsApi.registerExpoPush(token.data, Platform.OS);
+      await registerExpoPushToken();
     })().catch(() => undefined);
     return () => {
       cancelled = true;
       dispose?.();
     };
-  }, [authStatus]);
+  }, [authStatus, queryClient]);
 
   useEffect(() => {
     const response = lastNotificationResponse;
     if (
       authStatus !== 'authenticated' ||
       !response ||
-      response.actionIdentifier !== DEFAULT_ACTION_IDENTIFIER ||
+      response.actionIdentifier !== DEFAULT_NOTIFICATION_ACTION_IDENTIFIER ||
       handledNotificationId.current === response.notification.request.identifier
     ) {
       return;
@@ -106,11 +110,12 @@ export default function RootLayout() {
     const route = routeForNotification(
       { data: response.notification.request.content.data as Record<string, unknown> },
       role,
+      activeExperience,
     );
     if (!route) return;
     handledNotificationId.current = response.notification.request.identifier;
     router.push(route);
-  }, [authStatus, lastNotificationResponse, role, router]);
+  }, [activeExperience, authStatus, lastNotificationResponse, role, router]);
 
   return (
     <ThemeProvider>
@@ -125,6 +130,29 @@ export default function RootLayout() {
       </AppErrorBoundary>
     </ThemeProvider>
   );
+}
+
+function useSafeNotificationResponse() {
+  const [response, setResponse] = useState<NotificationResponse | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
+    void subscribeToNotificationResponses((next) => {
+      if (!cancelled) setResponse(next);
+    })
+      .then((cleanup) => {
+        if (cancelled) cleanup();
+        else dispose = cleanup;
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
+  }, []);
+
+  return response;
 }
 
 function ThemedStack() {

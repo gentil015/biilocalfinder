@@ -244,8 +244,8 @@ export default function RequestDetailScreen() {
                         </Pressable>
                         {counterOpen ? (
                           <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-                            <Input label={quote.currency ? `${t('pricing.yourPrice')} (${quote.currency})` : t('pricing.yourPrice')} value={revisionPrices[quote.id] ?? ''} onChangeText={(text) => setRevisionPrices((c) => ({ ...c, [quote.id]: text }))} keyboardType="numeric" placeholder={String(quote.price)} />
-                            <Input label={t('pricing.suggestionMessage')} value={revisionMessages[quote.id] ?? ''} onChangeText={(text) => setRevisionMessages((c) => ({ ...c, [quote.id]: text }))} placeholder={t('pricing.suggestionHint')} />
+                            <Input label={quote.currency ? `${t('pricing.yourPrice')} (${quote.currency})` : t('pricing.yourPrice')} value={revisionPrices[quote.id] ?? ''} onChangeText={(text) => setRevisionPrices((c) => ({ ...c, [quote.id]: text }))} keyboardType="numeric" placeholder={String(quote.price)} required />
+                            <Input label={t('pricing.suggestionMessage')} value={revisionMessages[quote.id] ?? ''} onChangeText={(text) => setRevisionMessages((c) => ({ ...c, [quote.id]: text }))} placeholder={t('pricing.suggestionHint')} optional />
                             <Button
                               label={t('pricing.sendSuggestion')}
                               size="sm"

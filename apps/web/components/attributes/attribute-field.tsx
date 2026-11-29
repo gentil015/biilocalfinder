@@ -1,6 +1,6 @@
 'use client';
 
-import { useI18n } from '@/components/locale-provider';
+import { FieldLabel } from '@/components/ui/field-label';
 import {
   AttributeDef,
   BooleanAttribute,
@@ -20,7 +20,6 @@ export function AttributeField({
   value: unknown;
   onChange: (v: unknown) => void;
 }) {
-  const { t } = useI18n();
   // BOOLEAN and MULTI_SELECT render several controls under one name, so they
   // get a fieldset to group them. Every other type renders exactly one control,
   // so a wrapping label is the stronger association — and it puts the help text
@@ -50,25 +49,18 @@ export function AttributeField({
     </>
   );
 
-  const name = (
-    <>
-      {attribute.name}
-      {attribute.isRequired && (
-        <>
-          <span className="text-danger-600" aria-hidden="true">
-            {' '}
-            *
-          </span>
-          <span className="sr-only">{t('attribute.required')}</span>
-        </>
-      )}
-    </>
+  const label = (
+    <FieldLabel
+      label={attribute.name}
+      required={attribute.isRequired}
+      optional={!attribute.isRequired}
+    />
   );
 
   if (isGrouped) {
     return (
       <fieldset className="min-w-0 border-0 p-0">
-        <legend className="label">{name}</legend>
+        <legend>{label}</legend>
         {attribute.description && <p className="hint mb-2.5 mt-0">{attribute.description}</p>}
         {control}
       </fieldset>
@@ -77,7 +69,7 @@ export function AttributeField({
 
   return (
     <label className="block">
-      <span className="label">{name}</span>
+      {label}
       {attribute.description && <span className="hint mb-2.5 mt-0 block">{attribute.description}</span>}
       {control}
     </label>

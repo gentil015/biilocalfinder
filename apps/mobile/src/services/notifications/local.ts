@@ -1,24 +1,70 @@
-import { getExpoPushTokenAsync } from 'expo-notifications';
-import { requestPermissionsAsync } from 'expo-notifications/build/NotificationPermissions';
-import { setNotificationHandler } from 'expo-notifications/build/NotificationsHandler';
-import { scheduleNotificationAsync } from 'expo-notifications/build/scheduleNotificationAsync';
-import { Platform } from 'react-native';
+import type { NotificationResponse } from 'expo-notifications/build/Notifications.types';
+import { NativeModules, Platform } from 'react-native';
 import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import { connectSocket, getSocket } from '@/src/services/socket';
 
-setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+export const DEFAULT_NOTIFICATION_ACTION_IDENTIFIER = 'expo.modules.notifications.actions.DEFAULT';
+
+type NotificationsModule = typeof import('expo-notifications');
+type EmitterModule = typeof import('expo-notifications/build/NotificationsEmitter');
+
+let cachedNotifications: NotificationsModule | null | undefined;
+let cachedEmitter: EmitterModule | null | undefined;
+
+function hasNativeNotifications() {
+  if (Platform.OS === 'web') return false;
+  const modules = NativeModules as Record<string, unknown>;
+  return Boolean(modules.ExpoApplication || modules.ExpoNotificationsEmitter || modules.EXNotifications);
+}
+
+function getNotificationsModule(): NotificationsModule | null {
+  if (cachedNotifications !== undefined) return cachedNotifications;
+  if (!hasNativeNotifications()) {
+    cachedNotifications = null;
+    return null;
+  }
+  try {
+    cachedNotifications = require('expo-notifications') as NotificationsModule;
+    return cachedNotifications;
+  } catch {
+    cachedNotifications = null;
+    return null;
+  }
+}
+
+function getEmitterModule(): EmitterModule | null {
+  if (cachedEmitter !== undefined) return cachedEmitter;
+  if (!hasNativeNotifications()) {
+    cachedEmitter = null;
+    return null;
+  }
+  try {
+    cachedEmitter = require('expo-notifications/build/NotificationsEmitter') as EmitterModule;
+    return cachedEmitter;
+  } catch {
+    cachedEmitter = null;
+    return null;
+  }
+}
 
 export async function configureLocalNotifications(): Promise<boolean> {
-  const permission = await requestPermissionsAsync();
-  return permission.granted;
+  const notifications = getNotificationsModule();
+  if (!notifications) return false;
+  try {
+    notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      }),
+    });
+    const permission = await notifications.requestPermissionsAsync();
+    return permission.granted;
+  } catch {
+    return false;
+  }
 }
 
 export async function showLocalNotification(
@@ -26,16 +72,55 @@ export async function showLocalNotification(
   body?: string | null,
   data?: Record<string, unknown>,
 ): Promise<void> {
-  await scheduleNotificationAsync({
-    content: { title, body: body ?? undefined, data: data ?? undefined },
-    trigger: null,
-  });
+  const notifications = getNotificationsModule();
+  if (!notifications) return;
+  try {
+    await notifications.scheduleNotificationAsync({
+      content: { title, body: body ?? undefined, data: data ?? undefined },
+      trigger: null,
+    });
+  } catch {
+    return;
+  }
+}
+
+export async function registerExpoPushToken(): Promise<boolean> {
+  const notifications = getNotificationsModule();
+  if (!notifications) return false;
+  try {
+    const token = await notifications.getExpoPushTokenAsync();
+    if (!token.data) return false;
+    await notificationsApi.registerExpoPush(token.data, Platform.OS);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function unregisterExpoPushToken(): Promise<void> {
-  if (Platform.OS === 'web') return;
-  const token = await getExpoPushTokenAsync().catch(() => null);
-  if (token?.data) await notificationsApi.removeExpoPush(token.data).catch(() => undefined);
+  const notifications = getNotificationsModule();
+  if (!notifications) return;
+  try {
+    const token = await notifications.getExpoPushTokenAsync().catch(() => null);
+    if (token?.data) await notificationsApi.removeExpoPush(token.data).catch(() => undefined);
+  } catch {
+    return;
+  }
+}
+
+export async function subscribeToNotificationResponses(
+  listener: (response: NotificationResponse) => void,
+): Promise<() => void> {
+  const emitter = getEmitterModule();
+  if (!emitter) return () => undefined;
+  try {
+    const last = emitter.getLastNotificationResponse?.();
+    if (last) listener(last);
+    const subscription = emitter.addNotificationResponseReceivedListener(listener);
+    return () => subscription.remove();
+  } catch {
+    return () => undefined;
+  }
 }
 
 export async function bindNotificationEvents(

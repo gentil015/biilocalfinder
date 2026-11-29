@@ -13,6 +13,7 @@ import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
+import { FieldLabel } from '@/src/components/ui/FieldLabel';
 import { FormInput } from '@/src/components/ui/FormInput';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
@@ -229,7 +230,7 @@ export default function ProviderServicesScreen() {
     setAttributeValues((current) => ({ ...current, [id]: value }));
   const renderAttribute = (attribute: CategoryAttribute) => {
     const value = attributeValues[attribute.id];
-    const label = `${attribute.name}${attribute.isRequired ? ' *' : ''}`;
+    const requirement = attribute.isRequired ? t('common.required') : t('common.optional');
     const options = Array.isArray(attribute.options) ? attribute.options.map(String) : [];
     const caption = attribute.description ? (
       <Text style={[typography.caption, { color: colors.textMuted }]}>{attribute.description}</Text>
@@ -238,10 +239,16 @@ export default function ProviderServicesScreen() {
       return (
         <View key={attribute.id} style={{ gap: spacing.xs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{label}</Text>
+            <View style={{ flex: 1 }}>
+              <FieldLabel
+                label={attribute.name}
+                required={attribute.isRequired}
+                optional={!attribute.isRequired}
+              />
+            </View>
             <Switch
               value={value === true}
-              accessibilityLabel={attribute.name}
+              accessibilityLabel={`${attribute.name}, ${requirement}`}
               onValueChange={(next) => setAttribute(attribute.id, next)}
               trackColor={{ true: colors.primary, false: colors.borderStrong }}
               thumbColor={colors.white}
@@ -255,7 +262,11 @@ export default function ProviderServicesScreen() {
       const selected = attribute.type === 'SELECT' ? value : Array.isArray(value) ? value.map(String) : [];
       return (
         <View key={attribute.id} style={{ gap: spacing.sm }}>
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>{label}</Text>
+          <FieldLabel
+            label={attribute.name}
+            required={attribute.isRequired}
+            optional={!attribute.isRequired}
+          />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {attribute.type === 'MULTI_SELECT' ? (
               <Chip
@@ -302,7 +313,9 @@ export default function ProviderServicesScreen() {
     return (
       <View key={attribute.id} style={{ gap: spacing.xs }}>
         <Input
-          label={label}
+          label={attribute.name}
+          required={attribute.isRequired}
+          optional={!attribute.isRequired}
           value={value === undefined || value === null ? '' : String(value)}
           onChangeText={(text) =>
             setAttribute(
@@ -441,7 +454,7 @@ export default function ProviderServicesScreen() {
       >
         <View style={{ gap: spacing.md }}>
           <View style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('provider.services.service')}</Text>
+            <FieldLabel label={t('provider.services.service')} required />
             {services.isError ? (
               <Notice message={t('provider.services.loadServicesError')} tone="error" />
             ) : services.isLoading ? (
@@ -484,14 +497,14 @@ export default function ProviderServicesScreen() {
           ) : null}
 
           <View style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('provider.offering.pricingTitle')}</Text>
+            <FieldLabel label={t('provider.offering.pricingTitle')} required />
             <PricingModeCards
               value={selectedPricingMode}
               onChange={(mode) => setValue('pricingMode', mode, { shouldValidate: true, shouldDirty: true })}
             />
           </View>
 
-          <FormInput label={t('provider.services.titleLabel')} control={control} name="title" error={errors.title?.message} />
+          <FormInput label={t('provider.services.titleLabel')} control={control} name="title" error={errors.title?.message} optional />
           <FormInput
             label={t('provider.services.descriptionLabel')}
             control={control}
@@ -499,6 +512,7 @@ export default function ProviderServicesScreen() {
             error={errors.description?.message}
             multiline
             numberOfLines={3}
+            optional
           />
           {selectedPricingMode !== 'DISCUSS' ? (
             <FormInput
@@ -508,6 +522,7 @@ export default function ProviderServicesScreen() {
               error={errors.basePrice?.message}
               keyboardType="numeric"
               placeholder={t('provider.offering.priceHint')}
+              required
             />
           ) : null}
           <FormInput
@@ -516,6 +531,7 @@ export default function ProviderServicesScreen() {
             name="duration"
             error={errors.duration?.message}
             placeholder={t('provider.services.durationPlaceholder')}
+            optional
           />
         </View>
       </BottomSheet>

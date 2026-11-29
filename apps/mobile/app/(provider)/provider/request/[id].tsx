@@ -615,13 +615,14 @@ export default function ProviderRequestDetailScreen() {
           <Text style={[typography.small, { color: colors.textMuted }]}>
             {t('provider.requestDetail.forRequest', { title: data.title })}
           </Text>
-          <FormInput label={t('pricing.yourPrice')} control={control} name="price" error={errors.price?.message} keyboardType="numeric" />
+          <FormInput label={t('pricing.yourPrice')} control={control} name="price" error={errors.price?.message} keyboardType="numeric" required />
           <FormInput
             label={t('provider.services.durationLabel')}
             control={control}
             name="estimatedDuration"
             error={errors.estimatedDuration?.message}
             placeholder={t('provider.services.durationPlaceholder')}
+            optional
           />
           <FormInput
             label={t('provider.requestDetail.included')}
@@ -630,6 +631,7 @@ export default function ProviderRequestDetailScreen() {
             error={errors.description?.message}
             multiline
             numberOfLines={3}
+            optional
           />
           <FormInput
             label={t('provider.requestDetail.materials')}
@@ -638,6 +640,7 @@ export default function ProviderRequestDetailScreen() {
             error={errors.materials?.message}
             multiline
             numberOfLines={2}
+            optional
           />
         </View>
       </BottomSheet>

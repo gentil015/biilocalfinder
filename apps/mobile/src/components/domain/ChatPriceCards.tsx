@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
+import { FieldLabel } from '@/src/components/ui/FieldLabel';
 import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
@@ -37,6 +38,8 @@ export function PriceOfferCard({
   const { colors } = useTheme();
   const { t } = useI18n();
   const money = useMoneyLabel();
+  const requiredLabel = t('common.required');
+  const optionalLabel = t('common.optional');
   const [showSuggestion, setShowSuggestion] = useState(false);
   const [price, setPrice] = useState('');
   const [conditions, setConditions] = useState('');
@@ -79,9 +82,9 @@ export function PriceOfferCard({
         ) : null}
         {showSuggestion ? (
           <View style={styles.suggestion}>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('pricing.yourPrice')}</Text>
+            <FieldLabel label={t('pricing.yourPrice')} required />
             <TextInput
-              accessibilityLabel={t('pricing.yourPrice')}
+              accessibilityLabel={`${t('pricing.yourPrice')}, ${requiredLabel}`}
               placeholder={t('pricing.yourPrice')}
               placeholderTextColor={colors.textMuted}
               value={price}
@@ -89,8 +92,9 @@ export function PriceOfferCard({
               keyboardType="numeric"
               style={[styles.input, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, color: colors.text }]}
             />
+            <FieldLabel label={t('pricing.conditions')} optional />
             <TextInput
-              accessibilityLabel={t('pricing.conditions')}
+              accessibilityLabel={`${t('pricing.conditions')}, ${optionalLabel}`}
               placeholder={t('pricing.conditions')}
               placeholderTextColor={colors.textMuted}
               value={conditions}

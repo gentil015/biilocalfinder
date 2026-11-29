@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Archive, Bell, Check, CheckCheck, Search, Trash2 } from 'lucide-react-native';
+import { Archive, Bell, Check, CheckCheck, Search, Smartphone, Trash2 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -18,6 +18,8 @@ import { useI18n } from '@/src/i18n';
 import { routeForNotification } from '@/src/navigation/notification-routes';
 import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import { toApiError } from '@/src/services/api/errors';
+import { configureLocalNotifications, registerExpoPushToken } from '@/src/services/notifications/local';
+import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
@@ -36,6 +38,7 @@ export default function NotificationsScreen() {
   const { t } = useI18n();
   const { colors, borderWidth } = useTheme();
   const role = useAuthStore((state) => state.user?.role);
+  const activeExperience = useAppStore((state) => state.activeExperience);
   const [tab, setTab] = useState<Tab>(params.tab === 'preferences' ? 'preferences' : 'list');
   const [scope, setScope] = useState<Scope>('all');
   const [category, setCategory] = useState('');
@@ -93,6 +96,20 @@ export default function NotificationsScreen() {
     mutationFn: notificationsApi.updateSettings,
     onSuccess: invalidate,
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
+  });
+  const phoneSetup = useMutation({
+    mutationFn: async () => {
+      const granted = await configureLocalNotifications().catch(() => false);
+      if (!granted) return false;
+      return registerExpoPushToken().catch(() => false);
+    },
+    onSuccess: (enabled) => {
+      showToast(
+        t(enabled ? 'notifications.phoneSetupSuccess' : 'notifications.phoneSetupError'),
+        enabled ? 'success' : 'error',
+      );
+    },
+    onError: () => showToast(t('notifications.phoneSetupError'), 'error'),
   });
 
   const unread = notifications.data?.unreadCount ?? 0;
@@ -196,7 +213,7 @@ export default function NotificationsScreen() {
               <View key={group.label} style={{ gap: spacing.sm }}>
                 <SectionHeader title={group.label} />
                 {group.items.map((item) => {
-                  const route = routeForNotification(item, role);
+                  const route = routeForNotification(item, role, activeExperience);
                   return (
                     <Card
                       key={item.id}
@@ -246,6 +263,15 @@ export default function NotificationsScreen() {
         <ListSkeleton rows={4} />
       ) : (
         <View style={{ gap: spacing.sm }}>
+          <Card>
+            <SectionHeader title={t('notifications.phoneSetupTitle')} subtitle={t('notifications.phoneSetupBody')} />
+            <Button
+              label={t('notifications.phoneSetupAction')}
+              icon={<Smartphone size={16} color={colors.white} />}
+              loading={phoneSetup.isPending}
+              onPress={() => phoneSetup.mutate()}
+            />
+          </Card>
           <Card>
             <SectionHeader title={t('notifications.quietHours')} subtitle="Non-urgent channels are delayed during this window." />
             <View style={styles.prefRow}>

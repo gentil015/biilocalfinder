@@ -18,6 +18,8 @@ interface FormInputProps<T extends FieldValues> {
   numberOfLines?: number;
   hint?: string;
   editable?: boolean;
+  required?: boolean;
+  optional?: boolean;
 }
 
 export function FormInput<T extends FieldValues>({
@@ -25,6 +27,8 @@ export function FormInput<T extends FieldValues>({
   name,
   label,
   error,
+  required,
+  optional,
   ...props
 }: FormInputProps<T>) {
   return (
@@ -34,6 +38,8 @@ export function FormInput<T extends FieldValues>({
       render={({ field }) => (
         <Input
           label={label}
+          required={required}
+          optional={optional}
           value={String(field.value ?? '')}
           onChangeText={field.onChange}
           onBlur={field.onBlur}

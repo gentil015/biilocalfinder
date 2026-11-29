@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BarChart3,
   BadgeCheck,
+  Bell,
   CalendarDays,
   ClipboardList,
   Eye,
@@ -26,7 +27,8 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton, Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
-import { useBookings, useIncomingRequests, useProviderAnalytics, useProviderProfile, useVerification } from '@/src/hooks/queries';
+import { useBookings, useIncomingRequests, useNotifications, useProviderAnalytics, useProviderProfile, useVerification } from '@/src/hooks/queries';
+import { useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { humanize, statusLabel } from '@/src/utils/format';
@@ -52,8 +54,10 @@ type PriorityRoute = '/verification' | '/verify-contact' | '/provider/portfolio'
 
 export default function ProviderOverviewScreen() {
   const router = useRouter();
+  const { t } = useI18n();
   const { colors, spacing, radius, typography, borderWidth, hit, layout } = useTheme();
   const user = useAuthStore((state) => state.user);
+  const notifications = useNotifications();
   const analytics = useProviderAnalytics();
   const requests = useIncomingRequests();
   const bookings = useBookings(true);
@@ -94,6 +98,7 @@ export default function ProviderOverviewScreen() {
   ];
   const funnelMax = Math.max(0, ...funnel.map((step) => step.value ?? 0));
   const openRequest = requests.data?.some((request) => request.status === 'OPEN');
+  const unreadCount = notifications.data?.unreadCount ?? 0;
 
   const contactStep = nextSteps.find((step) => step === 'ADD_PHONE' || step === 'VERIFY_PHONE' || step === 'VERIFY_EMAIL');
   const priority: { title: string; message: string; route: PriorityRoute; icon: ReactNode } | null = nextSteps.length
@@ -151,7 +156,19 @@ export default function ProviderOverviewScreen() {
         subtitle={user?.email ?? 'Manage your business at a glance'}
         back={false}
         large
-        action={<IconButton icon={<BarChart3 size={20} />} label="Open insights" variant="surface" size={hit.min} onPress={() => router.push('/provider/insights')} />}
+        action={
+          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+            <IconButton
+              icon={<Bell size={20} />}
+              label={t('notifications.open')}
+              variant="surface"
+              size={hit.min}
+              badgeCount={unreadCount || undefined}
+              onPress={() => router.push('/notifications')}
+            />
+            <IconButton icon={<BarChart3 size={20} />} label="Open insights" variant="surface" size={hit.min} onPress={() => router.push('/provider/insights')} />
+          </View>
+        }
       />
 
       <Card variant="elevated" style={cardStyle}>

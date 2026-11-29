@@ -17,6 +17,7 @@ import {
 import { useMoneyLabel } from '@/components/pricing';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
+import { FieldLabel } from '@/components/ui/field-label';
 
 /** Same calendar day as `d`, ignoring time of day. */
 function sameDay(a: Date, b: Date) {
@@ -125,9 +126,11 @@ function PriceOfferCard({
                 setSuggesting(false);
               }}
             >
-              <label className="sr-only" htmlFor={`offer-price-${message.id}`}>
-                {t('pricing.yourPrice')}
-              </label>
+              <FieldLabel
+                htmlFor={`offer-price-${message.id}`}
+                label={t('pricing.yourPrice')}
+                required
+              />
               <input
                 id={`offer-price-${message.id}`}
                 type="number"
@@ -137,9 +140,11 @@ function PriceOfferCard({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
               />
-              <label className="sr-only" htmlFor={`offer-note-${message.id}`}>
-                {t('pricing.conditions')}
-              </label>
+              <FieldLabel
+                htmlFor={`offer-note-${message.id}`}
+                label={t('pricing.conditions')}
+                optional
+              />
               <textarea
                 id={`offer-note-${message.id}`}
                 rows={2}

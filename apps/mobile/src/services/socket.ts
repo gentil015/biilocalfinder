@@ -12,18 +12,23 @@ export async function connectSocket(): Promise<Socket | null> {
   if (!socket) {
     socket = io(SOCKET_URL, {
       auth: { token: tokens.accessToken },
-      transports: ['websocket'],
+      transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 10,
-      timeout: 10_000,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1_000,
+      reconnectionDelayMax: 10_000,
+      timeout: 20_000,
     });
     socket.on('reconnect_attempt', () => {
       const access = tokenStore.peekAccess();
       if (access && socket) socket.auth = { token: access };
     });
+    socket.on('connect_error', (error) => {
+      if (__DEV__) console.warn('[socket] connect_error', error.message);
+    });
   } else {
     socket.auth = { token: tokens.accessToken };
-    socket.connect();
+    if (!socket.connected) socket.connect();
   }
   return socket;
 }

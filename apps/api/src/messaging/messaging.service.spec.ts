@@ -421,6 +421,34 @@ describe('MessagingService pagination and read state', () => {
     expect(rows[0].unreadCount).toBe(3);
   });
 
+  it('derives the provider from participants without requesting a nonexistent relation', async () => {
+    prisma.conversation.findMany.mockResolvedValueOnce([
+      {
+        id: 'conv-2',
+        participants: [
+          { id: 'part-1', clientId: 'client-1', lastReadAt, provider: null },
+          {
+            id: 'part-2',
+            providerId: 'provider-1',
+            provider: {
+              id: 'provider-1',
+              businessName: 'BassCulture DJ',
+              user: { avatarUrl: 'avatar.png' },
+            },
+          },
+        ],
+      },
+    ]);
+
+    const rows = await service.listConversations('client-user-1');
+
+    const include = prisma.conversation.findMany.mock.calls[0][0].include;
+    expect(include).not.toHaveProperty('provider');
+    expect(rows[0].provider).toEqual(
+      expect.objectContaining({ id: 'provider-1', businessName: 'BassCulture DJ' }),
+    );
+  });
+
   it('returns the requested page of messages in chronological order', async () => {
     const rows = await service.listMessages('conv-1', 'client-user-1', {
       limit: 10,

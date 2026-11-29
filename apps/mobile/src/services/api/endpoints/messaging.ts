@@ -53,9 +53,21 @@ function normalizeConversation(raw: RawConversation): ConversationItem {
     })
     .filter((participant) => participant.id);
 
+  const providerRecord = raw.provider ?? raw.participants?.find((participant) => participant.provider)?.provider ?? null;
+  const provider = providerRecord?.id
+    ? {
+        id: providerRecord.id,
+        businessName: providerRecord.businessName,
+        avatarUrl:
+          ('avatarUrl' in providerRecord ? providerRecord.avatarUrl : undefined) ??
+          providerRecord.user?.avatarUrl ??
+          null,
+      }
+    : null;
+
   return {
     id: raw.id,
-    providerId: raw.providerId ?? raw.provider?.id ?? null,
+    providerId: raw.providerId ?? provider?.id ?? null,
     clientId: raw.clientId ?? raw.client?.id ?? null,
     serviceRequestId: raw.serviceRequestId ?? raw.serviceRequest?.id ?? null,
     createdAt: raw.createdAt,
@@ -63,13 +75,7 @@ function normalizeConversation(raw: RawConversation): ConversationItem {
     participants,
     lastMessage: raw.lastMessage ?? raw.messages?.[0] ?? null,
     serviceRequest: raw.serviceRequest ?? null,
-    provider: raw.provider
-      ? {
-          id: raw.provider.id,
-          businessName: raw.provider.businessName,
-          avatarUrl: raw.provider.avatarUrl ?? raw.provider.user?.avatarUrl ?? null,
-        }
-      : null,
+    provider,
     unreadCount: raw.unreadCount ?? 0,
   };
 }
@@ -91,10 +97,15 @@ export const messagingApi = {
     });
     return { ...normalizeConversation(raw), created: raw.created, message: raw.message };
   },
-  sendMessage: (id: string, body: string, attachments?: Array<{ storageKey: string }>) =>
-    apiRequest<ChatMessage>(`/conversations/${id}/messages`, {
+  sendMessage: (id: string, body?: string, attachments?: Array<{ storageKey: string }>) => {
+    const trimmed = body?.trim();
+    return apiRequest<ChatMessage>(`/conversations/${id}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ body, ...(attachments?.length ? { attachments } : {}) }),
-    }),
+      body: JSON.stringify({
+        ...(trimmed ? { body: trimmed } : {}),
+        ...(attachments?.length ? { attachments } : {}),
+      }),
+    });
+  },
   markRead: (id: string) => apiRequest<{ success: boolean }>(`/conversations/${id}/read`, { method: 'PATCH' }),
 };

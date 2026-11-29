@@ -1452,15 +1452,27 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const locale = normalizeLocale(localeValue);
   const value = useMemo<I18nValue>(() => {
     const intlLocale = locale === 'rw' ? 'rw-RW' : locale === 'fr' ? 'fr-FR' : 'en-US';
+    const safeFormatDate = (input: string | number | Date, options?: Intl.DateTimeFormatOptions) => {
+      const value = new Date(input);
+      if (Number.isNaN(value.getTime())) return '';
+      try {
+        return new Intl.DateTimeFormat(intlLocale, options ?? { dateStyle: 'medium', timeStyle: 'short' }).format(value);
+      } catch {
+        return new Intl.DateTimeFormat('en-US', options ?? { dateStyle: 'medium', timeStyle: 'short' }).format(value);
+      }
+    };
+    const safeFormatNumber = (input: number, options?: Intl.NumberFormatOptions) => {
+      try {
+        return new Intl.NumberFormat(intlLocale, options ?? { maximumFractionDigits: 0 }).format(input);
+      } catch {
+        return new Intl.NumberFormat('en-US', options ?? { maximumFractionDigits: 0 }).format(input);
+      }
+    };
     return {
       locale,
       t: (key, values) => interpolate(dictionaries[locale][key], values),
-      date: (input, options) =>
-        new Intl.DateTimeFormat(intlLocale, options ?? { dateStyle: 'medium', timeStyle: 'short' }).format(
-          new Date(input),
-        ),
-      number: (input, options) =>
-        new Intl.NumberFormat(intlLocale, options ?? { maximumFractionDigits: 0 }).format(input),
+      date: safeFormatDate,
+      number: safeFormatNumber,
     };
   }, [locale]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

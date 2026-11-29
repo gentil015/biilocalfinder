@@ -6,25 +6,58 @@ import type {
   VerificationStatus,
 } from '@/src/types/api';
 
+function safeLocaleString(value: number, locales: string[], options?: Intl.NumberFormatOptions) {
+  for (const locale of locales) {
+    try {
+      return value.toLocaleString(locale, options);
+    } catch {
+      // try next
+    }
+  }
+  return String(value);
+}
+
+function safeDateFormat(date: Date, locales: string[], options: Intl.DateTimeFormatOptions) {
+  for (const locale of locales) {
+    try {
+      return date.toLocaleDateString(locale, options);
+    } catch {
+      // try next
+    }
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+function safeTimeFormat(date: Date, locales: string[], options: Intl.DateTimeFormatOptions) {
+  for (const locale of locales) {
+    try {
+      return date.toLocaleTimeString(locale, options);
+    } catch {
+      // try next
+    }
+  }
+  return date.toISOString().slice(11, 16);
+}
+
 export function formatMoney(amount?: number | string | null, currency = DEFAULT_CURRENCY): string {
   if (amount === null || amount === undefined || amount === '') return 'Price on request';
   const value = typeof amount === 'number' ? amount : Number(amount);
   if (!Number.isFinite(value)) return 'Price on request';
-  return `${currency} ${Math.round(value).toLocaleString('en-RW')}`;
+  return `${currency} ${safeLocaleString(Math.round(value), ['en-RW', 'en-US'])}`;
 }
 
 export function formatDate(value?: string | null): string {
   if (!value) return 'Not set';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('en-RW', { day: 'numeric', month: 'short', year: 'numeric' });
+  return safeDateFormat(date, ['en-RW', 'en-US'], { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatTime(value?: string | null): string {
   if (!value) return '';
   if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('en-RW', { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(date.getTime()) ? '' : safeTimeFormat(date, ['en-RW', 'en-US'], { hour: '2-digit', minute: '2-digit' });
   }
   return value;
 }

@@ -24,8 +24,8 @@ import {
   Text,
   TextInput,
   View,
-  type ScrollViewInstance,
 } from 'react-native';
+import type { ComponentRef } from 'react';
 import { PriceAgreementCard, PriceOfferCard } from '@/src/components/domain/ChatPriceCards';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Avatar } from '@/src/components/ui/Badges';
@@ -60,7 +60,8 @@ type PendingSend = {
 };
 
 export default function ChatScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id: rawId } = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const router = useRouter();
   const { colors, spacing, typography, borderWidth, hit } = useTheme();
   const { t, date } = useI18n();
@@ -85,7 +86,7 @@ export default function ChatScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [detailsFor, setDetailsFor] = useState<ChatMessage | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightSends = useRef<Set<string>>(new Set());
   const nextPendingId = useRef(0);
@@ -111,10 +112,16 @@ export default function ChatScreen() {
     let joinedSocket: ReturnType<typeof getSocket> = null;
     let marked = false;
     const join = () => joinedSocket?.emit('conversation:join', id);
+    const onConnect = () => {
+      join();
+      void queryClient.invalidateQueries({ queryKey: conversationKey });
+      void queryClient.invalidateQueries({ queryKey: ['messages', id] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+    };
     void connectSocket().then((socket) => {
       joinedSocket = socket;
       if (!socket || cancelled) return;
-      socket.on('connect', join);
+      socket.on('connect', onConnect);
       if (socket.connected) join();
       if (!marked) {
         marked = true;
@@ -123,14 +130,24 @@ export default function ChatScreen() {
     });
     return () => {
       cancelled = true;
-      joinedSocket?.off('connect', join);
+      joinedSocket?.off('connect', onConnect);
       getSocket()?.emit('typing', { conversationId: id, isTyping: false });
       if (typingTimer.current) clearTimeout(typingTimer.current);
     };
-  }, [id, markRead]);
+  }, [conversationKey, id, markRead, queryClient]);
 
   useMessagingSocket({
-    onConversationUpdated: () => void queryClient.invalidateQueries({ queryKey: queryKeys.conversations }),
+    onConversationUpdated: (payload) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+      if (payload.conversationId !== id) return;
+      void queryClient.invalidateQueries({ queryKey: conversationKey });
+      void queryClient.invalidateQueries({ queryKey: ['messages', id] });
+      const requestIdFromPayload =
+        typeof payload.serviceRequestId === 'string'
+          ? payload.serviceRequestId
+          : conversation.data?.serviceRequestId ?? conversation.data?.serviceRequest?.id;
+      if (requestIdFromPayload) void queryClient.invalidateQueries({ queryKey: queryKeys.negotiation(requestIdFromPayload) });
+    },
     onPresenceUpdate: ({ userId, online: isOnline }) => {
       if (conversation.data?.participants?.some((participant) => participant.id === userId)) setOnline(isOnline);
     },
@@ -185,6 +202,18 @@ export default function ChatScreen() {
   });
 
   useEffect(() => {
+    setItems([]);
+    setPending([]);
+    setDraft('');
+    setTyping(false);
+    setOnline(false);
+    setSearchQuery('');
+    setSearchOpen(false);
+    setDetailsFor(null);
+    setOptionsOpen(false);
+  }, [id]);
+
+  useEffect(() => {
     if (messages.data) setItems(messages.data);
   }, [messages.data]);
 
@@ -213,22 +242,22 @@ export default function ChatScreen() {
   };
 
   const finishSend = async (localId: string, body: string, attachments: PendingAttachment[]) => {
-    if (inFlightSends.current.has(localId)) return;
+    if (!id || inFlightSends.current.has(localId)) return;
     inFlightSends.current.add(localId);
     try {
       const message = await messagingApi.sendMessage(
-        id!,
+        id,
         body,
         attachments.map((attachment) => ({ storageKey: attachment.storageKey })),
       );
       setItems((current) => (current.some((item) => item.id === message.id) ? current : [...current, message]));
       resolveSend(localId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
-    } catch {
+    } catch (error) {
       setPending((current) =>
         current.map((item) => (item.id === localId ? { ...item, status: 'failed', retrying: false } : item)),
       );
-      Alert.alert(t('messaging.title'), t('messaging.sendError'));
+      Alert.alert(t('messaging.title'), toApiError(error).message || t('messaging.sendError'));
     } finally {
       inFlightSends.current.delete(localId);
     }
@@ -293,18 +322,25 @@ export default function ChatScreen() {
 
   const onDraftChange = (value: string) => {
     setDraft(value);
-    emitTyping(true);
+    emitTyping(Boolean(value.trim()));
     if (typingTimer.current) clearTimeout(typingTimer.current);
     typingTimer.current = setTimeout(() => emitTyping(false), 1200);
   };
 
   const other = conversation.data?.participants?.find((participant) => participant.id !== user?.id);
+  const otherName = [other?.firstName, other?.lastName].filter(Boolean).join(' ').trim();
+  const providerName = conversation.data?.provider?.businessName?.trim();
   const title =
-    conversation.data?.provider?.businessName ||
-    [other?.firstName, other?.lastName].filter(Boolean).join(' ') ||
+    (user?.role === 'PROVIDER' ? otherName || providerName : providerName || otherName) ||
     t('messaging.conversation');
-  const avatarUri = conversation.data?.provider?.avatarUrl ?? other?.avatarUrl;
-  const readAt = other?.lastReadAt ? new Date(other.lastReadAt).getTime() : 0;
+  const avatarUri =
+    user?.role === 'PROVIDER'
+      ? other?.avatarUrl ?? conversation.data?.provider?.avatarUrl ?? null
+      : conversation.data?.provider?.avatarUrl ?? other?.avatarUrl ?? null;
+  const readAt = useMemo(() => {
+    const value = other?.lastReadAt ? new Date(other.lastReadAt).getTime() : 0;
+    return Number.isFinite(value) ? value : 0;
+  }, [other?.lastReadAt]);
 
   const visible = useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();
@@ -317,7 +353,7 @@ export default function ChatScreen() {
     return visible.map((message) => {
       const label = date(message.createdAt, { month: 'short', day: 'numeric' });
       const separator = label && label !== previous ? label : null;
-      previous = label;
+      previous = label || previous;
       return { message, separator };
     });
   }, [date, visible]);
@@ -382,7 +418,7 @@ export default function ChatScreen() {
       router.push(
         user?.role === 'PROVIDER'
           ? `/provider/request/${conversation.data.serviceRequest.id}`
-          : '/requests',
+          : `/request/${conversation.data.serviceRequest.id}`,
       );
     } else if (conversation.data.provider?.id) {
       router.push(`/provider/${conversation.data.provider.id}`);
@@ -462,7 +498,16 @@ export default function ChatScreen() {
 
         <ScrollView ref={scrollRef} style={styles.messages} contentContainerStyle={styles.messagesContent}>
           {messages.isError ? (
-            <ErrorState message={t('messaging.messagesLoadError')} onRetry={() => void messages.refetch()} />
+            <ErrorState
+              title={t('messaging.messagesLoadError')}
+              message={[
+                toApiError(messages.error).message,
+                __DEV__ && toApiError(messages.error).status ? `(HTTP ${toApiError(messages.error).status})` : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onRetry={() => void messages.refetch()}
+            />
           ) : messages.isPending && !items.length ? (
             <View style={{ gap: spacing.sm }}>
               <Skeleton width="70%" height={44} style={{ alignSelf: 'flex-start' }} />

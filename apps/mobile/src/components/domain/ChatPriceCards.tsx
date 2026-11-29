@@ -45,7 +45,8 @@ export function PriceOfferCard({
   const [conditions, setConditions] = useState('');
   const source: OfferSource | null = message.quoteRevision ?? message.quote ?? null;
   if (!source) return null;
-  const amount = money(source.price, message.quote?.currency ?? null);
+  const currency = message.quote?.currency ?? message.agreement?.currency ?? null;
+  const amount = money(source.price, currency);
   const note = message.quoteRevision?.message ?? message.quote?.description ?? null;
 
   const submitSuggestion = () => {

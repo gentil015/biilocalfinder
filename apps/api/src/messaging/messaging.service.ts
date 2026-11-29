@@ -65,14 +65,11 @@ const CONVERSATION_INCLUDE = {
     },
   },
   serviceRequest: { select: { id: true, title: true, status: true } },
-  provider: {
-    select: {
-      id: true,
-      businessName: true,
-      user: { select: { avatarUrl: true } },
-    },
-  },
 } as const;
+
+function providerFromParticipants(conversation: any) {
+  return conversation?.participants?.find((participant: any) => participant?.provider)?.provider ?? null;
+}
 
 @Injectable()
 export class MessagingService {
@@ -165,6 +162,7 @@ export class MessagingService {
     if (!conversation) throw new NotFoundException('Conversation not found');
     return {
       ...conversation,
+      provider: providerFromParticipants(conversation),
       unreadCount: await this.unreadCount(conversationId, userId, viewer.lastReadAt),
     };
   }
@@ -217,13 +215,6 @@ export class MessagingService {
             },
           },
         },
-        provider: {
-          select: {
-            id: true,
-            businessName: true,
-            user: { select: { avatarUrl: true } },
-          },
-        },
         messages: {
           orderBy: { createdAt: 'desc' },
           take: 1,
@@ -245,6 +236,7 @@ export class MessagingService {
         );
         return {
           ...row,
+          provider: providerFromParticipants(row),
           unreadCount: await this.unreadCount(row.id, userId, viewerParticipant?.lastReadAt),
         };
       }),
@@ -357,9 +349,17 @@ export class MessagingService {
 
     this.emit(conversationId, 'message:new', message);
 
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { serviceRequestId: true },
+    });
     const recipientIds = await this.otherParticipantUserIds(conversationId, senderId);
     recipientIds.forEach((userId) =>
-      this.emitToUser(userId, 'conversation:updated', { conversationId, lastMessage: message }),
+      this.emitToUser(userId, 'conversation:updated', {
+        conversationId,
+        serviceRequestId: conversation?.serviceRequestId,
+        lastMessage: message,
+      }),
     );
     if (recipientIds.length > 0) {
       const senderName =
@@ -431,9 +431,16 @@ export class MessagingService {
 
   publishConversationEvent(conversationId: string, message: unknown, senderId: string) {
     this.emit(conversationId, 'message:new', message);
-    void this.otherParticipantUserIds(conversationId, senderId).then((recipientIds) =>
+    void Promise.all([
+      this.otherParticipantUserIds(conversationId, senderId),
+      this.prisma.conversation.findUnique({ where: { id: conversationId }, select: { serviceRequestId: true } }),
+    ]).then(([recipientIds, conversation]) =>
       recipientIds.forEach((userId) =>
-        this.emitToUser(userId, 'conversation:updated', { conversationId, lastMessage: message }),
+        this.emitToUser(userId, 'conversation:updated', {
+          conversationId,
+          serviceRequestId: conversation?.serviceRequestId,
+          lastMessage: message,
+        }),
       ),
     );
   }

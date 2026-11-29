@@ -160,7 +160,11 @@ export function useNotificationSettings() {
 export function useConversations(query: ConversationQuery = {}) {
   const workspaceKey = useWorkspaceScopedKey(queryKeys.conversations);
   const queryKey = [...workspaceKey, query.page ?? 1, query.limit ?? 50] as const;
-  return useQuery({ queryKey, queryFn: () => messagingApi.conversations(query) });
+  return useQuery({
+    queryKey,
+    queryFn: () => messagingApi.conversations(query),
+    refetchInterval: 15_000,
+  });
 }
 
 export function useMessages(id: string | undefined, query: MessageQuery = {}) {

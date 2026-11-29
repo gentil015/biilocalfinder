@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/src/components/ui/Button';
 import type { AppColors } from '@/src/theme/colors';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -34,12 +34,17 @@ class ErrorBoundaryContent extends Component<ErrorBoundaryContentProps, State> {
   render() {
     if (!this.state.error) return this.props.children;
     const { colors } = this.props;
+    const detail = __DEV__
+      ? `${this.state.error.message}\n\n${this.state.error.stack ?? ''}`
+      : 'Something went wrong. Please try again.';
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <Text style={[typography.h2, { color: colors.primary, textAlign: 'center' }]}>The app hit a problem</Text>
-        <Text style={[typography.body, { color: colors.textSecondary, textAlign: 'center' }]}>
-          Something went wrong. Please try again.
-        </Text>
+        <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailContent}>
+          <Text selectable style={[typography.small, { color: colors.textSecondary, textAlign: __DEV__ ? 'left' : 'center' }]}>
+            {detail}
+          </Text>
+        </ScrollView>
         <Button
           label="Reload app"
           onPress={() => {
@@ -60,4 +65,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.lg,
   },
+  detailScroll: { maxHeight: 320, width: '100%' },
+  detailContent: { paddingBottom: spacing.sm },
 });

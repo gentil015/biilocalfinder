@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { Socket } from 'socket.io-client';
-import { connectSocket, getSocket } from '@/src/services/socket';
+import { connectSocket } from '@/src/services/socket';
 
 interface MessagingEventHandlers {
-  onConversationUpdated?: (payload: { conversationId: string; lastMessage?: unknown }) => void;
+  onConversationUpdated?: (payload: { conversationId: string; serviceRequestId?: string | null; lastMessage?: unknown }) => void;
   onPresenceUpdate?: (payload: { userId: string; online: boolean }) => void;
   onPresenceSnapshot?: (payload: { userIds: string[] }) => void;
   onMessageNew?: (payload: any) => void;
@@ -17,8 +17,8 @@ export function useMessagingSocket(handlers: MessagingEventHandlers) {
 
   useEffect(() => {
     let cancelled = false;
-    let socket: Socket | null = null;
     let attached = false;
+    let dispose: (() => void) | undefined;
 
     const attach = (active: Socket) => {
       if (attached || cancelled) return;
@@ -45,15 +45,9 @@ export function useMessagingSocket(handlers: MessagingEventHandlers) {
       };
     };
 
-    let dispose: (() => void) | undefined;
-    const existing = getSocket();
-    if (existing) {
-      dispose = attach(existing);
-    } else {
-      void connectSocket().then((connected) => {
-        if (connected) dispose = attach(connected);
-      });
-    }
+    void connectSocket().then((connected) => {
+      if (connected) dispose = attach(connected);
+    });
 
     return () => {
       cancelled = true;

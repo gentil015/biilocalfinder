@@ -16,6 +16,7 @@ import { messagingPreferences } from '@/src/features/messaging/local-preferences
 import { useMessagingSocket } from '@/src/features/messaging/useMessagingSocket';
 import { queryKeys, useConversations } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
+import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ConversationItem } from '@/src/types/api';
@@ -111,15 +112,31 @@ export default function MessagesScreen() {
   const openOptionsTarget = () => {
     if (!optionsFor) return;
     if (optionsFor.serviceRequest?.id) {
-      router.push(isProvider ? `/provider/request/${optionsFor.serviceRequest.id}` : '/requests');
+      router.push(
+        isProvider
+          ? `/provider/request/${optionsFor.serviceRequest.id}`
+          : `/request/${optionsFor.serviceRequest.id}`,
+      );
     } else if (optionsFor.provider?.id) {
       router.push(`/provider/${optionsFor.provider.id}`);
     }
     setOptionsFor(null);
   };
 
+  const conversationError = conversations.error ? toApiError(conversations.error) : null;
+  const conversationErrorMessage = conversationError
+    ? [conversationError.message, __DEV__ && conversationError.status ? `(HTTP ${conversationError.status})` : '']
+        .filter(Boolean)
+        .join(' ')
+    : t('messaging.loadError');
+
   return (
-    <Screen contentStyle={{ gap: spacing.lg }}>
+    <Screen
+      contentStyle={{ gap: spacing.lg }}
+      refreshControl={
+        <RefreshControl refreshing={conversations.isRefetching && !conversations.isPending} onRefresh={() => void conversations.refetch()} />
+      }
+    >
       <AppScreenHeader
         title={t('messaging.title')}
         eyebrow={eyebrow}
@@ -149,7 +166,11 @@ export default function MessagesScreen() {
       />
 
       {conversations.isError ? (
-        <ErrorState message={t('messaging.loadError')} onRetry={() => void conversations.refetch()} />
+        <ErrorState
+          title={t('messaging.loadError')}
+          message={conversationErrorMessage}
+          onRetry={() => void conversations.refetch()}
+        />
       ) : conversations.isPending ? (
         <ListSkeleton rows={4} />
       ) : visible.length ? (
@@ -159,11 +180,18 @@ export default function MessagesScreen() {
             const name =
               conversation.provider?.businessName ??
               ([other?.firstName, other?.lastName].filter(Boolean).join(' ') || t('messaging.conversation'));
-            const preview = conversation.lastMessage?.body
-              ? truncate(conversation.lastMessage.body, 80)
-              : conversation.lastMessage?.attachments?.length
-                ? t('messaging.attachmentPreview')
-                : t('messaging.noMessagesPreview');
+            const last = conversation.lastMessage;
+            const preview = last?.body
+              ? truncate(last.body, 80)
+              : last?.kind === 'PRICE_OFFER'
+                ? t('pricing.servicePriceOffer')
+                : last?.kind === 'PRICE_AGREEMENT'
+                  ? t('pricing.priceAgreed')
+                  : last?.kind === 'BOOKING_CONFIRMED'
+                    ? t('pricing.bookingConfirmed')
+                    : last?.attachments?.length
+                      ? t('messaging.attachmentPreview')
+                      : t('messaging.noMessagesPreview');
             const muted = preferences.muted.includes(conversation.id);
             const online = other?.id ? presence[other.id] : false;
             return (

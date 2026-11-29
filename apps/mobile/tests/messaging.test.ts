@@ -51,6 +51,35 @@ describe('messaging API', () => {
     expect(rows[0].lastMessage?.body).toBe('Any update?');
   });
 
+  it('derives the provider from participants when the API omits the flat provider', async () => {
+    (apiRequest as jest.Mock).mockResolvedValue([
+      {
+        id: 'conv-2',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-02T00:00:00.000Z',
+        participants: [
+          {
+            providerId: 'provider-1',
+            provider: {
+              id: 'provider-1',
+              businessName: 'BassCulture DJ',
+              user: { id: 'provider-user-1', avatarUrl: 'avatar.png' },
+            },
+          },
+        ],
+      },
+    ]);
+
+    const rows = await messagingApi.conversations();
+
+    expect(rows[0].provider).toEqual({
+      id: 'provider-1',
+      businessName: 'BassCulture DJ',
+      avatarUrl: 'avatar.png',
+    });
+    expect(rows[0].providerId).toBe('provider-1');
+  });
+
   it('passes cursor pagination to message history', async () => {
     (apiRequest as jest.Mock).mockResolvedValue([]);
 

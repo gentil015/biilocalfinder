@@ -1046,6 +1046,7 @@ model ServiceOffering {
   description      String?
   basePrice        Decimal?          @db.Decimal(12, 2)
   priceType        OfferingPriceType @default(FIXED)
+  pricingMode      PricingMode       @default(FIXED)
   duration         String? // free text, e.g. "2 hours", "half day" — durations vary too widely by category for a single typed field
   currency         String            @default("RWF")
   isActive         Boolean           @default(true)
@@ -1085,6 +1086,19 @@ enum OfferingPriceType {
   PER_DAY
   STARTING_FROM
   CUSTOM_QUOTE
+}
+
+enum PricingMode {
+  FIXED
+  STARTING_FROM
+  DISCUSS
+}
+
+enum MessageKind {
+  TEXT
+  PRICE_OFFER
+  PRICE_AGREEMENT
+  BOOKING_CONFIRMED
 }
 
 enum AttributeType {
@@ -1269,6 +1283,7 @@ model ServiceRequest {
   serviceId       String
   serviceOfferingId String?
   locationId      String?
+  locationNote    String?
   title           String
   description     String
   preferredDate   DateTime?
@@ -1293,6 +1308,7 @@ model ServiceRequest {
   attributeSnapshots RequestAttributeSnapshot[]
   quotes   Quote[]
   booking  Booking?
+  agreement PriceAgreement?
   conversation Conversation?
   providerMatches ServiceRequestProviderMatch[]
 
@@ -1317,6 +1333,7 @@ model ServiceRequestProviderMatch {
   matchType        String
   reasons          Json?
   notifiedAt       DateTime?
+  declinedAt       DateTime?
   createdAt        DateTime @default(now())
 
   serviceRequest ServiceRequest @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
@@ -1365,6 +1382,8 @@ model Quote {
   revisions   QuoteRevision[]
   attachments QuoteAttachment[]
   booking     Booking?
+  agreement   PriceAgreement?
+  messages    Message[]
 
   @@index([requestId])
   @@index([providerId])
@@ -1401,10 +1420,43 @@ model QuoteRevision {
   status            RevisionStatus      @default(PENDING)
   createdAt         DateTime            @default(now())
 
-  quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  quote     Quote             @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  messages  Message[]
+  agreements PriceAgreement[]
 
   @@index([quoteId])
   @@map("quote_revisions")
+}
+
+model PriceAgreement {
+  id               String   @id @default(uuid())
+  serviceRequestId String   @unique
+  quoteId          String   @unique
+  quoteRevisionId  String?
+  serviceTitle     String
+  requestTitle     String
+  finalPrice       Decimal  @db.Decimal(12, 2)
+  currency         String
+  conditions       String?
+  includedItems    String[] @default([])
+  excludedItems    String[] @default([])
+  snapshot         Json
+  clientUserId     String
+  providerUserId   String
+  clientAgreedAt   DateTime
+  providerAgreedAt DateTime
+  agreedAt         DateTime @default(now())
+  createdAt        DateTime @default(now())
+
+  serviceRequest ServiceRequest  @relation(fields: [serviceRequestId], references: [id])
+  quote          Quote           @relation(fields: [quoteId], references: [id])
+  quoteRevision  QuoteRevision?  @relation(fields: [quoteRevisionId], references: [id])
+  messages       Message[]
+  booking        Booking?        @relation("BookingAgreement")
+
+  @@index([clientUserId])
+  @@index([providerUserId])
+  @@map("price_agreements")
 }
 
 // ---------- Messaging ----------
@@ -1441,20 +1493,30 @@ model ConversationParticipant {
 }
 
 model Message {
-  id             String   @id @default(uuid())
-  conversationId String
-  senderId       String
-  body           String?
-  createdAt      DateTime @default(now())
-  readAt         DateTime?
+  id              String      @id @default(uuid())
+  conversationId  String
+  senderId        String
+  kind            MessageKind @default(TEXT)
+  body            String?
+  quoteId         String?
+  quoteRevisionId String?
+  agreementId     String?
+  createdAt       DateTime    @default(now())
+  readAt          DateTime?
 
-  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender       User                @relation("MessageSender", fields: [senderId], references: [id])
-  attachments  MessageAttachment[]
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User            @relation("MessageSender", fields: [senderId], references: [id])
+  attachments    MessageAttachment[]
+  quote          Quote?          @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  quoteRevision  QuoteRevision?  @relation(fields: [quoteRevisionId], references: [id], onDelete: SetNull)
+  agreement      PriceAgreement? @relation(fields: [agreementId], references: [id], onDelete: SetNull)
 
   @@index([conversationId])
   @@index([conversationId, createdAt])
   @@index([senderId])
+  @@index([quoteId])
+  @@index([quoteRevisionId])
+  @@index([agreementId])
   @@map("messages")
 }
 
@@ -1479,6 +1541,7 @@ model Booking {
   id                     String        @id @default(uuid())
   serviceRequestId       String        @unique
   quoteId                String        @unique
+  agreementId            String?       @unique
   clientId               String
   providerId             String
   status                 BookingStatus @default(REQUESTED)
@@ -1499,6 +1562,7 @@ model Booking {
 
   serviceRequest ServiceRequest         @relation(fields: [serviceRequestId], references: [id])
   quote          Quote                  @relation(fields: [quoteId], references: [id])
+  agreement      PriceAgreement?        @relation("BookingAgreement", fields: [agreementId], references: [id])
   client         ClientProfile          @relation(fields: [clientId], references: [id])
   provider       Provider               @relation(fields: [providerId], references: [id])
   assignedMembership WorkspaceMembership? @relation("BookingAssignee", fields: [assignedMembershipId], references: [id], onDelete: SetNull)

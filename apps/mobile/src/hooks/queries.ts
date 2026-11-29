@@ -20,6 +20,7 @@ export const queryKeys = {
   incomingRequests: ['requests', 'incoming'] as const,
   request: (id: string) => ['requests', id] as const,
   quotes: (requestId: string) => ['quotes', requestId] as const,
+  negotiation: (requestId: string) => ['negotiation', requestId] as const,
   bookings: (provider: boolean) => ['bookings', provider] as const,
   notifications: ['notifications'] as const,
   preferences: ['notification-preferences'] as const,
@@ -120,6 +121,15 @@ export function useQuotes(requestId: string | undefined) {
   return useQuery({
     queryKey,
     queryFn: () => requestsApi.quotes(requestId!),
+    enabled: Boolean(requestId),
+  });
+}
+
+export function useNegotiation(requestId: string | undefined) {
+  const queryKey = useWorkspaceScopedKey(queryKeys.negotiation(requestId ?? ''));
+  return useQuery({
+    queryKey,
+    queryFn: () => requestsApi.negotiation(requestId!),
     enabled: Boolean(requestId),
   });
 }

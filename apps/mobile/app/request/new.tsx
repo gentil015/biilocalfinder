@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowLeft, CalendarDays, Check, ChevronRight, Clock, ImagePlus, MapPin, Sparkles, Wrench, X } from 'lucide-react-native';
+import { ArrowLeft, CalendarDays, Check, Clock, ImagePlus, MapPin, Wrench, X } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
@@ -13,17 +13,16 @@ import { Card } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
-import { Notice } from '@/src/components/ui/Notice';
+import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SearchBar } from '@/src/components/ui/SearchBar';
-import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
+import { useI18n } from '@/src/i18n';
+import { queryKeys, useCategories, useServices } from '@/src/hooks/queries';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
-import { parityCustomerApi } from '@/src/services/api/endpoints/parity-customer';
 import { toApiError } from '@/src/services/api/errors';
-import { queryKeys, useCategories, useServices } from '@/src/hooks/queries';
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';
@@ -45,7 +44,6 @@ function pad(n: number) { return String(n).padStart(2, '0'); }
 function todayStr() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 function addDays(base: Date, days: number) { const d = new Date(base); d.setDate(d.getDate() + days); return d; }
 function toDateStr(d: Date) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
-function formatDateLabel(value: string) { const d = new Date(`${value}T00:00:00`); return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('en-RW', { weekday: 'short', day: 'numeric', month: 'short' }); }
 function paramValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -191,6 +189,7 @@ export default function NewServiceRequestScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const { t, date } = useI18n();
   const categories = useCategories();
   const storedLocation = useAppStore((state) => state.selectedLocation);
   const locationId = (storedLocation as unknown as { id?: string } | null)?.id ?? paramValue(params.locationId);
@@ -200,17 +199,14 @@ export default function NewServiceRequestScreen() {
   const services = useServices(categoryId);
   const allServices = useServices(undefined);
   const [images, setImages] = useState<Array<{ key: string; url: string; uploading?: boolean; error?: string }>>([]);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [assistConsent, setAssistConsent] = useState(false);
-  const [isPublic, setIsPublic] = useState(paramValue(params.isPublic) === 'true');
-  const [showServiceIdInput, setShowServiceIdInput] = useState(!paramValue(params.serviceId));
+  const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
+  const [isPublic] = useState(paramValue(params.isPublic) === 'true' || !paramValue(params.providerId));
   const [showDateInput, setShowDateInput] = useState(false);
   const [showTimeInput, setShowTimeInput] = useState(false);
   const [attributeValues, setAttributeValues] = useState<Record<string, unknown>>(() => parseAttributeValues(paramValue(params.attributeValues)));
   const {
     control,
     setValue,
-    getValues,
     watch,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -227,6 +223,7 @@ export default function NewServiceRequestScreen() {
       budgetMin: budgetParam(params.budgetMin),
       budgetMax: budgetParam(params.budgetMax),
       additionalNotes: paramValue(params.additionalNotes) ?? paramValue(params.notes) ?? '',
+      locationNote: locationLabel ?? '',
       images: [],
     },
   });
@@ -235,6 +232,7 @@ export default function NewServiceRequestScreen() {
   const selectedServiceOfferingId = watch('serviceOfferingId');
   const preferredDate = watch('preferredDate');
   const preferredTime = watch('preferredTime');
+  const locationNote = watch('locationNote');
   const dateOptions = useMemo(() => Array.from({ length: 14 }, (_, i) => toDateStr(addDays(new Date(), i))), []);
   const timeOptions = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
   const serviceOptions = (categoryId ? services.data : allServices.data) ?? [];
@@ -260,6 +258,7 @@ export default function NewServiceRequestScreen() {
         serviceOfferingId: values.serviceOfferingId || undefined,
         isPublic,
         locationId: locationId || undefined,
+        locationNote: values.locationNote?.trim() || undefined,
         attributeValues: Object.keys(attributeValues).length ? attributeValues : undefined,
         title: values.title?.trim() || undefined,
         description: values.description?.trim() || undefined,
@@ -279,28 +278,7 @@ export default function NewServiceRequestScreen() {
       ]);
       router.push('/requests');
     },
-    onError: (error) => setNotice(toApiError(error).message),
-  });
-
-  const assist = useMutation({
-    mutationFn: () => {
-      const values = getValues();
-      return parityCustomerApi.suggestRequest({
-        serviceId: values.serviceId!,
-        description: values.description,
-        imageKey: images.find((i) => !i.error && !i.uploading)?.key,
-        consentToProcess: assistConsent,
-      });
-    },
-    onSuccess: (result) => {
-      if (result.title) setValue('title', result.title, { shouldValidate: true });
-      if (result.description) setValue('description', result.description, { shouldValidate: true });
-      if (Object.keys(result.attributeValues ?? {}).length) {
-        setAttributeValues((current) => ({ ...result.attributeValues, ...current }));
-      }
-      setNotice('AI draft added. Review it before sending.');
-    },
-    onError: (error) => setNotice(toApiError(error).message),
+    onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
 
   const pickImages = async () => {
@@ -323,14 +301,18 @@ export default function NewServiceRequestScreen() {
   const selectService = (id: string) => {
     setValue('serviceId', id, { shouldValidate: true });
     setAttributeValues({});
-    setShowServiceIdInput(false);
   };
 
+  const formatDateLabel = (value: string) => date(`${value}T00:00:00`, { weekday: 'short', day: 'numeric', month: 'short' });
   const readyImages = images.filter((image) => !image.uploading && !image.error);
   const summary = [
-    selectedServiceName ?? (isPublic ? 'Open request' : 'Direct request'),
+    selectedServiceName ?? (isPublic ? t('requests.simple.openRequest') : t('requests.simple.directRequest')),
     preferredDate ? formatDateLabel(preferredDate) : null,
-    readyImages.length ? `${readyImages.length} photo${readyImages.length === 1 ? '' : 's'}` : null,
+    readyImages.length
+      ? readyImages.length === 1
+        ? t('requests.simple.photoCountOne')
+        : t('requests.simple.photoCount', { count: readyImages.length })
+      : null,
   ]
     .filter(Boolean)
     .join('  ·  ');
@@ -338,269 +320,239 @@ export default function NewServiceRequestScreen() {
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-            <View style={styles.heroBar}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.backButton, { backgroundColor: colors.goldSoft }]}>
-                <ArrowLeft size={18} color={colors.primaryDark} />
-              </Pressable>
-              <View style={[styles.heroPill, { borderColor: colors.goldSoft }]}>
-                <Text style={[typography.caption, { color: colors.textOnPrimary }]}>GUIDED FORM</Text>
-              </View>
-            </View>
-            <View style={styles.heroTop}>
-              <View style={[styles.heroIcon, { backgroundColor: colors.goldSoft }]}>
-                <Wrench size={22} color={colors.primaryDark} />
-              </View>
-              <View style={styles.heroText}>
-                <Text style={[typography.eyebrow, { color: colors.gold }]}>NEW REQUEST</Text>
-                <Text style={[typography.h1, { color: colors.textOnPrimary }]}>Tell us what you need</Text>
-                <Text style={[typography.body, { color: colors.textOnPrimary, opacity: 0.86 }]}>
-                  Share a few details and get matched with trusted local professionals.
-                </Text>
-              </View>
-            </View>
-            <View style={styles.heroMeta}>
-              <View style={styles.heroMetaItem}>
-                <MapPin size={14} color={colors.gold} />
-                <Text style={[typography.caption, { color: colors.textOnPrimary }]} numberOfLines={1}>
-                  {locationLabel ?? 'Location not set'}
-                </Text>
-              </View>
-              <View style={styles.heroMetaItem}>
-                <CalendarDays size={14} color={colors.gold} />
-                <Text style={[typography.caption, { color: colors.textOnPrimary }]}>
-                  {formatDateLabel(preferredDate)}
-                </Text>
-              </View>
-            </View>
+        <View style={styles.heroBar}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.goBack')} onPress={() => router.back()} style={[styles.backButton, { backgroundColor: colors.goldSoft }]}>
+            <ArrowLeft size={18} color={colors.primaryDark} />
+          </Pressable>
+          <View style={[styles.heroPill, { borderColor: colors.goldSoft }]}>
+            <Text style={[typography.caption, { color: colors.textOnPrimary }]}>{t('requests.simple.guidedForm')}</Text>
           </View>
+        </View>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: colors.goldSoft }]}>
+            <Wrench size={22} color={colors.primaryDark} />
+          </View>
+          <View style={styles.heroText}>
+            <Text style={[typography.eyebrow, { color: colors.gold }]}>{t('requests.simple.newRequest')}</Text>
+            <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t('requests.simple.title')}</Text>
+            <Text style={[typography.body, { color: colors.textOnPrimary, opacity: 0.86 }]}>
+              {t('requests.simple.subtitle')}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.heroMeta}>
+          <View style={styles.heroMetaItem}>
+            <MapPin size={14} color={colors.gold} />
+            <Text style={[typography.caption, { color: colors.textOnPrimary }]} numberOfLines={1}>
+              {locationNote || t('requests.simple.locationNotSet')}
+            </Text>
+          </View>
+          <View style={styles.heroMetaItem}>
+            <CalendarDays size={14} color={colors.gold} />
+            <Text style={[typography.caption, { color: colors.textOnPrimary }]}>
+              {preferredDate ? formatDateLabel(preferredDate) : ''}
+            </Text>
+          </View>
+        </View>
+      </View>
 
-          <View style={styles.content}>
-            <Notice message={notice} tone={notice?.includes('AI draft') ? 'success' : notice ? 'error' : 'info'} />
+      <View style={styles.content}>
+        <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
-            {selectedServiceOfferingId ? (
-              <Card style={styles.highlightCard}>
-                <View style={styles.row}>
-                  <View style={[styles.smallIcon, { backgroundColor: colors.primarySoft }]}>
-                    <Check size={16} color={colors.primaryDark} />
-                  </View>
-                  <Text style={[typography.eyebrow, { color: colors.primary, flex: 1 }]}>PRE-SELECTED SERVICE</Text>
-                </View>
-                <Text style={[typography.h3, { color: colors.text }]}>{selectedServiceName ?? 'Selected service'}</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  The service is already chosen. Add your location, timing, and any extra details below.
-                </Text>
-              </Card>
-            ) : (
-              <FormSection label="SERVICE" icon={<Wrench size={18} color={colors.primaryDark} />} title="Choose a service" subtitle="Pick the closest match or enter a service ID.">
-                <SearchableChips
-                  options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
-                  selectedIds={categoryId ? [categoryId] : []}
-                  onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceQuery(''); }}
-                  onClear={() => { setCategoryId(undefined); setServiceQuery(''); }}
-                  clearLabel="All"
-                  placeholder="Search categories"
-                  emptyLabel="No categories match your search."
-                />
-                <SearchBar
-                  value={serviceQuery}
-                  onChangeText={setServiceQuery}
-                  placeholder="Search services"
-                  onClear={() => setServiceQuery('')}
-                />
-                <View style={styles.optionGrid}>
-                  {filteredServiceOptions.map((service) => {
-                    const selected = selectedServiceId === service.id;
-                    return (
-                      <Pressable
-                        key={service.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={service.name}
-                        accessibilityState={{ selected }}
-                        onPress={() => selectService(service.id)}
-                        style={({ pressed }) => [
-                          styles.option,
-                          {
-                            backgroundColor: selected ? colors.primarySoft : colors.surfaceAlt,
-                            borderColor: selected ? colors.primary : colors.border,
-                          },
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={[typography.small, { color: selected ? colors.primaryDark : colors.text, flex: 1 }]} numberOfLines={2}>
-                          {service.name}
-                        </Text>
-                        {selected ? <Check size={14} color={colors.primaryDark} /> : null}
-                      </Pressable>
-                    );
+        {selectedServiceOfferingId ? (
+          <Card style={styles.highlightCard}>
+            <View style={styles.row}>
+              <View style={[styles.smallIcon, { backgroundColor: colors.primarySoft }]}>
+                <Check size={16} color={colors.primaryDark} />
+              </View>
+              <Text style={[typography.eyebrow, { color: colors.primary, flex: 1 }]}>{t('requests.simple.preselected')}</Text>
+            </View>
+            <Text style={[typography.h3, { color: colors.text }]}>{selectedServiceName ?? t('requests.simple.selectedService')}</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.preselectedHint')}</Text>
+          </Card>
+        ) : null}
+
+        <FormSection label={t('requests.simple.what')} icon={<Wrench size={18} color={colors.primaryDark} />} title={t('requests.simple.whatTitle')} subtitle={t('requests.simple.whatHint')}>
+          {selectedServiceOfferingId ? (
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{selectedServiceName ?? t('requests.simple.selectedService')}</Text>
+          ) : (
+            <>
+              <SearchableChips
+                options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
+                selectedIds={categoryId ? [categoryId] : []}
+                onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceQuery(''); }}
+                onClear={() => { setCategoryId(undefined); setServiceQuery(''); }}
+                clearLabel={t('requests.simple.all')}
+                placeholder={t('requests.simple.searchCategories')}
+                emptyLabel={t('requests.simple.noCategories')}
+              />
+              <SearchBar value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('requests.simple.servicePlaceholder')} onClear={() => setServiceQuery('')} />
+              <View style={styles.optionGrid}>
+                {filteredServiceOptions.map((service) => {
+                  const selected = selectedServiceId === service.id;
+                  return (
+                    <Pressable
+                      key={service.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={service.name}
+                      accessibilityState={{ selected }}
+                      onPress={() => selectService(service.id)}
+                      style={({ pressed }) => [
+                        styles.option,
+                        {
+                          backgroundColor: selected ? colors.primarySoft : colors.surfaceAlt,
+                          borderColor: selected ? colors.primary : colors.border,
+                        },
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={[typography.small, { color: selected ? colors.primaryDark : colors.text, flex: 1 }]} numberOfLines={2}>
+                        {service.name}
+                      </Text>
+                      {selected ? <Check size={14} color={colors.primaryDark} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {!filteredServiceOptions.length ? (
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.serviceEmpty')}</Text>
+              ) : null}
+            </>
+          )}
+          {errors.serviceId ? <Text style={[typography.caption, { color: colors.danger }]}>{t('requests.simple.errorWhat')}</Text> : null}
+          {!selectedServiceOfferingId ? (
+            <FormInput label={t('requests.simple.titleLabel')} control={control} name="title" error={errors.title?.message} placeholder={t('requests.simple.titlePlaceholder')} />
+          ) : null}
+          <FormInput
+            label={t('requests.simple.descriptionLabel')}
+            control={control}
+            name="description"
+            error={errors.description?.message}
+            placeholder={t('requests.simple.descriptionPlaceholder')}
+            multiline
+            numberOfLines={4}
+          />
+          {attributes.length ? (
+            <View style={{ gap: spacing.sm }}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.serviceDetails')}</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.serviceDetailsHint')}</Text>
+              {attributes.map((attribute) => (
+                <AttributeInput
+                  key={attribute.id}
+                  attribute={attribute}
+                  value={attributeValues[attribute.id]}
+                  onChange={(value) => setAttributeValues((current) => {
+                    const next = { ...current };
+                    if (value === undefined || value === '') delete next[attribute.id];
+                    else next[attribute.id] = value;
+                    return next;
                   })}
-                </View>
-                {!filteredServiceOptions.length ? (
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>No services match your search.</Text>
-                ) : null}
-                {errors.serviceId ? <Text style={[typography.caption, { color: colors.danger }]}>{errors.serviceId.message}</Text> : null}
-                {showServiceIdInput || !selectedServiceId ? (
-                  <FormInput label="Service ID" control={control} name="serviceId" error={errors.serviceId?.message} placeholder="Select a service above or paste an ID" editable={!params.serviceId} />
-                ) : (
-                  <Pressable accessibilityRole="button" onPress={() => setShowServiceIdInput(true)} style={styles.textAction}>
-                    <Text style={[typography.caption, { color: colors.primaryDark, flex: 1 }]}>Use a service ID instead</Text>
-                    <ChevronRight size={14} color={colors.primaryDark} />
-                  </Pressable>
-                )}
-              </FormSection>
-            )}
-
-            {attributes.length ? (
-              <FormSection label="DETAILS" icon={<Sparkles size={18} color={colors.primaryDark} />} title="Service details" subtitle="Answer a few service-specific questions.">
-                {attributes.map((attribute) => (
-                  <AttributeInput
-                    key={attribute.id}
-                    attribute={attribute}
-                    value={attributeValues[attribute.id]}
-                    onChange={(value) => setAttributeValues((current) => {
-                      const next = { ...current };
-                      if (value === undefined || value === '') delete next[attribute.id];
-                      else next[attribute.id] = value;
-                      return next;
-                    })}
-                  />
-                ))}
-              </FormSection>
-            ) : null}
-
-            {!selectedServiceOfferingId && !paramValue(params.providerId) ? (
-              <FormSection label="AUDIENCE" icon={<Sparkles size={18} color={colors.primaryDark} />} title="Who should see it?" subtitle="Open requests reach every available professional.">
-                <SegmentedControl
-                  options={[
-                    { label: 'Open request', value: 'open' },
-                    { label: 'Specific provider', value: 'direct' },
-                  ]}
-                  value={isPublic ? 'open' : 'direct'}
-                  onChange={(value) => setIsPublic(value === 'open')}
                 />
-                <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  {isPublic ? 'Any available professional can send you a quote.' : 'Only the provider you choose will see this request.'}
-                </Text>
-              </FormSection>
+              ))}
+            </View>
+          ) : null}
+        </FormSection>
+
+        <FormSection label={t('requests.simple.where')} icon={<MapPin size={18} color={colors.primaryDark} />} title={t('requests.simple.whereTitle')} subtitle={t('requests.simple.whereHint')}>
+          <FormInput
+            label={t('requests.simple.where')}
+            control={control}
+            name="locationNote"
+            error={errors.locationNote?.message}
+            placeholder={t('requests.simple.wherePlaceholder')}
+          />
+          {!locationNote ? <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.locationNotSet')}</Text> : null}
+        </FormSection>
+
+        <FormSection label={t('requests.simple.when')} icon={<CalendarDays size={18} color={colors.primaryDark} />} title={t('requests.simple.whenTitle')} subtitle={t('requests.simple.whenHint')}>
+          <View style={styles.fieldGroup}>
+            <View style={styles.labelRow}>
+              <CalendarDays size={16} color={colors.primary} />
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.dateLabel')}</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {dateOptions.map((d) => (
+                <Chip key={d} label={formatDateLabel(d)} selected={preferredDate === d && !showDateInput} onPress={() => { setShowDateInput(false); setValue('preferredDate', d, { shouldValidate: true }); }} />
+              ))}
+              <Chip label={t('requests.simple.dateOther')} selected={showDateInput} onPress={() => setShowDateInput((current) => !current)} />
+            </ScrollView>
+            {showDateInput || errors.preferredDate ? (
+              <FormInput label={t('requests.simple.dateFormat')} control={control} name="preferredDate" error={errors.preferredDate?.message} placeholder="2026-12-15" />
             ) : null}
-
-            <FormSection label="WHEN & WHERE" icon={<MapPin size={18} color={colors.primaryDark} />} title="Location & timing" subtitle="Help professionals prepare before they quote.">
-              <Pressable accessibilityRole="button" onPress={() => router.push('/location')} style={[styles.locationRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-                <View style={[styles.smallIcon, { backgroundColor: colors.primarySoft }]}>
-                  <MapPin size={16} color={colors.primaryDark} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>Location</Text>
-                  <Text style={[typography.small, { color: colors.text }]} numberOfLines={1}>
-                    {locationLabel ?? 'Set a location'}
-                  </Text>
-                </View>
-                <Text style={[typography.caption, { color: colors.primaryDark }]}>{locationLabel ? 'Change' : 'Choose'}</Text>
-              </Pressable>
-
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <CalendarDays size={16} color={colors.primary} />
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>Preferred date</Text>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  {dateOptions.map((d) => (
-                    <Chip key={d} label={formatDateLabel(d)} selected={preferredDate === d && !showDateInput} onPress={() => { setShowDateInput(false); setValue('preferredDate', d, { shouldValidate: true }); }} />
-                  ))}
-                  <Chip label="Other" selected={showDateInput} onPress={() => setShowDateInput((current) => !current)} />
-                </ScrollView>
-                {showDateInput || errors.preferredDate ? (
-                  <FormInput label="Date (YYYY-MM-DD)" control={control} name="preferredDate" error={errors.preferredDate?.message} placeholder="2026-12-15" />
-                ) : null}
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <Clock size={16} color={colors.primary} />
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>Preferred time</Text>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                  <Chip label="Any time" selected={!preferredTime && !showTimeInput} onPress={() => { setShowTimeInput(false); setValue('preferredTime', '', { shouldValidate: true }); }} />
-                  {timeOptions.map((t) => (
-                    <Chip key={t} label={t} selected={preferredTime === t && !showTimeInput} onPress={() => { setShowTimeInput(false); setValue('preferredTime', t, { shouldValidate: true }); }} />
-                  ))}
-                  <Chip label="Other" selected={showTimeInput} onPress={() => setShowTimeInput((current) => !current)} />
-                </ScrollView>
-                {showTimeInput || errors.preferredTime ? (
-                  <FormInput label="Time (HH:MM)" control={control} name="preferredTime" error={errors.preferredTime?.message} placeholder="09:00" />
-                ) : null}
-              </View>
-            </FormSection>
-
-            {!selectedServiceOfferingId ? (
-              <FormSection label="DESCRIPTION" icon={<Sparkles size={18} color={colors.primaryDark} />} title="Describe the work" subtitle="A clear title and description get better quotes.">
-                <View style={[styles.assistBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-                  <View style={styles.row}>
-                    <View style={[styles.smallIcon, { backgroundColor: colors.primarySoft }]}>
-                      <Sparkles size={16} color={colors.primaryDark} />
-                    </View>
-                    <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Need a hand?</Text>
-                    <Switch value={assistConsent} onValueChange={setAssistConsent} accessibilityLabel="Allow AI processing" />
-                  </View>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    Let AI turn your notes into a clearer title and description. You can edit everything afterwards.
-                  </Text>
-                  <Button label="Suggest a draft" variant="secondary" size="sm" disabled={!assistConsent || !selectedServiceId} loading={assist.isPending} onPress={() => assist.mutate()} />
-                </View>
-                <FormInput label="Title" control={control} name="title" error={errors.title?.message} placeholder="e.g. Lawn mowing this weekend" />
-                <FormInput label="Description" control={control} name="description" error={errors.description?.message} placeholder="Describe what you need done" multiline numberOfLines={4} />
-              </FormSection>
-            ) : null}
-
-            <FormSection label="EXTRAS" icon={<ImagePlus size={18} color={colors.primaryDark} />} title="Budget & photos" subtitle="Optional, but useful for accurate quotes.">
-              <View style={styles.row2}>
-                <View style={{ flex: 1 }}><FormInput label="Minimum (RWF)" control={control} name="budgetMin" error={errors.budgetMin?.message} keyboardType="numeric" placeholder="0" /></View>
-                <View style={{ flex: 1 }}><FormInput label="Maximum (RWF)" control={control} name="budgetMax" error={errors.budgetMax?.message} keyboardType="numeric" placeholder="Any" /></View>
-              </View>
-              <FormInput label="Additional notes" control={control} name="additionalNotes" error={errors.additionalNotes?.message} multiline numberOfLines={3} placeholder="Anything else a professional should know?" />
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>Photos</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Add photos" onPress={() => void pickImages()} style={[styles.upload, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
-                  <ImagePlus size={18} color={colors.primaryDark} />
-                  <View style={{ gap: 2 }}>
-                    <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600' }]}>Add photos</Text>
-                    <Text style={[typography.caption, { color: colors.textMuted }]}>Up to 5 images help us understand the job</Text>
-                  </View>
-                </Pressable>
-                {images.length ? (
-                  <View style={styles.imageRow}>
-                    {images.map((image, index) => (
-                      <View key={`${image.key}-${index}`} style={styles.imageWrap}>
-                        <ExpoImage source={{ uri: image.url }} style={styles.image} contentFit="cover" />
-                        {image.uploading ? (
-                          <View style={[styles.imageOverlay, { backgroundColor: colors.overlay }]}>
-                            <Text style={[typography.caption, { color: colors.white }]}>Uploading…</Text>
-                          </View>
-                        ) : null}
-                        {image.error ? (
-                          <View style={[styles.imageOverlay, { backgroundColor: colors.danger }]}>
-                            <Text style={[typography.caption, { color: colors.white }]}>Failed</Text>
-                          </View>
-                        ) : null}
-                        <Pressable accessibilityRole="button" accessibilityLabel="Remove photo" onPress={() => setImages((current) => current.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
-                          <X size={12} color={colors.white} />
-                        </Pressable>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            </FormSection>
-
-            <Card style={[styles.submitCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <View style={styles.footerRow}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[typography.eyebrow, { color: colors.primary }]}>READY TO SEND</Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>{summary}</Text>
-                </View>
-                <Button label="Send request" onPress={handleSubmit((values) => mutation.mutate(values))} loading={isSubmitting || mutation.isPending} disabled={images.some((i) => i.uploading)} />
-              </View>
-            </Card>
           </View>
+          <View style={styles.fieldGroup}>
+            <View style={styles.labelRow}>
+              <Clock size={16} color={colors.primary} />
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.timeLabel')}</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              <Chip label={t('requests.simple.timeAny')} selected={!preferredTime && !showTimeInput} onPress={() => { setShowTimeInput(false); setValue('preferredTime', '', { shouldValidate: true }); }} />
+              {timeOptions.map((time) => (
+                <Chip key={time} label={time} selected={preferredTime === time && !showTimeInput} onPress={() => { setShowTimeInput(false); setValue('preferredTime', time, { shouldValidate: true }); }} />
+              ))}
+              <Chip label={t('requests.simple.dateOther')} selected={showTimeInput} onPress={() => setShowTimeInput((current) => !current)} />
+            </ScrollView>
+            {showTimeInput || errors.preferredTime ? (
+              <FormInput label={t('requests.simple.timeFormat')} control={control} name="preferredTime" error={errors.preferredTime?.message} placeholder="09:00" />
+            ) : null}
+          </View>
+        </FormSection>
+
+        <FormSection label={t('requests.simple.details')} icon={<ImagePlus size={18} color={colors.primaryDark} />} title={t('requests.simple.detailsTitle')} subtitle={t('requests.simple.detailsHint')}>
+          <FormInput
+            label={t('requests.simple.notesLabel')}
+            control={control}
+            name="additionalNotes"
+            error={errors.additionalNotes?.message}
+            multiline
+            numberOfLines={3}
+            placeholder={t('requests.simple.notesPlaceholder')}
+          />
+          <View style={styles.fieldGroup}>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('requests.simple.photos')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.addPhotos')} onPress={() => void pickImages()} style={[styles.upload, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
+              <ImagePlus size={18} color={colors.primaryDark} />
+              <View style={{ gap: 2 }}>
+                <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600' }]}>{t('requests.simple.addPhotos')}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.photosHint')}</Text>
+              </View>
+            </Pressable>
+            {images.length ? (
+              <View style={styles.imageRow}>
+                {images.map((image, index) => (
+                  <View key={`${image.key}-${index}`} style={styles.imageWrap}>
+                    <ExpoImage source={{ uri: image.url }} style={styles.image} contentFit="cover" />
+                    {image.uploading ? (
+                      <View style={[styles.imageOverlay, { backgroundColor: colors.overlay }]}>
+                        <Text style={[typography.caption, { color: colors.white }]}>{t('requests.simple.uploading')}</Text>
+                      </View>
+                    ) : null}
+                    {image.error ? (
+                      <View style={[styles.imageOverlay, { backgroundColor: colors.danger }]}>
+                        <Text style={[typography.caption, { color: colors.white }]}>{t('requests.simple.failed')}</Text>
+                      </View>
+                    ) : null}
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.removePhoto')} onPress={() => setImages((current) => current.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
+                      <X size={12} color={colors.white} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        </FormSection>
+
+        <Card style={[styles.submitCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.footerRow}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('requests.simple.ready')}</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>{summary}</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={3}>{t('requests.simple.footer')}</Text>
+            </View>
+            <Button label={t('requests.simple.send')} onPress={handleSubmit((values) => mutation.mutate(values))} loading={isSubmitting || mutation.isPending} disabled={images.some((i) => i.uploading)} />
+          </View>
+        </Card>
+      </View>
     </Screen>
   );
 }
@@ -644,12 +596,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   pressed: { opacity: 0.7 },
-  textAction: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
   fieldGroup: { gap: spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  assistBox: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
-  row2: { flexDirection: 'row', gap: spacing.md },
   upload: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.md, padding: spacing.md },
   imageRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   imageWrap: { position: 'relative' },

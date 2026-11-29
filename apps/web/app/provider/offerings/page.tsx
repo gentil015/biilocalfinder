@@ -5,26 +5,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus, Trash2, Package, AlertCircle } from 'lucide-react';
 import { offeringsApi, ApiError } from '@/lib/api';
+import { OfferingPriceLabel } from '@/components/pricing';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { HelpHint } from '@/components/help-hint';
 
 function OfferingPrice({ offering }: { offering: any }) {
-  const { translateMessage: tr, formats } = useI18n();
-  if (offering.basePrice == null) {
-    return <span className="text-xs text-ink-400">{tr("Quote on request")}</span>;
-  }
   return (
     <span className="text-sm font-bold tabular text-ink-900">
-      {offering.priceType === 'STARTING_FROM' && (
-        <span className="mr-1 text-xs font-medium text-ink-400">{tr("From")}</span>
-      )}
-      {formats.number(Number(offering.basePrice))}{' '}
-      <span className="text-xs font-semibold text-ink-500">{offering.currency}</span>
-      {offering.priceType === 'HOURLY' ? (
-        <span className="text-xs font-medium text-ink-500">{tr(' / hour')}</span>
-      ) : offering.priceType === 'PER_DAY' ? (
-        <span className="text-xs font-medium text-ink-500">{tr(' / day')}</span>
-      ) : null}
+      <OfferingPriceLabel offering={offering} />
     </span>
   );
 }

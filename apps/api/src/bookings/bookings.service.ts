@@ -1,6 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { MessageKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
@@ -21,6 +23,7 @@ const BOOKING_INCLUDE = {
     },
   },
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
+  agreement: true,
 };
 
 @Injectable()
@@ -29,6 +32,7 @@ export class BookingsService {
     private prisma: PrismaService,
     private stateMachine: BookingStateMachine,
     private notifications: NotificationsService,
+    private messaging: MessagingService,
     private interactions: InteractionService,
     private providerContext: ProviderContextService,
     private workspaceContext?: WorkspaceContextService,
@@ -143,6 +147,17 @@ export class BookingsService {
       data,
       dedupeKey: `booking-status:${id}:${dto.status}`,
     });
+
+    if (dto.status === 'CONFIRMED') {
+      await this.messaging.createConversationEvent({
+        requestId: booking.serviceRequestId,
+        senderId: userId,
+        kind: MessageKind.BOOKING_CONFIRMED,
+        quoteId: booking.quoteId,
+        ...(booking.agreementId ? { agreementId: booking.agreementId } : {}),
+        body: null,
+      });
+    }
 
     if (dto.status === 'COMPLETED') {
       await this.interactions.record(client.userId, 'COMPLETE_BOOKING', 'BOOKING', id);

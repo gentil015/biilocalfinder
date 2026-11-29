@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { useI18n } from '@/components/locale-provider';
+import { OfferingPricingBadge, OfferingPriceLabel } from '@/components/pricing';
 import {
   ArrowUpRight,
   CalendarClock,
@@ -35,25 +37,6 @@ type Offering = {
   }>;
 };
 
-const PRICE_LABEL: Record<string, string> = {
-  FIXED: 'Fixed price',
-  HOURLY: 'Per hour',
-  PER_DAY: 'Per day',
-  STARTING_FROM: 'Starting from',
-  CUSTOM_QUOTE: 'Custom quote',
-};
-
-function priceLabel(offering: Offering) {
-  const type = offering.priceType ?? 'FIXED';
-  if (type === 'CUSTOM_QUOTE' || offering.basePrice == null) return 'Request a quote';
-  const amount = Number(offering.basePrice).toLocaleString();
-  const currency = offering.currency ?? 'RWF';
-  if (type === 'STARTING_FROM') return `From ${amount} ${currency}`;
-  if (type === 'HOURLY') return `${amount} ${currency}/hr`;
-  if (type === 'PER_DAY') return `${amount} ${currency}/day`;
-  return `${amount} ${currency}`;
-}
-
 function attrLabel(v: NonNullable<Offering['attributeValues']>[number]) {
   if (v.booleanValue === true) return v.categoryAttribute?.name ?? null;
   if (v.booleanValue === false) return null;
@@ -72,6 +55,7 @@ export function ProviderServicesCatalogue({
   providerName: string;
   services: Offering[];
 }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -168,12 +152,12 @@ export function ProviderServicesCatalogue({
                       )}
                     </div>
                     <span className="shrink-0 rounded-full bg-brand-50 px-2 py-1 text-2xs font-bold text-brand-700 ring-1 ring-inset ring-brand-100">
-                      {PRICE_LABEL[offering.priceType ?? 'FIXED'] ?? 'Service'}
+                      <OfferingPricingBadge offering={offering} />
                     </span>
                   </div>
 
                   <p className="mt-3 text-lg font-extrabold tabular tracking-tight text-ink-950">
-                    {priceLabel(offering)}
+                    <OfferingPriceLabel offering={offering} />
                   </p>
 
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-500">
@@ -225,7 +209,7 @@ export function ProviderServicesCatalogue({
                         Details
                       </Link>
                       <Link href={bookHref} className="btn-primary btn-sm">
-                        Book
+                        {t('pricing.requestService')}
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </div>

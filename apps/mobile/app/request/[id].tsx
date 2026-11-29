@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, MessageCircle } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { QuoteCard } from '@/src/components/domain/QuoteCard';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
@@ -14,6 +15,7 @@ import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { useI18n } from '@/src/i18n';
 import { queryKeys, useQuotes, useRequest } from '@/src/hooks/queries';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
@@ -27,6 +29,8 @@ export default function RequestDetailScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const pricingLabel = usePricingLabel();
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [revisionPrices, setRevisionPrices] = useState<Record<string, string>>({});
   const [revisionMessages, setRevisionMessages] = useState<Record<string, string>>({});
@@ -133,8 +137,7 @@ export default function RequestDetailScreen() {
             <Text style={[typography.bodyStrong, { color: colors.text }]}>{data.serviceOffering.title ?? data.service?.name ?? 'Selected offering'}</Text>
             {data.serviceOffering.description ? <Text style={[typography.small, { color: colors.textSecondary }]}>{data.serviceOffering.description}</Text> : null}
             <View style={styles.details}>
-              {data.serviceOffering.basePrice != null ? <Detail label="Offering price" value={formatMoney(data.serviceOffering.basePrice)} /> : null}
-              {data.serviceOffering.priceType ? <Detail label="Price type" value={data.serviceOffering.priceType} /> : null}
+              <Detail label={t('requestDetail.price')} value={pricingLabel(data.serviceOffering)} />
               {data.serviceOffering.duration != null ? <Detail label="Duration" value={String(data.serviceOffering.duration)} /> : null}
             </View>
           </Card>
@@ -223,28 +226,28 @@ export default function RequestDetailScreen() {
                       <Card variant="muted">
                         <View style={{ gap: spacing.sm }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                            <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Pending counter-offer</Text>
-                            <Badge label={formatMoney(pendingRevision.price)} tone="accent" />
+                            <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{t('pricing.pendingSuggestion')}</Text>
+                            <Badge label={formatMoney(pendingRevision.price, quote.currency)} tone="accent" />
                           </View>
                           {pendingRevision.message ? <Text style={[typography.caption, { color: colors.textMuted }]}>{pendingRevision.message}</Text> : null}
                           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                            <Button label="Accept" size="sm" loading={revisionAction.isPending} onPress={() => revisionAction.mutate({ id: pendingRevision.id, action: 'accept' })} />
-                            <Button label="Reject" size="sm" variant="secondary" onPress={() => revisionAction.mutate({ id: pendingRevision.id, action: 'reject' })} />
+                            <Button label={t('pricing.accept')} size="sm" loading={revisionAction.isPending} onPress={() => revisionAction.mutate({ id: pendingRevision.id, action: 'accept' })} />
+                            <Button label={t('pricing.reject')} size="sm" variant="secondary" onPress={() => revisionAction.mutate({ id: pendingRevision.id, action: 'reject' })} />
                           </View>
                         </View>
                       </Card>
                     ) : (data.status === 'OPEN' || data.status === 'QUOTED' || data.status === 'NEGOTIATING') ? (
                       <Card variant="muted">
                         <Pressable accessibilityRole="button" onPress={() => setExpandedCounter(counterOpen ? null : quote.id)} style={styles.counterHeader}>
-                          <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Counter-offer</Text>
+                          <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{t('pricing.suggestAnotherPrice')}</Text>
                           {counterOpen ? <ChevronUp size={18} color={colors.textMuted} /> : <ChevronDown size={18} color={colors.textMuted} />}
                         </Pressable>
                         {counterOpen ? (
                           <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-                            <Input label="New price (RWF)" value={revisionPrices[quote.id] ?? ''} onChangeText={(text) => setRevisionPrices((c) => ({ ...c, [quote.id]: text }))} keyboardType="numeric" placeholder={String(quote.price)} />
-                            <Input label="Message" value={revisionMessages[quote.id] ?? ''} onChangeText={(text) => setRevisionMessages((c) => ({ ...c, [quote.id]: text }))} placeholder="Explain your counter-offer" />
+                            <Input label={quote.currency ? `${t('pricing.yourPrice')} (${quote.currency})` : t('pricing.yourPrice')} value={revisionPrices[quote.id] ?? ''} onChangeText={(text) => setRevisionPrices((c) => ({ ...c, [quote.id]: text }))} keyboardType="numeric" placeholder={String(quote.price)} />
+                            <Input label={t('pricing.suggestionMessage')} value={revisionMessages[quote.id] ?? ''} onChangeText={(text) => setRevisionMessages((c) => ({ ...c, [quote.id]: text }))} placeholder={t('pricing.suggestionHint')} />
                             <Button
-                              label="Send counter-offer"
+                              label={t('pricing.sendSuggestion')}
                               size="sm"
                               disabled={!revisionPrices[quote.id]}
                               loading={revision.isPending && revision.variables?.quoteId === quote.id}

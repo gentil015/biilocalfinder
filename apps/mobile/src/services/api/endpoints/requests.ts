@@ -1,7 +1,8 @@
 import { apiRequest } from '../client';
-import { normalizeBooking, normalizeServiceRequest } from '../normalizers';
+import { normalizeAgreement, normalizeBooking, normalizeServiceRequest } from '../normalizers';
 import type {
   BookingItem,
+  NegotiationSummary,
   QuoteItem,
   QuoteRevision,
   ServiceRequestItem,
@@ -18,6 +19,7 @@ export interface CreateServiceRequestDto {
   budgetMin?: number;
   budgetMax?: number;
   additionalNotes?: string;
+  locationNote?: string;
   serviceOfferingId?: string;
   attributeValues?: Record<string, unknown>;
   locationId?: string;
@@ -27,6 +29,7 @@ export interface CreateServiceRequestDto {
 export interface CreateQuoteDto {
   requestId: string;
   price: number;
+  currency?: string;
   estimatedDuration?: string;
   proposedDate?: string;
   description?: string;
@@ -52,7 +55,16 @@ export const requestsApi = {
     normalizeServiceRequest(await apiRequest<ServiceRequestItem>('/service-requests', { method: 'POST', body: JSON.stringify(dto) })),
   mine: async () => (await apiRequest<ServiceRequestItem[]>('/service-requests/mine')).map(normalizeServiceRequest),
   incoming: async () => (await apiRequest<ServiceRequestItem[]>('/service-requests/incoming')).map(normalizeServiceRequest),
+  decline: (id: string) => apiRequest<{ ok: boolean }>(`/service-requests/${id}/decline`, { method: 'POST' }),
   detail: async (id: string) => normalizeServiceRequest(await apiRequest<ServiceRequestItem>(`/service-requests/${id}`)),
+  negotiation: async (id: string) => {
+    const result = await apiRequest<NegotiationSummary>(`/service-requests/${id}/negotiation`);
+    return {
+      ...result,
+      agreement: normalizeAgreement(result.agreement),
+      booking: result.booking ? normalizeBooking(result.booking) : null,
+    };
+  },
   updatePrivacy: async (id: string, isPublic: boolean) =>
     normalizeServiceRequest(await apiRequest<ServiceRequestItem>(`/service-requests/${id}/privacy`, {
       method: 'PATCH',
@@ -63,7 +75,13 @@ export const requestsApi = {
   quotes: (requestId: string) => apiRequest<QuoteItem[]>(`/service-requests/${requestId}/quotes`),
   createQuote: (dto: CreateQuoteDto) =>
     apiRequest<QuoteItem>('/quotes', { method: 'POST', body: JSON.stringify(dto) }),
-  acceptQuote: async (id: string) => normalizeBooking(await apiRequest<BookingItem>(`/quotes/${id}/accept`, { method: 'POST' })),
+  acceptQuote: async (id: string, revisionId?: string) =>
+    normalizeBooking(
+      await apiRequest<BookingItem>(`/quotes/${id}/accept`, {
+        method: 'POST',
+        ...(revisionId ? { body: JSON.stringify({ revisionId }) } : {}),
+      }),
+    ),
   rejectQuote: (id: string) => apiRequest<QuoteItem>(`/quotes/${id}/reject`, { method: 'POST' }),
   createRevision: (id: string, price: number, message?: string, proposedDate?: string, estimatedDuration?: string) =>
     apiRequest<QuoteRevision>(`/quotes/${id}/revisions`, {

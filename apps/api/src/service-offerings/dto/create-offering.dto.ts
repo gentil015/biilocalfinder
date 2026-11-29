@@ -13,7 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { OfferingPriceType } from '@prisma/client';
+import { OfferingPriceType, PricingMode } from '@prisma/client';
 
 export class OfferingImageDto {
   @ApiProperty()
@@ -56,6 +56,15 @@ export class CreateOfferingDto {
   @IsOptional()
   @IsEnum(OfferingPriceType)
   priceType?: OfferingPriceType;
+
+  @ApiProperty({
+    required: false,
+    enum: PricingMode,
+    description: 'The simple choice shown to providers: fixed, starting from, or discuss the price.',
+  })
+  @IsOptional()
+  @IsEnum(PricingMode)
+  pricingMode?: PricingMode;
 
   @ApiProperty({ required: false })
   @IsOptional()

@@ -6,12 +6,14 @@ import { BookingsService } from './bookings.service';
 import { BookingStateMachine } from './booking-state-machine';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PersonalizationModule } from '../personalization/personalization.module';
+import { MessagingModule } from '../messaging/messaging.module';
 import { BOOKING_REMINDER_QUEUE, BookingReminderProcessor } from './booking-reminder.processor';
 
 @Module({
   imports: [
     NotificationsModule,
     PersonalizationModule,
+    MessagingModule,
     BullModule.registerQueue({ name: BOOKING_REMINDER_QUEUE }),
   ],
   controllers: [BookingsController],

@@ -81,8 +81,8 @@ function ListEditor({
   );
 }
 
-export function SendQuoteForm({ requestId, onSent }: { requestId: string; onSent: () => void }) {
-  const { translateMessage: tr } = useI18n();
+export function SendQuoteForm({ requestId, currency, onSent }: { requestId: string; currency?: string | null; onSent: () => void }) {
+  const { t, translateMessage: tr } = useI18n();
   const [price, setPrice] = useState('');
   const [estimatedDuration, setEstimatedDuration] = useState('');
   const [proposedDate, setProposedDate] = useState('');
@@ -128,6 +128,7 @@ export function SendQuoteForm({ requestId, onSent }: { requestId: string; onSent
       await quotesApi.create({
         requestId,
         price: Number(price),
+        currency: currency || undefined,
         estimatedDuration: estimatedDuration || undefined,
         proposedDate: proposedDate || undefined,
         expiresAt: expiresAt || undefined,
@@ -156,15 +157,17 @@ export function SendQuoteForm({ requestId, onSent }: { requestId: string; onSent
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="field">
           <label htmlFor={priceId} className="label">
-            {tr('Price (RWF)')}
+            {currency ? t('quote.priceWithCurrency', { currency }) : t('quote.price')}
           </label>
           <div className="relative">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold uppercase tracking-wide text-ink-400"
-            >
-              RWF
-            </span>
+            {currency && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold uppercase tracking-wide text-ink-400"
+              >
+                {currency}
+              </span>
+            )}
             <input
               id={priceId}
               required
@@ -172,7 +175,7 @@ export function SendQuoteForm({ requestId, onSent }: { requestId: string; onSent
               min={0}
               inputMode="decimal"
               placeholder="0"
-              className="tabular pl-14 font-bold"
+              className={`tabular font-bold ${currency ? 'pl-14' : 'pl-3'}`}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
             />

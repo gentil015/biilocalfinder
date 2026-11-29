@@ -7,32 +7,32 @@ import {
   Clock,
   Info,
 } from 'lucide-react';
+import { useI18n } from '@/components/locale-provider';
 import { Panel } from '@/components/ui/page';
+import type { MessageKey } from '@/lib/locales';
 
 export type JourneyTone = 'info' | 'warning' | 'success' | 'danger' | 'neutral';
 export type JourneyStepState = 'done' | 'current' | 'upcoming';
+export type JourneyValues = Record<string, string | number>;
 
 export interface JourneyStep {
   key: string;
-  label: string;
-  summary: string;
+  label: MessageKey;
+  summary: MessageKey;
+  summaryValues?: JourneyValues;
   state: JourneyStepState;
 }
 
 export interface RequestJourneyView {
   steps: JourneyStep[];
-  headline: string;
-  next: string;
+  headline: MessageKey;
+  headlineValues?: JourneyValues;
+  next: MessageKey;
+  nextValues?: JourneyValues;
   tone: JourneyTone;
   bookingId?: string | null;
 }
 
-/**
- * Turns a service request (plus its quotes and booking, when present) into the
- * client-facing journey: what has happened, where they are, and the one thing
- * that happens next. Pure so the request list and request detail can never
- * tell different stories about the same request.
- */
 export function requestJourney(request: any, quotes: any[] = []): RequestJourneyView {
   const booking = request?.booking ?? null;
   const providerName = request?.provider?.businessName;
@@ -40,48 +40,70 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   const cancelled = request?.status === 'CANCELLED' || booking?.status === 'CANCELLED';
   const completed = booking?.status === 'COMPLETED';
   const confirmed = !!booking && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED'].includes(booking.status);
+  const inProgress = !!booking && ['IN_PROGRESS', 'COMPLETED'].includes(booking.status);
   const chosen = !!booking || quotes.some((q) => q.status === 'ACCEPTED');
   const responded = quotes.length > 0 || !!booking;
 
-  const doneFlags = [true, responded, chosen, confirmed, completed];
-  const firstOpen = doneFlags.findIndex((done) => !done);
+  const reached =
+    completed || cancelled
+      ? inProgress || completed
+        ? 6
+        : confirmed || chosen
+          ? 3
+          : responded
+            ? 2
+            : 1
+      : inProgress
+        ? 4
+        : confirmed || chosen
+          ? 3
+          : responded
+            ? 2
+            : 1;
 
-  const steps: JourneyStep[] = [
+  const baseSteps: JourneyStep[] = [
     {
       key: 'sent',
-      label: 'Request sent',
-      summary: providerName
-        ? `Your brief is with ${providerName}.`
-        : 'Your brief is open to matching providers.',
-      state: 'done' as const,
+      label: 'journey.step.sent.label',
+      summary: providerName ? 'journey.step.sent.summary' : 'journey.step.sent.summaryOpen',
+      summaryValues: providerName ? { providerName } : undefined,
+      state: 'upcoming',
     },
     {
-      key: 'response',
-      label: 'Provider responds',
-      summary: 'They review the job and send a quote with a price and scope.',
-      state: 'upcoming' as const,
+      key: 'reviewing',
+      label: 'journey.step.reviewing.label',
+      summary: 'journey.step.reviewing.summary',
+      state: 'upcoming',
     },
     {
-      key: 'choose',
-      label: 'You choose a quote',
-      summary: 'Accept the offer you want — nothing is booked until you do.',
-      state: 'upcoming' as const,
+      key: 'discussing',
+      label: 'journey.step.discussing.label',
+      summary: 'journey.step.discussing.summary',
+      state: 'upcoming',
     },
     {
-      key: 'confirm',
-      label: 'Booking confirmed',
-      summary: 'Both sides confirm, and the agreed date is locked in.',
-      state: 'upcoming' as const,
+      key: 'confirmed',
+      label: 'journey.step.confirmed.label',
+      summary: 'journey.step.confirmed.summary',
+      state: 'upcoming',
     },
     {
-      key: 'complete',
-      label: 'Job completed',
-      summary: 'The provider finishes, then you can leave a review.',
-      state: 'upcoming' as const,
+      key: 'inProgress',
+      label: 'journey.step.inProgress.label',
+      summary: 'journey.step.inProgress.summary',
+      state: 'upcoming',
     },
-  ].map((step, index) => {
-    if (doneFlags[index]) return { ...step, state: 'done' as const };
-    if (!cancelled && index === firstOpen) return { ...step, state: 'current' as const };
+    {
+      key: 'completed',
+      label: 'journey.step.completed.label',
+      summary: 'journey.step.completed.summary',
+      state: 'upcoming',
+    },
+  ];
+
+  const steps = baseSteps.map((step, index) => {
+    if (index < reached) return { ...step, state: 'done' as const };
+    if (!cancelled && !completed && index === reached) return { ...step, state: 'current' as const };
     return step;
   });
 
@@ -90,8 +112,8 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (cancelled) {
     return {
       steps,
-      headline: 'This request was cancelled',
-      next: 'No further steps happen on it. You can start a new request whenever you are ready.',
+      headline: 'journey.headline.cancelled',
+      next: 'journey.next.cancelled',
       tone: 'danger',
       bookingId,
     };
@@ -100,8 +122,8 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (completed) {
     return {
       steps,
-      headline: 'Job complete',
-      next: 'The agreed work is finished. You can leave a review within 60 days.',
+      headline: 'journey.headline.completed',
+      next: 'journey.next.completed',
       tone: 'success',
       bookingId,
     };
@@ -110,8 +132,8 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (booking?.status === 'IN_PROGRESS') {
     return {
       steps,
-      headline: 'Work is in progress',
-      next: 'The provider marks the job complete when it is finished. Payment is arranged directly with them.',
+      headline: 'journey.headline.inProgress',
+      next: 'journey.next.inProgress',
       tone: 'info',
       bookingId,
     };
@@ -120,8 +142,8 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (booking?.status === 'CONFIRMED') {
     return {
       steps,
-      headline: 'Booking confirmed',
-      next: 'The provider starts on the agreed date. Both sides get a reminder 24 hours before.',
+      headline: 'journey.headline.confirmed',
+      next: 'journey.next.confirmed',
       tone: 'success',
       bookingId,
     };
@@ -130,8 +152,8 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (booking) {
     return {
       steps,
-      headline: 'Booking created',
-      next: 'Open the booking to confirm it and agree the date. Nothing is paid through the platform.',
+      headline: 'journey.headline.bookingCreated',
+      next: 'journey.next.bookingCreated',
       tone: 'warning',
       bookingId,
     };
@@ -140,8 +162,8 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (request?.status === 'NEGOTIATING') {
     return {
       steps,
-      headline: 'A price is being negotiated',
-      next: 'Respond to the latest proposal in the quote thread to keep things moving.',
+      headline: 'journey.headline.negotiating',
+      next: 'journey.next.negotiating',
       tone: 'warning',
       bookingId,
     };
@@ -150,8 +172,9 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (pendingQuotes.length > 0) {
     return {
       steps,
-      headline: `${pendingQuotes.length} ${pendingQuotes.length === 1 ? 'quote' : 'quotes'} ready to review`,
-      next: 'Compare the price and scope, then accept the one you want. Accepting creates the booking.',
+      headline: pendingQuotes.length === 1 ? 'journey.headline.oneQuote' : 'journey.headline.quotesReady',
+      headlineValues: pendingQuotes.length === 1 ? undefined : { count: pendingQuotes.length },
+      next: 'journey.next.quotesReady',
       tone: 'warning',
       bookingId,
     };
@@ -160,8 +183,8 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   if (quotes.length > 0) {
     return {
       steps,
-      headline: 'No open quotes right now',
-      next: 'Every quote is closed. You can open this request to more providers or start a new request.',
+      headline: 'journey.headline.noOpenQuotes',
+      next: 'journey.next.noOpenQuotes',
       tone: 'neutral',
       bookingId,
     };
@@ -169,10 +192,9 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
 
   return {
     steps,
-    headline: 'Waiting for a quote',
-    next: providerName
-      ? `${providerName} will review your request and reply with a quote. You will be notified when it arrives.`
-      : 'Matching providers can send quotes. You will be notified when the first one arrives.',
+    headline: 'journey.headline.waiting',
+    next: providerName ? 'journey.next.waitingDirect' : 'journey.next.waitingOpen',
+    nextValues: providerName ? { providerName } : undefined,
     tone: 'info',
     bookingId,
   };
@@ -203,27 +225,28 @@ export function RequestJourney({
   quotes?: any[];
   className?: string;
 }) {
+  const { t } = useI18n();
   const journey = requestJourney(request, quotes);
   const ToneIcon = TONE_ICONS[journey.tone];
 
   return (
     <Panel
-      title="Your booking journey"
-      description="Where you are and exactly what happens next."
+      title={t('journey.title')}
+      description={t('journey.description')}
       className={className}
     >
       <div className={`alert ${TONE_CLASSES[journey.tone]}`}>
         <ToneIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="font-bold">{journey.headline}</p>
-          <p className="mt-0.5 leading-relaxed opacity-90">{journey.next}</p>
+          <p className="font-bold">{t(journey.headline, journey.headlineValues)}</p>
+          <p className="mt-0.5 leading-relaxed opacity-90">{t(journey.next, journey.nextValues)}</p>
         </div>
         {journey.bookingId && (
           <Link
             href={`/bookings/${journey.bookingId}`}
             className="btn-secondary btn-sm shrink-0 self-center"
           >
-            View booking
+            {t('journey.viewBooking')}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         )}
@@ -261,10 +284,10 @@ export function RequestJourney({
                     current ? 'text-brand-700' : done ? 'text-ink-900' : 'text-ink-400'
                   }`}
                 >
-                  {step.label}
+                  {t(step.label)}
                   {current && (
                     <span className="ml-2 text-2xs font-bold uppercase tracking-wide text-brand-600">
-                      You are here
+                      {t('journey.youAreHere')}
                     </span>
                   )}
                 </p>
@@ -273,7 +296,7 @@ export function RequestJourney({
                     current ? 'text-ink-600' : 'text-ink-400'
                   }`}
                 >
-                  {step.summary}
+                  {t(step.summary, step.summaryValues)}
                 </p>
               </div>
             </li>

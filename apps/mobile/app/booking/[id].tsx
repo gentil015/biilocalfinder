@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -33,72 +33,57 @@ import { filesApi } from '@/src/services/api/endpoints/files';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
+import { BOOKING_JOURNEY_STEPS, bookingJourneyStep } from '@/src/utils/booking-journey';
+import { useI18n, type TranslationKey } from '@/src/i18n';
+import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, formatMoney, formatTime, humanize, statusLabel } from '@/src/utils/format';
+import { formatDate, formatTime } from '@/src/utils/format';
 
-const reviewSchema = z.object({
-  rating: z.string().min(1, 'Choose a rating').refine((value) => Number(value) >= 1 && Number(value) <= 5, 'Choose a rating'),
-  qualityRating: z.string().optional(),
-  communicationRating: z.string().optional(),
-  professionalismRating: z.string().optional(),
-  valueRating: z.string().optional(),
-  comment: z.string().max(2000).optional(),
-});
-type ReviewValues = z.infer<typeof reviewSchema>;
+type ReviewValues = {
+  rating: string;
+  qualityRating?: string;
+  communicationRating?: string;
+  professionalismRating?: string;
+  valueRating?: string;
+  comment?: string;
+};
 
-const BOOKING_STEPS = ['Accepted', 'Confirmed', 'In progress', 'Completed'];
-const BOOKING_STATUS_STEP: Record<string, number> = {
-  REQUESTED: 0,
-  QUOTED: 0,
-  NEGOTIATING: 0,
-  ACCEPTED: 0,
-  CONFIRMED: 1,
-  IN_PROGRESS: 2,
-  COMPLETED: 3,
-  CANCELLED: -1,
+const bookingStatusKeys: Record<string, TranslationKey> = {
+  REQUESTED: 'booking.statusPending',
+  QUOTED: 'booking.statusPending',
+  NEGOTIATING: 'booking.statusPending',
+  ACCEPTED: 'booking.statusAccepted',
+  CONFIRMED: 'booking.statusConfirmed',
+  IN_PROGRESS: 'booking.statusInProgress',
+  COMPLETED: 'booking.statusCompleted',
+  CANCELLED: 'booking.statusCancelled',
+  DISPUTED: 'booking.statusDisputed',
+  EXPIRED: 'booking.statusExpired',
 };
 
 const SUB_RATINGS = [
-  { field: 'qualityRating', label: 'Quality' },
-  { field: 'communicationRating', label: 'Communication' },
-  { field: 'professionalismRating', label: 'Professionalism' },
-  { field: 'valueRating', label: 'Value' },
+  { field: 'qualityRating', label: 'booking.review.quality' },
+  { field: 'communicationRating', label: 'booking.review.communication' },
+  { field: 'professionalismRating', label: 'booking.review.professionalism' },
+  { field: 'valueRating', label: 'booking.review.value' },
 ] as const;
-
-function bookingGuidance(status: string, isProvider: boolean): { title: string; detail: string } {
-  switch (status) {
-    case 'ACCEPTED':
-      return isProvider
-        ? { title: 'Confirm this booking', detail: 'The quote is accepted. Confirm the booking so the schedule is locked in.' }
-        : { title: 'Waiting for confirmation', detail: 'Your quote is accepted. Confirm the details with your professional before work begins.' };
-    case 'CONFIRMED':
-      return { title: 'Ready to go', detail: 'The schedule is confirmed. Your professional will mark the job in progress when work starts.' };
-    case 'IN_PROGRESS':
-      return { title: 'Work is underway', detail: 'Your professional is working on the job. Message them if anything changes.' };
-    case 'COMPLETED':
-      return { title: 'Job complete', detail: 'The booking is finished. Clients can leave a review to help other people choose well.' };
-    case 'CANCELLED':
-      return { title: 'Booking cancelled', detail: 'This booking is closed. If something went wrong, you can report an issue.' };
-    default:
-      return { title: 'Booking details', detail: 'Review the agreed details and use the actions below if you need help.' };
-  }
-}
 
 function StarInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   return (
     <View style={styles.starInput}>
       <View style={styles.starInputHeader}>
         <Text style={[typography.bodyStrong, { color: colors.text }]}>{label}</Text>
-        <Text style={[typography.caption, { color: colors.textMuted }]}>{value ? `${value} / 5` : 'Not selected'}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{value ? `${value} / 5` : t('booking.review.notSelected')}</Text>
       </View>
       <View style={styles.starRow}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
             key={n}
             accessibilityRole="button"
-            accessibilityLabel={`${label} ${n} star${n === 1 ? '' : 's'}`}
+            accessibilityLabel={t('booking.review.starAccessibility', { label, count: n })}
             onPress={() => onChange(n)}
             style={styles.starHit}
           >
@@ -134,10 +119,27 @@ export default function BookingDetailScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
-  const [notice, setNotice] = useState<string | null>(null);
+  const { t } = useI18n();
+  const money = useMoneyLabel();
+  const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'error' | 'info' } | null>(null);
   const [reviewPhotos, setReviewPhotos] = useState<Array<{ storageKey: string; url: string; uploading?: boolean }>>([]);
   const booking = useQuery({ queryKey: ['booking', id], queryFn: () => requestsApi.booking(id!) });
   const reviewState = useQuery({ queryKey: ['booking-review', id], queryFn: () => requestsApi.bookingReview(id!) });
+  const reviewSchema = useMemo(
+    () =>
+      z.object({
+        rating: z
+          .string()
+          .min(1, t('booking.review.chooseRating'))
+          .refine((value) => Number(value) >= 1 && Number(value) <= 5, t('booking.review.chooseRating')),
+        qualityRating: z.string().optional(),
+        communicationRating: z.string().optional(),
+        professionalismRating: z.string().optional(),
+        valueRating: z.string().optional(),
+        comment: z.string().max(2000).optional(),
+      }),
+    [t],
+  );
   const { control, handleSubmit, setValue, watch } = useForm<ReviewValues>({
     resolver: zodResolver(reviewSchema),
     defaultValues: { rating: '', qualityRating: '', communicationRating: '', professionalismRating: '', valueRating: '', comment: '' },
@@ -155,24 +157,28 @@ export default function BookingDetailScreen() {
         setReviewPhotos((c) => c.map((p) => p.storageKey === temp ? { storageKey: uploaded.storageKey, url: uploaded.url } : p));
       } catch (error) {
         setReviewPhotos((c) => c.filter((p) => p.storageKey !== temp));
-        setNotice(toApiError(error).message);
+        setNotice({ text: toApiError(error).message, tone: 'error' });
       }
     }
   };
 
   const statusMutation = useMutation({
     mutationFn: (status: string) => requestsApi.updateBookingStatus(id!, status),
-    onSuccess: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['booking', id] }), queryClient.invalidateQueries({ queryKey: ['bookings'] })]);
-      setNotice('Booking status updated.');
+    onSuccess: async (_data, status) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['booking', id] }),
+        queryClient.invalidateQueries({ queryKey: ['bookings'] }),
+        queryClient.invalidateQueries({ queryKey: ['negotiation', id] }),
+      ]);
+      setNotice({ text: status === 'CONFIRMED' ? t('pricing.bookingConfirmed') : t('booking.statusUpdated'), tone: 'success' });
     },
-    onError: (error) => setNotice(toApiError(error).message),
+    onError: (error) => setNotice({ text: toApiError(error).message, tone: 'error' }),
   });
 
   const messageMutation = useMutation({
     mutationFn: (providerId: string) => messagingApi.createConversation(providerId),
     onSuccess: (conversation) => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } }),
-    onError: (error) => setNotice(toApiError(error).message),
+    onError: (error) => setNotice({ text: toApiError(error).message, tone: 'error' }),
   });
 
   const reviewMutation = useMutation({
@@ -188,9 +194,9 @@ export default function BookingDetailScreen() {
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['booking-review', id] });
-      setNotice('Thank you for your review.');
+      setNotice({ text: t('booking.reviewThanks'), tone: 'success' });
     },
-    onError: (error) => setNotice(toApiError(error).message),
+    onError: (error) => setNotice({ text: toApiError(error).message, tone: 'error' }),
   });
 
   const refresh = async () => {
@@ -200,16 +206,16 @@ export default function BookingDetailScreen() {
   if (booking.isLoading) {
     return (
       <Screen>
-        <AppScreenHeader title="Booking" />
-        <Text style={[typography.body, { color: colors.textMuted }]}>Loading booking…</Text>
+        <AppScreenHeader title={t('booking.title')} />
+        <Text style={[typography.body, { color: colors.textMuted }]}>{t('booking.loading')}</Text>
       </Screen>
     );
   }
   if (booking.isError || !booking.data) {
     return (
       <Screen>
-        <AppScreenHeader title="Booking" />
-        <ErrorState message="Booking not found." onRetry={() => void booking.refetch()} />
+        <AppScreenHeader title={t('booking.title')} />
+        <ErrorState message={t('booking.notFound')} onRetry={() => void booking.refetch()} />
       </Screen>
     );
   }
@@ -220,16 +226,38 @@ export default function BookingDetailScreen() {
   const assignedUser = data.assignedMembership?.user;
   const assignedName = [assignedUser?.firstName, assignedUser?.lastName].filter(Boolean).join(' ');
   const counterpartName = isProvider
-    ? [data.client?.firstName, data.client?.lastName].filter(Boolean).join(' ') || 'Client'
-    : data.provider?.businessName ?? 'Professional';
+    ? [data.client?.firstName, data.client?.lastName].filter(Boolean).join(' ') || t('booking.client')
+    : data.provider?.businessName ?? t('booking.provider');
   const counterpartAvatar = isProvider ? data.client?.avatarUrl : data.provider?.avatarUrl;
-  const currentStep = BOOKING_STATUS_STEP[data.status] ?? 0;
-  const guidance = bookingGuidance(data.status, isProvider);
+  const currentStep = bookingJourneyStep(data.status);
+  const statusCopyKey = (status: string): TranslationKey => {
+    if (status in bookingStatusKeys) return bookingStatusKeys[status];
+    return 'booking.statusPending';
+  };
+  const guidance: { title: string; detail: string } = (() => {
+    switch (data.status) {
+      case 'ACCEPTED':
+        return { title: t('booking.guideAcceptedTitle'), detail: t('booking.guideAcceptedBody') };
+      case 'CONFIRMED':
+        return { title: t('booking.guideConfirmedTitle'), detail: t('booking.guideConfirmedBody') };
+      case 'IN_PROGRESS':
+        return { title: t('booking.guideInProgressTitle'), detail: t('booking.guideInProgressBody') };
+      case 'COMPLETED':
+        return { title: t('booking.guideCompletedTitle'), detail: t('booking.guideCompletedBody') };
+      case 'CANCELLED':
+        return { title: t('booking.guideCancelledTitle'), detail: t('booking.guideCancelledBody') };
+      default:
+        return { title: t('booking.guideDefaultTitle'), detail: t('booking.guideDefaultBody') };
+    }
+  })();
   const scheduledLabel = data.scheduledAt
-    ? `${formatDate(data.scheduledAt)} · ${formatTime(data.scheduledAt) || 'Time to be confirmed'}`
+    ? `${formatDate(data.scheduledAt)} · ${formatTime(data.scheduledAt) || t('booking.timeTbc')}`
     : formatDate(data.createdAt);
   const contactLabel = [data.contact?.phone, data.contact?.email].filter(Boolean).join(' · ');
-  const noticeTone = notice?.includes('updated') || notice?.includes('Thank') ? 'success' : notice ? 'error' : 'info';
+  const agreedPriceLabel = money(
+    data.agreement?.finalPrice ?? data.agreedPrice ?? null,
+    data.agreement?.currency ?? data.currency ?? null,
+  );
 
   return (
     <Screen
@@ -242,23 +270,23 @@ export default function BookingDetailScreen() {
       }
       contentStyle={styles.content}
     >
-      <AppScreenHeader title="Booking details" subtitle={data.request?.title ?? 'Service booking'} />
+      <AppScreenHeader title={t('booking.detailsTitle')} subtitle={data.request?.title ?? t('booking.fallbackTitle')} />
 
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
         <View style={styles.heroTop}>
-          <Text style={[typography.eyebrow, { color: colors.gold }]}>BOOKING</Text>
+          <Text style={[typography.eyebrow, { color: colors.gold }]}>{t('booking.heroEyebrow')}</Text>
           <View style={[styles.heroPill, { backgroundColor: colors.goldSoft }]}>
             <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
-              {statusLabel.booking(data.status)}
+              {t(statusCopyKey(data.status))}
             </Text>
           </View>
         </View>
-        <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{data.request?.title ?? 'Service booking'}</Text>
+        <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{data.request?.title ?? t('booking.fallbackTitle')}</Text>
         <View style={styles.counterpart}>
           <Avatar uri={counterpartAvatar} name={counterpartName} size={44} />
           <View style={styles.counterpartCopy}>
             <Text style={[typography.caption, { color: colors.textOnPrimary, opacity: 0.78 }]}>
-              {isProvider ? 'Client' : 'Service provider'}
+              {isProvider ? t('booking.client') : t('booking.provider')}
             </Text>
             <Text style={[typography.bodyStrong, { color: colors.textOnPrimary }]} numberOfLines={1}>{counterpartName}</Text>
           </View>
@@ -266,20 +294,39 @@ export default function BookingDetailScreen() {
         <View style={styles.heroStats}>
           <View style={[styles.heroStat, { backgroundColor: colors.goldSoft }]}>
             <CalendarDays size={16} color={colors.primaryDark} />
-            <Text style={[typography.caption, { color: colors.primaryDark, opacity: 0.78 }]}>Scheduled</Text>
+            <Text style={[typography.caption, { color: colors.primaryDark, opacity: 0.78 }]}>{t('booking.scheduled')}</Text>
             <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]} numberOfLines={2}>{scheduledLabel}</Text>
           </View>
           <View style={[styles.heroStat, { backgroundColor: colors.goldSoft }]}>
             <CreditCard size={16} color={colors.primaryDark} />
-            <Text style={[typography.caption, { color: colors.primaryDark, opacity: 0.78 }]}>Agreed price</Text>
+            <Text style={[typography.caption, { color: colors.primaryDark, opacity: 0.78 }]}>{t('booking.price')}</Text>
             <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]} numberOfLines={2}>
-              {formatMoney(data.agreedPrice, data.currency)}
+              {agreedPriceLabel}
             </Text>
           </View>
         </View>
       </View>
 
-      <Notice message={notice} tone={noticeTone} />
+      <Notice message={notice?.text ?? null} tone={notice?.tone ?? 'info'} />
+
+      {data.status === 'ACCEPTED' ? (
+        <Card>
+          <SectionHeader title={t('pricing.priceAgreed')} subtitle={t('pricing.conditions')} />
+          <View style={styles.agreementSummary}>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('pricing.finalAmount')}</Text>
+            <Text style={[typography.h2, { color: colors.text }]}>{agreedPriceLabel}</Text>
+            <Text style={[typography.small, { color: colors.textSecondary }]}>
+              {data.agreement?.conditions || t('pricing.noConditions')}
+            </Text>
+            <Button
+              label={t('pricing.confirmBooking')}
+              onPress={() => statusMutation.mutate('CONFIRMED')}
+              loading={statusMutation.isPending}
+              fullWidth
+            />
+          </View>
+        </Card>
+      ) : null}
 
       <Card style={styles.guideCard}>
         <View style={styles.guideHeading}>
@@ -287,28 +334,28 @@ export default function BookingDetailScreen() {
             <Sparkles size={18} color={colors.primaryDark} />
           </View>
           <View style={styles.guideCopy}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>WHAT HAPPENS NOW</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('booking.guideEyebrow')}</Text>
             <Text style={[typography.h3, { color: colors.text }]}>{guidance.title}</Text>
             <Text style={[typography.small, { color: colors.textSecondary }]}>{guidance.detail}</Text>
           </View>
         </View>
         <View style={styles.progressRow}>
-          {BOOKING_STEPS.map((label, index) => (
-            <View key={label} style={styles.progressStep}>
+          {BOOKING_JOURNEY_STEPS.map((labelKey, index) => (
+            <View key={labelKey} style={styles.progressStep}>
               <View
                 style={[
                   styles.progressBar,
-                  { backgroundColor: data.status !== 'CANCELLED' && index <= currentStep ? colors.primary : colors.border },
+                  { backgroundColor: index <= currentStep ? colors.primary : colors.border },
                 ]}
               />
               <Text
                 style={[
                   typography.caption,
-                  { color: data.status !== 'CANCELLED' && index <= currentStep ? colors.primaryDark : colors.textMuted, fontSize: 10 },
+                  { color: index <= currentStep ? colors.primaryDark : colors.textMuted, fontSize: 10 },
                 ]}
                 numberOfLines={2}
               >
-                {label}
+                {t(labelKey)}
               </Text>
             </View>
           ))}
@@ -316,11 +363,11 @@ export default function BookingDetailScreen() {
       </Card>
 
       <Card>
-        <SectionHeader title="Quick actions" subtitle="Common things you may need for this booking" />
+        <SectionHeader title={t('booking.quickActions.title')} subtitle={t('booking.quickActions.subtitle')} />
         <View style={styles.actionRow}>
           {!isProvider && data.providerId ? (
             <Button
-              label="Message"
+              label={t('booking.quickActions.message')}
               variant="secondary"
               icon={<MessageCircle size={16} color={colors.primaryDark} />}
               loading={messageMutation.isPending}
@@ -329,7 +376,7 @@ export default function BookingDetailScreen() {
             />
           ) : null}
           <Button
-            label="Report issue"
+            label={t('booking.quickActions.reportIssue')}
             variant="ghost"
             icon={<Flag size={16} color={colors.primaryDark} />}
             onPress={() => router.push({ pathname: '/disputes/new', params: { bookingId: data.id } })}
@@ -341,33 +388,33 @@ export default function BookingDetailScreen() {
           onPress={() => router.push({ pathname: '/request/[id]', params: { id: data.requestId } })}
           style={styles.linkRow}
         >
-          <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600', flex: 1 }]}>View original request</Text>
+          <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600', flex: 1 }]}>{t('booking.quickActions.viewRequest')}</Text>
           <ChevronRight size={16} color={colors.primary} />
         </Pressable>
       </Card>
 
       <Card>
-        <SectionHeader title="Agreement" subtitle="The details for this service" />
+        <SectionHeader title={t('booking.agreement.title')} subtitle={t('booking.agreement.subtitle')} />
         <View style={styles.details}>
-          <DetailRow label="Scheduled" value={scheduledLabel} icon={<CalendarDays size={15} color={colors.textMuted} />} />
-          <DetailRow label="Agreed price" value={formatMoney(data.agreedPrice, data.currency)} icon={<CreditCard size={15} color={colors.textMuted} />} />
-          <DetailRow label="Created" value={formatDate(data.createdAt)} icon={<Clock3 size={15} color={colors.textMuted} />} />
-          <DetailRow label="Booking ID" value={data.id} mono />
-          {contactLabel ? <DetailRow label="Contact" value={contactLabel} icon={<MessageCircle size={15} color={colors.textMuted} />} /> : null}
-          {assignedName ? <DetailRow label="Assigned member" value={assignedName} /> : null}
-          {data.paymentArrangementNote ? <DetailRow label="Payment note" value={data.paymentArrangementNote} /> : null}
-          {data.note && data.note !== data.paymentArrangementNote ? <DetailRow label="Note" value={data.note} /> : null}
+          <DetailRow label={t('booking.scheduled')} value={scheduledLabel} icon={<CalendarDays size={15} color={colors.textMuted} />} />
+          <DetailRow label={t('booking.price')} value={agreedPriceLabel} icon={<CreditCard size={15} color={colors.textMuted} />} />
+          <DetailRow label={t('booking.agreement.created')} value={formatDate(data.createdAt)} icon={<Clock3 size={15} color={colors.textMuted} />} />
+          <DetailRow label={t('booking.agreement.id')} value={data.id} mono />
+          {contactLabel ? <DetailRow label={t('booking.agreement.contact')} value={contactLabel} icon={<MessageCircle size={15} color={colors.textMuted} />} /> : null}
+          {assignedName ? <DetailRow label={t('booking.agreement.assignedMember')} value={assignedName} /> : null}
+          {data.paymentArrangementNote ? <DetailRow label={t('booking.agreement.paymentNote')} value={data.paymentArrangementNote} /> : null}
+          {data.note && data.note !== data.paymentArrangementNote ? <DetailRow label={t('booking.agreement.note')} value={data.note} /> : null}
         </View>
       </Card>
 
       <Card>
-        <SectionHeader title="Status timeline" subtitle="Newest updates first" />
+        <SectionHeader title={t('booking.timeline.title')} subtitle={t('booking.timeline.subtitle')} />
         <View style={styles.timeline}>
           {history.length ? history.map((event, index) => {
             const status = event.status ?? event.toStatus ?? '';
-            const label = status ? statusLabel.booking(status) : humanize('STATUS_UPDATED');
+            const label = status ? t(statusCopyKey(status)) : t('booking.timelineUpdated');
             const fromStatus = event.fromStatus;
-            const changeLabel = fromStatus ? `${statusLabel.booking(fromStatus)} → ${label}` : label;
+            const changeLabel = fromStatus ? `${t(statusCopyKey(fromStatus))} → ${label}` : label;
             return (
               <View key={`${status}-${event.createdAt}-${index}`} style={styles.timelineRow}>
                 <View style={styles.timelineRail}>
@@ -381,54 +428,53 @@ export default function BookingDetailScreen() {
                     <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{changeLabel}</Text>
                     <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(event.createdAt)}</Text>
                   </View>
-                  {index === 0 ? <Text style={[typography.caption, { color: colors.primary }]}>Latest update</Text> : null}
+                  {index === 0 ? <Text style={[typography.caption, { color: colors.primary }]}>{t('booking.timeline.latest')}</Text> : null}
                   {event.note ? <Text style={[typography.small, { color: colors.textSecondary }]}>{event.note}</Text> : null}
                 </View>
               </View>
             );
           }) : (
-            <Text style={[typography.small, { color: colors.textMuted }]}>No status history yet.</Text>
+            <Text style={[typography.small, { color: colors.textMuted }]}>{t('booking.timeline.empty')}</Text>
           )}
         </View>
       </Card>
 
-      {isProvider && ['ACCEPTED', 'CONFIRMED', 'IN_PROGRESS'].includes(data.status) ? (
+      {isProvider && ['CONFIRMED', 'IN_PROGRESS'].includes(data.status) ? (
         <Card>
-          <SectionHeader title="Update status" subtitle="Move this booking to the next stage" />
+          <SectionHeader title={t('booking.status.title')} subtitle={t('booking.status.subtitle')} />
           <View style={styles.statusActions}>
-            {data.status === 'ACCEPTED' ? <Button label="Confirm" size="sm" onPress={() => statusMutation.mutate('CONFIRMED')} loading={statusMutation.isPending} /> : null}
-            {data.status === 'CONFIRMED' ? <Button label="Start work" size="sm" onPress={() => statusMutation.mutate('IN_PROGRESS')} loading={statusMutation.isPending} /> : null}
-            {data.status === 'IN_PROGRESS' ? <Button label="Complete" size="sm" onPress={() => statusMutation.mutate('COMPLETED')} loading={statusMutation.isPending} /> : null}
-            <Button label="Cancel" size="sm" variant="danger" onPress={() => statusMutation.mutate('CANCELLED')} loading={statusMutation.isPending} />
+            {data.status === 'CONFIRMED' ? <Button label={t('booking.status.start')} size="sm" onPress={() => statusMutation.mutate('IN_PROGRESS')} loading={statusMutation.isPending} /> : null}
+            {data.status === 'IN_PROGRESS' ? <Button label={t('booking.status.complete')} size="sm" onPress={() => statusMutation.mutate('COMPLETED')} loading={statusMutation.isPending} /> : null}
+            <Button label={t('booking.status.cancel')} size="sm" variant="danger" onPress={() => statusMutation.mutate('CANCELLED')} loading={statusMutation.isPending} />
           </View>
         </Card>
       ) : null}
 
       {!isProvider && reviewState.isError ? (
-        <ErrorState message="Review status could not be loaded." onRetry={() => void reviewState.refetch()} />
+        <ErrorState message={t('booking.review.statusError')} onRetry={() => void reviewState.refetch()} />
       ) : !isProvider && data.status === 'COMPLETED' && reviewState.data?.canReview ? (
         <Card style={styles.reviewCard}>
-          <SectionHeader title="Leave a review" subtitle="Tell others how the service went" />
+          <SectionHeader title={t('booking.review.title')} subtitle={t('booking.review.subtitle')} />
           {reviewState.data.reviewDeadline ? (
             <View style={[styles.reviewDeadline, { backgroundColor: colors.primarySoft }]}>
               <CircleCheck size={16} color={colors.primaryDark} />
               <Text style={[typography.caption, { color: colors.primaryDark, flex: 1 }]}>
-                You can review until {formatDate(reviewState.data.reviewDeadline)}
+                {t('booking.review.deadline', { date: formatDate(reviewState.data.reviewDeadline) })}
               </Text>
             </View>
           ) : null}
-          <StarInput label="Overall rating" value={ratingValue} onChange={(n) => setValue('rating', String(n), { shouldValidate: true })} />
-          <FormInput label="Comment" control={control} name="comment" multiline numberOfLines={4} placeholder="What went well? What should others know?" />
+          <StarInput label={t('booking.review.overall')} value={ratingValue} onChange={(n) => setValue('rating', String(n), { shouldValidate: true })} />
+          <FormInput label={t('booking.review.comment')} control={control} name="comment" multiline numberOfLines={4} placeholder={t('booking.review.commentPlaceholder')} />
           <View style={styles.subratings}>
             {SUB_RATINGS.map((item) => (
               <View key={item.field} style={styles.subrating}>
-                <FormInput label={`${item.label} (1-5)`} control={control} name={item.field} keyboardType="numeric" />
+                <FormInput label={t('booking.review.subratingLabel', { label: t(item.label) })} control={control} name={item.field} keyboardType="numeric" />
               </View>
             ))}
           </View>
           <Pressable accessibilityRole="button" onPress={() => void uploadReviewPhotos()} style={[styles.upload, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
             <ImagePlus size={18} color={colors.primaryDark} />
-            <Text style={[typography.small, { color: colors.primaryDark }]}>Add photos</Text>
+            <Text style={[typography.small, { color: colors.primaryDark }]}>{t('booking.review.addPhotos')}</Text>
           </Pressable>
           {reviewPhotos.length ? (
             <View style={styles.photoGrid}>
@@ -436,7 +482,7 @@ export default function BookingDetailScreen() {
                 <View key={`${photo.storageKey}-${index}`} style={styles.imageWrap}>
                   <ExpoImage source={{ uri: photo.url }} style={styles.image} contentFit="cover" />
                   {photo.uploading ? <View style={[styles.imageOverlay, { backgroundColor: colors.overlay }]}><Text style={[styles.overlayText, { color: colors.white }]}>…</Text></View> : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Remove review photo" onPress={() => setReviewPhotos((c) => c.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('booking.review.removePhoto')} onPress={() => setReviewPhotos((c) => c.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
                     <X size={12} color={colors.white} />
                   </Pressable>
                 </View>
@@ -444,7 +490,7 @@ export default function BookingDetailScreen() {
             </View>
           ) : null}
           <Button
-            label="Submit review"
+            label={t('booking.review.submit')}
             onPress={handleSubmit((values) => reviewMutation.mutate(values))}
             loading={reviewMutation.isPending}
             disabled={!ratingValue || reviewPhotos.some((p) => p.uploading)}
@@ -469,6 +515,7 @@ const styles = StyleSheet.create({
   counterpartCopy: { flex: 1, gap: 2 },
   heroStats: { flexDirection: 'row', gap: spacing.sm },
   heroStat: { flex: 1, minWidth: 0, padding: spacing.md, borderRadius: radius.md, gap: 2 },
+  agreementSummary: { gap: spacing.sm },
   guideCard: { gap: spacing.lg },
   guideHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   guideIcon: { width: 38, height: 38, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },

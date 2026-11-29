@@ -1,6 +1,8 @@
 'use client';
 
 import { useI18n } from '@/components/locale-provider';
+import type { SimplePricingMode } from '@/components/pricing';
+import { Check } from 'lucide-react';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -23,7 +25,7 @@ import { HelpHint } from '@/components/help-hint';
 const DEFAULT_LOCATION = { lat: -1.9441, lng: 30.0619 }; // Kigali
 
 function NewServiceOfferingForm() {
-  const { translateMessage: tr } = useI18n();
+  const { translateMessage: tr, t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isOnboarding = searchParams.get('onboarding') === '1';
@@ -37,7 +39,7 @@ function NewServiceOfferingForm() {
     title: '',
     description: '',
     basePrice: '',
-    priceType: 'FIXED' as 'FIXED' | 'HOURLY' | 'PER_DAY' | 'STARTING_FROM' | 'CUSTOM_QUOTE',
+    pricingMode: 'FIXED' as SimplePricingMode,
     duration: '',
     availabilityNote: '',
   });
@@ -123,6 +125,10 @@ function NewServiceOfferingForm() {
       );
       return;
     }
+    if (!skipOffering && form.pricingMode !== 'DISCUSS' && !form.basePrice) {
+      setError(t('provider.offering.priceRequired'));
+      return;
+    }
     setLoading(true);
     try {
       if (skipOffering) {
@@ -135,8 +141,14 @@ function NewServiceOfferingForm() {
         serviceId,
         title: form.title || undefined,
         description: form.description || undefined,
-        basePrice: form.basePrice ? Number(form.basePrice) : undefined,
-        priceType: form.priceType,
+        basePrice: form.pricingMode === 'DISCUSS' ? null : Number(form.basePrice),
+        pricingMode: form.pricingMode,
+        priceType:
+          form.pricingMode === 'DISCUSS'
+            ? 'CUSTOM_QUOTE'
+            : form.pricingMode === 'STARTING_FROM'
+              ? 'STARTING_FROM'
+              : 'FIXED',
         duration: form.duration || undefined,
         availabilityNote: form.availabilityNote || undefined,
         images: images.filter((i) => !i.uploading).map((i) => ({ storageKey: i.storageKey, url: i.url })),
@@ -254,10 +266,48 @@ function NewServiceOfferingForm() {
         </Panel>
 
         <Panel title={tr("Pricing & time")} className="mb-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="field">
+          <div className="field">
+            <p className="label">{t('provider.offering.pricingTitle')}</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(
+                [
+                  { mode: 'FIXED' as const, label: t('pricing.fixedPrice'), hint: t('provider.offering.fixedHint') },
+                  { mode: 'STARTING_FROM' as const, label: t('pricing.startingPrice'), hint: t('provider.offering.startingHint') },
+                  { mode: 'DISCUSS' as const, label: t('pricing.discuss'), hint: t('provider.offering.discussHint') },
+                ]
+              ).map((option) => {
+                const selected = form.pricingMode === option.mode;
+                return (
+                  <button
+                    key={option.mode}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setForm({ ...form, pricingMode: option.mode, basePrice: option.mode === 'DISCUSS' ? '' : form.basePrice })}
+                    className={`flex h-full items-start gap-2 rounded-xl border p-3 text-left transition ${
+                      selected ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-100' : 'border-ink-200 hover:border-brand-300'
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                        selected ? 'border-brand-600 bg-brand-600 text-white' : 'border-ink-300'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {selected && <Check className="h-3 w-3" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-ink-900">{option.label}</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-ink-500">{option.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {form.pricingMode !== 'DISCUSS' && (
+            <div className="field mb-0 mt-4">
               <label htmlFor="offering-price" className="label">
-                {tr("Base price (RWF)")}
+                {t('provider.offering.priceLabel')}
               </label>
               <input
                 id="offering-price"
@@ -268,23 +318,7 @@ function NewServiceOfferingForm() {
                 onChange={(e) => setForm({ ...form, basePrice: e.target.value })}
               />
             </div>
-            <div className="field">
-              <label htmlFor="offering-price-type" className="label">
-                {tr("Price type")}
-              </label>
-              <select
-                id="offering-price-type"
-                value={form.priceType}
-                onChange={(e) => setForm({ ...form, priceType: e.target.value as typeof form.priceType })}
-              >
-                <option value="FIXED">{tr("Fixed")}</option>
-                <option value="HOURLY">{tr("Hourly")}</option>
-                <option value="PER_DAY">{tr("Per day")}</option>
-                <option value="STARTING_FROM">{tr("Starting from")}</option>
-                <option value="CUSTOM_QUOTE">{tr("Custom quote")}</option>
-              </select>
-            </div>
-          </div>
+          )}
           <div className="field mb-0 mt-4">
             <label htmlFor="offering-duration" className="label">
               {tr("Duration")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>

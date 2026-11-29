@@ -20,7 +20,7 @@ import { useI18n } from '@/components/locale-provider';
  * toggle can sit above the hit area as a real sibling button.
  */
 export function ProviderCard({ provider, compare }: { provider: ProviderSearchItem; compare?: CompareSelection }) {
-  const { t } = useI18n();
+  const { t, formats } = useI18n();
   const selected = compare?.isSelected(provider.id) ?? false;
   const initial = provider.businessName?.charAt(0)?.toUpperCase() ?? 'P';
 
@@ -103,13 +103,15 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
           {provider.startingPrice != null ? (
             <>
               <span className="text-xs font-medium text-ink-400">{t('providerCard.from')}</span>
-              {provider.startingPrice.toLocaleString()}{' '}
-              <span className="text-xs font-semibold text-ink-500">{provider.currency}</span>
+              {formats.number(provider.startingPrice)}
+              {provider.currency ? (
+                <span className="text-xs font-semibold text-ink-500">{provider.currency}</span>
+              ) : null}
             </>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-ink-500">
               <Tag className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('providerCard.contactForPricing')}
+              {t('pricing.discuss')}
             </span>
           )}
         </p>

@@ -16,6 +16,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ProviderServicesCatalogue } from '@/src/components/domain/ProviderServicesCatalogue';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
 import { AvailabilityBadge, AvailabilityDetails, Avatar, Badge, VerificationBadge } from '@/src/components/ui/Badges';
@@ -29,6 +30,7 @@ import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { ListSkeleton, ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { useI18n } from '@/src/i18n';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { toApiError } from '@/src/services/api/errors';
@@ -41,7 +43,7 @@ import type {
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, formatMoney, humanize } from '@/src/utils/format';
+import { formatDate, humanize } from '@/src/utils/format';
 
 type ProfileTab = 'overview' | 'services' | 'reviews';
 
@@ -71,6 +73,9 @@ export default function ProviderDetailScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const money = useMoneyLabel();
+  const pricingLabel = usePricingLabel();
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [notice, setNotice] = useState<string | null>(null);
   const [contactDetails, setContactDetails] = useState<{ phone?: string | null; email?: string | null } | null>(null);
@@ -132,12 +137,12 @@ export default function ProviderDetailScreen() {
   const responsePct = data.responseRateSummary?.percentage;
   const distribution = Object.entries(summary?.distribution ?? {}).filter(([, count]) => typeof count === 'number');
   const subratings = Object.entries(summary?.subratings ?? {}).filter(([, value]) => typeof value === 'number');
-  const startingPrice = offerings.reduce<number | null>((lowest, offering) => {
-    const amount = Number(offering.basePrice);
-    if (!Number.isFinite(amount)) return lowest;
-    return lowest == null || amount < lowest ? amount : lowest;
-  }, null);
-  const currency = offerings.find((offering) => offering.currency)?.currency ?? 'RWF';
+  const pricedOffering = offerings
+    .filter((offering) => offering.basePrice != null && Number.isFinite(Number(offering.basePrice)))
+    .sort((a, b) => Number(a.basePrice) - Number(b.basePrice))[0];
+  const heroPrice = pricedOffering
+    ? t('pricing.fromAmount', { amount: money(pricedOffering.basePrice, pricedOffering.currency) })
+    : t('pricing.discuss');
   const ratingSource = typeof data.rating === 'number' && data.rating > 0 ? data.rating : summary?.average;
   const rating = typeof ratingSource === 'number' && Number.isFinite(ratingSource) && ratingSource > 0 ? ratingSource : null;
   const reviewCount = typeof data.reviewCount === 'number' ? data.reviewCount : summary?.total;
@@ -196,10 +201,8 @@ export default function ProviderDetailScreen() {
           </View>
           <View style={styles.heroFooter}>
             <View>
-              <Text style={[typography.caption, { color: 'rgba(255,255,255,0.62)' }]}>Starting price</Text>
-              <Text style={[typography.bodyStrong, { color: colors.white }]}>
-                {startingPrice != null ? `From ${formatMoney(startingPrice, currency)}` : 'Request a quote'}
-              </Text>
+              <Text style={[typography.caption, { color: 'rgba(255,255,255,0.62)' }]}>{t('pricing.startingPrice')}</Text>
+              <Text style={[typography.bodyStrong, { color: colors.white }]}>{heroPrice}</Text>
             </View>
             <Pressable onPress={() => setTab('services')} style={styles.heroLink} hitSlop={8}>
               <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>View services</Text>
@@ -355,11 +358,7 @@ export default function ProviderDetailScreen() {
               <Card variant="muted">
                 <SectionHeader title="Choose a service" subtitle="Your selection is included in the request" />
                 <Text style={[typography.bodyStrong, { color: colors.text }]}>{activeOfferingName ?? 'Custom service request'}</Text>
-                <Text style={[typography.small, { color: colors.primaryDark }]}>
-                  {activeOffering?.basePrice != null
-                    ? formatMoney(activeOffering.basePrice, activeOffering.currency ?? currency)
-                    : 'Price agreed in your quote'}
-                </Text>
+                <Text style={[typography.small, { color: colors.primaryDark }]}>{pricingLabel(activeOffering)}</Text>
               </Card>
 
               <ProviderServicesCatalogue
@@ -483,7 +482,7 @@ export default function ProviderDetailScreen() {
 
       <View style={[styles.actionBar, { backgroundColor: colors.surfaceElevated, borderTopColor: colors.border }]}>
         <Button
-          label="Request quote"
+          label={t('pricing.requestService')}
           onPress={() => router.push({ pathname: '/request/new', params: { providerId: id!, ...(serviceId ? { serviceId } : {}), ...(serviceOfferingId ? { serviceOfferingId } : {}) } })}
           style={{ flex: 1 }}
         />

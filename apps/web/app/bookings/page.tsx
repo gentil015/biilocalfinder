@@ -16,7 +16,7 @@ function counterpart(b: any): string {
 }
 
 export default function BookingsPage() {
-  const { translateMessage: tr } = useI18n();
+  const { translateMessage: tr, t } = useI18n();
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +87,7 @@ export default function BookingsPage() {
                   </p>
                 )}
                 <p className="mt-1 text-xs leading-relaxed text-ink-400">
-                  {tr(bookingStatusMeta(b.status).summary)}
+                  {t(bookingStatusMeta(b.status).summary)}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">

@@ -44,6 +44,12 @@ export class CreateQuoteDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(10)
+  currency?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   @MaxLength(100)
   estimatedDuration?: string;
 

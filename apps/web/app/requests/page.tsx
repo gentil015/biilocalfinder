@@ -1,14 +1,15 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus, ClipboardList, AlertCircle } from 'lucide-react';
-import { requestsApi } from '@/lib/api';
-import { StatusBadge } from '@/components/status-badge';
+import { requestsApi, ApiError } from '@/lib/api';
 import { requestJourney } from '@/components/request-journey';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
 
 export default function MyRequestsPage() {
+  const { t } = useI18n();
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -17,24 +18,24 @@ export default function MyRequestsPage() {
     requestsApi
       .mine()
       .then(setRequests)
-      .catch(() => setError('Unable to load your requests'))
+      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t('requests.list.error')))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow="Workspace"
-        title="Your requests"
-        description="Every service request you've posted, and where each one stands."
+        eyebrow={t('requests.list.eyebrow')}
+        title={t('requests.list.title')}
+        description={t('requests.list.description')}
         actions={
           <Link href="/requests/new" className="btn-primary">
-            <Plus className="h-4 w-4" aria-hidden="true" /> New request
+            <Plus className="h-4 w-4" aria-hidden="true" /> {t('requests.list.new')}
           </Link>
         }
       />
 
-      {loading && <LoadingBlock label="Loading your requests…" />}
+      {loading && <LoadingBlock label={t('requests.list.loading')} />}
 
       {error && (
         <div className="alert alert-error">
@@ -46,11 +47,11 @@ export default function MyRequestsPage() {
       {!loading && !error && requests.length === 0 && (
         <EmptyState
           icon={ClipboardList}
-          title="No service requests yet"
-          body="Post what you need and verified providers nearby will send you quotes you can compare."
+          title={t('requests.list.emptyTitle')}
+          body={t('requests.list.emptyBody')}
           action={
             <Link href="/requests/new" className="btn-primary btn-sm">
-              <Plus className="h-4 w-4" aria-hidden="true" /> Post your first request
+              <Plus className="h-4 w-4" aria-hidden="true" /> {t('requests.list.emptyAction')}
             </Link>
           }
         />
@@ -73,10 +74,14 @@ export default function MyRequestsPage() {
                   </h3>
                   <p className="mt-1 line-clamp-2 text-sm text-ink-500">{r.description}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-semibold text-brand-700">{journey.headline}</span>
+                    <span className="font-semibold text-brand-700">
+                      {t(journey.headline, journey.headlineValues)}
+                    </span>
                     {quoteCount > 0 && (
                       <span className="chip py-0.5 text-2xs">
-                        {quoteCount} {quoteCount === 1 ? 'quote' : 'quotes'}
+                        {quoteCount === 1
+                          ? t('requests.list.oneQuote', { count: quoteCount })
+                          : t('requests.list.quotes', { count: quoteCount })}
                       </span>
                     )}
                     {r.service?.name && (
@@ -84,10 +89,9 @@ export default function MyRequestsPage() {
                     )}
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-400">
-                    {journey.next}
+                    {t(journey.next, journey.nextValues)}
                   </p>
                 </div>
-                <StatusBadge status={r.status} />
               </Link>
             </li>
           );

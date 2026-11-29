@@ -18,6 +18,8 @@ export type ServiceRequestStatus =
   | 'CANCELLED'
   | 'EXPIRED';
 export type QuoteStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'CANCELLED';
+export type PricingMode = 'FIXED' | 'STARTING_FROM' | 'DISCUSS';
+export type MessageKind = 'TEXT' | 'PRICE_OFFER' | 'PRICE_AGREEMENT' | 'BOOKING_CONFIRMED';
 export type BookingStatus =
   | 'REQUESTED'
   | 'QUOTED'
@@ -290,6 +292,47 @@ export interface QuoteRevision {
   createdAt: string;
 }
 
+export interface PriceQuoteDetail {
+  id: string;
+  price: number;
+  currency?: string | null;
+  description?: string | null;
+  estimatedDuration?: string | number | null;
+  proposedDate?: string | null;
+  status: QuoteStatus | string;
+}
+
+export interface PriceQuoteRevisionDetail {
+  id: string;
+  price: number;
+  message?: string | null;
+  estimatedDuration?: string | number | null;
+  proposedDate?: string | null;
+  status: string;
+  proposedBy?: 'CLIENT' | 'PROVIDER' | string;
+}
+
+export interface PriceAgreement {
+  id: string;
+  finalPrice: number;
+  currency?: string | null;
+  conditions?: string | null;
+  includedItems?: string[] | null;
+  excludedItems?: string[] | null;
+  serviceTitle?: string | null;
+  requestTitle?: string | null;
+  agreedAt?: string | null;
+  status?: string | null;
+}
+
+export interface NegotiationSummary {
+  request?: ServiceRequestItem | null;
+  quotes?: PriceQuoteDetail[];
+  viewerRole?: 'CLIENT' | 'PROVIDER';
+  agreement?: PriceAgreement | null;
+  booking?: BookingItem | null;
+}
+
 export interface ServiceRequestItem {
   id: string;
   clientId: string;
@@ -304,6 +347,7 @@ export interface ServiceRequestItem {
   budgetMin?: number | null;
   budgetMax?: number | null;
   additionalNotes?: string | null;
+  locationNote?: string | null;
   serviceOfferingId?: string | null;
   locationId?: string | null;
   images?: string[];
@@ -350,6 +394,7 @@ export interface BookingItem {
   scheduledAt?: string | null;
   note?: string | null;
   paymentArrangementNote?: string | null;
+  agreement?: PriceAgreement | null;
   statusHistory?: BookingStatusEvent[];
   assignedMembership?: { id: string; user?: { id: string; firstName?: string; lastName?: string } | null } | null;
   createdAt: string;
@@ -387,6 +432,10 @@ export interface ChatMessage {
   conversationId: string;
   senderId: string;
   body?: string | null;
+  kind?: MessageKind | string;
+  quote?: PriceQuoteDetail | null;
+  quoteRevision?: PriceQuoteRevisionDetail | null;
+  agreement?: PriceAgreement | null;
   createdAt: string;
   readAt?: string | null;
   sender?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null };
@@ -414,6 +463,7 @@ export interface OfferingItem {
   basePrice?: number | null;
   currency?: string | null;
   priceType?: string;
+  pricingMode?: PricingMode | string | null;
   duration?: string | number | null;
   availabilityNote?: string | null;
   isActive: boolean;

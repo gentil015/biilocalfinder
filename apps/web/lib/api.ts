@@ -366,8 +366,9 @@ export const offeringsApi = {
     serviceId: string;
     title?: string;
     description?: string;
-    basePrice?: number;
+    basePrice?: number | null;
     priceType?: 'FIXED' | 'HOURLY' | 'PER_DAY' | 'STARTING_FROM' | 'CUSTOM_QUOTE';
+    pricingMode?: 'FIXED' | 'STARTING_FROM' | 'DISCUSS';
     duration?: string;
     availabilityNote?: string;
     images?: Array<{ storageKey: string; url?: string }>;
@@ -1428,11 +1429,13 @@ export const requestsApi = {
     budgetMax?: number;
     additionalNotes?: string;
     locationId?: string;
+    locationNote?: string;
     images?: string[];
   }) => authRequest<any>('/service-requests', { method: 'POST', body: JSON.stringify(data) }),
 
   mine: () => authRequest<any[]>('/service-requests/mine'),
   incoming: () => authRequest<any[]>('/service-requests/incoming'),
+  decline: (id: string) => authRequest<any>(`/service-requests/${id}/decline`, { method: 'POST' }),
   getOne: (id: string) => authRequest<any>(`/service-requests/${id}`),
   negotiation: (id: string) => authRequest<any>(`/service-requests/${id}/negotiation`),
   cancel: (id: string) => authRequest<any>(`/service-requests/${id}`, { method: 'DELETE' }),
@@ -1444,6 +1447,7 @@ export const quotesApi = {
   create: (data: {
     requestId: string;
     price: number;
+    currency?: string;
     estimatedDuration?: string;
     proposedDate?: string;
     description?: string;
@@ -1465,7 +1469,11 @@ export const quotesApi = {
   },
 
   forRequest: (requestId: string) => authRequest<any[]>(`/service-requests/${requestId}/quotes`),
-  accept: (id: string) => authRequest<any>(`/quotes/${id}/accept`, { method: 'POST' }),
+  accept: (id: string, revisionId?: string) =>
+    authRequest<any>(`/quotes/${id}/accept`, {
+      method: 'POST',
+      ...(revisionId ? { body: JSON.stringify({ revisionId }) } : {}),
+    }),
   reject: (id: string) => authRequest<any>(`/quotes/${id}/reject`, { method: 'POST' }),
   proposeRevision: (id: string, data: { price: number; message?: string; proposedDate?: string; estimatedDuration?: string }) =>
     authRequest<any>(`/quotes/${id}/revisions`, { method: 'POST', body: JSON.stringify(data) }),

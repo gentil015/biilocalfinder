@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BadgeCheck, CalendarClock, ChevronRight, Clock, MapPin, Star } from 'lucide-react';
+import { BadgeCheck, ChevronRight, Clock, MapPin, Star } from 'lucide-react';
 import { offeringsApi } from '@/lib/api';
 import { BookingPath } from '@/components/booking-path';
+import { RequestServiceLink, ServicePricePanel } from '@/components/pricing';
 import { Panel } from '@/components/ui/page';
 import {
   SITE_NAME,
@@ -77,11 +78,6 @@ function displayValue(v: any): string | null {
   return v.textValue ?? null;
 }
 
-const PRICE_SUFFIX: Record<string, string> = {
-  HOURLY: 'per hour',
-  PER_DAY: 'per day',
-};
-
 export default async function ServiceOfferingPage({ params }: { params: { id: string } }) {
   let offering: any;
   try {
@@ -140,13 +136,13 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
               },
             }
           : {}),
-        ...(offering.basePrice != null
+        ...(offering.basePrice != null && offering.currency
           ? {
               offers: {
                 '@type': 'Offer',
                 url: serviceUrl,
                 price: Number(offering.basePrice),
-                priceCurrency: offering.currency || 'RWF',
+                priceCurrency: offering.currency,
                 availability: 'https://schema.org/InStock',
               },
             }
@@ -263,28 +259,7 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
         </div>
       )}
 
-      {offering.basePrice != null && (
-        <div className="mt-6 rounded-xl border border-ink-200 bg-surface p-5 shadow-xs">
-          <p className="eyebrow-muted">
-            {offering.priceType === 'STARTING_FROM' ? 'Starting from' : 'Price'}
-          </p>
-          <p className="mt-1.5 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
-            {Number(offering.basePrice).toLocaleString()}
-            <span className="ml-1.5 text-sm font-bold text-ink-400">{offering.currency}</span>
-            {PRICE_SUFFIX[offering.priceType] && (
-              <span className="ml-2 font-sans text-sm font-semibold text-ink-500">
-                {PRICE_SUFFIX[offering.priceType]}
-              </span>
-            )}
-          </p>
-          {offering.availabilityNote && (
-            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800">
-              <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-              {offering.availabilityNote}
-            </p>
-          )}
-        </div>
-      )}
+      <ServicePricePanel offering={offering} />
 
       {offering.description && (
         <p className="prose-copy mt-6 whitespace-pre-line">{offering.description}</p>
@@ -308,9 +283,7 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
 
       <div className="mt-8 hidden md:block">
         <BookingPath variant="inline" showPayNote={false} className="mb-3" />
-        <Link href={requestHref} className="btn-primary btn-lg">
-          Request this service
-        </Link>
+        <RequestServiceLink href={requestHref} className="btn-primary btn-lg" />
         <p className="mt-3 text-xs leading-relaxed text-ink-500">
           Sending this request is free and does not confirm a booking. The provider quotes first,
           and you pay them directly — never through the platform.
@@ -325,9 +298,7 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
 
       {/* Mobile keeps the primary action pinned in reach at all times. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface/90 p-3 backdrop-blur-xl md:hidden">
-        <Link href={requestHref} className="btn-primary btn-lg w-full">
-          Request this service
-        </Link>
+        <RequestServiceLink href={requestHref} className="btn-primary btn-lg w-full" />
       </div>
     </main>
     </>

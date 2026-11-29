@@ -8,6 +8,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { STORAGE_SERVICE, StorageService } from '../files/storage.interface';
 import { CreateOfferingDto } from './dto/create-offering.dto';
 import { UpdateOfferingDto } from './dto/update-offering.dto';
+import { resolvePricing } from './pricing-mode';
 
 const OFFERING_INCLUDE = {
   service: { include: { category: true } },
@@ -65,6 +66,11 @@ export class ServiceOfferingsService {
 
     const normalizedValues = await this.validateAttributeValues(service.categoryId, dto.attributeValues ?? {});
     const images = await this.normalizeImages(dto.images);
+    const pricing = resolvePricing({
+      pricingMode: dto.pricingMode,
+      priceType: dto.priceType,
+      basePrice: dto.basePrice,
+    });
 
     const created = await this.prisma.serviceOffering.create({
       data: {
@@ -72,8 +78,9 @@ export class ServiceOfferingsService {
         serviceId: dto.serviceId,
         title: dto.title,
         description: dto.description,
-        basePrice: dto.basePrice,
-        priceType: dto.priceType,
+        basePrice: pricing.basePrice,
+        priceType: pricing.priceType,
+        pricingMode: pricing.pricingMode,
         duration: dto.duration,
         availabilityNote: dto.availabilityNote,
         attributeValues: normalizedValues.length
@@ -209,13 +216,31 @@ export class ServiceOfferingsService {
       ]);
     }
 
+    const pricingRequested =
+      dto.pricingMode !== undefined || dto.priceType !== undefined || dto.basePrice !== undefined;
+    const pricing = pricingRequested
+      ? resolvePricing(
+          {
+            pricingMode: dto.pricingMode,
+            priceType: dto.priceType,
+            basePrice: dto.basePrice,
+          },
+          {
+            pricingMode: offering.pricingMode,
+            priceType: offering.priceType,
+            basePrice: offering.basePrice == null ? null : Number(offering.basePrice),
+          },
+        )
+      : null;
+
     const updated = await this.prisma.serviceOffering.update({
       where: { id },
       data: {
         title: dto.title,
         description: dto.description,
-        basePrice: dto.basePrice,
-        priceType: dto.priceType,
+        ...(pricing
+          ? { basePrice: pricing.basePrice, priceType: pricing.priceType, pricingMode: pricing.pricingMode }
+          : {}),
         duration: dto.duration,
         availabilityNote: dto.availabilityNote,
         isActive: dto.isActive,

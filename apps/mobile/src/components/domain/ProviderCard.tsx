@@ -3,7 +3,9 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AvailabilityBadge, AvailabilityDetails, Avatar, Badge, RatingRow, VerificationBadge } from '@/src/components/ui/Badges';
 import { Card } from '@/src/components/ui/Card';
-import { formatMoney, truncate } from '@/src/utils/format';
+import { useMoneyLabel } from '@/src/components/domain/Pricing';
+import { useI18n } from '@/src/i18n';
+import { truncate } from '@/src/utils/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ProviderDetail } from '@/src/types/api';
@@ -20,6 +22,8 @@ export function ProviderCard({
   isFavorite?: boolean;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const money = useMoneyLabel();
   const imageUri = provider.logoUrl ?? provider.avatarUrl;
   const locationLabel = [provider.location?.city ?? provider.city, provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : null]
     .filter(Boolean)
@@ -48,7 +52,7 @@ export function ProviderCard({
               count={typeof provider.reviewCount === 'number' ? provider.reviewCount : undefined}
             />
           ) : (
-            <Text style={[typography.caption, { color: colors.textMuted }]}>Not enough data yet</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('providerCard.noRating')}</Text>
           )}
           <View style={styles.badges}>
             <VerificationBadge status={provider.verificationStatus} />
@@ -58,7 +62,7 @@ export function ProviderCard({
         {onFavorite ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            accessibilityLabel={t(isFavorite ? 'providerCard.removeFavorite' : 'providerCard.addFavorite')}
             accessibilityState={{ selected: isFavorite }}
             onPress={onFavorite}
             hitSlop={8}
@@ -80,11 +84,11 @@ export function ProviderCard({
         />
         <View style={styles.chips}>
           <Badge
-            label={verifiedCount != null ? `${verifiedCount} verified reviews` : 'Verified reviews: —'}
+            label={verifiedCount != null ? t('providerCard.verifiedReviews', { count: verifiedCount }) : t('providerCard.verifiedReviewsNone')}
             tone={verifiedCount ? 'success' : 'neutral'}
           />
           <Badge
-            label={responsePct != null ? `${Math.round(responsePct)}% response rate` : 'Response rate: —'}
+            label={responsePct != null ? t('providerCard.responseRate', { count: Math.round(responsePct) }) : t('providerCard.responseNone')}
             tone={responsePct != null ? 'accent' : 'neutral'}
           />
         </View>
@@ -92,7 +96,9 @@ export function ProviderCard({
       <View style={styles.meta}>
         <View style={styles.pricePill}>
           <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
-            {formatMoney(provider.startingPrice, provider.currency)}
+            {provider.startingPrice == null
+              ? t('pricing.discuss')
+              : t('pricing.fromAmount', { amount: money(provider.startingPrice, provider.currency) })}
           </Text>
         </View>
         {locationLabel ? (
@@ -103,7 +109,7 @@ export function ProviderCard({
         ) : provider.servesArea ? (
           <View style={styles.distance}>
             <Shield size={13} color={colors.textMuted} />
-            <Text style={[typography.caption, { color: colors.textMuted }]}>Serves your area</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('providerCard.servesArea')}</Text>
           </View>
         ) : null}
       </View>

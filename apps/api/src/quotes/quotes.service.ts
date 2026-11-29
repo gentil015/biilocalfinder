@@ -5,9 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { MessageKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ALLOWED_DOCUMENT_MIME_TYPES, MAX_UPLOAD_BYTES, STORAGE_SERVICE, StorageService } from '../files/storage.interface';
 import { sniffMime } from '../verification/file-sniffer';
@@ -15,6 +16,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { ProposeRevisionDto } from './dto/propose-revision.dto';
+import { AcceptQuoteDto } from './dto/accept-quote.dto';
 import { RestrictionType } from '@prisma/client';
 
 export const QUOTE_ATTACHMENT_PREFIX = 'quote-attachments';
@@ -35,6 +37,7 @@ export class QuotesService {
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
+    private messaging: MessagingService,
     private interactions: InteractionService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
     private providerContext: ProviderContextService,
@@ -62,7 +65,10 @@ export class QuotesService {
     const provider = await this.providerContext.resolveForUser(providerUserId);
     await this.assertBookingAllowed(providerUserId);
 
-    const request = await this.prisma.serviceRequest.findUnique({ where: { id: dto.requestId } });
+    const request = await this.prisma.serviceRequest.findUnique({
+      where: { id: dto.requestId },
+      include: { serviceOffering: { select: { currency: true } } },
+    });
     if (!request) throw new NotFoundException('Service request not found');
     const active = this.workspaceContext?.getForUser(providerUserId);
     if (active?.role === 'MEMBER' && request.assignedMembershipId !== active.membershipId) {
@@ -116,6 +122,7 @@ export class QuotesService {
         requestId: dto.requestId,
         providerId: provider.id,
         price: dto.price,
+        currency: dto.currency ?? request.serviceOffering?.currency ?? undefined,
         estimatedDuration: dto.estimatedDuration,
         proposedDate: dto.proposedDate ? new Date(dto.proposedDate) : undefined,
         description: dto.description,
@@ -147,8 +154,15 @@ export class QuotesService {
       userId: await this.clientUserId(request.clientId),
       type: 'NEW_QUOTE',
       title: 'New quote received',
-      body: `${provider.businessName} sent you a quote of ${dto.price} RWF`,
-      data: { requestId: dto.requestId, quoteId: quote.id },
+      body: `${provider.businessName} sent you a price offer of ${formatMoney(dto.price, quote.currency)}`,
+      data: { requestId: dto.requestId, quoteId: quote.id, amount: String(dto.price), currency: quote.currency },
+    });
+    await this.messaging.createConversationEvent({
+      requestId: dto.requestId,
+      senderId: providerUserId,
+      kind: MessageKind.PRICE_OFFER,
+      quoteId: quote.id,
+      body: dto.description ?? null,
     });
 
     return quote;
@@ -233,17 +247,24 @@ export class QuotesService {
     await this.notifications.notify({
       userId: recipientUserId,
       type: 'QUOTE_UPDATED',
-      title: 'New price proposal',
-      body: `A new price of ${dto.price} RWF was proposed`,
-      // `audience` lets the link builder send each side to the page it can
-      // actually open: /requests/:id for clients, /provider/requests/:id for
-      // providers (the two surfaces are not interchangeable).
+      title: 'New price offer',
+      body: `A new price of ${formatMoney(dto.price, quote.currency)} was suggested`,
       data: {
         quoteId,
         revisionId: revision.id,
         requestId: quote.requestId,
+        amount: String(dto.price),
+        currency: quote.currency,
         audience: role === 'CLIENT' ? 'PROVIDER' : 'CLIENT',
       },
+    });
+    await this.messaging.createConversationEvent({
+      requestId: quote.requestId,
+      senderId: userId,
+      kind: MessageKind.PRICE_OFFER,
+      quoteId,
+      quoteRevisionId: revision.id,
+      body: dto.message ?? null,
     });
 
     return revision;
@@ -301,25 +322,33 @@ export class QuotesService {
       await this.notifications.notify({
         userId: proposerUserId,
         type: 'QUOTE_UPDATED',
-        title: 'Your price proposal was accepted',
-        body: `${Number(revision.price).toLocaleString()} RWF was accepted`,
+        title: 'Your price offer was accepted',
+        body: `${formatMoney(revision.price, revision.quote.currency)} was accepted`,
         data: {
           quoteId: revision.quoteId,
           requestId: revision.quote.requestId,
+          amount: String(revision.price),
+          currency: revision.quote.currency,
           audience: revision.proposedBy,
         },
+      });
+      await this.messaging.createConversationEvent({
+        requestId: revision.quote.requestId,
+        senderId: userId,
+        kind: MessageKind.PRICE_OFFER,
+        quoteId: revision.quoteId,
+        quoteRevisionId: revisionId,
+        body: revision.message ?? null,
       });
     }
 
     return updatedRevision;
   }
 
-  // --- Accept / reject the quote itself (client only) ---
-
-  async accept(quoteId: string, clientUserId: string) {
+  async accept(quoteId: string, userId: string, dto: AcceptQuoteDto = {}) {
     const quote = await this.getQuoteOrThrow(quoteId);
-    const clientProfile = await this.assertClientOwnsRequest(quote.requestId, clientUserId);
-    await this.assertBookingAllowed(clientUserId);
+    await this.assertQuoteParticipant(quote, userId);
+    await this.assertBookingAllowed(userId);
     const providerOwner = await this.prisma.provider.findUniqueOrThrow({
       where: { id: quote.providerId },
       select: { userId: true },
@@ -332,51 +361,148 @@ export class QuotesService {
       throw new BadRequestException('This quote has expired');
     }
 
-    const request = await this.prisma.serviceRequest.findUnique({ where: { id: quote.requestId } });
+    const request = await this.prisma.serviceRequest.findUnique({
+      where: { id: quote.requestId },
+      include: {
+        service: { select: { name: true } },
+        serviceOffering: { select: { title: true } },
+      },
+    });
     if (!request || !ACCEPTING_STATUSES.includes(request.status as AcceptingStatus)) {
       throw new BadRequestException('This request is no longer open for booking');
     }
+    const clientProfile = await this.prisma.clientProfile.findUniqueOrThrow({ where: { id: request.clientId } });
+    let agreedRevision: {
+      id: string;
+      price: Prisma.Decimal;
+      status: string;
+      proposedBy: string;
+      proposedDate: Date | null;
+      estimatedDuration: string | null;
+      message: string | null;
+    } | null = null;
+    if (dto.revisionId) {
+      const revision = await this.prisma.quoteRevision.findFirst({
+        where: { id: dto.revisionId, quoteId },
+      });
+      if (!revision || !['PENDING', 'ACCEPTED'].includes(revision.status)) {
+        throw new BadRequestException('This price offer cannot be accepted');
+      }
+      agreedRevision = revision;
+    } else {
+      agreedRevision = await this.prisma.quoteRevision.findFirst({
+        where: { quoteId, status: 'ACCEPTED' },
+        orderBy: { createdAt: 'desc' },
+      });
+    }
+    const agreedPrice = agreedRevision?.price ?? quote.price;
+    const agreedDate = agreedRevision?.proposedDate ?? quote.proposedDate;
+    const agreedDuration = agreedRevision?.estimatedDuration ?? quote.estimatedDuration;
 
+    let agreementId: string | undefined;
+    let conversationEvent: { conversationId: string; message: any } | null = null;
     const booking = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      await tx.quote.update({ where: { id: quoteId }, data: { status: 'ACCEPTED' } });
+      if (agreedRevision?.status === 'PENDING') {
+        await tx.quoteRevision.update({ where: { id: agreedRevision.id }, data: { status: 'ACCEPTED' } });
+      }
+      await tx.quote.update({
+        where: { id: quoteId },
+        data: {
+          status: 'ACCEPTED',
+          price: agreedPrice,
+          ...(agreedDate ? { proposedDate: agreedDate } : {}),
+          ...(agreedDuration ? { estimatedDuration: agreedDuration } : {}),
+        },
+      });
       await tx.quote.updateMany({
         where: { requestId: quote.requestId, id: { not: quoteId }, status: 'PENDING' },
         data: { status: 'REJECTED' },
       });
-      // A pending counter-offer dies with the quote it belongs to; otherwise
-      // it could later be accepted and silently change the agreed price.
       await tx.quoteRevision.updateMany({
         where: { quoteId, status: 'PENDING' },
         data: { status: 'SUPERSEDED' },
       });
       await tx.serviceRequest.update({ where: { id: quote.requestId }, data: { status: 'BOOKED' } });
 
+      const agreedAt = new Date();
+      const serviceTitle = request.serviceOffering?.title ?? request.service.name;
+      const agreement = await tx.priceAgreement.create({
+        data: {
+          serviceRequestId: quote.requestId,
+          quoteId: quote.id,
+          quoteRevisionId: agreedRevision?.id,
+          serviceTitle,
+          requestTitle: request.title,
+          finalPrice: agreedPrice,
+          currency: quote.currency,
+          conditions: quote.description,
+          includedItems: quote.includedItems,
+          excludedItems: quote.excludedItems,
+          snapshot: {
+            serviceTitle,
+            requestTitle: request.title,
+            finalPrice: String(agreedPrice),
+            currency: quote.currency,
+            description: quote.description,
+            materials: quote.materials,
+            includedItems: quote.includedItems,
+            excludedItems: quote.excludedItems,
+            estimatedDuration: agreedDuration,
+            proposedDate: agreedDate?.toISOString() ?? null,
+            offerNote: agreedRevision?.message ?? null,
+          },
+          clientUserId: clientProfile.userId,
+          providerUserId: providerOwner.userId,
+          clientAgreedAt: agreedAt,
+          providerAgreedAt: agreedAt,
+          agreedAt,
+        },
+      });
+      agreementId = agreement.id;
+
       const created = await tx.booking.create({
         data: {
           serviceRequestId: quote.requestId,
           quoteId: quote.id,
+          agreementId: agreement.id,
           clientId: clientProfile.id,
           providerId: quote.providerId,
           status: 'ACCEPTED',
-          agreedPrice: quote.price,
+          agreedPrice,
           currency: quote.currency,
-          // The quote's proposed date becomes the booking's schedule, so the
-          // reminder job has something to fire on and both sides see the same
-          // agreed time instead of "no date set".
-          scheduledAt: quote.proposedDate ?? undefined,
+          scheduledAt: agreedDate ?? undefined,
         },
       });
       await tx.bookingStatusHistory.create({
         data: {
           bookingId: created.id,
           toStatus: 'ACCEPTED',
-          note: quote.proposedDate
-            ? `Quote accepted by client — scheduled for ${quote.proposedDate.toISOString().slice(0, 10)}`
-            : 'Quote accepted by client',
+          note: agreedDate
+            ? `Price agreed — scheduled for ${agreedDate.toISOString().slice(0, 10)}`
+            : 'Price agreed',
         },
+      });
+
+      conversationEvent = await this.messaging.createConversationEvent({
+        requestId: quote.requestId,
+        senderId: userId,
+        kind: MessageKind.PRICE_AGREEMENT,
+        quoteId: quote.id,
+        ...(agreedRevision?.id ? { quoteRevisionId: agreedRevision.id } : {}),
+        agreementId: agreement.id,
+        body: null,
+        tx,
       });
       return created;
     });
+
+    if (conversationEvent) {
+      this.messaging.publishConversationEvent(
+        conversationEvent.conversationId,
+        conversationEvent.message,
+        userId,
+      );
+    }
 
     const provider = await this.prisma.provider.findUniqueOrThrow({
       where: { id: quote.providerId },
@@ -385,20 +511,32 @@ export class QuotesService {
     await this.notifications.notify({
       userId: await this.providerUserId(quote.providerId),
       type: 'QUOTE_ACCEPTED',
-      title: 'Your quote was accepted',
-      body: `Your quote of ${formatRwf(quote.price)} was accepted. A booking has been created — open it to see the agreed details.`,
-      data: { quoteId, bookingId: booking.id },
+      title: 'Price agreed',
+      body: `The price of ${formatMoney(agreedPrice, quote.currency)} was agreed. The booking is ready to confirm.`,
+      data: {
+        quoteId,
+        bookingId: booking.id,
+        agreementId,
+        amount: String(agreedPrice),
+        currency: quote.currency,
+      },
     });
     await this.notifications.notify({
       userId: await this.requestClientUserId(quote.requestId),
       type: 'BOOKING_CREATED',
-      title: 'Booking confirmed',
-      body: `Your booking with ${provider.businessName} has been created at the agreed price of ${formatRwf(quote.price)}.`,
-      data: { bookingId: booking.id },
+      title: 'Price agreed',
+      body: `You agreed to ${formatMoney(agreedPrice, quote.currency)} with ${provider.businessName}. Confirm the booking when you are ready.`,
+      data: {
+        bookingId: booking.id,
+        agreementId,
+        amount: String(agreedPrice),
+        currency: quote.currency,
+        audience: 'CLIENT',
+      },
     });
 
-    await this.interactions.record(clientUserId, 'ACCEPT_QUOTE', 'QUOTE', quoteId);
-    await this.interactions.record(clientUserId, 'CREATE_BOOKING', 'BOOKING', booking.id);
+    await this.interactions.record(userId, 'ACCEPT_QUOTE', 'QUOTE', quoteId);
+    await this.interactions.record(userId, 'CREATE_BOOKING', 'BOOKING', booking.id);
 
     return booking;
   }
@@ -529,10 +667,7 @@ export class QuotesService {
   }
 }
 
-// A quote's price is a Prisma Decimal, so `toLocaleString` isn't available on
-// it directly — this normalises it to a grouped numeric string for the
-// notification copy ("25,000 RWF"). `2` decimals are dropped because prices
-// are whole RWF amounts in practice and the extra `.00` only adds noise.
-function formatRwf(value: Prisma.Decimal | number | string): string {
-  return `${Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 })} RWF`;
+function formatMoney(value: Prisma.Decimal | number | string, currency?: string | null): string {
+  const amount = Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  return `${amount} ${currency || ''}`.trim();
 }

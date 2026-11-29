@@ -22,14 +22,14 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     fr: { title: 'Nouvelle demande de service', body: '{clientName} a envoyé une demande pour {serviceName}.' },
   },
   NEW_QUOTE: {
-    en: { title: 'New quote received', body: '{providerName} sent you a quote.' },
-    rw: { title: 'Igiciro gishya', body: '{providerName} yaguhaye igiciro.' },
-    fr: { title: 'Nouveau devis reçu', body: '{providerName} vous a envoyé un devis.' },
+    en: { title: 'New price offer', body: 'A price offer of {amount} {currency} is waiting for you.' },
+    rw: { title: 'Igitaramo gishya cyigiciro', body: 'Igitaramo cyigiciro cya {amount} {currency} kiri hano.' },
+    fr: { title: 'Nouvelle offre de prix', body: 'Une offre de {amount} {currency} vous attend.' },
   },
   QUOTE_ACCEPTED: {
-    en: { title: 'Quote accepted', body: 'Your quote was accepted. Continue to booking.' },
-    rw: { title: 'Igiciro cyemejwe', body: 'Igiciro cyawe cyemejwe. Komera kugirango ubuke.' },
-    fr: { title: 'Devis accepté', body: 'Votre devis a été accepté. Passez à la réservation.' },
+    en: { title: 'Price agreed', body: 'The price of {amount} {currency} was agreed. The booking is ready to confirm.' },
+    rw: { title: 'Igiciro cyemejwe', body: 'Igiciro cya {amount} {currency} cyemejwe. Ubukode bwiteguye kwemezwa.' },
+    fr: { title: 'Prix convenu', body: 'Le prix de {amount} {currency} a été convenu. La réservation est prête à être confirmée.' },
   },
   QUOTE_REJECTED: {
     en: { title: 'Quote declined', body: 'Your quote was declined. You can send a new one.' },
@@ -37,9 +37,9 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     fr: { title: 'Devis refusé', body: 'Votre devis a été refusé. Vous pouvez en envoyer un nouveau.' },
   },
   QUOTE_UPDATED: {
-    en: { title: 'Quote updated', body: '{providerName} updated a quote.' },
-    rw: { title: 'Igiciro cyahinduwe', body: '{providerName} yahinduye igiciro.' },
-    fr: { title: 'Devis mis à jour', body: '{providerName} a mis à jour un devis.' },
+    en: { title: 'New price offer', body: 'A new price of {amount} {currency} was suggested.' },
+    rw: { title: 'Igitaramo gishya cyigiciro', body: 'Igiciro gishya cya {amount} {currency} cyasabwe.' },
+    fr: { title: 'Nouvelle offre de prix', body: 'Un nouveau prix de {amount} {currency} a été proposé.' },
   },
   NEW_MESSAGE: {
     en: { title: 'New message', body: 'You have a new message from {senderName}.' },
@@ -47,9 +47,9 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     fr: { title: 'Nouveau message', body: 'Vous avez un nouveau message de {senderName}.' },
   },
   BOOKING_CREATED: {
-    en: { title: 'Booking confirmed', body: 'Your {serviceName} booking is confirmed.' },
-    rw: { title: 'Ubukode bwemejwe', body: 'Ubukode bwawe bwa {serviceName} bwemejwe.' },
-    fr: { title: 'Réservation confirmée', body: 'Votre réservation {serviceName} est confirmée.' },
+    en: { title: 'Price agreed', body: 'You agreed to {amount} {currency}. Confirm the booking when you are ready.' },
+    rw: { title: 'Igiciro cyemejwe', body: 'Wemeje {amount} {currency}. Emeza ubukode igihe ubishaka.' },
+    fr: { title: 'Prix convenu', body: 'Vous avez accepté {amount} {currency}. Confirmez la réservation quand vous le souhaitez.' },
   },
   BOOKING_REMINDER: {
     en: { title: 'Booking reminder', body: 'Your {serviceName} booking is coming up soon.' },

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,6 +26,7 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
+import { PriceAgreementCard, PriceOfferCard } from '@/src/components/domain/ChatPriceCards';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Avatar } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -36,10 +37,12 @@ import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { useMessagingSocket } from '@/src/features/messaging/useMessagingSocket';
-import { queryKeys, useMessages } from '@/src/hooks/queries';
+import { queryKeys, useMessages, useNegotiation } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
+import { requestsApi } from '@/src/services/api/endpoints/requests';
+import { toApiError } from '@/src/services/api/errors';
 import { connectSocket, getSocket } from '@/src/services/socket';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -70,6 +73,8 @@ export default function ChatScreen() {
     queryFn: () => messagingApi.conversation(id!),
     enabled: Boolean(id),
   });
+  const requestId = conversation.data?.serviceRequestId ?? conversation.data?.serviceRequest?.id;
+  const negotiation = useNegotiation(requestId);
   const [items, setItems] = useState<ChatMessage[]>([]);
   const [pending, setPending] = useState<PendingSend[]>([]);
   const [draft, setDraft] = useState('');
@@ -136,6 +141,10 @@ export default function ChatScreen() {
     onMessageNew: (message: ChatMessage) => {
       if (message.conversationId !== id) return;
       setItems((current) => (current.some((item) => item.id === message.id) ? current : [...current, message]));
+      if (message.kind && message.kind !== 'TEXT') {
+        const relatedRequestId = conversation.data?.serviceRequestId ?? conversation.data?.serviceRequest?.id;
+        if (relatedRequestId) void queryClient.invalidateQueries({ queryKey: queryKeys.negotiation(relatedRequestId) });
+      }
       setPending((current) => {
         const matches = current.filter((item) => {
           if (item.status !== 'pending' || message.senderId !== user?.id) return false;
@@ -328,6 +337,45 @@ export default function ChatScreen() {
     router.back();
   };
 
+  const invalidatePricing = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.messages(id ?? '') }),
+      queryClient.invalidateQueries({ queryKey: conversationKey }),
+      ...(requestId ? [queryClient.invalidateQueries({ queryKey: queryKeys.negotiation(requestId) })] : []),
+    ]);
+  };
+
+  const acceptOffer = useMutation({
+    mutationFn: async (message: ChatMessage): Promise<void> => {
+      if (!message.quote?.id) throw new Error('Missing price offer');
+      await requestsApi.acceptQuote(message.quote.id, message.quoteRevision?.id);
+    },
+    onSuccess: () => void invalidatePricing(),
+    onError: () => Alert.alert(t('messaging.title'), t('pricing.errorOffer')),
+  });
+
+  const suggestPrice = useMutation({
+    mutationFn: async ({ message, price, conditions }: { message: ChatMessage; price: number; conditions: string }) => {
+      const quoteId = message.quote?.id;
+      if (!quoteId) throw new Error('Missing price offer');
+      const pendingRevision = message.quoteRevision?.status === 'PENDING' ? message.quoteRevision : null;
+      if (pendingRevision) await requestsApi.rejectRevision(pendingRevision.id);
+      return requestsApi.createRevision(quoteId, price, conditions || undefined);
+    },
+    onSuccess: () => void invalidatePricing(),
+    onError: (error) => Alert.alert(t('messaging.title'), toApiError(error).message || t('pricing.errorSuggestion')),
+  });
+
+  const confirmBooking = useMutation({
+    mutationFn: () => {
+      const bookingId = negotiation.data?.booking?.id;
+      if (!bookingId) throw new Error('Missing booking');
+      return requestsApi.updateBookingStatus(bookingId, 'CONFIRMED');
+    },
+    onSuccess: () => void invalidatePricing(),
+    onError: () => Alert.alert(t('messaging.title'), t('pricing.errorConfirmation')),
+  });
+
   const openTarget = () => {
     if (!conversation.data) return;
     if (conversation.data.serviceRequest?.id) {
@@ -426,6 +474,18 @@ export default function ChatScreen() {
               const mine = message.senderId === user?.id;
               const isRead = mine && readAt > 0 && new Date(message.createdAt).getTime() <= readAt;
               const isVideo = message.attachments?.some((attachment) => attachment.mimeType?.startsWith('video/'));
+              const pendingRevision = message.quoteRevision?.status === 'PENDING' ? message.quoteRevision : null;
+              const offerPending =
+                pendingRevision != null ||
+                (!message.quoteRevision && message.quote?.status === 'PENDING');
+              const canAct = !mine && (pendingRevision ? pendingRevision.proposedBy !== user?.role : user?.role === 'CLIENT');
+              const canOfferAction = canAct && offerPending;
+              const bookingConfirmed =
+                message.kind === 'BOOKING_CONFIRMED' || negotiation.data?.booking?.status === 'CONFIRMED';
+              const canConfirmBooking =
+                !bookingConfirmed &&
+                Boolean(negotiation.data?.booking?.id) &&
+                negotiation.data?.booking?.status === 'ACCEPTED';
               return (
                 <View key={message.id} style={styles.group}>
                   {separator ? (
@@ -433,6 +493,29 @@ export default function ChatScreen() {
                       <Text style={[typography.caption, { color: colors.textMuted }]}>{separator}</Text>
                     </View>
                   ) : null}
+                  {message.kind === 'PRICE_OFFER' ? (
+                    <PriceOfferCard
+                      message={message}
+                      mine={mine}
+                      canAccept={canOfferAction}
+                      canSuggest={canOfferAction}
+                      busy={acceptOffer.isPending || suggestPrice.isPending}
+                      onAccept={() => acceptOffer.mutate(message)}
+                      onSuggest={(price, conditions) => suggestPrice.mutate({ message, price, conditions })}
+                    />
+                  ) : null}
+                  {message.kind === 'PRICE_AGREEMENT' || message.kind === 'BOOKING_CONFIRMED' ? (
+                    <PriceAgreementCard
+                      message={message}
+                      agreement={negotiation.data?.agreement ?? message.agreement}
+                      mine={mine}
+                      confirmed={bookingConfirmed}
+                      canConfirm={canConfirmBooking}
+                      busy={confirmBooking.isPending}
+                      onConfirm={() => confirmBooking.mutate()}
+                    />
+                  ) : null}
+                  {message.kind === 'TEXT' || !message.kind ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('messaging.details')}
@@ -509,6 +592,7 @@ export default function ChatScreen() {
                       </View>
                     </View>
                   </Pressable>
+                  ) : null}
                 </View>
               );
             })

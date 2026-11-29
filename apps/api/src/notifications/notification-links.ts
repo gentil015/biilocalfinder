@@ -29,10 +29,10 @@ export function notificationLink(
   if (conversationId && (type === 'NEW_MESSAGE' || type === 'DISPUTE_RESPONSE')) {
     return { href: `${base}/messages/${conversationId}`, label: 'View message' };
   }
-  if (requestId && ['NEW_SERVICE_REQUEST', 'NEW_QUOTE', 'QUOTE_ACCEPTED', 'QUOTE_REJECTED', 'QUOTE_UPDATED'].includes(type)) {
+  if (requestId && ['NEW_SERVICE_REQUEST', 'NEW_QUOTE', 'QUOTE_REJECTED', 'QUOTE_UPDATED'].includes(type)) {
     return { href: `${base}/provider/requests/${requestId}`, label: 'View request' };
   }
-  if (bookingId && ['BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
+  if (bookingId && ['QUOTE_ACCEPTED', 'BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
     return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };
   }
   if (disputeId && ['DISPUTE_OPENED', 'DISPUTE_RESPONSE', 'DISPUTE_UNDER_REVIEW', 'DISPUTE_RESOLVED'].includes(type)) {

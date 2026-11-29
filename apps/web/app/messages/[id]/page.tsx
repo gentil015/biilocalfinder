@@ -6,7 +6,15 @@ import { useI18n } from '@/components/locale-provider';
 import { Paperclip, Send, X } from 'lucide-react';
 import { BackButton } from '@/components/back-button';
 import { ReportButton } from '@/components/report-button';
-import { messagingApi, type UploadedMessageAttachment } from '@/lib/api';
+import {
+  ApiError,
+  bookingsApi,
+  messagingApi,
+  quotesApi,
+  requestsApi,
+  type UploadedMessageAttachment,
+} from '@/lib/api';
+import { useMoneyLabel } from '@/components/pricing';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
 
@@ -59,8 +67,145 @@ function AttachmentMedia({ attachment }: { attachment: any }) {
   );
 }
 
+function PriceOfferCard({
+  message,
+  canAccept,
+  canSuggest,
+  busy,
+  onAccept,
+  onSuggest,
+}: {
+  message: any;
+  canAccept: boolean;
+  canSuggest: boolean;
+  busy: boolean;
+  onAccept: () => void;
+  onSuggest: (price: string, note: string) => void;
+}) {
+  const { t } = useI18n();
+  const money = useMoneyLabel();
+  const [suggesting, setSuggesting] = useState(false);
+  const [price, setPrice] = useState('');
+  const [note, setNote] = useState('');
+  const revision = message.quoteRevision;
+  const quote = message.quote;
+  const priceValue = revision?.price ?? quote?.price;
+  const currency = quote?.currency ?? null;
+  const conditions = revision?.message || quote?.description || t('pricing.noConditions');
+
+  return (
+    <div className="w-full max-w-sm rounded-2xl border border-brand-200 bg-surface p-4 shadow-xs">
+      <p className="eyebrow-muted">{t('pricing.servicePriceOffer')}</p>
+      <p className="mt-1.5 font-display text-2xl font-extrabold tabular tracking-tight text-ink-950">
+        {priceValue != null ? money(priceValue, currency) : t('pricing.priceUnavailable')}
+      </p>
+      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-600">{conditions}</p>
+      {(canAccept || canSuggest) && (
+        <div className="mt-3 space-y-3 border-t border-ink-100 pt-3">
+          <div className="flex flex-wrap gap-2">
+            {canAccept && (
+              <button type="button" disabled={busy} onClick={onAccept} className="btn-primary btn-sm">
+                {t('pricing.acceptPrice')}
+              </button>
+            )}
+            {canSuggest && (
+              <button type="button" disabled={busy} onClick={() => setSuggesting((open) => !open)} className="btn-secondary btn-sm">
+                {t('pricing.suggestAnotherPrice')}
+              </button>
+            )}
+          </div>
+          {canSuggest && suggesting && (
+            <form
+              className="space-y-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onSuggest(price, note);
+                setPrice('');
+                setNote('');
+                setSuggesting(false);
+              }}
+            >
+              <label className="sr-only" htmlFor={`offer-price-${message.id}`}>
+                {t('pricing.yourPrice')}
+              </label>
+              <input
+                id={`offer-price-${message.id}`}
+                type="number"
+                min={0}
+                required
+                placeholder={t('pricing.yourPrice')}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+              />
+              <label className="sr-only" htmlFor={`offer-note-${message.id}`}>
+                {t('pricing.conditions')}
+              </label>
+              <textarea
+                id={`offer-note-${message.id}`}
+                rows={2}
+                placeholder={t('pricing.conditions')}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+              <button type="submit" disabled={busy} className="btn-primary btn-sm w-full">
+                {t('pricing.sendSuggestion')}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PriceAgreementCard({
+  agreement,
+  confirmed,
+  canConfirm,
+  busy,
+  onConfirm,
+}: {
+  agreement: any;
+  confirmed: boolean;
+  canConfirm: boolean;
+  busy: boolean;
+  onConfirm: () => void;
+}) {
+  const { t } = useI18n();
+  const money = useMoneyLabel();
+  return (
+    <div className="w-full max-w-sm rounded-2xl border border-success-200 bg-success-50 p-4 shadow-xs">
+      <p className="eyebrow-muted text-success-700">{confirmed ? t('pricing.bookingConfirmed') : t('pricing.priceAgreed')}</p>
+      <p className="mt-1.5 text-xs font-semibold text-ink-500">{t('pricing.finalAmount')}</p>
+      <p className="font-display text-2xl font-extrabold tabular tracking-tight text-ink-950">
+        {money(agreement?.finalPrice, agreement?.currency)}
+      </p>
+      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-600">
+        {agreement?.conditions || t('pricing.noConditions')}
+      </p>
+      {canConfirm && !confirmed && (
+        <button type="button" disabled={busy} onClick={onConfirm} className="btn-primary btn-sm mt-3 w-full">
+          {t('pricing.confirmBooking')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function agreementFromMessage(message: any) {
+  if (message.agreement) return message.agreement;
+  if (message.quote) {
+    return {
+      finalPrice: message.quote.price,
+      currency: message.quote.currency,
+      conditions: message.quote.description,
+    };
+  }
+  return null;
+}
+
 export default function ConversationThreadPage() {
-  const { translateMessage: tr } = useI18n();
+  const { t, translateMessage: tr } = useI18n();
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
   const [messages, setMessages] = useState<any[]>([]);
@@ -70,15 +215,38 @@ export default function ConversationThreadPage() {
   const [pendingAttachments, setPendingAttachments] = useState<UploadedMessageAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [booking, setBooking] = useState<{ id: string; status: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [agreement, setAgreement] = useState<any>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  function loadNegotiation(requestId: string) {
+    requestsApi
+      .negotiation(requestId)
+      .then((data) => {
+        setBooking(data?.booking ? { id: data.booking.id, status: data.booking.status } : null);
+        setAgreement(data?.agreement ?? null);
+      })
+      .catch(() => {
+        setBooking(null);
+        setAgreement(null);
+      });
+  }
 
   useEffect(() => {
     messagingApi.messages(id).then(setMessages);
     // Participants are the source of truth for the header: a brand-new thread
     // contains only the client's own opening message, so deriving the
     // counterpart from incoming messages alone would render a blank title.
-    messagingApi.conversation(id).then(setConversation).catch(() => {});
+    messagingApi
+      .conversation(id)
+      .then((data) => {
+        setConversation(data);
+        if (data?.serviceRequest?.id) loadNegotiation(data.serviceRequest.id);
+      })
+      .catch(() => {});
     messagingApi.markRead(id).catch(() => {});
 
     const socket = getSocket();
@@ -89,6 +257,14 @@ export default function ConversationThreadPage() {
     const onNewMessage = (message: any) => {
       if (message.conversationId !== id) return;
       setMessages((prev) => [...prev, message]);
+      if (message.kind === 'PRICE_AGREEMENT' || message.kind === 'BOOKING_CONFIRMED') {
+        messagingApi
+          .conversation(id)
+          .then((data) => {
+            if (data?.serviceRequest?.id) loadNegotiation(data.serviceRequest.id);
+          })
+          .catch(() => {});
+      }
     };
     const onTyping = (payload: { isTyping: boolean }) => setOthersTyping(payload.isTyping);
 
@@ -159,6 +335,71 @@ export default function ConversationThreadPage() {
       setBody(previousBody);
       setPendingAttachments(previousAttachments);
       setUploadError(err instanceof Error ? err.message : 'Could not send that message.');
+    }
+  }
+
+  async function refreshMessages() {
+    const latest = await messagingApi.messages(id);
+    setMessages(latest);
+  }
+
+  function offerActions(m: any) {
+    const mine = !!m?.sender?.id && m.sender.id === user?.id;
+    const quotePending = m.quote?.status === 'PENDING';
+    return {
+      canAccept: !mine && quotePending,
+      canSuggest: !mine && quotePending,
+    };
+  }
+
+  async function acceptOffer(m: any) {
+    if (!m.quote?.id || busy) return;
+    setBusy(true);
+    setCardError(null);
+    try {
+      await quotesApi.accept(m.quote.id, m.quoteRevision?.id);
+      await refreshMessages();
+      const requestId = conversation?.serviceRequest?.id;
+      if (requestId) loadNegotiation(requestId);
+    } catch (err) {
+      setCardError(err instanceof ApiError ? tr(err.message) : t('pricing.errorOffer'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function suggestPrice(m: any, price: string, note: string) {
+    if (!m.quote?.id || busy) return;
+    setBusy(true);
+    setCardError(null);
+    try {
+      if (m.quoteRevision?.status === 'PENDING') await quotesApi.rejectRevision(m.quoteRevision.id);
+      await quotesApi.proposeRevision(m.quote.id, {
+        price: Number(price),
+        message: note.trim() || undefined,
+      });
+      await refreshMessages();
+    } catch (err) {
+      setCardError(err instanceof ApiError ? tr(err.message) : t('pricing.errorSuggestion'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmBooking() {
+    if (!booking?.id || busy) return;
+    setBusy(true);
+    setCardError(null);
+    try {
+      await bookingsApi.updateStatus(booking.id, 'CONFIRMED');
+      setBooking({ ...booking, status: 'CONFIRMED' });
+      await refreshMessages();
+      const requestId = conversation?.serviceRequest?.id;
+      if (requestId) loadNegotiation(requestId);
+    } catch (err) {
+      setCardError(err instanceof ApiError ? tr(err.message) : t('pricing.errorConfirmation'));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -265,32 +506,58 @@ export default function ConversationThreadPage() {
                         </span>
                       )}
 
-                      <div className={`max-w-[78%] ${mine ? 'items-end' : 'items-start'} flex flex-col`}>
+                      <div className={`${m.kind && m.kind !== 'TEXT' ? 'w-full max-w-[85%]' : 'max-w-[78%]'} ${mine ? 'items-end' : 'items-start'} flex flex-col`}>
                         {!mine && (
                           <span className="mb-1 px-1 text-2xs font-semibold text-ink-400">
                             {senderName(m, mine, tr)}
                           </span>
                         )}
-                        <div
-                          className={`overflow-hidden rounded-2xl text-sm leading-relaxed ${
-                            m.attachments?.length > 0 ? 'p-1.5' : 'px-3.5 py-2'
-                          } ${
-                            mine
-                              ? 'rounded-br-md bg-brand-600 text-white dark:text-home-night'
-                              : 'rounded-bl-md bg-ink-100 text-ink-900'
-                          }`}
-                        >
-                          {m.attachments?.length > 0 && (
-                            <div className={`flex flex-col gap-1.5 ${m.body?.trim() ? 'mb-1.5' : ''}`}>
-                              {m.attachments.map((a: any) => (
-                                <AttachmentMedia key={a.id} attachment={a} />
-                              ))}
-                            </div>
-                          )}
-                          {m.body?.trim() && (
-                            <p className={m.attachments?.length > 0 ? 'px-2 pb-1' : undefined}>{m.body}</p>
-                          )}
-                        </div>
+                        {m.kind === 'PRICE_OFFER' && (m.quote || m.quoteRevision) ? (
+                          <PriceOfferCard
+                            message={m}
+                            {...offerActions(m)}
+                            busy={busy}
+                            onAccept={() => void acceptOffer(m)}
+                            onSuggest={(price, note) => void suggestPrice(m, price, note)}
+                          />
+                        ) : m.kind === 'PRICE_AGREEMENT' && (m.agreement || agreement) ? (
+                          <PriceAgreementCard
+                            agreement={agreementFromMessage(m) ?? agreement}
+                            confirmed={booking?.status === 'CONFIRMED'}
+                            canConfirm={booking?.status === 'ACCEPTED'}
+                            busy={busy}
+                            onConfirm={() => void confirmBooking()}
+                          />
+                        ) : m.kind === 'BOOKING_CONFIRMED' ? (
+                          <PriceAgreementCard
+                            agreement={agreementFromMessage(m) ?? agreement}
+                            confirmed
+                            canConfirm={false}
+                            busy={false}
+                            onConfirm={() => {}}
+                          />
+                        ) : (
+                          <div
+                            className={`overflow-hidden rounded-2xl text-sm leading-relaxed ${
+                              m.attachments?.length > 0 ? 'p-1.5' : 'px-3.5 py-2'
+                            } ${
+                              mine
+                                ? 'rounded-br-md bg-brand-600 text-white dark:text-home-night'
+                                : 'rounded-bl-md bg-ink-100 text-ink-900'
+                            }`}
+                          >
+                            {m.attachments?.length > 0 && (
+                              <div className={`flex flex-col gap-1.5 ${m.body?.trim() ? 'mb-1.5' : ''}`}>
+                                {m.attachments.map((a: any) => (
+                                  <AttachmentMedia key={a.id} attachment={a} />
+                                ))}
+                              </div>
+                            )}
+                            {m.body?.trim() && (
+                              <p className={m.attachments?.length > 0 ? 'px-2 pb-1' : undefined}>{m.body}</p>
+                            )}
+                          </div>
+                        )}
                         <time
                           dateTime={m.createdAt}
                           className="mt-1 px-1 text-2xs text-ink-400"
@@ -345,7 +612,7 @@ export default function ConversationThreadPage() {
           void send();
         }}
       >
-        {(pendingAttachments.length > 0 || uploadError) && (
+        {(pendingAttachments.length > 0 || uploadError || cardError) && (
           <div className="mb-2">
             {pendingAttachments.length > 0 && (
               <ul className="flex flex-wrap gap-2">
@@ -375,6 +642,11 @@ export default function ConversationThreadPage() {
             {uploadError && (
               <p className="error-text mt-1.5" role="alert">
                 {tr(uploadError)}
+              </p>
+            )}
+            {cardError && (
+              <p className="error-text mt-1.5" role="alert">
+                {cardError}
               </p>
             )}
           </div>

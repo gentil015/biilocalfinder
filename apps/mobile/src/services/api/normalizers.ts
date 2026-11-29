@@ -6,6 +6,7 @@ import type {
   ReviewItem,
   ReviewSummary,
   ServiceRequestItem,
+  PriceAgreement,
 } from '@/src/types/api';
 
 type Loose = any;
@@ -24,6 +25,24 @@ export function normalizeAvailability(value: unknown): AvailabilitySummary | nul
     nextAvailableDate: text(source.nextAvailableDate),
     nextAvailableLabel: text(source.nextAvailableLabel) ?? (source.availableToday ? 'Available today' : 'Availability not available'),
     todayHours: text(source.todayHours),
+  };
+}
+
+export function normalizeAgreement(value: unknown): PriceAgreement | null {
+  if (!value || typeof value !== 'object') return null;
+  const source = value as Loose;
+  if (source.finalPrice === undefined && source.agreedPrice === undefined) return null;
+  return {
+    ...source,
+    id: String(source.id ?? ''),
+    finalPrice: Number(source.finalPrice ?? source.agreedPrice),
+    currency: text(source.currency),
+    conditions: text(source.conditions),
+    includedItems: Array.isArray(source.includedItems) ? source.includedItems : [],
+    excludedItems: Array.isArray(source.excludedItems) ? source.excludedItems : [],
+    serviceTitle: text(source.serviceTitle),
+    requestTitle: text(source.requestTitle),
+    agreedAt: text(source.agreedAt),
   };
 }
 
@@ -61,6 +80,7 @@ export function normalizeOffering(value: Loose): OfferingItem {
     description: text(value.description),
     basePrice: value.basePrice === null || value.basePrice === undefined ? null : Number(value.basePrice),
     priceType: text(value.priceType),
+    pricingMode: value.pricingMode ?? null,
     duration: value.duration ?? null,
     isActive: value.isActive !== false,
     attributeValues: value.attributeValues && typeof value.attributeValues === 'object' ? value.attributeValues : {},
@@ -113,6 +133,7 @@ export function normalizeBooking(value: Loose): BookingItem {
     serviceRequest: value.serviceRequest ?? value.request ?? null,
     note: text(value.note) ?? text(value.paymentArrangementNote),
     paymentArrangementNote: text(value.paymentArrangementNote),
+    agreement: normalizeAgreement(value.agreement),
     statusHistory: Array.isArray(value.statusHistory) ? value.statusHistory : [],
   };
 }
@@ -140,6 +161,7 @@ export function normalizeServiceRequest(value: Loose): ServiceRequestItem {
     assignedTo,
     assignedMembership: value.assignedMembership ?? null,
     serviceOffering: value.serviceOffering ? normalizeOffering(value.serviceOffering) : null,
+    locationNote: text(value.locationNote),
     attributeSnapshots,
     booking: value.booking ? normalizeBooking(value.booking) : null,
   };

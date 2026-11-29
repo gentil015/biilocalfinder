@@ -54,6 +54,7 @@ export const serviceRequestSchema = z.object({
   budgetMin: z.number().min(0).optional(),
   budgetMax: z.number().min(0).optional(),
   additionalNotes: z.string().max(2000).optional(),
+  locationNote: z.string().max(200).optional(),
   locationId: uuidSchema.optional(),
   images: z.array(z.string()).max(5).optional(),
 }).superRefine((data, ctx) => {
@@ -75,6 +76,7 @@ const serviceRequestFormBaseSchema = z.object({
   budgetMin: z.union([z.literal(''), z.coerce.number().min(0)]).optional(),
   budgetMax: z.union([z.literal(''), z.coerce.number().min(0)]).optional(),
   additionalNotes: z.string().max(2000).optional(),
+  locationNote: z.string().max(200).optional(),
   locationId: uuidSchema.optional(),
   images: z.array(z.string()).max(5).optional(),
 });
@@ -92,7 +94,7 @@ export const offeringSchema = z.object({
   title: z.string().trim().max(120).optional(),
   description: z.string().trim().max(4000).optional(),
   basePrice: z.number().min(0).optional(),
-  priceType: z.enum(['FIXED', 'HOURLY', 'PER_DAY', 'STARTING_FROM', 'CUSTOM_QUOTE']),
+  pricingMode: z.enum(['FIXED', 'STARTING_FROM', 'DISCUSS']),
   duration: z.string().trim().max(100).optional(),
 });
 
@@ -104,7 +106,7 @@ export const offeringFormSchema = z.object({
     .string()
     .optional()
     .refine((value) => !value || (Number.isFinite(Number(value)) && Number(value) >= 0), 'Enter a valid price'),
-  priceType: z.enum(['FIXED', 'HOURLY', 'PER_DAY', 'STARTING_FROM', 'CUSTOM_QUOTE']),
+  pricingMode: z.enum(['FIXED', 'STARTING_FROM', 'DISCUSS']),
   duration: z.string().trim().max(100).optional(),
 });
 

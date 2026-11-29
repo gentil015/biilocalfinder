@@ -3,109 +3,190 @@
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Inbox, AlertCircle, Lock, Globe } from 'lucide-react';
-import { requestsApi } from '@/lib/api';
-import { StatusBadge } from '@/components/status-badge';
-import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
-import { HelpHint } from '@/components/help-hint';
+import { AlertCircle, Inbox } from 'lucide-react';
+import { requestsApi, ApiError } from '@/lib/api';
+import { EmptyState, LoadingBlock, PageHeader } from '@/components/ui/page';
+
+type RequestSection = 'new' | 'reviewing' | 'conversations' | 'confirmed' | 'completed';
+
+const SECTIONS: RequestSection[] = ['new', 'reviewing', 'conversations', 'confirmed', 'completed'];
+
+function sectionFor(request: any): RequestSection {
+  const status = request?.status;
+  const bookingStatus = request?.booking?.status;
+  const quotes: any[] = request?.quotes ?? [];
+
+  if (
+    bookingStatus === 'COMPLETED' ||
+    bookingStatus === 'CANCELLED' ||
+    status === 'CANCELLED' ||
+    status === 'EXPIRED'
+  ) {
+    return 'completed';
+  }
+  if (
+    request?.booking ||
+    status === 'ACCEPTED' ||
+    status === 'BOOKED' ||
+    quotes.some((q) => q.status === 'ACCEPTED')
+  ) {
+    return 'confirmed';
+  }
+  if (status === 'NEGOTIATING' || quotes.some((q) => q.status !== 'PENDING')) {
+    return 'conversations';
+  }
+  if (status === 'QUOTED' || quotes.length > 0) {
+    return 'reviewing';
+  }
+  return 'new';
+}
 
 export default function IncomingRequestsPage() {
-  const { translateMessage: tr } = useI18n();
+  const { t, formats } = useI18n();
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [decliningId, setDecliningId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
 
   useEffect(() => {
     requestsApi
       .incoming()
       .then(setRequests)
-      .catch(() => setError('Unable to load requests'))
+      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t('provider.requests.error')))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
+
+  async function decline(id: string) {
+    if (decliningId) return;
+    setDecliningId(id);
+    setActionError(null);
+    try {
+      await requestsApi.decline(id);
+      setRequests((current) => current.filter((r) => r.id !== id));
+    } catch (err) {
+      setActionError({ id, message: err instanceof ApiError ? err.message : t('requestActions.error') });
+    } finally {
+      setDecliningId(null);
+    }
+  }
+
+  const grouped = SECTIONS.map((section) => ({
+    section,
+    items: requests.filter((r) => sectionFor(r) === section),
+  }));
 
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow={tr("Provider")}
-        title={tr("Incoming requests")}
-        description={tr("Service requests that match your services, and where each one stands.")}
-        actions={<HelpHint text="Private requests are sent only to you. Open requests can go to matching providers — send a quote to respond." />}
+        eyebrow={t('provider.requests.eyebrow')}
+        title={t('provider.requests.title')}
+        description={t('provider.requests.description')}
       />
 
-      {loading && <LoadingBlock label={tr("Loading requests…")} />}
+      {loading && <LoadingBlock label={t('provider.requests.loading')} />}
 
       {error && (
-        <div className="alert alert-error">
+        <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {tr(error)}
+          {error}
         </div>
       )}
 
       {!loading && !error && requests.length === 0 && (
         <EmptyState
           icon={Inbox}
-          title={tr("No incoming requests yet")}
-          body="When a client posts a request that matches your services, you'll see it here. To get more requests: add your services, complete verification, and keep your profile updated."
-          action={
-            <>
-              <Link href="/provider/offerings/new" className="btn-primary">
-                {tr("Add your first service")}
-              </Link>
-              <Link href="/provider/verification" className="btn-secondary">
-                {tr("Get verified")}
-              </Link>
-            </>
-          }
+          title={t('provider.requests.emptyTitle')}
+          body={t('provider.requests.emptyBody')}
         />
       )}
 
-      <ul className="space-y-3">
-        {requests.map((r) => (
-          <li key={r.id}>
-            <Link
-              href={`/provider/requests/${r.id}`}
-              className="surface-card-interactive group flex items-center justify-between gap-4 p-4 sm:p-5"
-            >
-              <div className="min-w-0 flex-1">
-                <h3 className="truncate text-sm font-bold text-ink-950 group-hover:text-brand-700">
-                  {r.title}
-                </h3>
-                {r.description && (
-                  <p className="mt-1 line-clamp-1 text-sm text-ink-500">{r.description}</p>
-                )}
-                <p className="mt-2 flex items-center gap-2 text-xs font-medium text-ink-400">
-                  {r.providerId && !r.isPublic ? (
-                    <>
-                      <span className="flex items-center gap-1 font-semibold text-brand-700">
-                        <Lock className="h-3 w-3" aria-hidden="true" /> {tr("Sent directly to you")}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                    </>
-                  ) : r.providerId && r.isPublic ? (
-                    <>
-                      <span className="flex items-center gap-1 font-semibold text-brand-700">
-                        <Globe className="h-3 w-3" aria-hidden="true" /> {tr("Open to you and others")}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="flex items-center gap-1">
-                        <Globe className="h-3 w-3" aria-hidden="true" /> {tr("Open request")}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                    </>
-                  )}
-                  {r.service?.name}
-                  {r.service?.name && r.client?.user ? ' · ' : ''}
-                  {r.client?.user ? `${r.client.user.firstName} ${r.client.user.lastName}` : ''}
-                </p>
-              </div>
-              <StatusBadge status={r.status} />
-            </Link>
-          </li>
+      {!loading &&
+        !error &&
+        grouped.map(({ section, items }) => (
+          <section key={section} className="mt-8">
+            <h2 className="mb-3 text-base font-bold text-ink-950">
+              {t(`provider.requests.section.${section}` as const)}
+            </h2>
+            {items.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-ink-200 bg-ink-50 px-4 py-5 text-sm text-ink-500">
+                {t(`provider.requests.section.${section}.empty` as const)}
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {items.map((r) => {
+                  const location = r.locationNote?.trim() || r.location?.name || t('provider.requests.noLocation');
+                  const requirement = r.description || r.additionalNotes || '';
+                  const busy = decliningId === r.id;
+
+                  return (
+                    <li key={r.id} className="surface-card p-4 sm:p-5">
+                      <Link href={`/provider/requests/${r.id}`} className="group block">
+                        <h3 className="truncate text-sm font-bold text-ink-950 group-hover:text-brand-700">
+                          {r.title}
+                        </h3>
+                        <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                          <div>
+                            <dt className="text-xs font-semibold text-ink-400">
+                              {t('provider.requests.service')}
+                            </dt>
+                            <dd className="font-medium text-ink-900">
+                              {r.service?.name ?? t('provider.requests.noService')}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs font-semibold text-ink-400">
+                              {t('provider.requests.date')}
+                            </dt>
+                            <dd className="font-medium text-ink-900">
+                              {r.preferredDate ? formats.date(r.preferredDate) : t('provider.requests.noDate')}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs font-semibold text-ink-400">
+                              {t('provider.requests.location')}
+                            </dt>
+                            <dd className="font-medium text-ink-900">{location}</dd>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <dt className="text-xs font-semibold text-ink-400">
+                              {t('provider.requests.requirements')}
+                            </dt>
+                            <dd className="whitespace-pre-wrap text-ink-700">
+                              {requirement || t('provider.requests.noDetails')}
+                            </dd>
+                          </div>
+                        </dl>
+                      </Link>
+                      <div className="mt-4 flex flex-wrap gap-2 border-t border-ink-100 pt-4">
+                        <Link href={`/provider/requests/${r.id}#quote`} className="btn-primary btn-sm">
+                          {t('requestActions.accept')}
+                        </Link>
+                        <Link href="/messages" className="btn-secondary btn-sm">
+                          {t('requestActions.discuss')}
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-busy={busy}
+                          onClick={() => decline(r.id)}
+                          className="btn-secondary btn-sm"
+                        >
+                          {busy ? t('requestActions.declining') : t('requestActions.cantHelp')}
+                        </button>
+                      </div>
+                      {actionError && actionError.id === r.id && !busy && (
+                        <p className="mt-2 text-xs font-medium text-danger-700" role="alert">
+                          {actionError.message}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         ))}
-      </ul>
     </main>
   );
 }

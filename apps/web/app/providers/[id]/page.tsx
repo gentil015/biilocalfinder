@@ -39,6 +39,7 @@ import { ReportButton } from '@/components/report-button';
 import { PortfolioGallery } from '@/components/portfolio-gallery';
 import { ProviderLocationMap } from '@/components/provider-location-map';
 import { ProviderServicesCatalogue } from '@/components/provider-services-catalogue';
+import { ProviderPriceSummary } from '@/components/pricing';
 import { ServesYourAreaCheck } from '@/components/serves-your-area-check';
 import { MessageProviderButton } from '@/components/message-provider-button';
 
@@ -262,10 +263,13 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
 
   const services: any[] = provider.services ?? [];
   const pricedServices = services.filter((s: any) => s.basePrice != null);
-  const startingPrice = pricedServices.length
-    ? Math.min(...pricedServices.map((s: any) => Number(s.basePrice)))
-    : null;
-  const currency = services.find((s: any) => s.currency)?.currency ?? 'RWF';
+  const cheapestService = pricedServices.reduce<any>(
+    (cheapest, service) =>
+      !cheapest || Number(service.basePrice) < Number(cheapest.basePrice) ? service : cheapest,
+    null,
+  );
+  const startingPrice = cheapestService ? Number(cheapestService.basePrice) : null;
+  const currency = cheapestService?.currency ?? null;
 
   const fullName = `${provider.user?.firstName ?? ''} ${provider.user?.lastName ?? ''}`.trim();
   const initial = provider.businessName?.charAt(0)?.toUpperCase() ?? 'P';
@@ -362,8 +366,8 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                     name: offering.title || offering.service?.name,
                     ...(offering.description ? { description: offering.description } : {}),
                   },
-                  ...(offering.basePrice != null
-                    ? { price: Number(offering.basePrice), priceCurrency: offering.currency || 'RWF' }
+                  ...(offering.basePrice != null && offering.currency
+                    ? { price: Number(offering.basePrice), priceCurrency: offering.currency }
                     : {}),
                 })),
               },
@@ -839,26 +843,9 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
             reachable while reading reviews. */}
         <aside className="space-y-4">
           <div className="surface-card overflow-hidden lg:sticky lg:top-24">
-            {startingPrice != null ? (
-              <div className="relative overflow-hidden bg-home-night px-5 py-4 text-white">
-                <div className="pointer-events-none absolute inset-0 bg-brand-gradient opacity-90" aria-hidden="true" />
-                <div className="relative">
-                  <p className="text-2xs font-bold uppercase tracking-[0.16em] text-white/50">
-                    Services from
-                  </p>
-                  <p className="mt-1 font-display text-2xl font-extrabold tabular tracking-tight">
-                    {startingPrice.toLocaleString()}{' '}
-                    <span className="text-sm font-semibold text-white/60">{currency}</span>
-                  </p>
-                  <p className="mt-1 text-2xs text-white/50">Final price agreed in the quote thread.</p>
-                </div>
-              </div>
-            ) : (
-              <div className="border-b border-ink-100 px-5 py-4">
-                <p className="text-2xs font-bold uppercase tracking-[0.16em] text-ink-400">Pricing</p>
-                <p className="mt-1 text-sm font-semibold text-ink-700">Contact for a quote</p>
-              </div>
-            )}
+            <div className="border-b border-ink-100 px-5 py-4">
+              <ProviderPriceSummary amount={startingPrice} currency={currency} />
+            </div>
 
             <div className="space-y-4 p-5">
               <div>

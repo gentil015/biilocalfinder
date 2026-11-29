@@ -1,51 +1,68 @@
-import { CalendarDays, MessageSquareText } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { CalendarDays, MapPin } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
-import { Badge } from '@/src/components/ui/Badges';
 import { Card } from '@/src/components/ui/Card';
+import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem } from '@/src/types/api';
-import { formatDate, formatMoney, statusLabel, truncate } from '@/src/utils/format';
+import { formatDate, truncate } from '@/src/utils/format';
 
-const toneFor = (status: string) =>
-  status === 'CANCELLED' || status === 'EXPIRED'
-    ? 'danger'
-    : status === 'BOOKED' || status === 'ACCEPTED'
-      ? 'success'
-      : status === 'QUOTED' || status === 'NEGOTIATING'
-        ? 'accent'
-        : 'neutral';
-
-export function RequestCard({ request, onPress }: { request: ServiceRequestItem; onPress: () => void }) {
+export function RequestCard({
+  request,
+  onPress,
+  action,
+}: {
+  request: ServiceRequestItem;
+  onPress: () => void;
+  action?: ReactNode;
+}) {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const serviceName = request.service?.name ?? request.serviceOffering?.title ?? t('request.noService');
+  const location = request.location?.label ?? request.location?.city ?? request.locationNote ?? t('request.noLocation');
+  const date = request.preferredDate ? formatDate(request.preferredDate) : t('request.noDate');
+  const description = request.description?.trim() || request.additionalNotes?.trim() || t('request.noDescription');
+
   return (
-    <Card onPress={onPress}>
-      <View style={styles.row}>
-        <Text style={[typography.h3, { color: colors.text, flex: 1 }]} numberOfLines={2}>
-          {request.title}
-        </Text>
-        <Badge label={statusLabel.request(request.status)} tone={toneFor(request.status)} />
-      </View>
-      <Text style={[typography.small, { color: colors.textMuted }]} numberOfLines={2}>
-        {truncate(request.description, 140)}
-      </Text>
-      <View style={styles.meta}>
-        <View style={styles.metaItem}>
-          <CalendarDays size={14} color={colors.textMuted} />
-          <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(request.preferredDate)}</Text>
+    <View style={styles.wrapper}>
+      <Card onPress={onPress} accessibilityLabel={`${t('request.open')}: ${serviceName}`}>
+        <View style={styles.detail}>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t('request.service')}</Text>
+          <Text style={[typography.h3, { color: colors.text }]} numberOfLines={2}>
+            {serviceName}
+          </Text>
         </View>
-        <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatMoney(request.budgetMax ?? request.budgetMin)}</Text>
-        <View style={styles.metaItem}>
-          <MessageSquareText size={14} color={colors.textMuted} />
-          <Text style={[typography.caption, { color: colors.textMuted }]}>{request.quotes?.length ?? 0} quotes</Text>
+        <View style={styles.detail}>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t('request.description')}</Text>
+          <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={3}>
+            {truncate(description, 140)}
+          </Text>
         </View>
-      </View>
-    </Card>
+        <View style={styles.meta}>
+          <View style={styles.metaItem}>
+            <CalendarDays size={14} color={colors.textMuted} />
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              {t('request.date')}: {date}
+            </Text>
+          </View>
+          <View style={styles.metaItem}>
+            <MapPin size={14} color={colors.textMuted} />
+            <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
+              {t('request.location')}: {location}
+            </Text>
+          </View>
+        </View>
+      </Card>
+      {action ? <View style={styles.actions}>{action}</View> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  wrapper: { gap: spacing.sm },
+  detail: { gap: 2 },
   meta: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap' },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

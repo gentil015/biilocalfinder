@@ -12,15 +12,14 @@ import {
   MapPin,
   MessageCircle,
   RefreshCw,
-  Send,
   User,
-  Wallet,
   X,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { z } from 'zod';
+import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
@@ -32,12 +31,13 @@ import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState } from '@/src/components/ui/States';
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { queryKeys, useQuotes, useRequest } from '@/src/hooks/queries';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius as radiusTokens, spacing } from '@/src/theme/metrics';
-import { formatDate, formatMoney, formatTime, humanize, statusLabel } from '@/src/utils/format';
+import { formatDate, formatMoney, formatTime, humanize } from '@/src/utils/format';
 import { quoteFormSchema } from '@/src/utils/validation';
 import type { QuoteItem, QuoteRevision, QuoteStatus, ServiceRequestItem } from '@/src/types/api';
 
@@ -46,6 +46,7 @@ type NoticeState = { message: string; tone: NoticeTone } | null;
 type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 type StepIcon = 'quote' | 'check' | 'message' | 'closed';
 type RevisionRef = { quote: QuoteItem; revision: QuoteRevision };
+type StepView = { title: TranslationKey; message: TranslationKey; icon: StepIcon };
 
 const EMPTY_QUOTES: QuoteItem[] = [];
 
@@ -63,13 +64,22 @@ function quoteTone(status: QuoteStatus | string): Tone {
   return 'neutral';
 }
 
-function formatBudget(min?: number | null, max?: number | null): string {
-  if (min === null && max === null) return 'Not specified';
-  if (min !== null && min !== undefined && max !== null && max !== undefined) {
-    return `${formatMoney(min)} – ${formatMoney(max)}`;
-  }
-  const value = max ?? min;
-  return value === null || value === undefined ? 'Not specified' : formatMoney(value);
+function requestStatusKey(status: string): TranslationKey {
+  if (status === 'OPEN') return 'journey.step.sent.label';
+  if (status === 'QUOTED' || status === 'NEGOTIATING') return 'journey.step.discussing.label';
+  if (status === 'ACCEPTED') return 'booking.statusAccepted';
+  if (status === 'BOOKED') return 'journey.step.confirmed.label';
+  if (status === 'CANCELLED') return 'booking.statusCancelled';
+  if (status === 'EXPIRED') return 'booking.statusExpired';
+  return 'journey.step.sent.label';
+}
+
+function quoteStatusKey(status: string): TranslationKey {
+  if (status === 'ACCEPTED') return 'booking.statusAccepted';
+  if (status === 'PENDING') return 'booking.statusPending';
+  if (status === 'REJECTED' || status === 'CANCELLED') return 'booking.statusCancelled';
+  if (status === 'EXPIRED') return 'booking.statusExpired';
+  return 'booking.statusUpdated';
 }
 
 function formatAttributeValue(value: unknown): string {
@@ -109,59 +119,46 @@ function findPendingRevision(quotes: QuoteItem[]): RevisionRef | null {
   return null;
 }
 
-function stepFor(
-  data: ServiceRequestItem,
-  pendingClientRevision: RevisionRef | null,
-): { eyebrow: string; title: string; message: string; icon: StepIcon; cta?: string } {
-  if (data.status === 'CANCELLED' || data.status === 'EXPIRED') {
+function stepFor(status: string, pendingClientRevision: RevisionRef | null): StepView {
+  if (status === 'CANCELLED' || status === 'EXPIRED') {
     return {
-      eyebrow: 'REQUEST CLOSED',
-      title: 'No action needed',
-      message: 'This request is no longer accepting quotes.',
+      title: 'provider.requestDetail.step.closed.title',
+      message: 'provider.requestDetail.step.closed.body',
       icon: 'closed',
     };
   }
-  if (data.status === 'ACCEPTED' || data.status === 'BOOKED') {
+  if (status === 'ACCEPTED' || status === 'BOOKED') {
     return {
-      eyebrow: 'JOB SECURED',
-      title: 'The client accepted your quote',
-      message: 'Coordinate the details and schedule in Messages.',
+      title: 'provider.requestDetail.step.secured.title',
+      message: 'provider.requestDetail.step.secured.body',
       icon: 'check',
-      cta: 'Open messages',
     };
   }
   if (pendingClientRevision) {
     return {
-      eyebrow: 'NEEDS YOUR REPLY',
-      title: 'The client sent a counter-offer',
-      message: 'Accept it or decline it to keep the quote moving.',
+      title: 'provider.requestDetail.step.reply.title',
+      message: 'provider.requestDetail.step.reply.body',
       icon: 'check',
     };
   }
-  if (data.status === 'QUOTED') {
+  if (status === 'QUOTED') {
     return {
-      eyebrow: 'QUOTE SENT',
-      title: 'Waiting for the client',
-      message: 'You can send an updated quote if you need to change your offer.',
+      title: 'provider.requestDetail.step.quoted.title',
+      message: 'provider.requestDetail.step.quoted.body',
       icon: 'message',
-      cta: 'Update quote',
     };
   }
-  if (data.status === 'NEGOTIATING') {
+  if (status === 'NEGOTIATING') {
     return {
-      eyebrow: 'NEGOTIATION',
-      title: 'Review the latest offer',
-      message: 'Check the counter-offer below, or send a new quote.',
+      title: 'provider.requestDetail.step.negotiating.title',
+      message: 'provider.requestDetail.step.negotiating.body',
       icon: 'message',
-      cta: 'Send another quote',
     };
   }
   return {
-    eyebrow: 'READY TO QUOTE',
-    title: 'Win this job',
-    message: 'Send your price, timing, and what is included.',
+    title: 'provider.requestDetail.step.ready.title',
+    message: 'provider.requestDetail.step.ready.body',
     icon: 'quote',
-    cta: 'Create quote',
   };
 }
 
@@ -175,6 +172,8 @@ export default function ProviderRequestDetailScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, spacing, radius, typography, borderWidth, hit, layout } = useTheme();
+  const { t } = useI18n();
+  const pricingLabel = usePricingLabel();
   const [showQuote, setShowQuote] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showOffering, setShowOffering] = useState(false);
@@ -224,6 +223,7 @@ export default function ProviderRequestDetailScreen() {
       requestsApi.createQuote({
         requestId: values.requestId,
         price: Number(values.price),
+        currency: request.data?.serviceOffering?.currency ?? undefined,
         estimatedDuration: values.estimatedDuration || undefined,
         description: values.description || undefined,
         materials: values.materials || undefined,
@@ -232,7 +232,7 @@ export default function ProviderRequestDetailScreen() {
       await invalidate();
       setShowQuote(false);
       reset({ requestId: id ?? '', price: '', estimatedDuration: '', description: '', materials: '' });
-      setNotice({ message: 'Quote sent to the client.', tone: 'success' });
+      setNotice({ message: t('provider.requestDetail.quoteSentNotice'), tone: 'success' });
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -243,11 +243,20 @@ export default function ProviderRequestDetailScreen() {
     onSuccess: async (_result, variables) => {
       await invalidate();
       setNotice({
-        message: variables.action === 'accept' ? 'Counter-offer accepted. Your quote was updated.' : 'Counter-offer declined.',
+        message: variables.action === 'accept' ? t('provider.requestDetail.offerAccepted') : t('provider.requestDetail.offerDeclined'),
         tone: 'success',
       });
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
+  });
+
+  const declineRequest = useMutation({
+    mutationFn: (requestId: string) => requestsApi.decline(requestId),
+    onSuccess: async () => {
+      await invalidate();
+      router.push('/provider/requests');
+    },
+    onError: (error) => setNotice({ message: toApiError(error).message || t('requestActions.error'), tone: 'error' }),
   });
 
   const quoteList = quotes.data ?? EMPTY_QUOTES;
@@ -269,14 +278,14 @@ export default function ProviderRequestDetailScreen() {
   if (!id) {
     return (
       <Screen>
-        <ErrorState title="Request not found" message="This request could not be identified." />
+        <ErrorState title={t('provider.requestDetail.notFoundTitle')} message={t('provider.requestDetail.notFoundBody')} />
       </Screen>
     );
   }
   if (request.isPending) {
     return (
       <Screen>
-        <AppScreenHeader title="Job request" eyebrow="Loading" />
+        <AppScreenHeader title={t('provider.requestDetail.eyebrow')} eyebrow={t('provider.requestDetail.loading')} />
         <ListSkeleton rows={2} />
       </Screen>
     );
@@ -284,16 +293,16 @@ export default function ProviderRequestDetailScreen() {
   if (request.isError || !request.data) {
     return (
       <Screen>
-        <AppScreenHeader title="Job request" eyebrow="Incoming work" />
-        <ErrorState message="Request not found." onRetry={() => void request.refetch()} />
+        <AppScreenHeader title={t('provider.requestDetail.eyebrow')} eyebrow={t('provider.requests.eyebrow')} />
+        <ErrorState message={t('provider.requestDetail.loadError')} onRetry={() => void request.refetch()} />
       </Screen>
     );
   }
 
   const data = request.data;
-  const step = stepFor(data, pendingClientRevision);
+  const step = stepFor(data.status, pendingClientRevision);
   const canQuote = ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(data.status);
-  const clientName = [data.client?.firstName, data.client?.lastName].filter(Boolean).join(' ') || 'Client';
+  const clientName = [data.client?.firstName, data.client?.lastName].filter(Boolean).join(' ') || t('booking.client');
   const assignedName = data.assignedTo
     ? [data.assignedTo.firstName, data.assignedTo.lastName].filter(Boolean).join(' ')
     : '';
@@ -303,12 +312,12 @@ export default function ProviderRequestDetailScreen() {
   const attachmentLabels = images.filter((image) => !image.uri).map((image) => image.label);
   const clientAnswers: Array<{ label: string; value: string }> = (data.attributeSnapshots ?? [])
     .map((snapshot) => ({
-      label: snapshot.label ?? snapshot.name ?? snapshot.attributeName ?? 'Detail',
+      label: snapshot.label ?? snapshot.name ?? snapshot.attributeName ?? t('provider.requestDetail.detailFallback'),
       value: formatAttributeValue(snapshot.value ?? snapshot.attributeValue ?? snapshot.displayValue),
     }))
     .filter((answer) => answer.value !== '—');
   if (data.additionalNotes?.trim()) {
-    clientAnswers.push({ label: 'Additional notes', value: data.additionalNotes.trim() });
+    clientAnswers.push({ label: t('provider.requestDetail.notes'), value: data.additionalNotes.trim() });
   }
   const revisionResponseState = revisionResponse.isPending ? revisionResponse.variables : undefined;
   const cardStyle = {
@@ -344,20 +353,20 @@ export default function ProviderRequestDetailScreen() {
         <View style={styles.heroTop}>
           <IconButton
             icon={<ArrowLeft size={20} color={colors.white} />}
-            label="Go back"
+            label={t('provider.requestDetail.back')}
             variant="ghost"
             size={hit.min}
             onPress={() => router.back()}
           />
           <View style={styles.heroHeading}>
-            <Text style={[typography.eyebrow, { color: colors.goldSoft }]}>INCOMING WORK</Text>
+            <Text style={[typography.eyebrow, { color: colors.goldSoft }]}>{t('provider.requestDetail.eyebrow')}</Text>
             <Text style={[typography.h2, { color: colors.white }]} numberOfLines={2}>
               {data.title}
             </Text>
           </View>
           <IconButton
             icon={<RefreshCw size={19} color={colors.white} />}
-            label="Refresh request"
+            label={t('provider.requestDetail.refresh')}
             variant="ghost"
             size={hit.min}
             disabled={request.isFetching || quotes.isFetching}
@@ -365,7 +374,7 @@ export default function ProviderRequestDetailScreen() {
           />
         </View>
         <View style={styles.heroMeta}>
-          <Badge label={statusLabel.request(data.status)} tone={requestTone(data.status)} />
+          <Badge label={t(requestStatusKey(data.status))} tone={requestTone(data.status)} />
           <Text style={[typography.small, { color: colors.white }]}>
             {serviceName} · {clientName}
           </Text>
@@ -379,33 +388,63 @@ export default function ProviderRequestDetailScreen() {
               <StepGlyph icon={step.icon} color={stepColors.foreground} />
             </View>
             <View style={styles.stepText}>
-              <Text style={[typography.eyebrow, { color: stepColors.foreground }]}>{step.eyebrow}</Text>
-              <Text style={[typography.h3, { color: colors.text }]}>{step.title}</Text>
-              <Text style={[typography.small, { color: colors.textSecondary }]}>{step.message}</Text>
+              <Text style={[typography.h3, { color: colors.text }]}>{t(step.title)}</Text>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{t(step.message)}</Text>
             </View>
           </View>
+        </Card>
 
-          {data.booking && (data.status === 'ACCEPTED' || data.status === 'BOOKED') ? (
-            <View style={[styles.softBox, { backgroundColor: colors.surfaceAlt, borderRadius: radius.md }]}>
-              <DetailRow label="Scheduled" value={formatDate(data.booking.scheduledAt ?? data.preferredDate)} />
-              <DetailRow label="Agreed price" value={formatMoney(data.booking.agreedPrice, data.booking.currency)} />
-            </View>
-          ) : null}
+        <Card variant="elevated" style={cardStyle}>
+          <SectionHeader title={t('requestActions.title')} subtitle={t('requestActions.subtitle')} />
+          <View style={styles.buttonRow}>
+            <Button
+              label={t('requestActions.accept')}
+              size="sm"
+              icon={<Check size={16} color={colors.white} />}
+              style={styles.flexButton}
+              disabled={!canQuote || declineRequest.isPending}
+              onPress={openQuote}
+            />
+            <Button
+              label={t('requestActions.discuss')}
+              size="sm"
+              variant="secondary"
+              icon={<MessageCircle size={16} color={colors.primaryDark} />}
+              style={styles.flexButton}
+              onPress={() => router.push('/messages')}
+            />
+            <Button
+              label={declineRequest.isPending ? t('requestActions.declining') : t('requestActions.cantHelp')}
+              size="sm"
+              variant="ghost"
+              style={styles.flexButton}
+              loading={declineRequest.isPending}
+              disabled={declineRequest.isPending}
+              onPress={() => {
+                setNotice(null);
+                declineRequest.mutate(id);
+              }}
+            />
+          </View>
+        </Card>
 
-          {pendingClientRevision ? (
-            <View style={[styles.softBox, { backgroundColor: colors.surfaceAlt, borderRadius: radius.md }]}>
-              <DetailRow label="Client's price" value={formatMoney(pendingClientRevision.revision.price)} />
+        {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
+
+        {pendingClientRevision ? (
+          <Card variant="elevated" style={cardStyle}>
+            <View style={styles.softBox}>
+              <DetailRow label={t('provider.requestDetail.clientPrice')} value={formatMoney(pendingClientRevision.revision.price)} />
               {pendingClientRevision.revision.message ? (
                 <Text style={[typography.small, { color: colors.textSecondary }]}>
                   “{pendingClientRevision.revision.message}”
                 </Text>
               ) : null}
               {pendingClientRevision.revision.proposedDate ? (
-                <DetailRow label="Proposed date" value={formatDate(pendingClientRevision.revision.proposedDate)} />
+                <DetailRow label={t('provider.requestDetail.proposedDate')} value={formatDate(pendingClientRevision.revision.proposedDate)} />
               ) : null}
               <View style={styles.buttonRow}>
                 <Button
-                  label="Accept offer"
+                  label={t('provider.requestDetail.acceptOffer')}
                   size="sm"
                   style={styles.flexButton}
                   disabled={Boolean(revisionResponseState)}
@@ -416,7 +455,7 @@ export default function ProviderRequestDetailScreen() {
                   onPress={() => revisionResponse.mutate({ revisionId: pendingClientRevision.revision.id, action: 'accept' })}
                 />
                 <Button
-                  label="Decline"
+                  label={t('provider.requestDetail.declineOffer')}
                   size="sm"
                   variant="secondary"
                   style={styles.flexButton}
@@ -429,32 +468,14 @@ export default function ProviderRequestDetailScreen() {
                 />
               </View>
               {canQuote ? (
-                <Button label="Send a different quote" size="sm" variant="ghost" onPress={openQuote} fullWidth />
+                <Button label={t('provider.requestDetail.differentQuote')} size="sm" variant="ghost" onPress={openQuote} fullWidth />
               ) : null}
             </View>
-          ) : step.cta ? (
-            <Button
-              label={step.cta}
-              icon={
-                step.cta === 'Open messages' ? (
-                  <MessageCircle size={17} color={colors.white} />
-                ) : (
-                  <Send size={16} color={colors.white} />
-                )
-              }
-              onPress={() => {
-                if (step.cta === 'Open messages') router.push('/messages');
-                else openQuote();
-              }}
-              fullWidth
-            />
-          ) : null}
-        </Card>
-
-        {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
+          </Card>
+        ) : null}
 
         <View style={styles.section}>
-          <SectionHeader title="Job brief" subtitle="What the client asked for" />
+          <SectionHeader title={t('provider.requests.requirements')} />
           <Card variant="elevated" style={cardStyle}>
             {data.description ? (
               <Text style={[typography.body, { color: colors.textSecondary }]}>{data.description}</Text>
@@ -463,34 +484,29 @@ export default function ProviderRequestDetailScreen() {
             <View style={styles.factGrid}>
               <FactTile
                 icon={<CalendarDays size={17} color={colors.primaryDark} />}
-                label="When"
+                label={t('requests.simple.when')}
                 value={`${formatDate(data.preferredDate)}${data.preferredTime ? ` · ${formatTime(data.preferredTime)}` : ''}`}
               />
               <FactTile
-                icon={<Wallet size={17} color={colors.primaryDark} />}
-                label="Budget"
-                value={formatBudget(data.budgetMin, data.budgetMax)}
-              />
-              <FactTile
                 icon={<MapPin size={17} color={colors.primaryDark} />}
-                label="Location"
-                value={data.location?.label ?? data.location?.city ?? 'Not provided'}
+                label={t('request.location')}
+                value={data.location?.label ?? data.location?.city ?? data.locationNote ?? t('request.noLocation')}
               />
-              <FactTile icon={<User size={17} color={colors.primaryDark} />} label="Client" value={clientName} />
+              <FactTile icon={<User size={17} color={colors.primaryDark} />} label={t('booking.client')} value={clientName} />
             </View>
 
             {data.serviceOffering ? (
               <View style={[styles.softBox, { backgroundColor: colors.surfaceAlt, borderRadius: radius.md }]}>
                 <View style={styles.offeringHeader}>
                   <FileText size={17} color={colors.primaryDark} />
-                  <Text style={[typography.eyebrow, { color: colors.textMuted }]}>SELECTED SERVICE</Text>
+                  <Text style={[typography.eyebrow, { color: colors.textMuted }]}>{t('requests.simple.selectedService')}</Text>
                 </View>
                 <View style={styles.offeringRow}>
                   <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>
                     {data.serviceOffering.title ?? serviceName}
                   </Text>
                   <Button
-                    label="View details"
+                    label={t('catalog.viewDetails')}
                     size="sm"
                     variant="ghost"
                     icon={<ChevronRight size={15} />}
@@ -500,13 +516,16 @@ export default function ProviderRequestDetailScreen() {
               </View>
             ) : null}
 
-            {assignedName ? <DetailRow label="Assigned to" value={assignedName} /> : null}
+            {assignedName ? <DetailRow label={t('provider.requestDetail.assignedTo')} value={assignedName} /> : null}
           </Card>
         </View>
 
         {clientAnswers.length ? (
           <View style={styles.section}>
-            <SectionHeader title="Client answers" subtitle={`${clientAnswers.length} service-specific ${clientAnswers.length === 1 ? 'detail' : 'details'}`} />
+            <SectionHeader
+              title={t('provider.requestDetail.answers')}
+              subtitle={t('provider.requestDetail.answersCount', { count: clientAnswers.length })}
+            />
             <Card variant="elevated" style={cardStyle}>
               {clientAnswers.map((answer, index) => (
                 <View
@@ -523,7 +542,10 @@ export default function ProviderRequestDetailScreen() {
 
         {images.length ? (
           <View style={styles.section}>
-            <SectionHeader title="Photos" subtitle={`${images.length} attached`} />
+            <SectionHeader
+              title={t('provider.requestDetail.photos')}
+              subtitle={t('provider.requestDetail.photosCount', { count: images.length })}
+            />
             <Card variant="elevated" style={cardStyle}>
               {visibleImages.length ? (
                 <View style={styles.photoRow}>
@@ -531,7 +553,7 @@ export default function ProviderRequestDetailScreen() {
                     <Pressable
                       key={`${image.label}-${index}`}
                       accessibilityRole="button"
-                      accessibilityLabel={`Open photo ${index + 1}`}
+                      accessibilityLabel={t('provider.requestDetail.openPhoto', { count: index + 1 })}
                       onPress={() => setSelectedImage(image.uri ?? null)}
                       style={({ pressed }) => [styles.photoButton, pressed && styles.pressed]}
                     >
@@ -547,12 +569,12 @@ export default function ProviderRequestDetailScreen() {
               ) : (
                 <View style={styles.photoPlaceholder}>
                   <ImageIcon size={18} color={colors.textMuted} />
-                  <Text style={[typography.small, { color: colors.textMuted }]}>Photos are attached but not previewable here.</Text>
+                  <Text style={[typography.small, { color: colors.textMuted }]}>{t('provider.requestDetail.photosUnavailable')}</Text>
                 </View>
               )}
               {attachmentLabels.length ? (
                 <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
-                  Attachments: {attachmentLabels.join(', ')}
+                  {t('provider.requestDetail.attachLabels', { labels: attachmentLabels.join(', ') })}
                 </Text>
               ) : null}
             </Card>
@@ -561,7 +583,10 @@ export default function ProviderRequestDetailScreen() {
 
         {latestQuote ? (
           <View style={styles.section}>
-            <SectionHeader title="Your quote" subtitle={`Sent ${formatDate(latestQuote.createdAt)}`} />
+            <SectionHeader
+              title={t('provider.requestDetail.quote')}
+              subtitle={t('provider.requestDetail.quoteSent', { date: formatDate(latestQuote.createdAt) })}
+            />
             <QuoteSummary
               quote={latestQuote}
               pendingRevision={pendingRevision}
@@ -575,11 +600,11 @@ export default function ProviderRequestDetailScreen() {
 
       <BottomSheet
         visible={showQuote && canQuote}
-        title="Send your quote"
+        title={t('provider.requestDetail.quoteSheet')}
         onClose={() => setShowQuote(false)}
         footer={
           <Button
-            label="Submit quote"
+            label={t('provider.requestDetail.submitQuote')}
             onPress={handleSubmit((values) => createQuote.mutate(values))}
             loading={createQuote.isPending}
             fullWidth
@@ -587,17 +612,19 @@ export default function ProviderRequestDetailScreen() {
         }
       >
         <View style={styles.sheetContent}>
-          <Text style={[typography.small, { color: colors.textMuted }]}>For: {data.title}</Text>
-          <FormInput label="Your price" control={control} name="price" error={errors.price?.message} keyboardType="numeric" />
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            {t('provider.requestDetail.forRequest', { title: data.title })}
+          </Text>
+          <FormInput label={t('pricing.yourPrice')} control={control} name="price" error={errors.price?.message} keyboardType="numeric" />
           <FormInput
-            label="Estimated duration"
+            label={t('provider.services.durationLabel')}
             control={control}
             name="estimatedDuration"
             error={errors.estimatedDuration?.message}
-            placeholder="e.g. 3 hours"
+            placeholder={t('provider.services.durationPlaceholder')}
           />
           <FormInput
-            label="What is included"
+            label={t('provider.requestDetail.included')}
             control={control}
             name="description"
             error={errors.description?.message}
@@ -605,7 +632,7 @@ export default function ProviderRequestDetailScreen() {
             numberOfLines={3}
           />
           <FormInput
-            label="Materials or notes"
+            label={t('provider.requestDetail.materials')}
             control={control}
             name="materials"
             error={errors.materials?.message}
@@ -617,7 +644,7 @@ export default function ProviderRequestDetailScreen() {
 
       <BottomSheet
         visible={showOffering && Boolean(data.serviceOffering)}
-        title="Selected service"
+        title={t('requests.simple.selectedService')}
         onClose={() => setShowOffering(false)}
       >
         {data.serviceOffering ? (
@@ -626,17 +653,9 @@ export default function ProviderRequestDetailScreen() {
             {data.serviceOffering.description ? (
               <Text style={[typography.body, { color: colors.textSecondary }]}>{data.serviceOffering.description}</Text>
             ) : null}
-            {data.serviceOffering.basePrice != null ? (
-              <DetailRow
-                label="Starting price"
-                value={formatMoney(data.serviceOffering.basePrice, data.serviceOffering.currency ?? undefined)}
-              />
-            ) : null}
-            {data.serviceOffering.priceType ? (
-              <DetailRow label="Price type" value={humanize(data.serviceOffering.priceType)} />
-            ) : null}
+            <DetailRow label={t('requestDetail.price')} value={pricingLabel(data.serviceOffering)} />
             {data.serviceOffering.duration != null ? (
-              <DetailRow label="Duration" value={String(data.serviceOffering.duration)} />
+              <DetailRow label={t('provider.services.durationLabel')} value={String(data.serviceOffering.duration)} />
             ) : null}
             {data.serviceOffering.availabilityNote ? (
               <Text style={[typography.small, { color: colors.textSecondary }]}>
@@ -647,7 +666,7 @@ export default function ProviderRequestDetailScreen() {
         ) : null}
       </BottomSheet>
 
-      <BottomSheet visible={showHistory} title="Quote updates" onClose={() => setShowHistory(false)}>
+      <BottomSheet visible={showHistory} title={t('provider.requestDetail.quoteUpdates')} onClose={() => setShowHistory(false)}>
         <View style={styles.sheetContent}>
           {earlierRevisions.map(({ revision }) => (
             <View
@@ -659,7 +678,7 @@ export default function ProviderRequestDetailScreen() {
             >
               <View style={styles.rowBetween}>
                 <Text style={[typography.bodyStrong, { color: colors.text }]}>{formatMoney(revision.price)}</Text>
-                <Badge label={humanize(revision.status)} tone={quoteTone(revision.status)} />
+                <Badge label={t(quoteStatusKey(revision.status))} tone={quoteTone(revision.status)} />
               </View>
               <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(revision.createdAt)}</Text>
               {revision.message ? <Text style={[typography.small, { color: colors.textSecondary }]}>{revision.message}</Text> : null}
@@ -678,14 +697,14 @@ export default function ProviderRequestDetailScreen() {
           <View style={styles.imageViewer}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close photo"
+              accessibilityLabel={t('provider.requestDetail.closePhoto')}
               style={StyleSheet.absoluteFill}
               onPress={() => setSelectedImage(null)}
             />
             <View style={styles.imageViewerHeader}>
               <IconButton
                 icon={<X size={20} color={colors.white} />}
-                label="Close photo"
+                label={t('provider.requestDetail.closePhoto')}
                 variant="ghost"
                 size={hit.min}
                 onPress={() => setSelectedImage(null)}
@@ -703,7 +722,7 @@ function StepGlyph({ icon, color }: { icon: StepIcon; color: string }) {
   if (icon === 'check') return <Check size={20} color={color} />;
   if (icon === 'message') return <MessageCircle size={20} color={color} />;
   if (icon === 'closed') return <X size={20} color={color} />;
-  return <Wallet size={20} color={color} />;
+  return <FileText size={20} color={color} />;
 }
 
 function FactTile({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
@@ -748,12 +767,13 @@ function QuoteSummary({
   cardStyle: StyleProp<ViewStyle>;
 }) {
   const { colors, radius, typography } = useTheme();
+  const { t } = useI18n();
   const needsProviderResponse = pendingRevision?.revision.proposedBy === 'CLIENT';
   return (
     <Card variant="elevated" style={cardStyle}>
       <View style={styles.rowBetween}>
-        <Text style={[typography.bodyStrong, { color: colors.text }]}>Quote sent</Text>
-        <Badge label={statusLabel.quote(quote.status)} tone={quoteTone(quote.status)} />
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('provider.requestDetail.quote')}</Text>
+        <Badge label={t(quoteStatusKey(quote.status))} tone={quoteTone(quote.status)} />
       </View>
       <Text style={[typography.h2, { color: colors.primaryDark }]}>{formatMoney(quote.price, quote.currency)}</Text>
       <View style={styles.quoteMeta}>
@@ -764,14 +784,16 @@ function QuoteSummary({
       </View>
       {quote.description ? <Text style={[typography.small, { color: colors.textSecondary }]}>{quote.description}</Text> : null}
       {quote.materials ? (
-        <Text style={[typography.caption, { color: colors.textMuted }]}>Materials: {quote.materials}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>
+          {t('provider.requestDetail.materialPrefix', { materials: quote.materials })}
+        </Text>
       ) : null}
 
       {pendingRevision ? (
         <View style={[styles.softBox, { backgroundColor: colors.surfaceAlt, borderRadius: radius.md }]}>
           <View style={styles.rowBetween}>
             <Text style={[typography.bodyStrong, { color: colors.text, flexShrink: 1 }]}>
-              {needsProviderResponse ? 'Counter-offer from client' : 'Your counter-offer'}
+              {needsProviderResponse ? t('provider.requestDetail.offerFromClient') : t('provider.requestDetail.offerFromYou')}
             </Text>
             <Badge label={formatMoney(pendingRevision.revision.price)} tone="accent" />
           </View>
@@ -780,14 +802,14 @@ function QuoteSummary({
             <Text style={[typography.small, { color: colors.textSecondary }]}>{pendingRevision.revision.message}</Text>
           ) : null}
           <Text style={[typography.caption, { color: colors.textMuted }]}>
-            {needsProviderResponse ? 'Respond using the buttons above.' : 'Waiting for the client to respond.'}
+            {needsProviderResponse ? t('provider.requestDetail.respondAbove') : t('provider.requestDetail.waitingClient')}
           </Text>
         </View>
       ) : null}
 
       {earlierRevisionCount > 0 ? (
         <Button
-          label={`View ${earlierRevisionCount} earlier ${earlierRevisionCount === 1 ? 'update' : 'updates'}`}
+          label={t('provider.requestDetail.earlierUpdates', { count: earlierRevisionCount })}
           size="sm"
           variant="ghost"
           icon={<ChevronRight size={15} />}

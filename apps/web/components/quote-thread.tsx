@@ -17,7 +17,7 @@ export function QuoteThread({
   onChanged: () => void;
   onAccepted?: (booking: any) => void;
 }) {
-  const { translateMessage: tr } = useI18n();
+  const { t, translateMessage: tr } = useI18n();
   const [counterPrice, setCounterPrice] = useState('');
   const [counterMessage, setCounterMessage] = useState('');
   const [counterDate, setCounterDate] = useState('');
@@ -238,8 +238,8 @@ export function QuoteThread({
                 <input
                   type="number"
                   min={0}
-                  aria-label={tr('Counter price in RWF')}
-                  placeholder={tr('Price (RWF)')}
+                  aria-label={t('quote.priceWithCurrency', { currency: quote.currency })}
+                  placeholder={t('quote.priceWithCurrency', { currency: quote.currency })}
                   className="tabular"
                   value={counterPrice}
                   onChange={(e) => setCounterPrice(e.target.value)}

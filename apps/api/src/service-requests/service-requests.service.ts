@@ -39,6 +39,7 @@ const REQUEST_INCLUDE = {
 // ones) in these statuses. BOOKED/CANCELLED leave the marketplace.
 const ACCEPTING_STATUSES = ['OPEN', 'QUOTED', 'NEGOTIATING'] as const;
 type AcceptingStatus = (typeof ACCEPTING_STATUSES)[number];
+const DECLINED_MATCH_TYPE = 'PROVIDER_DECLINED';
 
 // Enough quote detail for a list to answer "did anyone respond yet?" and
 // "what did they offer?" without pulling the full negotiation thread.
@@ -130,6 +131,7 @@ export class ServiceRequestsService {
         budgetMax: dto.budgetMax,
         additionalNotes: dto.additionalNotes,
         locationId: dto.locationId,
+        locationNote: dto.locationNote,
         images: dto.images?.length
           ? { create: dto.images.map((url) => ({ url, storageKey: url })) }
           : undefined,
@@ -220,6 +222,7 @@ export class ServiceRequestsService {
     return this.prisma.serviceRequest.findMany({
       where: {
         ...memberScope,
+        providerMatches: { none: { providerId: provider.id, declinedAt: { not: null } } },
         OR: [
           // Requests explicitly addressed to this provider while they still
           // need a response. Closed direct requests drop out of the inbox
@@ -266,6 +269,57 @@ export class ServiceRequestsService {
     });
   }
 
+  async declineForProvider(id: string, providerUserId: string) {
+    const resolved = await this.providerContext.resolveForUser(providerUserId).catch(() => null);
+    if (!resolved) throw new ForbiddenException('Provider profile not found');
+
+    const provider = await this.prisma.provider.findUniqueOrThrow({
+      where: { id: resolved.id },
+      include: { services: { select: { serviceId: true } } },
+    });
+    const serviceIds = provider.services.map((s) => s.serviceId);
+    const active = this.workspaceContext?.getForUser(providerUserId);
+    const memberScope = active?.role === 'MEMBER' ? { assignedMembershipId: active.membershipId } : {};
+
+    const request = await this.prisma.serviceRequest.findFirst({
+      where: {
+        id,
+        ...memberScope,
+        OR: [
+          { providerId: provider.id },
+          { providerId: null, serviceId: { in: serviceIds } },
+          { providerId: { not: provider.id }, isPublic: true, serviceId: { in: serviceIds } },
+          { providerMatches: { some: { providerId: provider.id } } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!request) throw new NotFoundException('Service request not found');
+
+    await this.prisma.serviceRequestProviderMatch.upsert({
+      where: {
+        serviceRequestId_providerId: {
+          serviceRequestId: id,
+          providerId: provider.id,
+        },
+      },
+      create: {
+        serviceRequestId: id,
+        providerId: provider.id,
+        score: 0,
+        matchType: DECLINED_MATCH_TYPE,
+        declinedAt: new Date(),
+      },
+      update: {
+        score: 0,
+        matchType: DECLINED_MATCH_TYPE,
+        declinedAt: new Date(),
+      },
+    });
+
+    return { ok: true };
+  }
+
   async findOne(id: string, userId: string) {
     const request = await this.prisma.serviceRequest.findUnique({ where: { id }, include: REQUEST_INCLUDE });
     if (!request) throw new NotFoundException('Service request not found');
@@ -287,6 +341,7 @@ export class ServiceRequestsService {
           orderBy: { createdAt: 'desc' },
         },
         booking: true,
+        agreement: true,
       },
     });
     if (!request) throw new NotFoundException('Service request not found');
@@ -318,11 +373,13 @@ export class ServiceRequestsService {
         serviceOffering: request.serviceOffering,
         provider: request.provider,
         location: request.location,
+        locationNote: request.locationNote,
         images: request.images,
         attributeSnapshots: request.attributeSnapshots,
       },
       quotes,
       booking: request.booking,
+      agreement: request.agreement,
       viewerRole: isClient ? 'CLIENT' : 'PROVIDER',
     };
   }

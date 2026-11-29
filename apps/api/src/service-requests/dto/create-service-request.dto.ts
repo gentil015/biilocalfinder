@@ -89,6 +89,15 @@ export class CreateServiceRequestDto {
   @IsUUID()
   locationId?: string;
 
+  @ApiProperty({
+    required: false,
+    description: 'Plain-language place for the job, e.g. "Gasabo, Kigali"',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  locationNote?: string;
+
   @ApiProperty({ required: false, type: [String], description: 'Storage keys/URLs of already-uploaded images' })
   @IsOptional()
   images?: string[];

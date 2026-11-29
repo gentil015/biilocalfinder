@@ -35,6 +35,12 @@ export class ServiceRequestsController {
     return this.serviceRequestsService.findIncoming(user.id);
   }
 
+  @RequireWorkspacePermission('requests.view')
+  @Post(':id/decline')
+  decline(@CurrentUser() user: { id: string }, @Param('id') id: string) {
+    return this.serviceRequestsService.declineForProvider(id, user.id);
+  }
+
   @Roles('CLIENT', 'PROVIDER')
   @WorkspaceScoped()
   @Get(':id')

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { z } from 'zod';
+import { resolvePricingMode, PricingModeCards, pricingModeLabelKey, usePricingLabel } from '@/src/components/domain/Pricing';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
@@ -21,12 +22,12 @@ import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
+import { useI18n } from '@/src/i18n';
 import { queryKeys, useOfferings, useServices } from '@/src/hooks/queries';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { formatMoney, humanize } from '@/src/utils/format';
 import { offeringFormSchema } from '@/src/utils/validation';
 import type { OfferingItem } from '@/src/types/api';
 
@@ -44,8 +45,7 @@ interface CategoryAttribute {
   options?: string[] | null;
 }
 
-const priceTypes: Values['priceType'][] = ['FIXED', 'HOURLY', 'PER_DAY', 'STARTING_FROM', 'CUSTOM_QUOTE'];
-const emptyValues: Values = { serviceId: '', priceType: 'FIXED', basePrice: '', duration: '' };
+const emptyValues: Values = { serviceId: '', pricingMode: 'FIXED', basePrice: '', duration: '' };
 
 function attributeValuesFromOffering(value: unknown): AttributeValues {
   if (!value || typeof value !== 'object') return {};
@@ -68,8 +68,11 @@ function toDto(values: Values, attributeValues: AttributeValues) {
     serviceId: values.serviceId,
     title: values.title || undefined,
     description: values.description || undefined,
-    basePrice: values.basePrice === '' || values.basePrice === undefined ? undefined : Number(values.basePrice),
-    priceType: values.priceType,
+    basePrice:
+      values.pricingMode === 'DISCUSS' || values.basePrice === '' || values.basePrice === undefined
+        ? undefined
+        : Number(values.basePrice),
+    pricingMode: values.pricingMode,
     duration: values.duration || undefined,
     attributeValues,
   };
@@ -77,6 +80,8 @@ function toDto(values: Values, attributeValues: AttributeValues) {
 
 export default function ProviderServicesScreen() {
   const { colors, spacing, radius, typography, borderWidth, elevation, hit, layout } = useTheme();
+  const { t } = useI18n();
+  const pricingLabel = usePricingLabel();
   const { showToast } = useToast();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -98,7 +103,7 @@ export default function ProviderServicesScreen() {
     defaultValues: emptyValues,
   });
   const selectedServiceId = watch('serviceId');
-  const selectedPriceType = watch('priceType');
+  const selectedPricingMode = watch('pricingMode');
   const selectedService = services.data?.find((service) => service.id === selectedServiceId);
   const selectedServiceName = selectedService?.name;
   const attributesQuery = useQuery({
@@ -123,8 +128,9 @@ export default function ProviderServicesScreen() {
       reset(emptyValues);
       setAttributeValues({});
       setShowForm(false);
-      setNotice({ message: 'Service offering created.', tone: 'success' });
-      showToast('Service offering created.', 'success');
+      const message = t('provider.services.createdSuccess');
+      setNotice({ message, tone: 'success' });
+      showToast(message, 'success');
     },
     onError: reportError,
   });
@@ -136,8 +142,9 @@ export default function ProviderServicesScreen() {
       setAttributeValues({});
       setEditingId(null);
       setShowForm(false);
-      setNotice({ message: 'Service offering updated.', tone: 'success' });
-      showToast('Service offering updated.', 'success');
+      const message = t('provider.services.updatedSuccess');
+      setNotice({ message, tone: 'success' });
+      showToast(message, 'success');
     },
     onError: reportError,
   });
@@ -145,7 +152,7 @@ export default function ProviderServicesScreen() {
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => providerApi.updateOffering(id, { isActive }),
     onSuccess: async () => {
       await invalidate();
-      showToast('Offering visibility updated.', 'success');
+      showToast(t('provider.services.visibilitySuccess'), 'success');
     },
     onError: reportError,
   });
@@ -154,7 +161,7 @@ export default function ProviderServicesScreen() {
     onSuccess: async () => {
       await invalidate();
       setPendingDeleteId(null);
-      showToast('Service offering deleted.', 'success');
+      showToast(t('provider.services.deletedSuccess'), 'success');
     },
     onError: reportError,
   });
@@ -183,9 +190,7 @@ export default function ProviderServicesScreen() {
       title: offering.title ?? '',
       description: offering.description ?? '',
       basePrice: offering.basePrice !== null && offering.basePrice !== undefined ? String(offering.basePrice) : '',
-      priceType: (priceTypes as string[]).includes(String(offering.priceType))
-        ? (offering.priceType as Values['priceType'])
-        : 'FIXED',
+      pricingMode: resolvePricingMode(offering),
       duration: offering.duration !== null && offering.duration !== undefined ? String(offering.duration) : '',
     });
     setAttributeValues(attributeValuesFromOffering(offering.attributeValues));
@@ -203,7 +208,11 @@ export default function ProviderServicesScreen() {
   const submit = handleSubmit((values) => {
     const missing = attributes.find((attribute) => attribute.isRequired && !hasAttributeValue(attribute));
     if (missing) {
-      setNotice({ message: `"${missing.name}" is required.`, tone: 'error' });
+      setNotice({ message: t('provider.services.requiredAttribute', { name: missing.name }), tone: 'error' });
+      return;
+    }
+    if (values.pricingMode !== 'DISCUSS' && (values.basePrice === undefined || values.basePrice === '')) {
+      setNotice({ message: t('pricing.priceRequired'), tone: 'error' });
       return;
     }
     if (editingId) update.mutate({ id: editingId, values });
@@ -250,14 +259,14 @@ export default function ProviderServicesScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {attribute.type === 'MULTI_SELECT' ? (
               <Chip
-                label="Not set"
+                  label={t('provider.services.notSet')}
                 tone="neutral"
                 selected={!Array.isArray(value) || value.length === 0}
                 onPress={() => setAttribute(attribute.id, [])}
               />
             ) : (
               <Chip
-                label="Not set"
+                  label={t('provider.services.notSet')}
                 tone="neutral"
                 selected={value === undefined || value === null || value === ''}
                 onPress={() => setAttribute(attribute.id, undefined)}
@@ -312,15 +321,15 @@ export default function ProviderServicesScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}>
       <AppScreenHeader
-        eyebrow="Offerings"
-        title="Services"
-        subtitle="Manage what clients can request"
+        eyebrow={t('provider.services.eyebrow')}
+        title={t('provider.services.title')}
+        subtitle={t('provider.services.subtitle')}
         back={false}
         large
         action={
           <IconButton
             icon={showForm ? <X size={20} /> : <Plus size={20} />}
-            label={showForm ? 'Close offering form' : 'Add service'}
+            label={showForm ? t('provider.services.closeForm') : t('provider.services.addService')}
             variant="primary"
             size={hit.min}
             onPress={() => (showForm ? closeForm() : openCreate())}
@@ -332,9 +341,12 @@ export default function ProviderServicesScreen() {
       {errors.serviceId?.message ? <Notice message={errors.serviceId.message} tone="error" /> : null}
 
       <View>
-        <SectionHeader title="Your offerings" subtitle={`${offerings.data?.length ?? 0} services`} />
+        <SectionHeader
+          title={t('provider.services.yourOfferings')}
+          subtitle={t('provider.services.count', { count: offerings.data?.length ?? 0 })}
+        />
         {offerings.isError ? (
-          <ErrorState message="Offerings could not be loaded." onRetry={() => void offerings.refetch()} />
+          <ErrorState message={t('provider.services.loadError')} onRetry={() => void offerings.refetch()} />
         ) : offerings.isLoading ? (
           <ListSkeleton rows={3} />
         ) : offerings.data?.length ? (
@@ -350,30 +362,33 @@ export default function ProviderServicesScreen() {
                       <Wrench size={18} color={colors.primaryDark} />
                     </View>
                     <View style={{ flex: 1, gap: spacing.xs }}>
-                      <Text style={[typography.bodyStrong, { color: colors.text }]}>{offering.title ?? offering.service?.name ?? 'Service'}</Text>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>{offering.service?.name ?? 'Service offering'}</Text>
+                        <Text style={[typography.bodyStrong, { color: colors.text }]}>{offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback')}</Text>
+                        <Text style={[typography.caption, { color: colors.textMuted }]}>{offering.service?.name ?? t('provider.services.offeringFallback')}</Text>
                       {offering.service?.category?.name ? (
                         <Text style={[typography.caption, { color: colors.textMuted }]}>{offering.service.category.name}</Text>
                       ) : null}
                       <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <Text style={[typography.small, { color: colors.primaryDark }]}>{formatMoney(offering.basePrice)}</Text>
-                        {offering.priceType ? (
-                          <Badge label={humanize(offering.priceType)} tone="neutral" />
-                        ) : null}
+                        <Text style={[typography.small, { color: colors.primaryDark }]}>{pricingLabel(offering)}</Text>
+                        <Badge label={t(pricingModeLabelKey(resolvePricingMode(offering)))} tone="neutral" />
                         {offering.duration !== null && offering.duration !== undefined && offering.duration !== '' ? (
                           <Text style={[typography.caption, { color: colors.textMuted }]}>{String(offering.duration)}</Text>
                         ) : null}
                       </View>
                     </View>
-                    <Badge label={offering.isActive ? 'Active' : 'Paused'} tone={offering.isActive ? 'success' : 'neutral'} />
+                    <Badge
+                      label={offering.isActive ? t('provider.services.active') : t('provider.services.paused')}
+                      tone={offering.isActive ? 'success' : 'neutral'}
+                    />
                   </View>
                   <View style={[styles.divider, { backgroundColor: colors.border }]} />
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-                    <Text style={[typography.caption, { color: colors.textMuted }]}>Visible to clients</Text>
+                    <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.services.visible')}</Text>
                     <Switch
                       value={offering.isActive}
                       disabled={toggling}
-                      accessibilityLabel={`Set ${offering.title ?? offering.service?.name ?? 'service'} visibility`}
+                      accessibilityLabel={t('provider.services.setVisibility', {
+                        name: offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback'),
+                      })}
                       onValueChange={(isActive) => toggle.mutate({ id: offering.id, isActive })}
                       trackColor={{ true: colors.primary, false: colors.borderStrong }}
                       thumbColor={colors.white}
@@ -381,7 +396,7 @@ export default function ProviderServicesScreen() {
                   </View>
                   <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                     <Button
-                      label="Edit"
+                      label={t('provider.services.edit')}
                       variant="secondary"
                       size="sm"
                       icon={<Pencil size={14} color={colors.primaryDark} />}
@@ -389,7 +404,7 @@ export default function ProviderServicesScreen() {
                       onPress={() => openEdit(offering)}
                     />
                     <Button
-                      label="Delete"
+                      label={t('provider.services.delete')}
                       variant="danger"
                       size="sm"
                       icon={<Trash2 size={14} color={colors.white} />}
@@ -403,9 +418,9 @@ export default function ProviderServicesScreen() {
           </View>
         ) : (
           <EmptyState
-            title="No offerings yet"
-            message="Add a service with a price so clients can request it."
-            actionLabel="Add offering"
+            title={t('provider.services.emptyTitle')}
+            message={t('provider.services.emptyBody')}
+            actionLabel={t('provider.services.emptyAction')}
             onAction={openCreate}
           />
         )}
@@ -413,11 +428,11 @@ export default function ProviderServicesScreen() {
 
       <BottomSheet
         visible={showForm}
-        title={editingId ? 'Edit offering' : 'New offering'}
+        title={t(editingId ? 'provider.services.editOffering' : 'provider.services.newOffering')}
         onClose={closeForm}
         footer={
           <Button
-            label={editingId ? 'Save changes' : 'Create offering'}
+            label={t(editingId ? 'provider.services.saveChanges' : 'provider.services.createOffering')}
             onPress={submit}
             loading={create.isPending || update.isPending}
             fullWidth
@@ -426,9 +441,9 @@ export default function ProviderServicesScreen() {
       >
         <View style={{ gap: spacing.md }}>
           <View style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Service</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('provider.services.service')}</Text>
             {services.isError ? (
-              <Notice message="Services could not be loaded." tone="error" />
+              <Notice message={t('provider.services.loadServicesError')} tone="error" />
             ) : services.isLoading ? (
               <ListSkeleton rows={2} />
             ) : services.data?.length ? (
@@ -440,59 +455,76 @@ export default function ProviderServicesScreen() {
                   setValue('serviceId', '', { shouldValidate: true, shouldDirty: true });
                   setAttributeValues({});
                 }}
-                clearLabel="Any"
-                placeholder="Search services"
-                emptyLabel="No services match your search."
+                clearLabel={t('requests.simple.all')}
+                placeholder={t('provider.services.searchPlaceholder')}
+                emptyLabel={t('provider.services.emptySearch')}
               />
             ) : (
-              <Notice message="No catalog services are available yet." tone="info" />
+              <Notice message={t('provider.services.noCatalog')} tone="info" />
             )}
             <Text style={[typography.caption, { color: selectedServiceName ? colors.success : colors.textMuted }]}>
-              {selectedServiceName ? `Selected: ${selectedServiceName}` : 'Choose a service from the list above.'}
+              {selectedServiceName
+                ? t('provider.services.selectedService', { name: selectedServiceName })
+                : t('provider.services.chooseService')}
             </Text>
           </View>
 
           {selectedServiceId ? (
             <View style={{ gap: spacing.sm }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>Service attributes</Text>
-              {attributesQuery.isError ? <Notice message="Attributes for this service could not be loaded." tone="error" /> : null}
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('provider.services.attributesTitle')}</Text>
+              {attributesQuery.isError ? <Notice message={t('provider.services.attributeLoadError')} tone="error" /> : null}
               {attributesQuery.isLoading ? <ListSkeleton rows={2} /> : null}
               {attributes.length ? attributes.map(renderAttribute) : null}
               {!attributesQuery.isLoading && !attributesQuery.isError && attributes.length === 0 ? (
                 <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  No extra details are required for this service.
+                  {t('provider.services.noAttributesRequired')}
                 </Text>
               ) : null}
             </View>
           ) : null}
 
           <View style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Price type</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              {priceTypes.map((type) => (
-                <Chip
-                  key={type}
-                  label={humanize(type)}
-                  tone="neutral"
-                  selected={selectedPriceType === type}
-                  onPress={() => setValue('priceType', type, { shouldValidate: true, shouldDirty: true })}
-                />
-              ))}
-            </View>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('provider.offering.pricingTitle')}</Text>
+            <PricingModeCards
+              value={selectedPricingMode}
+              onChange={(mode) => setValue('pricingMode', mode, { shouldValidate: true, shouldDirty: true })}
+            />
           </View>
 
-          <FormInput label="Title" control={control} name="title" error={errors.title?.message} />
-          <FormInput label="Description" control={control} name="description" error={errors.description?.message} multiline numberOfLines={3} />
-          <FormInput label="Base price" control={control} name="basePrice" error={errors.basePrice?.message} keyboardType="numeric" />
-          <FormInput label="Duration" control={control} name="duration" error={errors.duration?.message} placeholder="e.g. 3 hours" />
+          <FormInput label={t('provider.services.titleLabel')} control={control} name="title" error={errors.title?.message} />
+          <FormInput
+            label={t('provider.services.descriptionLabel')}
+            control={control}
+            name="description"
+            error={errors.description?.message}
+            multiline
+            numberOfLines={3}
+          />
+          {selectedPricingMode !== 'DISCUSS' ? (
+            <FormInput
+              label={t('pricing.price')}
+              control={control}
+              name="basePrice"
+              error={errors.basePrice?.message}
+              keyboardType="numeric"
+              placeholder={t('provider.offering.priceHint')}
+            />
+          ) : null}
+          <FormInput
+            label={t('provider.services.durationLabel')}
+            control={control}
+            name="duration"
+            error={errors.duration?.message}
+            placeholder={t('provider.services.durationPlaceholder')}
+          />
         </View>
       </BottomSheet>
 
       <ConfirmDialog
         visible={pendingDeleteId !== null}
-        title="Delete this offering?"
-        message="Clients will no longer be able to request this service offering."
-        confirmLabel="Delete offering"
+        title={t('provider.services.delete')}
+        message={t('provider.services.emptyBody')}
+        confirmLabel={t('provider.services.delete')}
         destructive
         loading={remove.isPending}
         onCancel={() => setPendingDeleteId(null)}

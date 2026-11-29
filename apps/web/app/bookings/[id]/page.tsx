@@ -25,11 +25,13 @@ import {
   BookingProgress,
   bookingStatusLabel,
 } from '@/components/booking-flow';
+import { useMoneyLabel } from '@/components/pricing';
 
 /** A booking is an agreement, so the price and the payment arrangement sit at
  *  the top — that is the first thing either party opens this page to check. */
 export default function BookingDetailPage() {
   const { translateMessage: tr, t } = useI18n();
+  const money = useMoneyLabel();
   const { id } = useParams<{ id: string }>();
   const [booking, setBooking] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -135,19 +137,50 @@ export default function BookingDetailPage() {
             <Wallet className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="eyebrow-muted">{tr('Agreed price')}</p>
-            <p className="mt-1 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
-              {Number(booking.agreedPrice).toLocaleString()}
-              <span className="ml-1.5 text-sm font-bold text-ink-400">{booking.currency}</span>
-            </p>
+            {booking.status === 'ACCEPTED' ? (
+              <>
+                <p className="eyebrow text-brand-700">{t('pricing.priceAgreed')}</p>
+                <p className="mt-1 text-xs text-ink-500">{t('pricing.finalAmount')}</p>
+                <p className="mt-1 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
+                  {money(
+                    booking.agreement?.finalPrice ?? booking.agreedPrice,
+                    booking.agreement?.currency ?? booking.currency,
+                  )}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="eyebrow-muted">{t('booking.page.agreedPrice')}</p>
+                <p className="mt-1 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
+                  {money(booking.agreedPrice, booking.currency)}
+                </p>
+              </>
+            )}
           </div>
         </div>
+
+        {booking.status === 'ACCEPTED' && (
+          <div className="mt-5 border-t border-ink-100 pt-4">
+            <p className="eyebrow-muted">{t('pricing.conditions')}</p>
+            <p className="mt-1 whitespace-pre-line text-sm font-medium text-ink-800">
+              {booking.agreement?.conditions || t('pricing.noConditions')}
+            </p>
+            <button
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => transition('CONFIRMED')}
+              className="btn-primary mt-4"
+            >
+              {t('pricing.confirmBooking')}
+            </button>
+          </div>
+        )}
 
         <div className="mt-5 border-t border-ink-100 pt-4">
           <div className="flex items-start gap-3">
             <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="text-xs text-ink-500">{tr('Agreed date')}</p>
+              <p className="text-xs text-ink-500">{t('booking.page.agreedDate')}</p>
               <p className="mt-0.5 text-sm font-semibold text-ink-900">
                 {scheduled
                   ? scheduled.toLocaleDateString(undefined, {
@@ -156,7 +189,7 @@ export default function BookingDetailPage() {
                       month: 'short',
                       year: 'numeric',
                     })
-                  : tr('Not set yet — arrange a time with the other side through messages.')}
+                  : t('booking.page.dateNotSet')}
               </p>
             </div>
           </div>
@@ -253,10 +286,10 @@ export default function BookingDetailPage() {
                   <p className="min-w-0 text-sm text-ink-700">
                     {h.fromStatus
                       ? t('booking.history.transition', {
-                          from: tr(bookingStatusLabel(h.fromStatus)),
-                          to: tr(bookingStatusLabel(h.toStatus)),
+                          from: t(bookingStatusLabel(h.fromStatus)),
+                          to: t(bookingStatusLabel(h.toStatus)),
                         })
-                      : tr(bookingStatusLabel(h.toStatus))}
+                      : t(bookingStatusLabel(h.toStatus))}
                     {h.note && <span className="text-ink-500"> — {h.note}</span>}
                   </p>
                   <p className="shrink-0 text-xs text-ink-400">

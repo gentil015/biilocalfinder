@@ -10,6 +10,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { QuotesService } from './quotes.service';
 import { CreateQuoteDto } from './dto/create-quote.dto';
 import { ProposeRevisionDto } from './dto/propose-revision.dto';
+import { AcceptQuoteDto } from './dto/accept-quote.dto';
 
 @ApiTags('quotes')
 @ApiBearerAuth()
@@ -40,8 +41,8 @@ export class QuotesController {
   }
 
   @Post('quotes/:id/accept')
-  accept(@CurrentUser() user: { id: string }, @Param('id') id: string) {
-    return this.quotesService.accept(id, user.id);
+  accept(@CurrentUser() user: { id: string }, @Param('id') id: string, @Body() dto: AcceptQuoteDto) {
+    return this.quotesService.accept(id, user.id, dto);
   }
 
   @Post('quotes/:id/reject')

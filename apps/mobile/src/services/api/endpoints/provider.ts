@@ -1,6 +1,6 @@
 import { apiRequest } from '../client';
 import { normalizeProvider, normalizeReview } from '../normalizers';
-import type { OfferingItem, ProviderDetail, ProviderOnboarding, ProviderType, ReviewItem } from '@/src/types/api';
+import type { OfferingItem, PricingMode, ProviderDetail, ProviderOnboarding, ProviderType, ReviewItem } from '@/src/types/api';
 
 export interface CreateOfferingDto {
   serviceId: string;
@@ -8,6 +8,7 @@ export interface CreateOfferingDto {
   description?: string;
   basePrice?: number;
   priceType?: string;
+  pricingMode?: PricingMode;
   duration?: string;
   attributeValues?: Record<string, unknown>;
 }

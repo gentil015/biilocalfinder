@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { MessageKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
@@ -23,6 +24,29 @@ export const MESSAGE_ATTACHMENT_PREFIX = 'message-attachments';
 const MESSAGE_INCLUDE = {
   sender: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
   attachments: true,
+  quote: {
+    select: {
+      id: true,
+      price: true,
+      currency: true,
+      description: true,
+      estimatedDuration: true,
+      proposedDate: true,
+      status: true,
+    },
+  },
+  quoteRevision: {
+    select: {
+      id: true,
+      price: true,
+      message: true,
+      proposedBy: true,
+      estimatedDuration: true,
+      proposedDate: true,
+      status: true,
+    },
+  },
+  agreement: true,
 };
 
 // Participants are always needed to render a thread header, and the linked
@@ -362,6 +386,56 @@ export class MessagingService {
     }
 
     return message;
+  }
+
+  async createConversationEvent(input: {
+    requestId: string;
+    senderId: string;
+    kind: MessageKind;
+    body?: string | null;
+    quoteId?: string;
+    quoteRevisionId?: string;
+    agreementId?: string;
+    tx?: Prisma.TransactionClient;
+  }): Promise<{ conversationId: string; message: any } | null> {
+    const db = input.tx ?? this.prisma;
+    const conversation = await db.conversation.findUnique({
+      where: { serviceRequestId: input.requestId },
+      select: { id: true },
+    });
+    if (!conversation) return null;
+
+    const operations: Prisma.PrismaPromise<any>[] = [
+      db.message.create({
+        data: {
+          conversationId: conversation.id,
+          senderId: input.senderId,
+          kind: input.kind,
+          body: input.body ?? null,
+          ...(input.quoteId ? { quoteId: input.quoteId } : {}),
+          ...(input.quoteRevisionId ? { quoteRevisionId: input.quoteRevisionId } : {}),
+          ...(input.agreementId ? { agreementId: input.agreementId } : {}),
+        },
+        include: MESSAGE_INCLUDE,
+      }),
+      db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } }),
+    ];
+
+    const [message] = input.tx ? await Promise.all(operations) : await this.prisma.$transaction(operations);
+
+    if (!input.tx) {
+      this.publishConversationEvent(conversation.id, message, input.senderId);
+    }
+    return { conversationId: conversation.id, message };
+  }
+
+  publishConversationEvent(conversationId: string, message: unknown, senderId: string) {
+    this.emit(conversationId, 'message:new', message);
+    void this.otherParticipantUserIds(conversationId, senderId).then((recipientIds) =>
+      recipientIds.forEach((userId) =>
+        this.emitToUser(userId, 'conversation:updated', { conversationId, lastMessage: message }),
+      ),
+    );
   }
 
   async markRead(conversationId: string, userId: string) {

@@ -12,7 +12,6 @@ import {
   Inbox,
   Lock,
   MessageSquare,
-  Wallet,
 } from 'lucide-react';
 import { requestsApi, quotesApi, ApiError } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
@@ -20,15 +19,6 @@ import { QuoteThread } from '@/components/quote-thread';
 import { RequestJourney } from '@/components/request-journey';
 import { EmptyState, PageHeader, Panel, Skeleton } from '@/components/ui/page';
 import { BackButton } from '@/components/back-button';
-
-function budgetRange(request: any): string | null {
-  const min = request.budgetMin;
-  const max = request.budgetMax;
-  if (min == null && max == null) return null;
-  if (min != null && max != null) return `${Number(min).toLocaleString()} – ${Number(max).toLocaleString()} RWF`;
-  if (max != null) return `Up to ${Number(max).toLocaleString()} RWF`;
-  return `From ${Number(min).toLocaleString()} RWF`;
-}
 
 export default function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -92,7 +82,6 @@ export default function RequestDetailPage() {
     );
   }
 
-  const budget = budgetRange(request);
   const attributes = request.attributeSnapshots ?? [];
   // The client can open/close the competition while the request still
   // accepts quotes; a booked or cancelled request is frozen.
@@ -179,21 +168,10 @@ export default function RequestDetailPage() {
         <h2 className="card-title">Your request</h2>
         <p className="prose-copy mt-3 whitespace-pre-line">{request.description}</p>
 
-        {(budget ||
-          request.preferredDate ||
+        {(request.preferredDate ||
           request.additionalNotes ||
           attributes.length > 0) && (
           <div className="mt-5 space-y-4 border-t border-ink-100 pt-5">
-            {budget && (
-              <div className="flex items-start gap-2.5">
-                <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
-                <div>
-                  <p className="text-xs text-ink-500">Budget</p>
-                  <p className="tabular text-sm font-bold text-ink-950">{budget}</p>
-                </div>
-              </div>
-            )}
-
             {request.preferredDate && (
               <div className="flex items-start gap-2.5">
                 <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />

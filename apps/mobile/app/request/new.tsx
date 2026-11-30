@@ -6,7 +6,8 @@ import { ArrowLeft, CalendarDays, Check, Clock, ImagePlus, MapPin, Wrench, X } f
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';

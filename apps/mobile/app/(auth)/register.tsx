@@ -9,7 +9,8 @@ import {
   useController,
   useForm,
 } from 'react-hook-form';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Button } from '@/src/components/ui/Button';

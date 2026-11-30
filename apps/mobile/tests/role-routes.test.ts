@@ -1,4 +1,4 @@
-import { homeForRole, postAuthRouteForRole } from '@/src/navigation/role-routes';
+import { homeForRole, postAuthMessageRoute, postAuthRouteForRole } from '@/src/navigation/role-routes';
 
 describe('postAuthRouteForRole', () => {
   it('sends providers to the provider workspace after sign-in', () => {
@@ -7,6 +7,23 @@ describe('postAuthRouteForRole', () => {
 
   it('sends clients to the customer home after sign-in', () => {
     expect(postAuthRouteForRole('CLIENT')).toBe('/home');
+  });
+});
+
+describe('postAuthMessageRoute', () => {
+  it('returns to the selected provider and starts messaging for clients', () => {
+    expect(postAuthMessageRoute('CLIENT', '123e4567-e89b-12d3-a456-426614174000')).toEqual({
+      pathname: '/provider/[id]',
+      params: {
+        id: '123e4567-e89b-12d3-a456-426614174000',
+        startConversation: '1',
+      },
+    });
+  });
+
+  it('does not redirect provider accounts or accept malformed provider IDs', () => {
+    expect(postAuthMessageRoute('PROVIDER', '123e4567-e89b-12d3-a456-426614174000')).toBe('/provider');
+    expect(postAuthMessageRoute('CLIENT', 'not-an-id')).toBe('/home');
   });
 });
 

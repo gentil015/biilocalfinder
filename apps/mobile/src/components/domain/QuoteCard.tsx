@@ -1,9 +1,10 @@
 import { Calendar, Check, Clock, X } from 'lucide-react-native';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
-import { formatDate, formatMoney, statusLabel } from '@/src/utils/format';
+import { formatBusinessName, formatDate, formatMoney, statusLabel } from '@/src/utils/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { QuoteItem } from '@/src/types/api';
@@ -26,7 +27,7 @@ export function QuoteCard({
   selected?: boolean;
 }) {
   const { colors } = useTheme();
-  const name = quote.provider?.businessName ?? 'Professional';
+  const name = formatBusinessName(quote.provider?.businessName ?? 'Professional');
   const tone = quote.status === 'ACCEPTED' ? 'success' : quote.status === 'PENDING' ? 'accent' : quote.status === 'REJECTED' ? 'danger' : 'neutral';
   return (
     <Card variant={selected ? 'elevated' : 'default'} style={selected ? { borderColor: colors.primary } : undefined}>

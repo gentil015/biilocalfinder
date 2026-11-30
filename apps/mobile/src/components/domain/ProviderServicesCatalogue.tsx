@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { CalendarClock, ChevronDown, Clock, Search, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/src/components/ui/Typography';
 import { pricingModeLabelKey, resolvePricingMode, usePricingLabel } from '@/src/components/domain/Pricing';
 import { Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
@@ -11,7 +12,7 @@ import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem } from '@/src/types/api';
-import { humanize } from '@/src/utils/format';
+import { formatCategoryName, formatServiceTitle, humanize } from '@/src/utils/format';
 
 function attrEntries(value: OfferingItem['attributeValues'], yesLabel: string): Array<{ key: string; label: string; value: string }> {
   if (!value) return [];
@@ -103,7 +104,7 @@ export function ProviderServicesCatalogue({
             const attrs = attrEntries(offering.attributeValues, t('catalog.yes'));
             const visibleAttrs = expanded ? attrs : attrs.slice(0, 3);
             const image = offering.images?.[0]?.url;
-            const name = offering.title ?? offering.service?.name ?? t('catalog.service');
+            const name = formatServiceTitle(offering.title ?? offering.service?.name ?? t('catalog.service'));
 
             return (
               <Card
@@ -125,7 +126,7 @@ export function ProviderServicesCatalogue({
                       {selected ? <Badge label={t('catalog.selected')} tone="accent" /> : null}
                     </View>
                     {offering.service?.category?.name ? (
-                      <Text style={[typography.caption, { color: colors.primary }]}>{offering.service.category.name}</Text>
+                      <Text style={[typography.caption, { color: colors.primary }]}>{formatCategoryName(offering.service.category.name)}</Text>
                     ) : null}
                     <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{pricingLabel(offering)}</Text>
                     <Text style={[typography.caption, { color: colors.textMuted }]}>

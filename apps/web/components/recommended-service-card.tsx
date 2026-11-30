@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { RecommendationReason } from './recommendation-reason';
+import { formatCategoryName, formatServiceTitle } from '@/lib/format';
 
 interface ServiceLike {
   id: string;
@@ -14,6 +15,8 @@ export function RecommendedServiceCard({
   recommendation: { reason?: string; data: ServiceLike };
 }) {
   const service = recommendation.data;
+  const serviceName = formatServiceTitle(service.name);
+  const categoryName = service.category?.name ? formatCategoryName(service.category.name) : '';
   return (
     <Link
       href={`/search?serviceId=${service.id}`}
@@ -22,9 +25,9 @@ export function RecommendedServiceCard({
       <RecommendationReason reason={recommendation.reason} />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-ink-950">{service.name}</p>
-          {service.category?.name && (
-            <p className="mt-0.5 truncate text-xs text-ink-500">{service.category.name}</p>
+          <p className="truncate text-sm font-bold text-ink-950" title={serviceName}>{serviceName}</p>
+          {categoryName && (
+            <p className="meta-text mt-0.5 truncate" title={categoryName}>{categoryName}</p>
           )}
         </div>
         <ArrowUpRight

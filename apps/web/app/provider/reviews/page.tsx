@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Star, BadgeCheck, AlertCircle } from 'lucide-react';
 import { reviewsApi, ApiError } from '@/lib/api';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { formatDisplayName } from '@/lib/format';
 
 export default function ProviderReviewsPage() {
   const { translateMessage: tr } = useI18n();
@@ -89,7 +90,7 @@ export default function ProviderReviewsPage() {
         {data?.items?.map((r: any) => (
           <li key={r.id} className="surface-card p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-              <span className="text-sm font-bold text-ink-900">{r.reviewer.name}</span>
+              <span className="text-sm font-bold text-ink-900" title={formatDisplayName(r.reviewer.name)}>{formatDisplayName(r.reviewer.name)}</span>
               <span className="flex items-center gap-1 text-sm">
                 <Star className="h-3.5 w-3.5 fill-rating-400 text-rating-400" aria-hidden="true" />
                 <span className="font-bold tabular text-ink-800">{r.rating}</span>
@@ -101,12 +102,12 @@ export default function ProviderReviewsPage() {
                 </span>
               )}
             </div>
-            {r.comment && <p className="prose-copy mt-2">{r.comment}</p>}
+            {r.comment && <p className="prose-copy wrap-anywhere mt-2">{r.comment}</p>}
 
             {r.providerResponse ? (
               <div className="mt-3 rounded-lg border-l-2 border-brand-300 bg-brand-50/60 p-3.5 text-sm">
                 <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-brand-700">{tr("Your response")}</p>
-                <p className="leading-relaxed text-ink-700">{r.providerResponse.text}</p>
+                <p className="wrap-anywhere leading-relaxed text-ink-700">{r.providerResponse.text}</p>
               </div>
             ) : (
               <div className="mt-3 flex gap-2">
@@ -114,7 +115,7 @@ export default function ProviderReviewsPage() {
                   value={drafts[r.id] ?? ''}
                   onChange={(e) => setDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))}
                   placeholder={tr("Write a public response…")}
-                  aria-label={`Respond to ${r.reviewer.name}'s review`}
+                  aria-label={`Respond to ${formatDisplayName(r.reviewer.name)}'s review`}
                   className="flex-1"
                 />
                 <button

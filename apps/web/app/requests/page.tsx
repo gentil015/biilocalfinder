@@ -7,6 +7,7 @@ import { Plus, ClipboardList, AlertCircle } from 'lucide-react';
 import { requestsApi, ApiError } from '@/lib/api';
 import { requestJourney } from '@/components/request-journey';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { formatServiceTitle } from '@/lib/format';
 
 export default function MyRequestsPage() {
   const { t } = useI18n();
@@ -69,10 +70,13 @@ export default function MyRequestsPage() {
                 className="surface-card-interactive group flex items-start justify-between gap-4 p-4 sm:p-5"
               >
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-bold text-ink-950 group-hover:text-brand-700">
-                    {r.title}
+                  <h3
+                    className="truncate text-sm font-bold text-ink-950 group-hover:text-brand-700"
+                    title={formatServiceTitle(r.title)}
+                  >
+                    {formatServiceTitle(r.title)}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-ink-500">{r.description}</p>
+                  <p className="wrap-anywhere mt-1 line-clamp-2 text-sm text-ink-500">{r.description}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-semibold text-brand-700">
                       {t(journey.headline, journey.headlineValues)}
@@ -85,10 +89,12 @@ export default function MyRequestsPage() {
                       </span>
                     )}
                     {r.service?.name && (
-                      <span className="font-medium text-ink-400">{r.service.name}</span>
+                      <span className="font-medium text-ink-400" title={formatServiceTitle(r.service.name)}>
+                        {formatServiceTitle(r.service.name)}
+                      </span>
                     )}
                   </div>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-400">
+                  <p className="wrap-anywhere mt-1 line-clamp-2 text-xs leading-relaxed text-ink-400">
                     {t(journey.next, journey.nextValues)}
                   </p>
                 </div>

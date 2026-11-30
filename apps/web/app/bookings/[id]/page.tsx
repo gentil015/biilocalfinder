@@ -26,6 +26,7 @@ import {
   bookingStatusLabel,
 } from '@/components/booking-flow';
 import { useMoneyLabel } from '@/components/pricing';
+import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/lib/format';
 
 /** A booking is an agreement, so the price and the payment arrangement sit at
  *  the top — that is the first thing either party opens this page to check. */
@@ -106,8 +107,10 @@ export default function BookingDetailPage() {
 
   const counterpart =
     booking.viewerRole === 'CLIENT'
-      ? booking.provider?.businessName
-      : `${booking.client?.user?.firstName ?? ''} ${booking.client?.user?.lastName ?? ''}`.trim();
+      ? formatBusinessName(booking.provider?.businessName)
+      : formatDisplayName(
+          `${booking.client?.user?.firstName ?? ''} ${booking.client?.user?.lastName ?? ''}`.trim(),
+        );
 
   const scheduled = booking.scheduledAt ? new Date(booking.scheduledAt) : null;
 
@@ -118,9 +121,9 @@ export default function BookingDetailPage() {
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="page-title">
-            {booking.serviceRequest?.title ?? booking.serviceRequest?.service?.name}
+            {formatServiceTitle(booking.serviceRequest?.title ?? booking.serviceRequest?.service?.name)}
           </h1>
-          <p className="mt-1.5 text-sm font-medium text-ink-500">{counterpart}</p>
+          <p className="mt-1.5 text-sm font-medium text-ink-500" title={counterpart}>{counterpart}</p>
         </div>
         <StatusBadge status={booking.status} />
       </div>
@@ -247,7 +250,7 @@ export default function BookingDetailPage() {
               <span className="flex items-center gap-0.5" aria-hidden="true">
                 <Star className="h-4 w-4 fill-rating-400 text-rating-400" />
               </span>
-              <span className="tabular">{reviewInfo.review.rating}</span>
+              <span className="rating-text">{reviewInfo.review.rating}</span>
               <span className="sr-only">{tr('out of 5')}</span>
             </span>
             {reviewInfo.review.verifiedBooking && (

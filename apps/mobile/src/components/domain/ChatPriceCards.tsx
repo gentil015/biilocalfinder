@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/src/components/ui/Typography';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';

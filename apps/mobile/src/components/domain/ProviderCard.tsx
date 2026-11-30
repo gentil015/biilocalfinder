@@ -1,11 +1,12 @@
 import { BadgeCheck, Heart, MapPin, Shield } from 'lucide-react-native';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { AvailabilityBadge, AvailabilityDetails, Avatar, Badge, RatingRow, VerificationBadge } from '@/src/components/ui/Badges';
 import { Card } from '@/src/components/ui/Card';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { useI18n } from '@/src/i18n';
-import { truncate } from '@/src/utils/format';
+import { formatAddress, formatBusinessName, truncate } from '@/src/utils/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ProviderDetail } from '@/src/types/api';
@@ -25,9 +26,10 @@ export function ProviderCard({
   const { t } = useI18n();
   const money = useMoneyLabel();
   const imageUri = provider.logoUrl ?? provider.avatarUrl;
-  const locationLabel = [provider.location?.city ?? provider.city, provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : null]
+  const locationLabel = [formatAddress(provider.location?.city ?? provider.city), provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : null]
     .filter(Boolean)
     .join(' · ');
+  const displayName = formatBusinessName(provider.businessName);
   const verifiedCount = provider.verifiedReviewCount;
   const responsePct = provider.responseRateSummary?.percentage;
 
@@ -37,12 +39,12 @@ export function ProviderCard({
         {imageUri ? (
           <Image source={{ uri: imageUri }} style={styles.heroImage} contentFit="cover" cachePolicy="memory-disk" />
         ) : (
-          <Avatar uri={provider.avatarUrl} name={provider.businessName} size={56} />
+          <Avatar uri={provider.avatarUrl} name={displayName} size={56} />
         )}
         <View style={styles.identity}>
           <View style={styles.nameRow}>
             <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={1}>
-              {provider.businessName}
+              {displayName}
             </Text>
             {provider.businessVerified ? <BadgeCheck size={16} color={colors.primary} /> : null}
           </View>

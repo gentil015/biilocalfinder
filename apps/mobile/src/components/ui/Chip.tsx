@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 

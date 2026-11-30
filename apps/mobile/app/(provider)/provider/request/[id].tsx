@@ -17,7 +17,8 @@ import {
 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { Modal, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { Badge } from '@/src/components/ui/Badges';

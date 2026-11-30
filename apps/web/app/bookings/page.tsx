@@ -8,11 +8,13 @@ import { bookingsApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { bookingStatusMeta } from '@/components/booking-flow';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/lib/format';
 
 function counterpart(b: any): string {
   const providerName = b.provider?.businessName;
+  if (providerName) return formatBusinessName(providerName);
   const clientName = `${b.client?.user?.firstName ?? ''} ${b.client?.user?.lastName ?? ''}`.trim();
-  return providerName || clientName || 'Booking';
+  return clientName ? formatDisplayName(clientName) : 'Booking';
 }
 
 export default function BookingsPage() {
@@ -70,12 +72,15 @@ export default function BookingsPage() {
               className="surface-card-interactive group flex items-center justify-between gap-4 p-4 sm:p-5"
             >
               <div className="min-w-0 flex-1">
-                <h3 className="truncate text-sm font-bold text-ink-950 group-hover:text-brand-700">
-                  {b.serviceRequest?.title ?? b.serviceRequest?.service?.name}
+                <h3
+                  className="truncate text-sm font-bold text-ink-950 group-hover:text-brand-700"
+                  title={formatServiceTitle(b.serviceRequest?.title ?? b.serviceRequest?.service?.name)}
+                >
+                  {formatServiceTitle(b.serviceRequest?.title ?? b.serviceRequest?.service?.name)}
                 </h3>
-                <p className="mt-1 truncate text-sm text-ink-500">{tr(counterpart(b))}</p>
+                <p className="mt-1 truncate text-sm text-ink-500" title={counterpart(b)}>{counterpart(b)}</p>
                 {b.scheduledAt && (
-                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-ink-500">
+                  <p className="meta-text mt-1 flex items-center gap-1.5">
                     <CalendarClock className="h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
                     {tr('Scheduled')}{' '}
                     {new Date(b.scheduledAt).toLocaleDateString(undefined, {
@@ -92,7 +97,7 @@ export default function BookingsPage() {
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">
                 <StatusBadge status={b.status} />
-                <p className="text-sm font-bold tabular text-ink-700">
+                <p className="price-text">
                   {Number(b.agreedPrice).toLocaleString()}{' '}
                   <span className="text-xs font-semibold text-ink-400">{b.currency}</span>
                 </p>

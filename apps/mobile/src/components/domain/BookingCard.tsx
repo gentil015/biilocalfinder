@@ -1,11 +1,12 @@
 import { CalendarDays, CreditCard } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Badge } from '@/src/components/ui/Badges';
 import { Card } from '@/src/components/ui/Card';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import type { BookingItem } from '@/src/types/api';
-import { formatDate, formatMoney, statusLabel } from '@/src/utils/format';
+import { formatBusinessName, formatDate, formatDisplayName, formatMoney, formatServiceTitle, statusLabel } from '@/src/utils/format';
 
 export function BookingCard({ booking, onPress }: { booking: BookingItem; onPress?: () => void }) {
   const { colors } = useTheme();
@@ -13,7 +14,7 @@ export function BookingCard({ booking, onPress }: { booking: BookingItem; onPres
     <>
       <View style={styles.header}>
         <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
-          {booking.request?.title ?? 'Service booking'}
+          {formatServiceTitle(booking.request?.title ?? 'Service booking')}
         </Text>
         <Badge
           label={statusLabel.booking(booking.status)}
@@ -21,7 +22,9 @@ export function BookingCard({ booking, onPress }: { booking: BookingItem; onPres
         />
       </View>
       <Text style={[typography.small, { color: colors.textMuted }]}>
-        {booking.provider?.businessName ?? booking.client?.firstName ?? 'Professional'}
+        {booking.provider?.businessName
+          ? formatBusinessName(booking.provider.businessName)
+          : formatDisplayName(booking.client?.firstName ?? 'Professional')}
       </Text>
       <View style={styles.meta}>
         <View style={styles.metaItem}>

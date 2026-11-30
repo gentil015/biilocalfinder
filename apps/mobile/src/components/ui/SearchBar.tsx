@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react-native';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TextInput } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import { elevation } from '@/src/theme/elevation';

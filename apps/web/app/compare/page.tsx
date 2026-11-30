@@ -7,6 +7,7 @@ import { Star, ArrowRight, Scale } from 'lucide-react';
 import { providersApi, ApiError } from '@/lib/api';
 import { VerificationBadge } from '@/components/verification-badge';
 import { AvailabilityBadge } from '@/components/availability-badge';
+import { formatAddress, formatBusinessName, formatInitials } from '@/lib/format';
 
 const ROWS: {
   key: string;
@@ -192,7 +193,9 @@ function CompareContent() {
         {/* Mobile stacked comparison */}
         <div className="mt-6 grid gap-4 md:hidden">
           {providers.map((p) => {
-            const initial = p.businessName?.charAt(0)?.toUpperCase() ?? 'P';
+            const displayName = formatBusinessName(p.businessName);
+            const displayCity = formatAddress(p.city);
+            const initial = formatInitials(p.businessName);
             return (
               <section key={p.id} className="surface-card overflow-hidden">
                 <Link href={`/providers/${p.id}`} className="flex items-center gap-3 border-b border-ink-100 p-4">
@@ -207,8 +210,8 @@ function CompareContent() {
                     )}
                   </span>
                   <div className="min-w-0">
-                    <p className="font-bold text-ink-950">{p.businessName}</p>
-                    {p.city && <p className="text-xs text-ink-400">{p.city}</p>}
+                    <p className="truncate font-bold text-ink-950" title={displayName}>{displayName}</p>
+                    {displayCity && <p className="truncate text-xs text-ink-400" title={displayCity}>{displayCity}</p>}
                   </div>
                 </Link>
                 <dl className="divide-y divide-ink-100">
@@ -239,7 +242,9 @@ function CompareContent() {
                   <span className="sr-only">Attribute</span>
                 </th>
                 {providers.map((p) => {
-                  const initial = p.businessName?.charAt(0)?.toUpperCase() ?? 'P';
+                  const displayName = formatBusinessName(p.businessName);
+            const displayCity = formatAddress(p.city);
+            const initial = formatInitials(p.businessName);
                   return (
                     <th key={p.id} scope="col" className="p-4 text-center align-bottom">
                       <Link href={`/providers/${p.id}`} className="group block">
@@ -253,10 +258,17 @@ function CompareContent() {
                             </span>
                           )}
                         </span>
-                        <span className="block text-sm font-bold leading-tight text-ink-950 group-hover:text-brand-700">
-                          {p.businessName}
+                        <span
+                          className="block truncate text-sm font-bold leading-tight text-ink-950 group-hover:text-brand-700"
+                          title={displayName}
+                        >
+                          {displayName}
                         </span>
-                        {p.city && <span className="mt-0.5 block text-2xs font-medium text-ink-400">{p.city}</span>}
+                        {displayCity && (
+                          <span className="mt-0.5 block truncate text-2xs font-medium text-ink-400" title={displayCity}>
+                            {displayCity}
+                          </span>
+                        )}
                       </Link>
                     </th>
                   );

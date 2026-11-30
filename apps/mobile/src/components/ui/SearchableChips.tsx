@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Chip } from '@/src/components/ui/Chip';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { useTheme } from '@/src/theme/ThemeProvider';

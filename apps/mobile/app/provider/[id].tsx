@@ -13,9 +13,10 @@ import {
   Star,
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ProviderServicesCatalogue } from '@/src/components/domain/ProviderServicesCatalogue';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
@@ -43,7 +44,15 @@ import type {
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, humanize } from '@/src/utils/format';
+import { useAuthStore } from '@/src/stores/auth.store';
+import {
+  formatAddress,
+  formatBusinessName,
+  formatCategoryName,
+  formatDate,
+  formatServiceTitle,
+  humanize,
+} from '@/src/utils/format';
 
 type ProfileTab = 'overview' | 'services' | 'reviews';
 
@@ -69,11 +78,14 @@ function periodLabel(start?: string | null, end?: string | null, current?: boole
 }
 
 export default function ProviderDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, startConversation } = useLocalSearchParams<{ id: string; startConversation?: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
   const { t } = useI18n();
+  const authStatus = useAuthStore((state) => state.status);
+  const user = useAuthStore((state) => state.user);
+  const handledStartConversation = useRef(false);
   const money = useMoneyLabel();
   const pricingLabel = usePricingLabel();
   const [tab, setTab] = useState<ProfileTab>('overview');
@@ -101,6 +113,33 @@ export default function ProviderDetailScreen() {
     onSuccess: (conversation) => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } }),
     onError: (error) => setNotice(toApiError(error).message),
   });
+
+  useEffect(() => {
+    if (
+      startConversation !== '1' ||
+      authStatus !== 'authenticated' ||
+      user?.role !== 'CLIENT' ||
+      handledStartConversation.current
+    ) {
+      return;
+    }
+    handledStartConversation.current = true;
+    messageMutation.mutate();
+  }, [authStatus, messageMutation.mutate, startConversation, user?.role]);
+
+  const handleMessageProvider = () => {
+    if (authStatus === 'loading') return;
+    if (authStatus !== 'authenticated') {
+      router.push({ pathname: '/login', params: { messageProviderId: id! } });
+      return;
+    }
+    if (user?.role !== 'CLIENT') {
+      setNotice(t('messaging.providerCannotStart'));
+      return;
+    }
+    setNotice(null);
+    messageMutation.mutate();
+  };
 
   const contactMutation = useMutation({
     mutationFn: () => discoveryApi.providerContact(id!),
@@ -133,7 +172,11 @@ export default function ProviderDetailScreen() {
     return <Screen><AppScreenHeader title="Provider" /><ErrorState message="This provider profile could not be loaded." onRetry={() => void provider.refetch()} /></Screen>;
   }
 
-  const locationLabel = [data.location?.label, data.location?.city, data.city].filter(Boolean).join(', ') || (data.serviceAreas?.length ? `Serves ${data.serviceAreas.length} area${data.serviceAreas.length === 1 ? '' : 's'}` : null);
+  const displayBusinessName = formatBusinessName(data.businessName);
+  const locationLabel = [data.location?.label, data.location?.city, data.city]
+    .map(formatAddress)
+    .filter(Boolean)
+    .join(', ') || (data.serviceAreas?.length ? `Serves ${data.serviceAreas.length} area${data.serviceAreas.length === 1 ? '' : 's'}` : null);
   const responsePct = data.responseRateSummary?.percentage;
   const distribution = Object.entries(summary?.distribution ?? {}).filter(([, count]) => typeof count === 'number');
   const subratings = Object.entries(summary?.subratings ?? {}).filter(([, value]) => typeof value === 'number');
@@ -146,7 +189,7 @@ export default function ProviderDetailScreen() {
   const ratingSource = typeof data.rating === 'number' && data.rating > 0 ? data.rating : summary?.average;
   const rating = typeof ratingSource === 'number' && Number.isFinite(ratingSource) && ratingSource > 0 ? ratingSource : null;
   const reviewCount = typeof data.reviewCount === 'number' ? data.reviewCount : summary?.total;
-  const activeOfferingName = activeOffering?.title ?? activeOffering?.service?.name ?? null;
+  const activeOfferingName = formatServiceTitle(activeOffering?.title ?? activeOffering?.service?.name);
 
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
@@ -169,11 +212,11 @@ export default function ProviderDetailScreen() {
             {data.logoUrl ? (
               <Image source={{ uri: data.logoUrl }} style={styles.heroAvatar} contentFit="cover" />
             ) : (
-              <Avatar uri={data.avatarUrl} name={data.businessName} size={80} />
+              <Avatar uri={data.avatarUrl} name={displayBusinessName} size={80} />
             )}
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Text style={[typography.eyebrow, { color: colors.gold }]}>{providerTypeLabel(data.providerType)}</Text>
-              <Text style={[typography.h2, { color: colors.white }]}>{data.businessName}</Text>
+              <Text style={[typography.h2, { color: colors.white }]} numberOfLines={2}>{displayBusinessName}</Text>
               <View style={styles.badges}>
                 <VerificationBadge status={data.verificationStatus} />
                 <AvailabilityBadge status={data.availabilityStatus} />
@@ -292,7 +335,7 @@ export default function ProviderDetailScreen() {
                       return (
                         <Card key={portfolio.id} variant="muted">
                           {portfolio.title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{portfolio.title}</Text> : null}
-                          {portfolio.service?.name ? <Text style={[typography.caption, { color: colors.primary }]}>{portfolio.service.name}</Text> : null}
+                          {portfolio.service?.name ? <Text style={[typography.caption, { color: colors.primary }]}>{formatServiceTitle(portfolio.service.name)}</Text> : null}
                           {portfolio.description ? <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={3}>{portfolio.description}</Text> : null}
                           {images.length ? (
                             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.portfolioImages}>
@@ -486,7 +529,12 @@ export default function ProviderDetailScreen() {
           onPress={() => router.push({ pathname: '/request/new', params: { providerId: id!, ...(serviceId ? { serviceId } : {}), ...(serviceOfferingId ? { serviceOfferingId } : {}) } })}
           style={{ flex: 1 }}
         />
-        <IconButton icon={<MessageCircle size={20} />} label="Message provider" onPress={() => messageMutation.mutate()} disabled={messageMutation.isPending} />
+        <IconButton
+          icon={<MessageCircle size={20} />}
+          label="Message provider"
+          onPress={handleMessageProvider}
+          disabled={authStatus === 'loading' || messageMutation.isPending}
+        />
         <IconButton icon={<Phone size={20} />} label="View contact details" onPress={() => contactMutation.mutate()} disabled={contactMutation.isPending} />
       </View>
     </Screen>

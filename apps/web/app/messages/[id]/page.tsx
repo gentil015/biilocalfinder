@@ -18,6 +18,7 @@ import { useMoneyLabel } from '@/components/pricing';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
 import { FieldLabel } from '@/components/ui/field-label';
+import { formatBusinessName, formatDisplayName } from '@/lib/format';
 
 /** Same calendar day as `d`, ignoring time of day. */
 function sameDay(a: Date, b: Date) {
@@ -39,7 +40,7 @@ function senderName(m: any, mine: boolean, tr: (message: string) => string) {
   if (mine) return tr('You');
   const s = m?.sender;
   if (!s) return tr('Them');
-  const name = `${s.firstName ?? ''} ${s.lastName ?? ''}`.trim();
+  const name = formatDisplayName(`${s.firstName ?? ''} ${s.lastName ?? ''}`.trim());
   return name || tr('Them');
 }
 
@@ -452,15 +453,15 @@ export default function ConversationThreadPage() {
 
     if (otherParticipant) {
       const profile = otherParticipant.user ?? {};
-      const name =
-        otherParticipant.businessName ??
-        `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim();
+      const name = otherParticipant.businessName
+        ? formatBusinessName(otherParticipant.businessName)
+        : formatDisplayName(`${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim());
       return { name: name || tr('Conversation'), avatarUrl: profile.avatarUrl };
     }
 
     const other = messages.find((m) => m?.sender?.id && m.sender.id !== user?.id)?.sender;
     if (!other) return null;
-    const name = `${other.firstName ?? ''} ${other.lastName ?? ''}`.trim();
+    const name = formatDisplayName(`${other.firstName ?? ''} ${other.lastName ?? ''}`.trim());
     return { name: name || tr('Conversation'), avatarUrl: other.avatarUrl };
   }, [conversation, messages, user?.id, tr]);
 
@@ -484,7 +485,7 @@ export default function ConversationThreadPage() {
                 </span>
               )}
             </span>
-            <h1 className="truncate font-display text-base font-bold text-ink-950">
+            <h1 className="truncate font-display text-base font-bold text-ink-950" title={counterpart.name}>
               {counterpart.name}
             </h1>
           </>
@@ -563,7 +564,7 @@ export default function ConversationThreadPage() {
                           />
                         ) : (
                           <div
-                            className={`overflow-hidden rounded-2xl text-sm leading-relaxed ${
+                            className={`wrap-anywhere overflow-hidden rounded-2xl text-sm leading-relaxed ${
                               m.attachments?.length > 0 ? 'p-1.5' : 'px-3.5 py-2'
                             } ${
                               mine
@@ -579,7 +580,7 @@ export default function ConversationThreadPage() {
                               </div>
                             )}
                             {m.body?.trim() && (
-                              <p className={m.attachments?.length > 0 ? 'px-2 pb-1' : undefined}>{m.body}</p>
+                              <p className={`wrap-anywhere ${m.attachments?.length > 0 ? 'px-2 pb-1' : ''}`}>{m.body}</p>
                             )}
                           </div>
                         )}

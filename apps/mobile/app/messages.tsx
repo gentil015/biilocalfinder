@@ -1,7 +1,8 @@
 import { useFocusEffect, useRouter, useSegments } from 'expo-router';
 import { BellOff, MessageCircle, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -20,7 +21,7 @@ import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ConversationItem } from '@/src/types/api';
-import { truncate } from '@/src/utils/format';
+import { formatBusinessName, formatDisplayName, formatServiceTitle, truncate } from '@/src/utils/format';
 import { useQueryClient } from '@tanstack/react-query';
 
 type Filter = 'all' | 'unread' | 'hidden';
@@ -177,9 +178,9 @@ export default function MessagesScreen() {
         <View style={{ gap: spacing.sm }}>
           {visible.map((conversation) => {
             const other = conversation.participants?.find((participant) => participant.id !== user?.id);
-            const name =
-              conversation.provider?.businessName ??
-              ([other?.firstName, other?.lastName].filter(Boolean).join(' ') || t('messaging.conversation'));
+            const name = conversation.provider?.businessName
+              ? formatBusinessName(conversation.provider.businessName)
+              : formatDisplayName([other?.firstName, other?.lastName].filter(Boolean).join(' ') || t('messaging.conversation'));
             const last = conversation.lastMessage;
             const preview = last?.body
               ? truncate(last.body, 80)
@@ -223,7 +224,7 @@ export default function MessagesScreen() {
                   <View style={styles.meta}>
                     {conversation.serviceRequest?.title ? (
                       <Text style={[typography.caption, { color: colors.primaryDark }]} numberOfLines={1}>
-                        {conversation.serviceRequest.title}
+                        {formatServiceTitle(conversation.serviceRequest.title)}
                       </Text>
                     ) : null}
                     {muted ? <BellOff size={14} color={colors.textMuted} /> : null}

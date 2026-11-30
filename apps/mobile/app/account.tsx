@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Bookmark, Download, Flag, Languages, Scale, ShieldCheck, Sparkles, Trash2, UserRound } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
@@ -23,6 +24,7 @@ import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import type { AuthUser } from '@/src/types/api';
+import { formatDisplayName } from '@/src/utils/format';
 
 const LOCALES = [
   { code: 'en', label: 'English' },
@@ -113,7 +115,7 @@ export default function AccountScreen() {
         <>
           <Card variant="elevated">
             <Text style={[typography.h3, { color: colors.text }]}>
-              {user.firstName} {user.lastName}
+              {formatDisplayName(`${user.firstName ?? ''} ${user.lastName ?? ''}`)}
             </Text>
             <Text style={[typography.small, { color: colors.textMuted }]}>{user.email}</Text>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>Role: {user.role}</Text>

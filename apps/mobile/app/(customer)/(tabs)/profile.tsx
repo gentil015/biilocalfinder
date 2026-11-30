@@ -4,7 +4,8 @@ import { Bell, Bookmark, Building2, FileText, Flag, Heart, LogOut, MapPin, Scale
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Avatar, Badge } from '@/src/components/ui/Badges';

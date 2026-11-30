@@ -14,17 +14,8 @@ import {
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { IconButton } from '@/src/components/ui/IconButton';

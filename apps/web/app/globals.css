@@ -270,6 +270,7 @@
     @apply bg-canvas text-ink-900 antialiased;
     font-feature-settings: 'cv02' 1, 'cv03' 1, 'cv04' 1, 'ss01' 1;
     text-rendering: optimizeLegibility;
+    overflow-wrap: anywhere;
   }
 
   h1,
@@ -277,15 +278,14 @@
   h3,
   h4 {
     @apply font-display text-ink-950;
-    /* Headings get the tighter tracking the display face was drawn for — the
-       same -0.03em the landing hero uses, so a page title and a hero line
-       are set from one decision. */
     letter-spacing: -0.025em;
     text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   p {
     text-wrap: pretty;
+    overflow-wrap: anywhere;
   }
 
   ::selection {
@@ -585,34 +585,74 @@
      Typography helpers
      ========================================================================== */
   .eyebrow {
-    @apply text-2xs font-bold uppercase tracking-[0.16em] text-brand-700;
+    @apply text-2xs font-bold uppercase tracking-[0.12em] text-brand-700;
   }
 
   .eyebrow-muted {
     @apply eyebrow text-ink-400;
   }
 
+  .display-title {
+    @apply font-display text-display text-ink-950;
+  }
+
   .page-title {
-    @apply font-display text-[26px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink-950 sm:text-[32px];
+    @apply font-display text-h1 text-ink-950;
   }
 
   .section-title {
-    @apply font-display text-xl font-extrabold tracking-[-0.03em] text-ink-950 sm:text-2xl;
+    @apply font-display text-h2 text-ink-950;
   }
 
   .card-title {
-    @apply font-display text-base font-extrabold tracking-[-0.02em] text-ink-950;
+    @apply font-display text-h3 text-ink-950;
+  }
+
+  .body-text {
+    @apply text-ui-sm leading-relaxed text-ink-600;
+  }
+
+  .body-strong {
+    @apply text-ui-sm font-semibold leading-relaxed text-ink-800;
+  }
+
+  .meta-text {
+    @apply text-ui-xs leading-relaxed text-ink-500;
+  }
+
+  .price-text {
+    @apply font-sans text-price tabular text-ink-950;
+  }
+
+  .rating-text {
+    @apply font-sans text-ui-sm font-bold tabular text-ink-950;
   }
 
   .prose-copy {
-    @apply text-sm leading-relaxed text-ink-600;
+    @apply text-ui-sm leading-relaxed text-ink-600;
+  }
+
+  .reading-measure {
+    max-width: 68ch;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .wrap-anywhere {
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
 
   .text-link {
     @apply font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline;
   }
 
-  /* Back affordance above a page title. */
   .back-link {
     @apply inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 transition
       hover:text-ink-950;

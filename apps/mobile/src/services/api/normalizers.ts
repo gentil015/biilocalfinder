@@ -113,6 +113,7 @@ export function normalizeProvider(value: Loose): ProviderDetail {
   const offerings = (value.serviceOfferings ?? value.services ?? []) as Loose[];
   return {
     ...value,
+    avatarUrl: text(value.avatarUrl) ?? text(value.user?.avatarUrl),
     serviceOfferings: offerings.map(normalizeOffering),
     services: offerings.map(normalizeOffering),
     reviews: (value.reviews ?? []).map((review: Loose) => normalizeReview(review)),

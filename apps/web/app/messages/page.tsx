@@ -8,6 +8,12 @@ import { messagingApi } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import {
+  formatBusinessName,
+  formatDisplayName,
+  formatInitials,
+  formatServiceTitle,
+} from '@/lib/format';
 
 export default function ConversationsPage() {
   const { translateMessage: tr } = useI18n();
@@ -63,13 +69,14 @@ export default function ConversationsPage() {
             return participantUserId && participantUserId !== user?.id;
           });
           const otherPersonName = `${other?.client?.user?.firstName ?? ''} ${other?.client?.user?.lastName ?? ''}`.trim();
-          const name =
-            other?.provider?.businessName ||
-            otherPersonName ||
-            c.provider?.businessName ||
-            tr('Conversation');
+          const providerName = other?.provider?.businessName || c.provider?.businessName;
+          const name = providerName
+            ? formatBusinessName(providerName)
+            : otherPersonName
+              ? formatDisplayName(otherPersonName)
+              : tr('Conversation');
           const lastMessage = c.messages?.[0];
-          const initial = name.trim().charAt(0).toUpperCase() || '?';
+          const initial = formatInitials(name);
           return (
             <li key={c.id}>
               <Link
@@ -81,9 +88,9 @@ export default function ConversationsPage() {
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-ink-950">{name.trim() || tr('Conversation')}</p>
+                  <p className="truncate text-sm font-bold text-ink-950" title={name}>{name}</p>
                   {lastMessage ? (
-                    <p className="mt-0.5 line-clamp-1 text-sm text-ink-500">
+                    <p className="wrap-anywhere mt-0.5 line-clamp-1 text-sm text-ink-500">
                       {lastMessage.body?.trim() ||
                         (lastMessage.attachments?.length
                           ? lastMessage.attachments[0].mimeType?.startsWith('video/')
@@ -103,8 +110,11 @@ export default function ConversationsPage() {
                 </div>
 
                 {c.serviceRequest?.title && (
-                  <span className="hidden max-w-[40%] truncate rounded-full bg-ink-100 px-2.5 py-1 text-2xs font-semibold text-ink-600 sm:block">
-                    {c.serviceRequest.title}
+                  <span
+                    className="hidden max-w-[40%] truncate rounded-full bg-ink-100 px-2.5 py-1 text-2xs font-semibold text-ink-600 sm:block"
+                    title={formatServiceTitle(c.serviceRequest.title)}
+                  >
+                    {formatServiceTitle(c.serviceRequest.title)}
                   </span>
                 )}
               </Link>

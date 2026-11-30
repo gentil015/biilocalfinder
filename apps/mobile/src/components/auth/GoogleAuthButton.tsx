@@ -1,26 +1,29 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Button } from '@/src/components/ui/Button';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { isGoogleSignInAvailable, signInWithGoogle } from '@/src/services/auth/google';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
-import { postAuthRouteForRole } from '@/src/navigation/role-routes';
 import { CURRENT_TERMS_VERSION } from '@/src/constants/config';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import { useRouter } from 'expo-router';
+import { postAuthMessageRoute } from '@/src/navigation/role-routes';
 
 export function GoogleAuthButton({
   mode,
   role = 'CLIENT',
   termsAccepted = false,
+  messageProviderId,
   onError,
 }: {
   mode: 'login' | 'register';
   role?: 'CLIENT' | 'PROVIDER';
   termsAccepted?: boolean;
+  messageProviderId?: string;
   onError?: (message: string) => void;
 }) {
   const router = useRouter();
@@ -64,7 +67,7 @@ export function GoogleAuthButton({
             await signIn(tokens);
             const currentRole = useAuthStore.getState().user?.role;
             if (currentRole === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-            router.replace(postAuthRouteForRole(currentRole));
+            router.replace(postAuthMessageRoute(currentRole, mode === 'login' ? messageProviderId : undefined));
           } catch (error) {
             const err = toApiError(error);
             const prefix = err.kind === 'network' || err.kind === 'timeout' ? 'Connection problem: ' : err.kind === 'server' ? 'Server problem: ' : '';

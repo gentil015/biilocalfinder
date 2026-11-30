@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useI18n } from '@/components/locale-provider';
 import { OfferingPricingBadge, OfferingPriceLabel } from '@/components/pricing';
+import { formatBusinessName, formatCategoryName, formatServiceTitle } from '@/lib/format';
 import {
   ArrowUpRight,
   CalendarClock,
@@ -87,7 +88,7 @@ export function ProviderServicesCatalogue({
           </span>
           <div className="min-w-0">
             <p className="eyebrow">Catalogue</p>
-            <h2 className="card-title mt-0.5">Services by {providerName}</h2>
+            <h2 className="card-title mt-0.5 text-balance">Services by {formatBusinessName(providerName)}</h2>
           </div>
         </div>
         <span className="chip w-fit py-1 text-2xs">{services.length} listed</span>
@@ -120,7 +121,10 @@ export function ProviderServicesCatalogue({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {filtered.map((offering) => {
             const expanded = expandedId === offering.id;
-            const name = offering.title || offering.service?.name || 'Service';
+            const name = formatServiceTitle(offering.title || offering.service?.name) || 'Service';
+            const categoryName = offering.service?.category?.name
+              ? formatCategoryName(offering.service.category.name)
+              : null;
             const attrs = (offering.attributeValues ?? []).map((v) => ({ id: v.id, label: attrLabel(v) })).filter((v) => v.label);
             const visibleAttrs = expanded ? attrs : attrs.slice(0, 3);
             const image = offering.images?.[0]?.url;
@@ -146,9 +150,9 @@ export function ProviderServicesCatalogue({
                 <div className="flex flex-1 flex-col p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold tracking-tight text-ink-950">{name}</p>
-                      {offering.service?.category?.name && (
-                        <p className="mt-0.5 text-xs font-medium text-ink-500">{offering.service.category.name}</p>
+                      <p className="wrap-anywhere text-sm font-bold tracking-tight text-ink-950" title={name}>{name}</p>
+                      {categoryName && (
+                        <p className="meta-text mt-0.5" title={categoryName}>{categoryName}</p>
                       )}
                     </div>
                     <span className="shrink-0 rounded-full bg-brand-50 px-2 py-1 text-2xs font-bold text-brand-700 ring-1 ring-inset ring-brand-100">
@@ -170,12 +174,12 @@ export function ProviderServicesCatalogue({
                   </div>
 
                   {!expanded && offering.description && (
-                    <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-600">{offering.description}</p>
+                    <p className="body-text wrap-anywhere mt-3 line-clamp-2">{offering.description}</p>
                   )}
 
                   {expanded && (
                     <div className="mt-3 space-y-3 border-t border-ink-100 pt-3">
-                      {offering.description && <p className="text-sm leading-relaxed text-ink-600 whitespace-pre-line">{offering.description}</p>}
+                      {offering.description && <p className="body-text wrap-anywhere whitespace-pre-line">{offering.description}</p>}
                       {offering.availabilityNote && (
                         <div className="rounded-lg bg-brand-50/60 px-3 py-2 text-xs text-brand-800">
                           <span className="font-semibold">Availability: </span>{offering.availabilityNote}

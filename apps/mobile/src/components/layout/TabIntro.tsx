@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState } from '@/src/components/ui/States';
 import { useTheme } from '@/src/theme/ThemeProvider';

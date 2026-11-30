@@ -1,7 +1,8 @@
 import { CalendarDays, ChevronRight, CircleCheck, Clock3, CreditCard, Plus, ShieldCheck, Sparkles } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { RequestCard } from '@/src/components/domain/RequestCard';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
@@ -19,7 +20,7 @@ import { BOOKING_JOURNEY_STEPS, bookingJourneyStep } from '@/src/utils/booking-j
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { BookingItem } from '@/src/types/api';
-import { formatDate } from '@/src/utils/format';
+import { formatBusinessName, formatDate, formatDisplayName, formatServiceTitle } from '@/src/utils/format';
 
 const NEEDS_ACTION_REQUEST = new Set(['QUOTED', 'NEGOTIATING']);
 const ACTIVE_REQUEST = new Set(['OPEN', 'QUOTED', 'NEGOTIATING', 'ACCEPTED', 'BOOKED']);
@@ -76,19 +77,22 @@ function CustomerBookingCard({ booking, onPress }: { booking: BookingItem; onPre
   const status = booking.status;
   const step = bookingJourneyStep(status);
   const advice = bookingAdviceKeys(status);
-  const counterpart = booking.provider?.businessName ?? booking.client?.firstName ?? t('customer.requests.professionalFallback');
+  const counterpart = booking.provider?.businessName
+    ? formatBusinessName(booking.provider.businessName)
+    : formatDisplayName(booking.client?.firstName ?? t('customer.requests.professionalFallback'));
+  const bookingTitle = formatServiceTitle(booking.request?.title ?? t('booking.fallbackTitle'));
   return (
     <Card
       onPress={onPress}
       variant="elevated"
       style={styles.bookingCard}
-      accessibilityLabel={t('customer.requests.openBooking', { title: booking.request?.title ?? t('booking.fallbackTitle') })}
+      accessibilityLabel={t('customer.requests.openBooking', { title: bookingTitle })}
     >
       <View style={styles.bookingHeader}>
         <Avatar uri={booking.provider?.avatarUrl} name={counterpart} size={44} />
         <View style={styles.bookingHeading}>
           <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
-            {booking.request?.title ?? t('booking.fallbackTitle')}
+            {bookingTitle}
           </Text>
           <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>{counterpart}</Text>
         </View>

@@ -13,18 +13,8 @@ import {
   X,
 } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/src/components/ui/Typography';
 import type { ComponentRef } from 'react';
 import { PriceAgreementCard, PriceOfferCard } from '@/src/components/domain/ChatPriceCards';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
@@ -47,6 +37,7 @@ import { connectSocket, getSocket } from '@/src/services/socket';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ChatMessage, ConversationItem } from '@/src/types/api';
+import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/src/utils/format';
 
 type PendingAttachment = { storageKey: string; mimeType?: string };
 
@@ -324,8 +315,9 @@ export default function ChatScreen() {
   };
 
   const other = conversation.data?.participants?.find((participant) => participant.id !== user?.id);
-  const otherName = [other?.firstName, other?.lastName].filter(Boolean).join(' ').trim();
-  const providerName = conversation.data?.provider?.businessName?.trim();
+  const otherName = formatDisplayName([other?.firstName, other?.lastName].filter(Boolean).join(' ').trim());
+  const rawProviderName = conversation.data?.provider?.businessName?.trim();
+  const providerName = rawProviderName ? formatBusinessName(rawProviderName) : undefined;
   const title =
     (user?.role === 'PROVIDER' ? otherName || providerName : providerName || otherName) ||
     t('messaging.conversation');
@@ -444,7 +436,9 @@ export default function ChatScreen() {
           <AppScreenHeader
             title={title}
             eyebrow={online ? t('messaging.online') : t('messaging.conversation')}
-            subtitle={conversation.data?.serviceRequest?.title ?? (muted ? t('messaging.muted') : undefined)}
+            subtitle={conversation.data?.serviceRequest?.title
+              ? formatServiceTitle(conversation.data.serviceRequest.title)
+              : muted ? t('messaging.muted') : undefined}
             action={
               <Avatar uri={avatarUri} name={title} size={hit.compact} />
             }

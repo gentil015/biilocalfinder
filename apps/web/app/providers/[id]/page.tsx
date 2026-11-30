@@ -42,6 +42,13 @@ import { ProviderServicesCatalogue } from '@/components/provider-services-catalo
 import { ProviderPriceSummary } from '@/components/pricing';
 import { ServesYourAreaCheck } from '@/components/serves-your-area-check';
 import { MessageProviderButton } from '@/components/message-provider-button';
+import {
+  formatAddress,
+  formatBusinessName,
+  formatCategoryName,
+  formatDisplayName,
+  formatInitials,
+} from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -272,7 +279,11 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
   const currency = cheapestService?.currency ?? null;
 
   const fullName = `${provider.user?.firstName ?? ''} ${provider.user?.lastName ?? ''}`.trim();
-  const initial = provider.businessName?.charAt(0)?.toUpperCase() ?? 'P';
+  const displayBusinessName = formatBusinessName(provider.businessName);
+  const displayFullName = formatDisplayName(fullName);
+  const displayCity = formatAddress(provider.location?.city);
+  const displayCountry = formatAddress(provider.location?.country);
+  const initial = formatInitials(provider.businessName);
   const avatarUrl = provider.logoUrl ?? provider.user?.avatarUrl;
   const hasSummary = reviewSummary?.count > 0;
   const rating = hasSummary ? Number(reviewSummary.overall) : 0;
@@ -305,6 +316,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
 
   const providerUrl = absoluteUrl(`/providers/${provider.id}`);
   const topCategory = services[0]?.service?.category?.name;
+  const displayTopCategory = topCategory ? formatCategoryName(topCategory) : null;
   const schemaType =
     provider.providerType === 'BUSINESS' || provider.providerType === 'AGENCY'
       ? 'LocalBusiness'
@@ -416,7 +428,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
           {topCategory ?? 'Find a provider'}
         </Link>
         <span aria-hidden="true" className="text-ink-300">/</span>
-        <span className="truncate font-semibold text-ink-800">{provider.businessName}</span>
+        <span className="truncate font-semibold text-ink-800" title={displayBusinessName}>{displayBusinessName}</span>
       </nav>
       <header id="overview" className="relative scroll-mt-24 overflow-hidden rounded-3xl bg-home-night text-white shadow-xl animate-fade-up">
         <div className="pointer-events-none absolute inset-0 bg-home-aurora" aria-hidden="true" />
@@ -450,8 +462,8 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
               <p className="text-2xs font-bold uppercase tracking-[0.16em] text-home-mint">
                 {providerTypeLabel(provider.providerType)}
               </p>
-              <h1 className="mt-1.5 font-display text-2xl font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-[32px]">
-                {provider.businessName}
+              <h1 className="mt-1.5 text-balance font-display text-2xl font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-[32px]">
+                {displayBusinessName}
               </h1>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -462,7 +474,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                 {topCategory && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-2xs font-semibold text-white/80 backdrop-blur">
                     <Wrench className="h-3 w-3 text-home-mint" aria-hidden="true" />
-                    {topCategory}
+                    {displayTopCategory}
                   </span>
                 )}
                 {reviewCount > 0 && (
@@ -479,7 +491,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-white/60">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 text-white/40" aria-hidden="true" />
-                  {provider.location?.city ?? 'Location not set'}
+                  {displayCity || 'Location not set'}
                 </span>
                 {availability && (
                   <span
@@ -500,7 +512,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                     {availability.text}
                   </span>
                 )}
-                {fullName && <span className="text-white/45">Contact: {fullName}</span>}
+                {displayFullName && <span className="text-white/45">Contact: {displayFullName}</span>}
               </div>
             </div>
           </div>
@@ -516,7 +528,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
             </a>
             <MessageProviderButton
               providerId={provider.id}
-              providerName={provider.businessName}
+              providerName={displayBusinessName}
               className="btn-on-dark-ghost w-full"
               label="Send a message"
             />
@@ -587,17 +599,17 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
         <div className="min-w-0 space-y-6">
           {(provider.description || provider.bio) && (
             <section className="surface-card p-5 sm:p-6">
-              <SectionHeading icon={Sparkles} eyebrow="Overview" title={`About ${provider.businessName}`} />
+              <SectionHeading icon={Sparkles} eyebrow="Overview" title={`About ${displayBusinessName}`} />
               <div className="space-y-4">
                 {provider.description && (
-                  <p className="prose-copy whitespace-pre-line leading-relaxed">{provider.description}</p>
+                  <p className="prose-copy reading-measure whitespace-pre-line">{provider.description}</p>
                 )}
                 {provider.bio && (
                   <div className={provider.description ? 'border-t border-ink-100 pt-4' : ''}>
                     <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-ink-400">
                       About the provider
                     </p>
-                    <p className="whitespace-pre-line text-sm leading-relaxed text-ink-600">
+                    <p className="body-text reading-measure whitespace-pre-line">
                       {provider.bio}
                     </p>
                   </div>
@@ -607,7 +619,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
           )}
 
           <div id="services" className="scroll-mt-28">
-            <ProviderServicesCatalogue providerId={provider.id} providerName={provider.businessName} services={services} />
+            <ProviderServicesCatalogue providerId={provider.id} providerName={displayBusinessName} services={services} />
           </div>
 
           <section id="work" className="surface-card scroll-mt-28 p-5 sm:p-6">
@@ -631,16 +643,16 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                     </span>
                     <div className="min-w-0 flex-1 pb-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-bold text-ink-950">{item.title}</p>
+                        <p className="text-sm font-bold text-ink-950" title={formatDisplayName(item.title)}>{formatDisplayName(item.title)}</p>
                         {item.isCurrent && <span className="badge badge-success">Current</span>}
                       </div>
-                      <p className="text-sm font-medium text-ink-700">{item.organization}</p>
+                      <p className="text-sm font-medium text-ink-700" title={formatDisplayName(item.organization)}>{formatDisplayName(item.organization)}</p>
                       <p className="mt-0.5 text-xs text-ink-500">
                         {experienceRange(item)}
-                        {item.location ? ` · ${item.location}` : ''}
+                        {item.location ? ` · ${formatAddress(item.location)}` : ''}
                       </p>
                       {item.description && (
-                        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-600">{item.description}</p>
+                        <p className="body-text wrap-anywhere mt-2 whitespace-pre-line">{item.description}</p>
                       )}
                     </div>
                   </li>
@@ -667,7 +679,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                           <GraduationCap className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-ink-950">{item.school}</p>
+                          <p className="text-sm font-bold text-ink-950" title={formatDisplayName(item.school)}>{formatDisplayName(item.school)}</p>
                           {(item.degree || item.fieldOfStudy) && (
                             <p className="mt-0.5 text-xs font-medium text-ink-700">
                               {[item.degree, item.fieldOfStudy].filter(Boolean).join(' · ')}
@@ -686,7 +698,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                         </div>
                       )}
                       {item.description && (
-                        <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-ink-600">{item.description}</p>
+                        <p className="body-text wrap-anywhere mt-2.5 whitespace-pre-line">{item.description}</p>
                       )}
                     </li>
                   );
@@ -754,8 +766,10 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
             {provider.reviews?.length ? (
               <ul className="space-y-3">
                 {provider.reviews.map((r: any) => {
-                  const name = `${r.client?.user?.firstName ?? ''} ${r.client?.user?.lastName ?? ''}`.trim();
-                  const reviewerInitial = name.charAt(0).toUpperCase() || 'C';
+                  const name = formatDisplayName(
+                    `${r.client?.user?.firstName ?? ''} ${r.client?.user?.lastName ?? ''}`.trim(),
+                  );
+                  const reviewerInitial = formatInitials(name);
                   return (
                     <li key={r.id} className="rounded-2xl border border-ink-200 bg-surface p-4 transition hover:border-ink-300">
                       <div className="flex items-start gap-3">
@@ -764,7 +778,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <span className="text-sm font-bold text-ink-900">{name || 'Client'}</span>
+                            <span className="text-sm font-bold text-ink-900" title={name || 'Client'}>{name || 'Client'}</span>
                             {formatDate(r.createdAt) && (
                               <span className="text-2xs font-medium text-ink-400">
                                 {formatDate(r.createdAt)}
@@ -792,7 +806,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                           </span>
 
                           {r.comment && (
-                            <p className="mt-2 text-sm leading-relaxed text-ink-600">{r.comment}</p>
+                            <p className="body-text wrap-anywhere mt-2">{r.comment}</p>
                           )}
 
                           {r.images?.length > 0 && (
@@ -812,9 +826,9 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                           {r.providerResponse && (
                             <div className="mt-3 rounded-xl border-l-2 border-brand-300 bg-brand-50/60 p-3.5 text-sm">
                               <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-brand-700">
-                                Response from {provider.businessName}
+                                Response from {displayBusinessName}
                               </p>
-                              <p className="leading-relaxed text-ink-700">{r.providerResponse.text}</p>
+                              <p className="wrap-anywhere leading-relaxed text-ink-700">{r.providerResponse.text}</p>
                             </div>
                           )}
 
@@ -852,8 +866,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                 <h3 className="card-title">At a glance</h3>
                 <ul className="mt-3.5 space-y-3">
                   <AtAGlanceRow icon={MapPin} label="Based in">
-                    {[provider.location?.city, provider.location?.country].filter(Boolean).join(', ') ||
-                      'Location not set'}
+                    {[displayCity, displayCountry].filter(Boolean).join(', ') || 'Location not set'}
                   </AtAGlanceRow>
                   <ProviderContactDetails providerId={provider.id} />
                   <AtAGlanceRow icon={CalendarClock} label="Availability">
@@ -941,7 +954,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                 </Link>
                 <MessageProviderButton
                   providerId={provider.id}
-                  providerName={provider.businessName}
+                  providerName={displayBusinessName}
                   className="btn-secondary w-full"
                   label="Send a message"
                 />
@@ -1016,7 +1029,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
       <div className="fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-20 flex gap-2 border-t border-ink-200 bg-surface/90 p-3 backdrop-blur-xl md:hidden">
         <MessageProviderButton
           providerId={provider.id}
-          providerName={provider.businessName}
+          providerName={displayBusinessName}
           className="btn-secondary flex-1"
           label="Message"
         />

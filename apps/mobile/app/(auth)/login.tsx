@@ -3,7 +3,8 @@ import { ArrowRight, BadgeCheck, Eye, EyeOff, LockKeyhole, MessageCircle, Shield
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { type Control, type FieldPath, type FieldValues, useController, useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { GoogleAuthButton } from '@/src/components/auth/GoogleAuthButton';
 import { Button } from '@/src/components/ui/Button';
@@ -13,7 +14,7 @@ import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { postAuthRouteForRole } from '@/src/navigation/role-routes';
+import { postAuthMessageRoute } from '@/src/navigation/role-routes';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
@@ -26,7 +27,7 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ reset?: string }>();
+  const params = useLocalSearchParams<{ reset?: string; messageProviderId?: string }>();
   const theme = useTheme();
   const { colors } = theme;
   const signIn = useAuthStore((state) => state.signIn);
@@ -50,7 +51,7 @@ export default function LoginScreen() {
       await signIn(tokens);
       const role = useAuthStore.getState().user?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      router.replace(postAuthRouteForRole(role));
+      router.replace(postAuthMessageRoute(role, params.messageProviderId));
     } catch (error) {
       const err = toApiError(error);
       const prefix =
@@ -155,7 +156,7 @@ export default function LoginScreen() {
           fullWidth
           icon={<ArrowRight size={17} color={colors.textOnPrimary} />}
         />
-        <GoogleAuthButton mode="login" onError={setFormError} />
+        <GoogleAuthButton mode="login" messageProviderId={params.messageProviderId} onError={setFormError} />
         <Button
           label="Create an account"
           variant="secondary"

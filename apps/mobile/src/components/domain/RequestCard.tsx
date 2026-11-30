@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { CalendarDays, MapPin } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Card } from '@/src/components/ui/Card';
 import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem } from '@/src/types/api';
-import { formatDate, truncate } from '@/src/utils/format';
+import { formatAddress, formatDate, formatServiceTitle, truncate } from '@/src/utils/format';
 
 export function RequestCard({
   request,
@@ -19,8 +20,8 @@ export function RequestCard({
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const serviceName = request.service?.name ?? request.serviceOffering?.title ?? t('request.noService');
-  const location = request.location?.label ?? request.location?.city ?? request.locationNote ?? t('request.noLocation');
+  const serviceName = formatServiceTitle(request.service?.name ?? request.serviceOffering?.title ?? t('request.noService'));
+  const location = formatAddress(request.location?.label ?? request.location?.city ?? request.locationNote ?? t('request.noLocation'));
   const date = request.preferredDate ? formatDate(request.preferredDate) : t('request.noDate');
   const description = request.description?.trim() || request.additionalNotes?.trim() || t('request.noDescription');
 

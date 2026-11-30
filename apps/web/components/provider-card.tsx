@@ -7,6 +7,7 @@ import { VerificationBadge } from '@/components/verification-badge';
 import { AvailabilityBadge } from '@/components/availability-badge';
 import type { CompareSelection } from '@/components/compare-tray';
 import { useI18n } from '@/components/locale-provider';
+import { formatBusinessName, formatInitials } from '@/lib/format';
 
 /**
  * The single most repeated object in the product.
@@ -22,7 +23,8 @@ import { useI18n } from '@/components/locale-provider';
 export function ProviderCard({ provider, compare }: { provider: ProviderSearchItem; compare?: CompareSelection }) {
   const { t, formats } = useI18n();
   const selected = compare?.isSelected(provider.id) ?? false;
-  const initial = provider.businessName?.charAt(0)?.toUpperCase() ?? 'P';
+  const displayName = formatBusinessName(provider.businessName);
+  const initial = formatInitials(provider.businessName);
 
   return (
     <article
@@ -47,14 +49,14 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 pr-9">
-            <h3 className="truncate text-[15px] font-bold tracking-tight text-ink-950">{provider.businessName}</h3>
+            <h3 className="body-strong truncate text-[15px] tracking-tight text-ink-950" title={displayName}>{displayName}</h3>
             <VerificationBadge status={provider.verificationStatus} businessVerified={provider.businessVerified} />
           </div>
 
           {/* Rating is the strongest single signal on the card, so it gets the
               heaviest type in the body. */}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
-            <span className="flex items-center gap-1 font-bold tabular text-ink-950">
+            <span className="rating-text flex items-center gap-1">
               <Star className="h-3.5 w-3.5 fill-rating-400 text-rating-400" aria-hidden="true" />
               {provider.rating.toFixed(1)}
             </span>
@@ -68,12 +70,12 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
           </div>
 
           {(provider.description || provider.bio) && (
-            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-600">
+            <p className="body-text mt-2 line-clamp-2">
               {provider.description || provider.bio}
             </p>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-500">
+          <div className="meta-text mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             {provider.distanceKm != null && (
               <span className="inline-flex items-center gap-1 font-medium">
                 <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -99,7 +101,7 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
       {/* Price sits on its own baseline below a hairline so a column of
           results reads as a scannable price list. */}
       <div className="mt-3 flex items-end justify-between gap-3 border-t border-ink-100 pt-3">
-        <p className="flex items-center gap-1.5 text-sm font-bold tabular text-ink-950">
+        <p className="price-text flex items-center gap-1.5">
           {provider.startingPrice != null ? (
             <>
               <span className="text-xs font-medium text-ink-400">{t('providerCard.from')}</span>
@@ -122,14 +124,14 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            compare.toggle(provider.id, provider.businessName);
+            compare.toggle(provider.id, displayName);
           }}
           disabled={!selected && compare.isFull}
           title={selected ? t('providerCard.removeFromCompare') : t('providerCard.addToCompare')}
           aria-label={
             selected
-              ? t('providerCard.removeAria', { name: provider.businessName })
-              : t('providerCard.addAria', { name: provider.businessName })
+              ? t('providerCard.removeAria', { name: displayName })
+              : t('providerCard.addAria', { name: displayName })
           }
           className={`absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border transition disabled:opacity-30 ${
             selected

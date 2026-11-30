@@ -14,7 +14,8 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import { type ReactNode } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { BookingCard } from '@/src/components/domain/BookingCard';
 import { RequestCard } from '@/src/components/domain/RequestCard';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';

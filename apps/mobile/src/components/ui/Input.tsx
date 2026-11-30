@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text, TextInput } from '@/src/components/ui/Typography';
 import { FieldLabel } from './FieldLabel';
 import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';

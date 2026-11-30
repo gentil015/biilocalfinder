@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Button } from '@/src/components/ui/Button';
 import type { AppColors } from '@/src/theme/colors';
 import { useTheme } from '@/src/theme/ThemeProvider';

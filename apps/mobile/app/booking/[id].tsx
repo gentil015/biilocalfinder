@@ -17,7 +17,8 @@ import {
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -38,7 +39,7 @@ import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, formatTime } from '@/src/utils/format';
+import { formatBusinessName, formatDate, formatDisplayName, formatServiceTitle, formatTime } from '@/src/utils/format';
 
 type ReviewValues = {
   rating: string;
@@ -224,10 +225,11 @@ export default function BookingDetailScreen() {
   const isProvider = data.viewerRole === 'PROVIDER';
   const history = [...((data.statusHistory ?? []) as Array<{ fromStatus?: string; status?: string; toStatus?: string; note?: string | null; createdAt: string }>)].reverse();
   const assignedUser = data.assignedMembership?.user;
-  const assignedName = [assignedUser?.firstName, assignedUser?.lastName].filter(Boolean).join(' ');
+  const assignedName = formatDisplayName([assignedUser?.firstName, assignedUser?.lastName].filter(Boolean).join(' '));
   const counterpartName = isProvider
-    ? [data.client?.firstName, data.client?.lastName].filter(Boolean).join(' ') || t('booking.client')
-    : data.provider?.businessName ?? t('booking.provider');
+    ? formatDisplayName([data.client?.firstName, data.client?.lastName].filter(Boolean).join(' ') || t('booking.client'))
+    : formatBusinessName(data.provider?.businessName ?? t('booking.provider'));
+  const requestTitle = formatServiceTitle(data.request?.title ?? t('booking.fallbackTitle'));
   const counterpartAvatar = isProvider ? data.client?.avatarUrl : data.provider?.avatarUrl;
   const currentStep = bookingJourneyStep(data.status);
   const statusCopyKey = (status: string): TranslationKey => {
@@ -270,7 +272,7 @@ export default function BookingDetailScreen() {
       }
       contentStyle={styles.content}
     >
-      <AppScreenHeader title={t('booking.detailsTitle')} subtitle={data.request?.title ?? t('booking.fallbackTitle')} />
+      <AppScreenHeader title={t('booking.detailsTitle')} subtitle={requestTitle} />
 
       <View style={[styles.hero, { backgroundColor: colors.primary }]}>
         <View style={styles.heroTop}>
@@ -281,7 +283,7 @@ export default function BookingDetailScreen() {
             </Text>
           </View>
         </View>
-        <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{data.request?.title ?? t('booking.fallbackTitle')}</Text>
+        <Text style={[typography.h1, { color: colors.textOnPrimary }]} numberOfLines={2}>{requestTitle}</Text>
         <View style={styles.counterpart}>
           <Avatar uri={counterpartAvatar} name={counterpartName} size={44} />
           <View style={styles.counterpartCopy}>

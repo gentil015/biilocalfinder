@@ -224,7 +224,17 @@ const config: Config = {
       },
 
       fontSize: {
-        '2xs': ['0.6875rem', { lineHeight: '1rem' }],
+        '2xs': ['0.6875rem', { lineHeight: '1rem', letterSpacing: '0.02em' }],
+        'ui-xs': ['0.75rem', { lineHeight: '1.45' }],
+        'ui-sm': ['0.875rem', { lineHeight: '1.6' }],
+        'ui-base': ['1rem', { lineHeight: '1.65' }],
+        label: ['0.8125rem', { lineHeight: '1.3', fontWeight: '600' }],
+        meta: ['0.8125rem', { lineHeight: '1.45' }],
+        h3: ['1.0625rem', { lineHeight: '1.35', letterSpacing: '-0.015em', fontWeight: '700' }],
+        h2: ['1.375rem', { lineHeight: '1.25', letterSpacing: '-0.025em', fontWeight: '700' }],
+        h1: ['clamp(1.75rem, 1.5rem + 1vw, 2.25rem)', { lineHeight: '1.1', letterSpacing: '-0.03em', fontWeight: '800' }],
+        display: ['clamp(2.25rem, 1.6rem + 2.2vw, 3.625rem)', { lineHeight: '1.02', letterSpacing: '-0.035em', fontWeight: '800' }],
+        price: ['1.25rem', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '800' }],
       },
 
       boxShadow: {

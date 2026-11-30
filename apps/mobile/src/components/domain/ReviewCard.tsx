@@ -1,12 +1,13 @@
 import { BadgeCheck, Star } from 'lucide-react-native';
 import { Image } from 'expo-image';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Card } from '@/src/components/ui/Card';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ReviewItem } from '@/src/types/api';
-import { formatDate } from '@/src/utils/format';
+import { formatDate, formatDisplayName } from '@/src/utils/format';
 
 function Subrating({ label, value }: { label: string; value?: number | null }) {
   const { colors } = useTheme();
@@ -21,17 +22,18 @@ function Subrating({ label, value }: { label: string; value?: number | null }) {
 
 export function ReviewCard({ review }: { review: ReviewItem }) {
   const { colors } = useTheme();
+  const reviewerName = formatDisplayName(review.reviewer?.name ?? 'Client');
   const photos = review.photos?.map((p) => p.url ?? p.storageKey).filter((u): u is string => Boolean(u)) ?? [];
   const hasRating = typeof review.rating === 'number' && Number.isFinite(review.rating) && review.rating > 0;
   const response = review.response;
   return (
     <Card variant="muted">
       <View style={styles.header}>
-        <Avatar uri={review.reviewer?.avatarUrl} name={review.reviewer?.name ?? 'Client'} size={40} />
+        <Avatar uri={review.reviewer?.avatarUrl} name={reviewerName} size={40} />
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.nameRow}>
             <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={1}>
-              {review.reviewer?.name ?? 'Client'}
+              {reviewerName}
             </Text>
             {review.isVerified ? (
               <View style={[styles.verified, { backgroundColor: colors.successSoft }]}>

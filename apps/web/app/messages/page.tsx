@@ -1,23 +1,37 @@
 'use client';
 
 import { useI18n } from '@/components/locale-provider';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MessagesSquare, Search } from 'lucide-react';
 import { messagingApi } from '@/lib/api';
+import { getSocket } from '@/lib/socket';
+import { useSession } from '@/components/auth-provider';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
 
 export default function ConversationsPage() {
   const { translateMessage: tr } = useI18n();
+  const { user } = useSession();
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     messagingApi
       .conversations()
       .then(setConversations)
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    refresh();
+    const socket = getSocket();
+    if (!socket) return;
+    socket.on('conversation:updated', refresh);
+    return () => {
+      socket.off('conversation:updated', refresh);
+    };
+  }, [refresh]);
 
   return (
     <main className="page-narrow py-6 md:py-8">
@@ -44,10 +58,16 @@ export default function ConversationsPage() {
 
       <ul className="surface-card divide-y divide-ink-100 overflow-hidden">
         {conversations.map((c) => {
-          const other = c.participants?.find((p: any) => p.provider || p.client);
+          const other = c.participants?.find((p: any) => {
+            const participantUserId = p.provider?.user?.id ?? p.client?.user?.id;
+            return participantUserId && participantUserId !== user?.id;
+          });
+          const otherPersonName = `${other?.client?.user?.firstName ?? ''} ${other?.client?.user?.lastName ?? ''}`.trim();
           const name =
-            other?.provider?.businessName ??
-            `${other?.client?.user?.firstName ?? ''} ${other?.client?.user?.lastName ?? ''}`;
+            other?.provider?.businessName ||
+            otherPersonName ||
+            c.provider?.businessName ||
+            tr('Conversation');
           const lastMessage = c.messages?.[0];
           const initial = name.trim().charAt(0).toUpperCase() || '?';
           return (
@@ -69,7 +89,13 @@ export default function ConversationsPage() {
                           ? lastMessage.attachments[0].mimeType?.startsWith('video/')
                             ? tr('Video')
                             : tr('Photo')
-                          : tr('No messages yet'))}
+                          : lastMessage.kind === 'PRICE_OFFER'
+                            ? tr('Price offer')
+                            : lastMessage.kind === 'PRICE_AGREEMENT'
+                              ? tr('Price agreed')
+                              : lastMessage.kind === 'BOOKING_CONFIRMED'
+                                ? tr('Booking confirmed')
+                                : tr('No messages yet'))}
                     </p>
                   ) : (
                     <p className="mt-0.5 text-sm text-ink-400">{tr('No messages yet')}</p>

@@ -89,4 +89,28 @@ describe('messaging API', () => {
       '/conversations/conv-1/messages?limit=25&before=2026-02-01T00%3A00%3A00.000Z',
     );
   });
+
+  it('sends ordinary text without pricing fields', async () => {
+    (apiRequest as jest.Mock).mockResolvedValue({ id: 'msg-1' });
+
+    await messagingApi.sendMessage('conv-1', '  Are you available?  ');
+
+    expect(apiRequest).toHaveBeenCalledWith('/conversations/conv-1/messages', {
+      method: 'POST',
+      body: JSON.stringify({ body: 'Are you available?' }),
+    });
+  });
+
+  it('sends attachment-only messages without inventing a blank body', async () => {
+    (apiRequest as jest.Mock).mockResolvedValue({ id: 'msg-2' });
+
+    await messagingApi.sendMessage('conv-1', undefined, [{ storageKey: 'message-attachments/conv-1/client/photo.jpg' }]);
+
+    expect(apiRequest).toHaveBeenCalledWith('/conversations/conv-1/messages', {
+      method: 'POST',
+      body: JSON.stringify({
+        attachments: [{ storageKey: 'message-attachments/conv-1/client/photo.jpg' }],
+      }),
+    });
+  });
 });

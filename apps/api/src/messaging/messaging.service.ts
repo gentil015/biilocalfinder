@@ -90,6 +90,25 @@ export class MessagingService {
     this.registry?.emitToRoom(SocketServerRegistry.userRoom(userId), event, payload);
   }
 
+  private async isConversationParticipant(conversationId: string, userId: string, db: any = this.prisma) {
+    const [clientProfile, providerIds] = await Promise.all([
+      db.clientProfile.findUnique({ where: { userId } }),
+      this.providerContext.getProviderIdsForUser(userId),
+    ]);
+    if (!clientProfile && providerIds.length === 0) return false;
+    const participant = await db.conversationParticipant.findFirst({
+      where: {
+        conversationId,
+        OR: [
+          ...(clientProfile ? [{ clientId: clientProfile.id }] : []),
+          ...providerIds.map((providerId: string) => ({ providerId })),
+        ],
+      },
+      select: { id: true },
+    });
+    return !!participant;
+  }
+
   private async unreadCount(conversationId: string, userId: string, lastReadAt?: Date | null) {
     return this.prisma.message.count({
       where: {
@@ -339,6 +358,7 @@ export class MessagingService {
         data: {
           conversationId,
           senderId,
+          kind: MessageKind.TEXT,
           body: text || null,
           ...(attachmentData.length > 0 ? { attachments: { create: attachmentData } } : {}),
         },
@@ -404,6 +424,7 @@ export class MessagingService {
       select: { id: true },
     });
     if (!conversation) return null;
+    if (!(await this.isConversationParticipant(conversation.id, input.senderId, db))) return null;
 
     const operations: Prisma.PrismaPromise<any>[] = [
       db.message.create({

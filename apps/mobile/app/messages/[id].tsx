@@ -132,6 +132,7 @@ export default function ChatScreen() {
       cancelled = true;
       joinedSocket?.off('connect', onConnect);
       getSocket()?.emit('typing', { conversationId: id, isTyping: false });
+      getSocket()?.emit('conversation:leave', id);
       if (typingTimer.current) clearTimeout(typingTimer.current);
     };
   }, [conversationKey, id, markRead, queryClient]);
@@ -165,19 +166,14 @@ export default function ChatScreen() {
       setPending((current) => {
         const matches = current.filter((item) => {
           if (item.status !== 'pending' || message.senderId !== user?.id) return false;
-          const textMatch =
-            !!message.body &&
-            item.body === message.body &&
-            item.attachments.length === 0 &&
-            !message.attachments?.length;
-          const attachmentMatch =
-            !message.body &&
-            item.attachments.length > 0 &&
-            message.attachments?.length === item.attachments.length &&
+          const bodyMatches = (item.body ?? '') === (message.body ?? '');
+          const messageAttachments = message.attachments ?? [];
+          const attachmentsMatch =
+            item.attachments.length === messageAttachments.length &&
             item.attachments.every(
-              (attachment, index) => message.attachments?.[index]?.storageKey === attachment.storageKey,
+              (attachment, index) => messageAttachments[index]?.storageKey === attachment.storageKey,
             );
-          return textMatch || attachmentMatch;
+          return bodyMatches && attachmentsMatch;
         });
         if (!matches.length) return current;
         const match = matches[0];

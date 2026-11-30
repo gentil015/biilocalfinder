@@ -157,25 +157,30 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     const key = `${socket.id}:${payload.conversationId}`;
     const existing = typingTimers.get(key);
     if (existing) clearTimeout(existing);
-    this.registry.emitToRoom(
-      SocketServerRegistry.conversationRoom(payload.conversationId),
-      'typing',
-      { userId: socket.data.userId, isTyping: payload.isTyping },
-    );
+    socket.to(SocketServerRegistry.conversationRoom(payload.conversationId)).emit('typing', {
+      userId: socket.data.userId,
+      isTyping: payload.isTyping,
+    });
 
     if (payload.isTyping) {
       typingTimers.set(
         key,
         setTimeout(() => {
           typingTimers.delete(key);
-          this.registry.emitToRoom(
-            SocketServerRegistry.conversationRoom(payload.conversationId),
-            'typing',
-            { userId: socket.data.userId, isTyping: false },
-          );
+          socket.to(SocketServerRegistry.conversationRoom(payload.conversationId)).emit('typing', {
+            userId: socket.data.userId,
+            isTyping: false,
+          });
         }, 3000),
       );
     }
+  }
+
+  @SubscribeMessage('conversation:leave')
+  onLeaveConversation(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
+    if (typeof conversationId !== 'string') return;
+    socket.leave(SocketServerRegistry.conversationRoom(conversationId));
+    this.registry.clearActiveConversation(socket.data?.userId, conversationId);
   }
 
   @SubscribeMessage('message:send')

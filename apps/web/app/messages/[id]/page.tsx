@@ -261,7 +261,7 @@ export default function ConversationThreadPage() {
 
     const onNewMessage = (message: any) => {
       if (message.conversationId !== id) return;
-      setMessages((prev) => [...prev, message]);
+      setMessages((prev) => (prev.some((item) => item.id === message.id) ? prev : [...prev, message]));
       if (message.kind === 'PRICE_AGREEMENT' || message.kind === 'BOOKING_CONFIRMED') {
         messagingApi
           .conversation(id)
@@ -271,15 +271,25 @@ export default function ConversationThreadPage() {
           .catch(() => {});
       }
     };
-    const onTyping = (payload: { isTyping: boolean }) => setOthersTyping(payload.isTyping);
+    const onTyping = (payload: { userId?: string; isTyping: boolean }) => {
+      if (payload.userId && payload.userId === user?.id) return;
+      setOthersTyping(payload.isTyping);
+    };
+    const onConversationUpdated = (payload?: { conversationId?: string }) => {
+      if (payload?.conversationId && payload.conversationId !== id) return;
+      messagingApi.messages(id).then(setMessages).catch(() => {});
+    };
 
     socket.on('message:new', onNewMessage);
     socket.on('typing', onTyping);
+    socket.on('conversation:updated', onConversationUpdated);
     return () => {
+      socket.emit('conversation:leave', id);
       socket.off('message:new', onNewMessage);
       socket.off('typing', onTyping);
+      socket.off('conversation:updated', onConversationUpdated);
     };
-  }, [id]);
+  }, [id, user?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -329,14 +339,24 @@ export default function ConversationThreadPage() {
     setUploadError(null);
     try {
       if (socket?.connected) {
-        socket.emit('message:send', { conversationId: id, body: text, attachments });
+        const message = await new Promise<any>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('Message delivery timed out')), 8000);
+          socket.emit('message:send', { conversationId: id, body: text, attachments }, (ack: any) => {
+            clearTimeout(timer);
+            resolve(ack);
+          });
+        });
+        if (message?.status === 'error' || message instanceof Error) {
+          throw new Error(message?.message || 'Could not send that message.');
+        }
+        if (message?.id) {
+          setMessages((prev) => (prev.some((item) => item.id === message.id) ? prev : [...prev, message]));
+        }
       } else {
         const message = await messagingApi.send(id, text, attachments);
-        setMessages((prev) => [...prev, message]);
+        setMessages((prev) => (prev.some((item) => item.id === message.id) ? prev : [...prev, message]));
       }
     } catch (err) {
-      // Put the draft back so a failed send never silently loses the text or
-      // the already-uploaded media.
       setBody(previousBody);
       setPendingAttachments(previousAttachments);
       setUploadError(err instanceof Error ? err.message : 'Could not send that message.');

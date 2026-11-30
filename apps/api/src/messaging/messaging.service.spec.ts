@@ -361,6 +361,81 @@ describe('MessagingService attachments', () => {
       ]),
     ).rejects.toThrow('Invalid attachment reference');
   });
+
+  it('marks ordinary text messages as TEXT independently of pricing', async () => {
+    await service.sendMessage(conversationId, userId, 'Are you available tomorrow?');
+
+    expect(prisma.message.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ kind: 'TEXT', body: 'Are you available tomorrow?' }),
+      }),
+    );
+  });
+});
+
+describe('MessagingService conversation events', () => {
+  let service: MessagingService;
+  let prisma: any;
+  let registry: any;
+
+  beforeEach(() => {
+    prisma = {
+      clientProfile: { findUnique: jest.fn() },
+      conversation: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'conv-1', serviceRequestId: 'request-1' }),
+        update: jest.fn(),
+      },
+      conversationParticipant: {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      message: { create: jest.fn().mockResolvedValue({ id: 'event-1', kind: 'PRICE_OFFER' }) },
+      $transaction: jest.fn((ops: any[]) => Promise.all(ops)),
+    };
+    registry = { emitToRoom: jest.fn() };
+    service = new MessagingService(
+      prisma,
+      { getProviderIdsForUser: jest.fn().mockResolvedValue([]) } as any,
+      { notify: jest.fn() } as any,
+      undefined,
+      undefined,
+      registry,
+    );
+  });
+
+  it('does not insert a pricing event for a sender outside the conversation', async () => {
+    prisma.clientProfile.findUnique.mockResolvedValue(null);
+    prisma.conversationParticipant.findFirst.mockResolvedValue(null);
+
+    const result = await service.createConversationEvent({
+      requestId: 'request-1',
+      senderId: 'competing-provider-user',
+      kind: 'PRICE_OFFER' as any,
+    });
+
+    expect(result).toBeNull();
+    expect(prisma.message.create).not.toHaveBeenCalled();
+    expect(registry.emitToRoom).not.toHaveBeenCalled();
+  });
+
+  it('inserts a pricing event for a conversation participant', async () => {
+    prisma.clientProfile.findUnique.mockResolvedValue({ id: 'client-1', userId: 'client-user-1' });
+    prisma.conversationParticipant.findFirst.mockResolvedValue({ id: 'part-1', clientId: 'client-1' });
+
+    const result = await service.createConversationEvent({
+      requestId: 'request-1',
+      senderId: 'client-user-1',
+      kind: 'PRICE_OFFER' as any,
+      quoteId: 'quote-1',
+    });
+
+    expect(result?.conversationId).toBe('conv-1');
+    expect(prisma.message.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ kind: 'PRICE_OFFER', quoteId: 'quote-1' }),
+      }),
+    );
+  });
 });
 
 describe('MessagingService pagination and read state', () => {
@@ -446,6 +521,20 @@ describe('MessagingService pagination and read state', () => {
     expect(include).not.toHaveProperty('provider');
     expect(rows[0].provider).toEqual(
       expect.objectContaining({ id: 'provider-1', businessName: 'BassCulture DJ' }),
+    );
+  });
+
+  it('loads pricing relations alongside ordinary message history', async () => {
+    await service.listMessages('conv-1', 'client-user-1');
+
+    const include = prisma.message.findMany.mock.calls[0][0].include;
+    expect(include).toEqual(
+      expect.objectContaining({
+        attachments: true,
+        quote: expect.any(Object),
+        quoteRevision: expect.any(Object),
+        agreement: expect.anything(),
+      }),
     );
   });
 

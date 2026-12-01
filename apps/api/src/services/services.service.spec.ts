@@ -1,0 +1,76 @@
+import { ServicesService } from './services.service';
+
+function buildService(id: string, name: string) {
+  return {
+    id,
+    name,
+    slug: name.toLowerCase().replace(/\s+/g, '-'),
+    description: null,
+    isActive: true,
+    categoryId: 'cat-1',
+    createdAt: new Date('2026-01-01'),
+    category: { id: 'cat-1', name: 'Plumbing', slug: 'plumbing', parent: null },
+  };
+}
+
+describe('ServicesService', () => {
+  let service: ServicesService;
+  let prisma: any;
+
+  beforeEach(() => {
+    prisma = {
+      service: { findMany: jest.fn(), findUnique: jest.fn(), count: jest.fn() },
+      serviceOffering: { groupBy: jest.fn() },
+    };
+    service = new ServicesService(prisma);
+  });
+
+  it('enriches search results with provider counts and a starting price', async () => {
+    prisma.service.findMany.mockResolvedValue([
+      buildService('s1', 'Plumbing repair'),
+      buildService('s2', 'Plumbing installation'),
+    ]);
+    prisma.service.count.mockResolvedValue(2);
+    prisma.serviceOffering.groupBy
+      .mockResolvedValueOnce([
+        { serviceId: 's1', _count: { _all: 3 } },
+        { serviceId: 's2', _count: { _all: 1 } },
+      ])
+      .mockResolvedValueOnce([
+        { serviceId: 's1', currency: 'RWF', _count: { _all: 3 }, _min: { basePrice: 20000 } },
+        { serviceId: 's1', currency: 'USD', _count: { _all: 1 }, _min: { basePrice: 15 } },
+        { serviceId: 's2', currency: 'RWF', _count: { _all: 1 }, _min: { basePrice: null } },
+      ]);
+
+    const result = await service.search({ q: 'plumbing', limit: 10 } as any);
+
+    expect(result.total).toBe(2);
+    expect(result.items[0]).toMatchObject({ id: 's1', providerCount: 3, startingPrice: 20000, currency: 'RWF' });
+    expect(result.items[1]).toMatchObject({ id: 's2', providerCount: 1, startingPrice: null, currency: null });
+    expect(prisma.service.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 40 }));
+  });
+
+  it('ranks exact and prefix name matches above other matches', async () => {
+    prisma.service.findMany.mockResolvedValue([
+      buildService('s3', 'Drain cleaning'),
+      buildService('s2', 'Plumbing repair'),
+      buildService('s1', 'Plumbing'),
+    ]);
+    prisma.service.count.mockResolvedValue(3);
+    prisma.serviceOffering.groupBy.mockResolvedValue([]);
+
+    const result = await service.search({ q: 'plumbing', limit: 10 } as any);
+
+    expect(result.total).toBe(3);
+    expect(result.items.map((item) => item.id)).toEqual(['s1', 's2', 's3']);
+  });
+
+  it('returns zeroed stats when no offerings exist', async () => {
+    prisma.service.findUnique.mockResolvedValue(buildService('s1', 'Plumbing'));
+    prisma.serviceOffering.groupBy.mockResolvedValue([]);
+
+    const result = await service.findOne('s1');
+
+    expect(result).toMatchObject({ id: 's1', providerCount: 0, startingPrice: null, currency: null });
+  });
+});

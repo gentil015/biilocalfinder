@@ -1,5 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { discoveryApi, type ProviderSearchParams } from '@/src/services/api/endpoints/discovery';
+import {
+  discoveryApi,
+  type ProviderSearchParams,
+  type ServiceSearchParams,
+} from '@/src/services/api/endpoints/discovery';
 import { messagingApi, type ConversationQuery, type MessageQuery } from '@/src/services/api/endpoints/messaging';
 import { notificationsApi, type NotificationQuery } from '@/src/services/api/endpoints/notifications';
 import { providerApi } from '@/src/services/api/endpoints/provider';
@@ -10,6 +14,8 @@ import { useAppStore } from '@/src/stores/app.store';
 export const queryKeys = {
   categories: ['categories'] as const,
   services: (categoryId?: string) => ['services', categoryId ?? null] as const,
+  service: (id: string) => ['service', id] as const,
+  serviceSearch: (params: ServiceSearchParams) => ['services', 'search', params] as const,
   search: (params: ProviderSearchParams) => ['providers', 'search', params] as const,
   provider: (id: string) => ['provider', id] as const,
   reviews: (id: string) => ['provider', id, 'reviews'] as const,
@@ -48,6 +54,23 @@ export function useCategories() {
 
 export function useServices(categoryId?: string) {
   return useQuery({ queryKey: queryKeys.services(categoryId), queryFn: () => discoveryApi.services(categoryId) });
+}
+
+export function useService(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.service(id ?? ''),
+    queryFn: () => discoveryApi.service(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export function useServiceSearch(params: ServiceSearchParams) {
+  return useQuery({
+    queryKey: queryKeys.serviceSearch(params),
+    queryFn: () => discoveryApi.searchServices(params),
+    enabled: Boolean(params.q?.trim() || params.categoryId),
+    placeholderData: (previous) => previous,
+  });
 }
 
 export function useProviderSearch(params: ProviderSearchParams) {

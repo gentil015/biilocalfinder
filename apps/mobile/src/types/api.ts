@@ -105,6 +105,7 @@ export interface Category {
   parentId?: string | null;
   icon?: string | null;
   isActive: boolean;
+  parent?: Category | null;
   children?: Category[];
 }
 
@@ -128,8 +129,10 @@ export interface ApiErrorBody {
 
 export interface ServiceWithCategory extends ServiceItem {
   category?: Category | null;
+  providerCount?: number;
+  startingPrice?: number | null;
+  currency?: string | null;
   basePrice?: number | null;
-  currency?: string;
   durationMinutes?: number | null;
 }
 

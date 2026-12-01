@@ -15,6 +15,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ServicesService } from './services.service';
 import { CreateServiceDto } from './dto/create-service.dto';
+import { SearchServicesDto } from './dto/search-services.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 
 @ApiTags('services')
@@ -25,6 +26,11 @@ export class ServicesController {
   @Get()
   findAll(@Query('categoryId') categoryId?: string) {
     return this.servicesService.findAll(categoryId);
+  }
+
+  @Get('search')
+  search(@Query() dto: SearchServicesDto) {
+    return this.servicesService.search(dto);
   }
 
   @Get(':id')

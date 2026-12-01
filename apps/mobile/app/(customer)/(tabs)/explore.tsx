@@ -6,8 +6,10 @@ import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from '
 import { Text } from '@/src/components/ui/Typography';
 import MapView, { Marker } from 'react-native-maps';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
+import { ServiceCard } from '@/src/components/domain/ServiceCard';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
+import { SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
@@ -17,7 +19,7 @@ import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
-import { useCategories, useProviderSearch, useServices } from '@/src/hooks/queries';
+import { useCategories, useProviderSearch, useServiceSearch, useServices } from '@/src/hooks/queries';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -188,6 +190,7 @@ export default function ExploreScreen() {
   const [availableNow, setAvailableNow] = useState(asBool(params.availableNow));
   const [attributes, setAttributes] = useState<Record<string, string>>(() => parseAttributes(params.attributes));
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [resultTab, setResultTab] = useState<'all' | 'providers' | 'services'>('all');
   const [showFilters, setShowFilters] = useState(false);
   const [showAi, setShowAi] = useState(false);
   const [aiMessage, setAiMessage] = useState('');
@@ -264,6 +267,17 @@ export default function ExploreScreen() {
     [debouncedQuery, categoryId, serviceId, lat, lng, radiusKm, minRating, minPrice, maxPrice, minExperience, availableNow, verifiedOnly, sort, attributes],
   );
   const results = useProviderSearch(searchParams);
+
+  const serviceSearchEnabled = Boolean(debouncedQuery.trim() || categoryId);
+  const serviceSearchParams = useMemo(
+    () => ({ q: debouncedQuery.trim() || undefined, categoryId, limit: resultTab === 'services' ? 50 : 8 }),
+    [debouncedQuery, categoryId, resultTab],
+  );
+  const serviceResults = useServiceSearch(serviceSearchParams);
+
+  useEffect(() => {
+    if (!serviceSearchEnabled && resultTab !== 'all') setResultTab('all');
+  }, [serviceSearchEnabled, resultTab]);
 
   const routeParams = (patch: Record<string, string | undefined> = {}) => {
     const next = {
@@ -387,6 +401,9 @@ export default function ExploreScreen() {
 
   const attributeChips = Object.entries(attributes).map(([slug, value]) => ({ key: `attribute:${slug}`, label: `${slug}: ${value}` }));
   const activeSortLabel = SORTS.find((option) => option.value === sort)?.label ?? 'Recommended';
+  const serviceTotal = serviceResults.data?.total ?? 0;
+  const openService = (service: { id: string }) =>
+    router.push({ pathname: '/service/[id]', params: { id: service.id } });
   const activeFilterCount = [
     categoryId, serviceId, verifiedOnly ? '1' : undefined, radiusKm !== '15' ? '1' : undefined,
     minRating || undefined, minPrice || undefined, maxPrice || undefined, minExperience || undefined,
@@ -491,7 +508,13 @@ export default function ExploreScreen() {
       <Pressable accessibilityRole="button" onPress={() => setShowFilters(true)} style={styles.resultStrip}>
         <View style={styles.resultCopy}>
           <Text style={[typography.h3, { color: colors.text }]}>
-            {results.data ? `${results.data.total} professional${results.data.total === 1 ? '' : 's'} found` : 'Searching…'}
+            {resultTab === 'services'
+              ? `${serviceTotal} service${serviceTotal === 1 ? '' : 's'} found`
+              : results.data
+                ? serviceSearchEnabled
+                  ? `${results.data.total} professional${results.data.total === 1 ? '' : 's'} · ${serviceTotal} service${serviceTotal === 1 ? '' : 's'}`
+                  : `${results.data.total} professional${results.data.total === 1 ? '' : 's'} found`
+                : 'Searching…'}
           </Text>
           <Text style={[typography.caption, { color: colors.textMuted }]}>
             {activeSortLabel} · Within {radiusKm} km · {locationLabel}
@@ -499,6 +522,20 @@ export default function ExploreScreen() {
         </View>
         <SlidersHorizontal size={16} color={colors.primary} />
       </Pressable>
+
+      {serviceSearchEnabled ? (
+        <View style={styles.tabsWrap}>
+          <SegmentedControl
+            options={[
+              { label: 'All', value: 'all' },
+              { label: 'Professionals', value: 'providers' },
+              { label: 'Services', value: 'services' },
+            ]}
+            value={resultTab}
+            onChange={(value) => setResultTab(value as 'all' | 'providers' | 'services')}
+          />
+        </View>
+      ) : null}
 
       {activeChips.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeFilters}>
@@ -509,30 +546,80 @@ export default function ExploreScreen() {
       ) : null}
       {notice ? <Text style={[styles.notice, typography.caption, { color: colors.primaryDark }]}>{notice}</Text> : null}
 
-      {results.isError ? (
-        <View style={styles.errorWrap}>
-          <ErrorState message="Search failed. Check your connection and try again." onRetry={() => void results.refetch()} />
+      {resultTab === 'services' ? (
+        <View style={styles.list}>
+          {serviceResults.isError ? (
+            <ErrorState
+              message="Services could not be loaded. Check your connection and try again."
+              onRetry={() => void serviceResults.refetch()}
+            />
+          ) : serviceResults.isLoading ? (
+            <ListSkeleton rows={4} />
+          ) : serviceResults.data?.items.length ? (
+            serviceResults.data.items.map((service) => (
+              <ServiceCard key={service.id} service={service} onPress={() => openService(service)} />
+            ))
+          ) : (
+            <EmptyState
+              title="No services found"
+              message="Try a different wording, or pick a category to browse its services."
+              actionLabel="Clear search"
+              onAction={clearAll}
+            />
+          )}
         </View>
-      ) : viewMode === 'map' ? (
-        <MapView
-          style={styles.map}
-          initialRegion={{ latitude: lat ?? -1.9441, longitude: lng ?? 30.0619, latitudeDelta: 0.18, longitudeDelta: 0.18 }}
-        >
-          {results.data?.items
-            .filter((provider) => provider.latitude !== null && provider.longitude !== null)
-            .map((provider) => (
-              <Marker
-                key={provider.id}
-                coordinate={{ latitude: provider.latitude!, longitude: provider.longitude! }}
-                title={provider.businessName}
-                description={provider.rating ? `${provider.rating.toFixed(1)} ★` : undefined}
-                onCalloutPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
-              />
-            ))}
-        </MapView>
       ) : (
         <View style={styles.list}>
-          {results.isLoading ? (
+          {resultTab === 'all' && viewMode === 'list' && serviceTotal > 0 ? (
+            <View style={styles.servicesSection}>
+              <SectionHeader
+                title="Services"
+                subtitle="Open a service to compare professionals and request quotes"
+                action={<Chip label="See all" tone="neutral" onPress={() => setResultTab('services')} />}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.serviceRow}>
+                {(serviceResults.data?.items ?? []).slice(0, 8).map((service) => (
+                  <ServiceCard
+                    key={service.id}
+                    service={service}
+                    variant="compact"
+                    onPress={() => openService(service)}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          {viewMode === 'map' ? (
+            results.isError ? (
+              <ErrorState
+                message="Search failed. Check your connection and try again."
+                onRetry={() => void results.refetch()}
+              />
+            ) : (
+              <MapView
+                style={styles.map}
+                initialRegion={{ latitude: lat ?? -1.9441, longitude: lng ?? 30.0619, latitudeDelta: 0.18, longitudeDelta: 0.18 }}
+              >
+                {results.data?.items
+                  .filter((provider) => provider.latitude !== null && provider.longitude !== null)
+                  .map((provider) => (
+                    <Marker
+                      key={provider.id}
+                      coordinate={{ latitude: provider.latitude!, longitude: provider.longitude! }}
+                      title={provider.businessName}
+                      description={provider.rating ? `${provider.rating.toFixed(1)} ★` : undefined}
+                      onCalloutPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
+                    />
+                  ))}
+              </MapView>
+            )
+          ) : results.isError ? (
+            <ErrorState
+              message="Search failed. Check your connection and try again."
+              onRetry={() => void results.refetch()}
+            />
+          ) : results.isLoading ? (
             <ListSkeleton rows={4} />
           ) : results.data?.items.length ? (
             results.data.items.map((provider) => {
@@ -563,8 +650,12 @@ export default function ExploreScreen() {
             })
           ) : (
             <EmptyState
-              title="No professionals found"
-              message="Try a broader search, a larger radius, or clearing filters."
+              title={serviceTotal ? 'No professionals match yet' : 'No professionals found'}
+              message={
+                serviceTotal
+                  ? 'The services above are available — open one to see who offers it, or broaden your filters.'
+                  : 'Try a broader search, a larger radius, or clearing filters.'
+              }
               actionLabel="Clear filters"
               onAction={clearAll}
             />
@@ -805,6 +896,9 @@ const styles = StyleSheet.create({
   },
   resultCopy: { flex: 1, gap: 2 },
   activeFilters: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, flexGrow: 0 },
+  tabsWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
+  servicesSection: { gap: spacing.sm, paddingBottom: spacing.sm },
+  serviceRow: { gap: spacing.md, paddingRight: spacing.md, flexGrow: 0 },
   notice: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
   errorWrap: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },

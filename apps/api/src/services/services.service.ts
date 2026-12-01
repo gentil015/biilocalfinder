@@ -1,8 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { slugify } from '../common/utils/slugify';
 import { CreateServiceDto } from './dto/create-service.dto';
+import { SearchServicesDto } from './dto/search-services.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
+
+const SERVICE_CATEGORY_INCLUDE = {
+  include: { parent: { select: { id: true, name: true, slug: true } } },
+} as const;
 
 @Injectable()
 export class ServicesService {
@@ -16,13 +22,109 @@ export class ServicesService {
     });
   }
 
+  async search(dto: SearchServicesDto) {
+    const q = dto.q?.trim();
+    const limit = dto.limit ?? 12;
+    const where: Prisma.ServiceWhereInput = {
+      isActive: true,
+      ...(dto.categoryId ? { categoryId: dto.categoryId } : {}),
+    };
+    if (q) {
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { description: { contains: q, mode: 'insensitive' } },
+        { category: { name: { contains: q, mode: 'insensitive' } } },
+      ];
+    }
+
+    const [services, total] = await Promise.all([
+      this.prisma.service.findMany({
+        where,
+        include: { category: SERVICE_CATEGORY_INCLUDE },
+        orderBy: { name: 'asc' },
+        take: q ? Math.min(limit * 4, 120) : limit,
+      }),
+      this.prisma.service.count({ where }),
+    ]);
+    const { countBy, priceBy } = await this.summarize(services.map((service) => service.id));
+    const enriched = services.map((service) => ({
+      ...service,
+      providerCount: countBy.get(service.id) ?? 0,
+      startingPrice: priceBy.get(service.id)?.price ?? null,
+      currency: priceBy.get(service.id)?.currency ?? null,
+    }));
+
+    if (!q) {
+      const items = enriched
+        .sort((a, b) => b.providerCount - a.providerCount || a.name.localeCompare(b.name))
+        .slice(0, limit);
+      return { items, total };
+    }
+
+    const lowered = q.toLowerCase();
+    const score = (item: (typeof enriched)[number]) => {
+      const name = item.name.toLowerCase();
+      if (name === lowered) return 0;
+      if (name.startsWith(lowered)) return 1;
+      if (name.includes(lowered)) return 2;
+      if ((item.category?.name.toLowerCase() ?? '').includes(lowered)) return 3;
+      return 4;
+    };
+
+    const items = enriched
+      .sort((a, b) => score(a) - score(b) || b.providerCount - a.providerCount || a.name.localeCompare(b.name))
+      .slice(0, limit);
+    return { items, total };
+  }
+
   async findOne(id: string) {
     const service = await this.prisma.service.findUnique({
       where: { id },
-      include: { category: true },
+      include: { category: SERVICE_CATEGORY_INCLUDE },
     });
     if (!service) throw new NotFoundException('Service not found');
-    return service;
+    const { countBy, priceBy } = await this.summarize([service.id]);
+    return {
+      ...service,
+      providerCount: countBy.get(service.id) ?? 0,
+      startingPrice: priceBy.get(service.id)?.price ?? null,
+      currency: priceBy.get(service.id)?.currency ?? null,
+    };
+  }
+
+  private async summarize(serviceIds: string[]) {
+    const countBy = new Map<string, number>();
+    const priceBy = new Map<string, { price: number; currency: string; offers: number }>();
+    if (serviceIds.length === 0) return { countBy, priceBy };
+
+    const [counts, prices] = await Promise.all([
+      this.prisma.serviceOffering.groupBy({
+        by: ['serviceId'],
+        where: { serviceId: { in: serviceIds }, isActive: true },
+        _count: { _all: true },
+      }),
+      this.prisma.serviceOffering.groupBy({
+        by: ['serviceId', 'currency'],
+        where: { serviceId: { in: serviceIds }, isActive: true, basePrice: { not: null } },
+        _min: { basePrice: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    for (const row of counts) countBy.set(row.serviceId, row._count._all);
+    for (const row of prices) {
+      const value = row._min.basePrice;
+      if (value === null) continue;
+      const price = Number(value);
+      const offers = row._count._all;
+      const current = priceBy.get(row.serviceId);
+      // Compare within a currency instead of across currencies: show the price
+      // in the currency most providers offer, then the lowest amount in it.
+      if (!current || offers > current.offers || (offers === current.offers && price < current.price)) {
+        priceBy.set(row.serviceId, { price, currency: row.currency, offers });
+      }
+    }
+    return { countBy, priceBy };
   }
 
   async create(dto: CreateServiceDto) {

@@ -30,6 +30,17 @@ export interface ProviderSearchParams {
   limit?: number;
 }
 
+export interface ServiceSearchParams {
+  q?: string;
+  categoryId?: string;
+  limit?: number;
+}
+
+export interface ServiceSearchResult {
+  items: ServiceWithCategory[];
+  total: number;
+}
+
 export interface GeocodeResult {
   label: string;
   latitude: number;
@@ -51,6 +62,8 @@ export const discoveryApi = {
   services: (categoryId?: string) =>
     apiRequest<ServiceItem[]>(`/services${categoryId ? toQueryString({ categoryId }) : ''}`),
   service: (id: string) => apiRequest<ServiceWithCategory>(`/services/${id}`),
+  searchServices: (params: ServiceSearchParams) =>
+    apiRequest<ServiceSearchResult>(`/services/search${toQueryString({ ...params })}`),
   searchProviders: async (params: ProviderSearchParams) => {
     const result = await apiRequest<Paginated<ProviderDetail>>(`/search/providers${toQueryString({ ...params })}`);
     return { ...result, items: result.items.map(normalizeProvider) };

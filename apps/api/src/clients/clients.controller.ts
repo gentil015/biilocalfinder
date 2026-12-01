@@ -10,7 +10,7 @@ import { UpdateClientProfileDto } from './dto/update-client-profile.dto';
 @ApiTags('clients')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('CLIENT')
+@Roles('CLIENT', 'PROVIDER')
 @Controller('clients')
 export class ClientsController {
   constructor(private clientsService: ClientsService) {}

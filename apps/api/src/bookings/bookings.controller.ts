@@ -21,7 +21,7 @@ import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
 export class BookingsController {
   constructor(private bookingsService: BookingsService) {}
 
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Get('mine')
   findMineAsClient(@CurrentUser() user: { id: string }) {
     return this.bookingsService.findMine(user.id, 'CLIENT');

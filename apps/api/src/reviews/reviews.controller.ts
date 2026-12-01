@@ -35,7 +35,7 @@ export class ReviewsController {
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Post('bookings/:id/reviews')
   create(
     @CurrentUser() user: { id: string },
@@ -48,7 +48,7 @@ export class ReviewsController {
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Throttle({ default: { limit: 30, ttl: 60 * 60 * 1000 } })
   @Post('reviews/photos')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }))

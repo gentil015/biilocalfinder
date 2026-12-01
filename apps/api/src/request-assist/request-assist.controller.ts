@@ -17,7 +17,7 @@ export class RequestAssistController {
   // Tighter than the app-wide 100/min default (app.module.ts) — this
   // endpoint fans out to a paid external AI call per request.
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Post('suggest')
   suggest(@Body() dto: SuggestRequestDto) {
     return this.requestAssistService.suggest(dto);

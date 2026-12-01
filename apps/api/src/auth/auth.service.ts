@@ -87,7 +87,7 @@ export class AuthService {
             firstName: dto.firstName,
             lastName: dto.lastName,
             role: dto.role,
-            ...(dto.role === 'CLIENT' ? { clientProfile: { create: {} } } : {}),
+            clientProfile: { create: {} },
           },
         });
         await tx.termsAcceptance.create({
@@ -253,7 +253,7 @@ export class AuthService {
             avatarUrl: identity.avatarUrl,
             role,
             emailVerified: true,
-            ...(role === 'CLIENT' ? { clientProfile: { create: {} } } : {}),
+            clientProfile: { create: {} },
           },
         });
 

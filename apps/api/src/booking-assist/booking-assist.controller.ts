@@ -18,7 +18,7 @@ export class BookingAssistController {
   // endpoint fans out to a paid external AI call per turn, same reasoning
   // as the request-assist throttle.
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Post('suggest')
   suggest(@Body() dto: BookingAssistDto) {
     return this.bookingAssistService.suggest(dto);

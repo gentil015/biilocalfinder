@@ -17,13 +17,13 @@ import { UpdateRequestPrivacyDto } from './dto/update-request-privacy.dto';
 export class ServiceRequestsController {
   constructor(private serviceRequestsService: ServiceRequestsService) {}
 
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Post()
   create(@CurrentUser() user: { id: string }, @Body() dto: CreateServiceRequestDto) {
     return this.serviceRequestsService.create(user.id, dto);
   }
 
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Get('mine')
   findMine(@CurrentUser() user: { id: string }) {
     return this.serviceRequestsService.findMine(user.id);
@@ -55,7 +55,7 @@ export class ServiceRequestsController {
     return this.serviceRequestsService.getNegotiation(id, user.id);
   }
 
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Patch(':id/privacy')
   setPrivacy(
     @CurrentUser() user: { id: string },
@@ -65,7 +65,7 @@ export class ServiceRequestsController {
     return this.serviceRequestsService.setPrivacy(id, user.id, dto.isPublic);
   }
 
-  @Roles('CLIENT')
+  @Roles('CLIENT', 'PROVIDER')
   @Delete(':id')
   cancel(@CurrentUser() user: { id: string }, @Param('id') id: string) {
     return this.serviceRequestsService.cancel(id, user.id);

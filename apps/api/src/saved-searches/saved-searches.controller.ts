@@ -10,7 +10,7 @@ import { CreateSavedSearchDto } from './dto/create-saved-search.dto';
 @ApiTags('saved-searches')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('CLIENT')
+@Roles('CLIENT', 'PROVIDER')
 @Controller('saved-searches')
 export class SavedSearchesController {
   constructor(private savedSearches: SavedSearchesService) {}

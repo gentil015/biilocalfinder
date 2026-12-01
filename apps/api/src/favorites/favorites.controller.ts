@@ -9,7 +9,7 @@ import { FavoritesService } from './favorites.service';
 @ApiTags('favorites')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('CLIENT')
+@Roles('CLIENT', 'PROVIDER')
 @Controller('favorites')
 export class FavoritesController {
   constructor(private favoritesService: FavoritesService) {}

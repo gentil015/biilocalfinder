@@ -1,6 +1,10 @@
 {
   "name": "biilocalfinder",
   "private": true,
+  "scripts": {
+    "seed:prisma:taxonomy": "npm --prefix apps/api run prisma:seed:taxonomy",
+    "seed:taxonomy": "npm --prefix apps/api run prisma:seed:taxonomy"
+  },
   "dependencies": {
     "@neon/config": "^1.9.2",
     "@neon/env": "^1.6.3"

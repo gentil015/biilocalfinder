@@ -141,7 +141,11 @@ export class MessagingService {
     }
 
     const { conversationId, created } = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`${clientProfile.id}:${provider.id}`}), 0)`;
+      // $executeRaw, not $queryRaw: pg_advisory_xact_lock returns `void`, and
+      // Prisma's $queryRaw cannot deserialize that column type (it throws
+      // "Failed to deserialize column of type 'void'"), which made every
+      // direct conversation start fail.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${clientProfile.id}:${provider.id}`}), 0)`;
       const existing = await tx.conversation.findFirst({
         where: {
           AND: [

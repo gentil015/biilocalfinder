@@ -25,6 +25,7 @@ describe('MessagingService.startConversation', () => {
       workspaceMembership: { findUnique: jest.fn() },
       message: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn(), count: jest.fn().mockResolvedValue(0) },
       $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn((input: any) =>
         Array.isArray(input) ? Promise.all(input) : input(prisma),
       ),

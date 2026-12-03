@@ -12,8 +12,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
@@ -47,7 +47,7 @@ enum VerificationStatus {
 enum VerificationType {
   IDENTITY // the person behind the account (national ID / passport / licence)
   BUSINESS // the registered business (registration, tax certificate)
-  SERVICE  // one specific ServiceOffering (professional licence, certificate)
+  SERVICE // one specific ServiceOffering (professional licence, certificate)
 }
 
 enum VerificationDocumentType {
@@ -381,8 +381,10 @@ enum BillingInterval {
 
 enum SubscriptionStatus {
   ACTIVE
+  PENDING
   EXPIRED
   CANCELLED
+  SUSPENDED
   PAST_DUE
   TRIALING
 }
@@ -428,75 +430,75 @@ enum InteractionEntityType {
 // ---------- Identity ----------
 
 model User {
-  id              String     @id @default(uuid())
-  email           String     @unique
-  phone           String?    @unique
-  passwordHash    String?
-  googleSub       String?    @unique
-  googleEmail     String?
-  firstName       String
-  lastName        String
-  avatarUrl       String?
-  role            UserRole
-  status          UserStatus @default(ACTIVE)
-  emailVerified   Boolean    @default(false)
-  phoneVerified   Boolean    @default(false)
+  id                   String     @id @default(uuid())
+  email                String     @unique
+  phone                String?    @unique
+  passwordHash         String?
+  googleSub            String?    @unique
+  googleEmail          String?
+  firstName            String
+  lastName             String
+  avatarUrl            String?
+  role                 UserRole
+  status               UserStatus @default(ACTIVE)
+  emailVerified        Boolean    @default(false)
+  phoneVerified        Boolean    @default(false)
   // BCP-47 tag for the display language the user picked in
   // /settings/languages. A plain String rather than a Prisma enum: the set of
   // languages is product data (it has native names and a UI in
   // apps/web/lib/locales.ts), not a closed database concern, and adding a
   // language should not need a migration. Constrained to SUPPORTED_LOCALES in
   // apps/api/src/common/locales.ts by UpdateLocaleDto.
-  locale          String     @default("en")
-  quietHoursEnabled Boolean   @default(false)
-  quietHoursStart String     @default("22:00")
-  quietHoursEnd   String     @default("07:00")
-  notificationTimezone String @default("Africa/Kigali")
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  locale               String     @default("en")
+  quietHoursEnabled    Boolean    @default(false)
+  quietHoursStart      String     @default("22:00")
+  quietHoursEnd        String     @default("07:00")
+  notificationTimezone String     @default("Africa/Kigali")
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 
-  refreshTokens   RefreshToken[]
-  passwordResetTokens PasswordResetToken[]
-  clientProfile   ClientProfile?
+  refreshTokens                RefreshToken[]
+  passwordResetTokens          PasswordResetToken[]
+  clientProfile                ClientProfile?
   // A list, not Provider? — a user can now own more than one Provider
   // (one per workspace they own). Nothing in the codebase read this as a
   // singular relation before this change (confirmed by search); if new
   // code needs "the provider for this request", use
   // ProviderContextService.resolveForUser, not this relation directly.
-  providers       Provider[]
-  notifications   Notification[]
-  favorites       Favorite[]
-  sentMessages    Message[]        @relation("MessageSender")
-  reportsFiled    Report[]         @relation("ReportsFiledByUser")
-  auditLogs       AuditLog[]
-  disputesRaised     Dispute[]        @relation("DisputesRaised")
-  disputesAgainst    Dispute[]        @relation("DisputesAgainst")
-  disputesResolved   Dispute[]        @relation("DisputesResolved")
-  disputeMessages    DisputeMessage[] @relation("DisputeMessagesAuthored")
-  disputeEvidence    DisputeEvidence[] @relation("DisputeEvidenceUploaded")
-  contactCodes    ContactVerificationCode[]
-  notificationPreferences NotificationPreference[]
-  pushSubscriptions       PushSubscription[]
-  expoPushSubscriptions   ExpoPushSubscription[]
-  savedSearches           SavedSearch[]
-  ownedWorkspaces         Workspace[]
-  workspaceMemberships    WorkspaceMembership[]
-  workspaceInvitationsSent WorkspaceInvitation[] @relation("WorkspaceInvitationInviter")
+  providers                    Provider[]
+  notifications                Notification[]
+  favorites                    Favorite[]
+  sentMessages                 Message[]                 @relation("MessageSender")
+  reportsFiled                 Report[]                  @relation("ReportsFiledByUser")
+  auditLogs                    AuditLog[]
+  disputesRaised               Dispute[]                 @relation("DisputesRaised")
+  disputesAgainst              Dispute[]                 @relation("DisputesAgainst")
+  disputesResolved             Dispute[]                 @relation("DisputesResolved")
+  disputeMessages              DisputeMessage[]          @relation("DisputeMessagesAuthored")
+  disputeEvidence              DisputeEvidence[]         @relation("DisputeEvidenceUploaded")
+  contactCodes                 ContactVerificationCode[]
+  notificationPreferences      NotificationPreference[]
+  pushSubscriptions            PushSubscription[]
+  expoPushSubscriptions        ExpoPushSubscription[]
+  savedSearches                SavedSearch[]
+  ownedWorkspaces              Workspace[]
+  workspaceMemberships         WorkspaceMembership[]
+  workspaceInvitationsSent     WorkspaceInvitation[]     @relation("WorkspaceInvitationInviter")
   // Two relations to the same model, hence the explicit names.
-  providerApplications    ProviderApplication[] @relation("ProviderApplicationApplicant")
-  providerApplicationsReviewed ProviderApplication[] @relation("ProviderApplicationReviewer")
-  securityEvents          SecurityEvent[]
-  riskAssessments         RiskAssessment[]
-  riskAssessmentsReviewed RiskAssessment[] @relation("RiskAssessmentReviewer")
-  fraudReportsFiled       FraudReport[] @relation("FraudReportsFiled")
-  fraudReportsAgainst     FraudReport[] @relation("FraudReportsAgainst")
-  fraudReportsAssigned    FraudReport[] @relation("FraudReportsAssigned")
-  accountRestrictions     AccountRestriction[] @relation("AccountRestrictions")
-  restrictionsIssued      AccountRestriction[] @relation("RestrictionsIssued")
-  restrictionsLifted      AccountRestriction[] @relation("RestrictionsLifted")
-  restrictionAppeals      RestrictionAppeal[] @relation("RestrictionAppealsFiled")
-  restrictionAppealsReviewed RestrictionAppeal[] @relation("RestrictionAppealsReviewed")
-  termsAcceptances TermsAcceptance[]
+  providerApplications         ProviderApplication[]     @relation("ProviderApplicationApplicant")
+  providerApplicationsReviewed ProviderApplication[]     @relation("ProviderApplicationReviewer")
+  securityEvents               SecurityEvent[]
+  riskAssessments              RiskAssessment[]
+  riskAssessmentsReviewed      RiskAssessment[]          @relation("RiskAssessmentReviewer")
+  fraudReportsFiled            FraudReport[]             @relation("FraudReportsFiled")
+  fraudReportsAgainst          FraudReport[]             @relation("FraudReportsAgainst")
+  fraudReportsAssigned         FraudReport[]             @relation("FraudReportsAssigned")
+  accountRestrictions          AccountRestriction[]      @relation("AccountRestrictions")
+  restrictionsIssued           AccountRestriction[]      @relation("RestrictionsIssued")
+  restrictionsLifted           AccountRestriction[]      @relation("RestrictionsLifted")
+  restrictionAppeals           RestrictionAppeal[]       @relation("RestrictionAppealsFiled")
+  restrictionAppealsReviewed   RestrictionAppeal[]       @relation("RestrictionAppealsReviewed")
+  termsAcceptances             TermsAcceptance[]
 
   @@index([email])
   @@index([phone])
@@ -506,12 +508,12 @@ model User {
 }
 
 model TermsAcceptance {
-  id          String   @id @default(uuid())
-  userId      String
-  documentType String  @default("TERMS")
-  version     String
-  accountRole UserRole
-  acceptedAt  DateTime @default(now())
+  id           String   @id @default(uuid())
+  userId       String
+  documentType String   @default("TERMS")
+  version      String
+  accountRole  UserRole
+  acceptedAt   DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -521,12 +523,12 @@ model TermsAcceptance {
 }
 
 model RefreshToken {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   userId    String
   tokenHash String
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -560,11 +562,11 @@ model ClientProfile {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  serviceRequests  ServiceRequest[]
-  bookings         Booking[]
-  reviews          Review[]
-  conversations    ConversationParticipant[]
+  user            User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceRequests ServiceRequest[]
+  bookings        Booking[]
+  reviews         Review[]
+  conversations   ConversationParticipant[]
 
   @@map("client_profiles")
 }
@@ -583,34 +585,34 @@ model ClientProfile {
 // deliberately left in place, because a provider can still hire other
 // providers and should keep their own request history.
 model ProviderApplication {
-  id                String                   @id @default(uuid())
-  userId            String
-  user              User                     @relation("ProviderApplicationApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation("ProviderApplicationApplicant", fields: [userId], references: [id], onDelete: Cascade)
 
   // What they applied with. `providerType` seeds both the new Workspace.type
   // and Provider.providerType at approval, so it is asked up front instead of
   // re-asking during onboarding.
-  providerType      ProviderType
-  businessName      String
-  description       String?
-  phone             String?
-  yearsOfExperience Int?
+  providerType       ProviderType
+  businessName       String
+  description        String?
+  phone              String?
+  yearsOfExperience  Int?
   // Free-text qualifications an admin can sanity-check before approving.
   registrationNumber String?
-  idNumber          String?
-  websiteUrl        String?
+  idNumber           String?
+  websiteUrl         String?
   // Category slugs, not ids: slugs survive a taxonomy edit (see
   // manual-sql/010) and stay readable in the admin review UI.
-  categories        String[]                 @default([])
+  categories         String[]     @default([])
 
-  status            ProviderApplicationStatus @default(PENDING)
-  decisionNote      String?
-  reviewedAt        DateTime?
-  reviewedById      String?
-  reviewedBy        User?                    @relation("ProviderApplicationReviewer", fields: [reviewedById], references: [id])
+  status       ProviderApplicationStatus @default(PENDING)
+  decisionNote String?
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?                     @relation("ProviderApplicationReviewer", fields: [reviewedById], references: [id])
 
-  createdAt         DateTime                 @default(now())
-  updatedAt         DateTime                 @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([userId])
@@ -650,96 +652,98 @@ enum ProviderApplicationStatus {
 }
 
 model Provider {
-  id                  String              @id @default(uuid())
+  id                    String                 @id @default(uuid())
   // No longer @unique (Phase "ownership" of the workspace project): a
   // user can now own more than one Provider/Workspace. Provider.workspaceId
   // is the real 1:1 identity key going forward — see ProviderContextService
   // for how "the provider acting for this request" gets resolved now that
   // this lookup is no longer unconditionally unambiguous.
-  userId              String
-  businessName        String
-  description         String?
-  bio                 String?
-  phone               String?
-  locationId          String?
-  serviceRadiusKm     Float               @default(10)
-  yearsOfExperience   Int                 @default(0)
+  userId                String
+  businessName          String
+  description           String?
+  bio                   String?
+  phone                 String?
+  locationId            String?
+  serviceRadiusKm       Float                  @default(10)
+  yearsOfExperience     Int                    @default(0)
   // --- Provider Type Selection / onboarding (spec: "first step of
   // provider onboarding") ---
   // Null until the type_selection step is completed. Existing providers
   // (present before this feature shipped) are backfilled to INDIVIDUAL by
   // the migration — see manual-sql/007_provider_onboarding.sql — since
   // that's what every pre-existing solo-provider profile actually is.
-  providerType        ProviderType?
-  onboardingStep      ProviderOnboardingStep @default(TYPE_SELECTION)
+  providerType          ProviderType?
+  onboardingStep        ProviderOnboardingStep @default(TYPE_SELECTION)
   onboardingCompletedAt DateTime?
   // TEAM/BUSINESS/AGENCY only — INDIVIDUAL reuses the user's own
   // avatarUrl instead of duplicating a "profile photo" field here.
-  logoUrl             String?
+  logoUrl               String?
   // BUSINESS: optional registration number (spec: "optional if not
   // legally required for initial registration").
-  registrationNumber  String?
+  registrationNumber    String?
   // BUSINESS/AGENCY: the authorized representative's name. TEAM stores its
   // leader/owner's name in the same field to avoid a near-duplicate column.
-  representativeName  String?
+  representativeName    String?
   // TEAM: optional approximate headcount, informational only.
-  teamSize            Int?
+  teamSize              Int?
   // Overall badge state, DERIVED from VerificationRecord rows + the user's
   // phone verification (see verification/verification-status.ts). Never set
   // directly — it is denormalized so search can filter/rank in plain SQL.
-  verificationStatus  VerificationStatus  @default(UNVERIFIED)
-  identityVerified    Boolean             @default(false)
-  businessVerified    Boolean             @default(false)
+  verificationStatus    VerificationStatus     @default(UNVERIFIED)
+  identityVerified      Boolean                @default(false)
+  businessVerified      Boolean                @default(false)
   verificationExpiresAt DateTime? // earliest expiry among the records backing the badge
-  rating              Decimal             @default(0) @db.Decimal(3, 2)
-  reviewCount         Int                 @default(0)
-  verifiedReviewCount Int                 @default(0)
-  responseRate        Decimal             @default(0) @db.Decimal(5, 2)
-  responseTimeMinutes Int?
-  availabilityStatus  AvailabilityStatus  @default(AVAILABLE)
-  subscriptionStatus  SubscriptionStatus  @default(EXPIRED)
+  rating                Decimal                @default(0) @db.Decimal(3, 2)
+  reviewCount           Int                    @default(0)
+  verifiedReviewCount   Int                    @default(0)
+  responseRate          Decimal                @default(0) @db.Decimal(5, 2)
+  responseTimeMinutes   Int?
+  availabilityStatus    AvailabilityStatus     @default(AVAILABLE)
+  subscriptionStatus    SubscriptionStatus     @default(EXPIRED)
   // Phase 2 multi-provider workspace layer (see Workspace model docs).
   // Every Provider is the profile of exactly one Workspace. Backfilled
   // for pre-existing rows by manual-sql/008_workspaces.sql.
-  workspaceId         String              @unique
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
+  workspaceId           String                 @unique
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 
-  workspace        Workspace          @relation(fields: [workspaceId], references: [id])
-  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  location         Location?          @relation(fields: [locationId], references: [id])
-  services         ServiceOffering[]
-  serviceAreas     ServiceArea[]
-  portfolios       Portfolio[]
-  availabilities   Availability[]
-  availabilityExceptions AvailabilityException[]
-  serviceRequests  ServiceRequest[]
-  quotes           Quote[]
-  bookings         Booking[]
-  reviews          Review[]
-  favoritedBy      Favorite[]
-  subscriptions    ProviderSubscription[]
-  conversations    ConversationParticipant[]
-  verifications    VerificationRecord[]
+  workspace                Workspace                     @relation(fields: [workspaceId], references: [id])
+  user                     User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  location                 Location?                     @relation(fields: [locationId], references: [id])
+  services                 ServiceOffering[]
+  serviceAreas             ServiceArea[]
+  portfolios               Portfolio[]
+  availabilities           Availability[]
+  availabilityExceptions   AvailabilityException[]
+  serviceRequests          ServiceRequest[]
+  quotes                   Quote[]
+  bookings                 Booking[]
+  reviews                  Review[]
+  favoritedBy              Favorite[]
+  subscriptions            ProviderSubscription[]
+  subscriptionHistories    SubscriptionHistory[]
+  subscriptionTransactions SubscriptionTransaction[]
+  conversations            ConversationParticipant[]
+  verifications            VerificationRecord[]
   // Professional history shown on the public profile (Experience / Education
   // tabs). Kept as separate tables rather than columns on Provider because a
   // provider can have any number of entries.
-  experiences      ProviderExperience[]
-  educations       ProviderEducation[]
+  experiences              ProviderExperience[]
+  educations               ProviderEducation[]
   // TEAM: members added after onboarding (spec: "allow team members to be
   // added later"). AGENCY: reuses the same table for providers it manages
   // or has invited (spec: "manage or invite multiple providers later") —
   // distinguished by whether linkedProviderId is set. See
   // ProviderTeamMember for why one table covers both cases.
-  teamMembers      ProviderTeamMember[] @relation("ProviderTeam")
-  managedByLinks   ProviderTeamMember[] @relation("ManagedProviderLink")
-  fraudReports     FraudReport[]
-  verificationChecks ProviderVerificationCheck[]
+  teamMembers              ProviderTeamMember[]          @relation("ProviderTeam")
+  managedByLinks           ProviderTeamMember[]          @relation("ManagedProviderLink")
+  fraudReports             FraudReport[]
+  verificationChecks       ProviderVerificationCheck[]
   // Providers identified by the public-request matcher. Drives both the
   // notification fan-out and "may this provider see/quote this request"
   // checks, so a related-category match is actionable rather than a dead
   // notification.
-  serviceRequestMatches ServiceRequestProviderMatch[]
+  serviceRequestMatches    ServiceRequestProviderMatch[]
 
   @@index([verificationStatus])
   @@index([subscriptionStatus])
@@ -759,7 +763,7 @@ model Provider {
 // entries may additionally link to a real, separately-onboarded Provider
 // once that person/business registers and accepts.
 model ProviderTeamMember {
-  id               String            @id @default(uuid())
+  id               String           @id @default(uuid())
   providerId       String
   name             String?
   email            String?
@@ -768,10 +772,10 @@ model ProviderTeamMember {
   // AGENCY only — set once an invited provider has their own account.
   // Unique: a managed Provider can be linked to at most one agency roster
   // entry, so it can't silently appear "managed" by two agencies at once.
-  linkedProviderId String?           @unique
-  status           TeamMemberStatus  @default(INVITED)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  linkedProviderId String?          @unique
+  status           TeamMemberStatus @default(INVITED)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   provider       Provider  @relation("ProviderTeam", fields: [providerId], references: [id], onDelete: Cascade)
   linkedProvider Provider? @relation("ManagedProviderLink", fields: [linkedProviderId], references: [id], onDelete: SetNull)
@@ -856,12 +860,12 @@ model ProviderEducation {
 // (bookings, quotes, reviews, services, portfolio, verification, etc.) to
 // resolve a provider via workspace context instead is tracked as Phase 3.
 model Workspace {
-  id     String       @id @default(uuid())
-  name   String
-  slug   String       @unique
-  type   ProviderType
-  ownerId String
-  status WorkspaceStatus @default(ACTIVE)
+  id                    String                 @id @default(uuid())
+  name                  String
+  slug                  String                 @unique
+  type                  ProviderType
+  ownerId               String
+  status                WorkspaceStatus        @default(ACTIVE)
   // Reuses the existing provider onboarding step enum — the same
   // TYPE_SELECTION -> COMPLETED progression applies at the workspace
   // level now that workspace, not provider, is the identity being
@@ -894,11 +898,11 @@ enum WorkspaceStatus {
 // workspace" is always answerable with a single membership lookup rather
 // than a separate ownerId check).
 model WorkspaceMembership {
-  id          String                @id @default(uuid())
-  workspaceId String
-  userId      String
-  role        WorkspaceMemberRole   @default(MEMBER)
-  status      WorkspaceMemberStatus @default(ACTIVE)
+  id           String                @id @default(uuid())
+  workspaceId  String
+  userId       String
+  role         WorkspaceMemberRole   @default(MEMBER)
+  status       WorkspaceMemberStatus @default(ACTIVE)
   // Set while status = INVITED and the invitee doesn't have an account
   // (or hasn't accepted) yet.
   invitedEmail String?
@@ -959,19 +963,19 @@ enum WorkspaceMemberStatus {
 }
 
 model Location {
-  id        String   @id @default(uuid())
-  label     String?
+  id          String   @id @default(uuid())
+  label       String?
   addressLine String?
-  city      String?
-  country   String?  @default("Rwanda")
-  latitude  Float
-  longitude Float
+  city        String?
+  country     String?  @default("Rwanda")
+  latitude    Float
+  longitude   Float
   // geography(Point, 4326) column `geom` added via raw-SQL migration,
   // kept in sync with latitude/longitude by trigger. See Phase 3.
-  createdAt DateTime @default(now())
+  createdAt   DateTime @default(now())
 
-  providers        Provider[]
-  serviceRequests  ServiceRequest[]
+  providers       Provider[]
+  serviceRequests ServiceRequest[]
 
   @@index([latitude, longitude])
   @@map("locations")
@@ -993,18 +997,18 @@ model ServiceArea {
 }
 
 model ServiceCategory {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-  parentId    String?
-  icon        String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  parentId  String?
+  icon      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
 
-  parent   ServiceCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children ServiceCategory[] @relation("CategoryHierarchy")
-  services Service[]
-  attributes CategoryAttribute[]
+  parent        ServiceCategory?    @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children      ServiceCategory[]   @relation("CategoryHierarchy")
+  services      Service[]
+  attributes    CategoryAttribute[]
   savedSearches SavedSearch[]
 
   @@index([parentId])
@@ -1054,8 +1058,8 @@ model ServiceOffering {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  provider        Provider                       @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  service         Service                        @relation(fields: [serviceId], references: [id])
+  provider        Provider                        @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  service         Service                         @relation(fields: [serviceId], references: [id])
   attributeValues ServiceOfferingAttributeValue[]
   serviceRequests ServiceRequest[]
   verifications   VerificationRecord[]
@@ -1114,21 +1118,21 @@ enum AttributeType {
 // what lets a brand-new category (e.g. "DJ Services") get a fully working
 // provider form and search filters with zero schema or frontend changes.
 model CategoryAttribute {
-  id            String        @id @default(uuid())
-  categoryId    String
-  name          String
-  slug          String
-  description   String?
-  type          AttributeType
-  isRequired    Boolean       @default(false)
-  isFilterable  Boolean       @default(false)
-  isSearchable  Boolean       @default(false)
-  isPublic      Boolean       @default(true)
-  displayOrder  Int           @default(0)
-  options       Json? // string[] for SELECT/MULTI_SELECT; unused otherwise
-  isActive      Boolean       @default(true)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id           String        @id @default(uuid())
+  categoryId   String
+  name         String
+  slug         String
+  description  String?
+  type         AttributeType
+  isRequired   Boolean       @default(false)
+  isFilterable Boolean       @default(false)
+  isSearchable Boolean       @default(false)
+  isPublic     Boolean       @default(true)
+  displayOrder Int           @default(0)
+  options      Json? // string[] for SELECT/MULTI_SELECT; unused otherwise
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   category ServiceCategory                 @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   values   ServiceOfferingAttributeValue[]
@@ -1215,17 +1219,17 @@ enum BeforeAfterRole {
 }
 
 model PortfolioImage {
-  id          String             @id @default(uuid())
-  portfolioId String
-  url         String
-  storageKey  String
-  mediaType   PortfolioMediaType @default(IMAGE)
+  id               String             @id @default(uuid())
+  portfolioId      String
+  url              String
+  storageKey       String
+  mediaType        PortfolioMediaType @default(IMAGE)
   // Pairs an IMAGE with another IMAGE in the same portfolio as a
   // before/after set (spec §6). Both null on an ordinary photo/video.
   beforeAfterRole  BeforeAfterRole?
   beforeAfterGroup String? // shared key linking one BEFORE to its AFTER
-  position    Int                @default(0)
-  createdAt   DateTime           @default(now())
+  position         Int                @default(0)
+  createdAt        DateTime           @default(now())
 
   portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
 
@@ -1236,12 +1240,12 @@ model PortfolioImage {
 // One row per weekday (spec §3): "Monday 08:00-18:00", "Wednesday unavailable".
 // isActive = false (or the row missing) means unavailable that weekday.
 model Availability {
-  id         String   @id @default(uuid())
+  id         String  @id @default(uuid())
   providerId String
-  dayOfWeek  Int      // 0=Sunday .. 6=Saturday
-  startTime  String   // "09:00"
-  endTime    String   // "17:00"
-  isActive   Boolean  @default(true)
+  dayOfWeek  Int // 0=Sunday .. 6=Saturday
+  startTime  String // "09:00"
+  endTime    String // "17:00"
+  isActive   Boolean @default(true)
 
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
@@ -1255,12 +1259,12 @@ model Availability {
 // particular Saturday, or one who wants to explicitly open up a normally-off
 // Wednesday. isAvailable=false blocks the date; isAvailable=true opens it.
 model AvailabilityException {
-  id         String   @id @default(uuid())
-  providerId String
-  date       DateTime @db.Date
-  isAvailable Boolean @default(false)
-  note       String?
-  createdAt  DateTime @default(now())
+  id          String   @id @default(uuid())
+  providerId  String
+  date        DateTime @db.Date
+  isAvailable Boolean  @default(false)
+  note        String?
+  createdAt   DateTime @default(now())
 
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
@@ -1272,45 +1276,45 @@ model AvailabilityException {
 // ---------- Service request / quoting / negotiation ----------
 
 model ServiceRequest {
-  id              String                @id @default(uuid())
-  clientId        String
-  providerId      String?
+  id                   String               @id @default(uuid())
+  clientId             String
+  providerId           String?
   // Client opt-in to open a *direct* (pinned) request to the marketplace so
   // other matching providers can also quote. False = private to the pinned
   // provider. Broadcast requests (providerId null) are public by definition
   // and ignore this flag. See manual-sql/014_open_service_requests.sql.
-  isPublic        Boolean               @default(false)
-  serviceId       String
-  serviceOfferingId String?
-  locationId      String?
-  locationNote    String?
-  title           String
-  description     String
-  preferredDate   DateTime?
-  preferredTime   String?
-  budgetMin        Decimal?             @db.Decimal(12, 2)
-  budgetMax        Decimal?             @db.Decimal(12, 2)
-  additionalNotes String?
-  status          ServiceRequestStatus  @default(OPEN)
+  isPublic             Boolean              @default(false)
+  serviceId            String
+  serviceOfferingId    String?
+  locationId           String?
+  locationNote         String?
+  title                String
+  description          String
+  preferredDate        DateTime?
+  preferredTime        String?
+  budgetMin            Decimal?             @db.Decimal(12, 2)
+  budgetMax            Decimal?             @db.Decimal(12, 2)
+  additionalNotes      String?
+  status               ServiceRequestStatus @default(OPEN)
   assignedMembershipId String?
   assignedAt           DateTime?
   assignedById         String?
-  createdAt       DateTime              @default(now())
-  updatedAt       DateTime              @updatedAt
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
 
-  client   ClientProfile             @relation(fields: [clientId], references: [id])
-  assignedMembership WorkspaceMembership? @relation("ServiceRequestAssignee", fields: [assignedMembershipId], references: [id], onDelete: SetNull)
-  provider Provider?                 @relation(fields: [providerId], references: [id])
-  service  Service                   @relation(fields: [serviceId], references: [id])
-  serviceOffering ServiceOffering?   @relation(fields: [serviceOfferingId], references: [id])
-  location Location?                 @relation(fields: [locationId], references: [id])
-  images   ServiceRequestImage[]
+  client             ClientProfile                 @relation(fields: [clientId], references: [id])
+  assignedMembership WorkspaceMembership?          @relation("ServiceRequestAssignee", fields: [assignedMembershipId], references: [id], onDelete: SetNull)
+  provider           Provider?                     @relation(fields: [providerId], references: [id])
+  service            Service                       @relation(fields: [serviceId], references: [id])
+  serviceOffering    ServiceOffering?              @relation(fields: [serviceOfferingId], references: [id])
+  location           Location?                     @relation(fields: [locationId], references: [id])
+  images             ServiceRequestImage[]
   attributeSnapshots RequestAttributeSnapshot[]
-  quotes   Quote[]
-  booking  Booking?
-  agreement PriceAgreement?
-  conversation Conversation?
-  providerMatches ServiceRequestProviderMatch[]
+  quotes             Quote[]
+  booking            Booking?
+  agreement          PriceAgreement?
+  conversation       Conversation?
+  providerMatches    ServiceRequestProviderMatch[]
 
   @@index([clientId])
   @@index([providerId])
@@ -1326,7 +1330,7 @@ model ServiceRequest {
 // this request?". Score/reasons are kept so the provider's inbox can explain
 // why it is seeing the request.
 model ServiceRequestProviderMatch {
-  id               String   @id @default(uuid())
+  id               String    @id @default(uuid())
   serviceRequestId String
   providerId       String
   score            Float
@@ -1334,7 +1338,7 @@ model ServiceRequestProviderMatch {
   reasons          Json?
   notifiedAt       DateTime?
   declinedAt       DateTime?
-  createdAt        DateTime @default(now())
+  createdAt        DateTime  @default(now())
 
   serviceRequest ServiceRequest @relation(fields: [serviceRequestId], references: [id], onDelete: Cascade)
   provider       Provider       @relation(fields: [providerId], references: [id], onDelete: Cascade)
@@ -1369,9 +1373,9 @@ model Quote {
   description       String?
   // What the client is paying for, spelled out so quotes are comparable
   // apples-to-apples instead of a bare number (spec item 4).
-  materials         String?  // "Paint and brushes included", "Client provides parts", etc.
-  includedItems     String[] @default([])
-  excludedItems     String[] @default([])
+  materials         String? // "Paint and brushes included", "Client provides parts", etc.
+  includedItems     String[]    @default([])
+  excludedItems     String[]    @default([])
   status            QuoteStatus @default(PENDING)
   expiresAt         DateTime?
   createdAt         DateTime    @default(now())
@@ -1410,18 +1414,18 @@ model QuoteAttachment {
 }
 
 model QuoteRevision {
-  id                String              @id @default(uuid())
+  id                String             @id @default(uuid())
   quoteId           String
   proposedBy        RevisionProposedBy
-  price             Decimal             @db.Decimal(12, 2)
+  price             Decimal            @db.Decimal(12, 2)
   message           String?
   proposedDate      DateTime?
   estimatedDuration String?
-  status            RevisionStatus      @default(PENDING)
-  createdAt         DateTime            @default(now())
+  status            RevisionStatus     @default(PENDING)
+  createdAt         DateTime           @default(now())
 
-  quote     Quote             @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  messages  Message[]
+  quote      Quote            @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  messages   Message[]
   agreements PriceAgreement[]
 
   @@index([quoteId])
@@ -1448,11 +1452,11 @@ model PriceAgreement {
   agreedAt         DateTime @default(now())
   createdAt        DateTime @default(now())
 
-  serviceRequest ServiceRequest  @relation(fields: [serviceRequestId], references: [id])
-  quote          Quote           @relation(fields: [quoteId], references: [id])
-  quoteRevision  QuoteRevision?  @relation(fields: [quoteRevisionId], references: [id])
+  serviceRequest ServiceRequest @relation(fields: [serviceRequestId], references: [id])
+  quote          Quote          @relation(fields: [quoteId], references: [id])
+  quoteRevision  QuoteRevision? @relation(fields: [quoteRevisionId], references: [id])
   messages       Message[]
-  booking        Booking?        @relation("BookingAgreement")
+  booking        Booking?       @relation("BookingAgreement")
 
   @@index([clientUserId])
   @@index([providerUserId])
@@ -1475,7 +1479,7 @@ model Conversation {
 }
 
 model ConversationParticipant {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   conversationId String
   clientId       String?
   providerId     String?
@@ -1504,12 +1508,12 @@ model Message {
   createdAt       DateTime    @default(now())
   readAt          DateTime?
 
-  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender         User            @relation("MessageSender", fields: [senderId], references: [id])
-  attachments    MessageAttachment[]
-  quote          Quote?          @relation(fields: [quoteId], references: [id], onDelete: SetNull)
-  quoteRevision  QuoteRevision?  @relation(fields: [quoteRevisionId], references: [id], onDelete: SetNull)
-  agreement      PriceAgreement? @relation(fields: [agreementId], references: [id], onDelete: SetNull)
+  conversation  Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender        User                @relation("MessageSender", fields: [senderId], references: [id])
+  attachments   MessageAttachment[]
+  quote         Quote?              @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  quoteRevision QuoteRevision?      @relation(fields: [quoteRevisionId], references: [id], onDelete: SetNull)
+  agreement     PriceAgreement?     @relation(fields: [agreementId], references: [id], onDelete: SetNull)
 
   @@index([conversationId])
   @@index([conversationId, createdAt])
@@ -1560,16 +1564,16 @@ model Booking {
   createdAt              DateTime      @default(now())
   updatedAt              DateTime      @updatedAt
 
-  serviceRequest ServiceRequest         @relation(fields: [serviceRequestId], references: [id])
-  quote          Quote                  @relation(fields: [quoteId], references: [id])
-  agreement      PriceAgreement?        @relation("BookingAgreement", fields: [agreementId], references: [id])
-  client         ClientProfile          @relation(fields: [clientId], references: [id])
-  provider       Provider               @relation(fields: [providerId], references: [id])
-  assignedMembership WorkspaceMembership? @relation("BookingAssignee", fields: [assignedMembershipId], references: [id], onDelete: SetNull)
-  statusHistory  BookingStatusHistory[]
-  review         Review?
-  disputes       Dispute[]
-  fraudReports   FraudReport[]
+  serviceRequest     ServiceRequest         @relation(fields: [serviceRequestId], references: [id])
+  quote              Quote                  @relation(fields: [quoteId], references: [id])
+  agreement          PriceAgreement?        @relation("BookingAgreement", fields: [agreementId], references: [id])
+  client             ClientProfile          @relation(fields: [clientId], references: [id])
+  provider           Provider               @relation(fields: [providerId], references: [id])
+  assignedMembership WorkspaceMembership?   @relation("BookingAssignee", fields: [assignedMembershipId], references: [id], onDelete: SetNull)
+  statusHistory      BookingStatusHistory[]
+  review             Review?
+  disputes           Dispute[]
+  fraudReports       FraudReport[]
 
   @@index([clientId])
   @@index([providerId])
@@ -1579,12 +1583,12 @@ model Booking {
 }
 
 model BookingStatusHistory {
-  id        String        @id @default(uuid())
-  bookingId String
+  id         String         @id @default(uuid())
+  bookingId  String
   fromStatus BookingStatus?
-  toStatus  BookingStatus
-  note      String?
-  createdAt DateTime      @default(now())
+  toStatus   BookingStatus
+  note       String?
+  createdAt  DateTime       @default(now())
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
@@ -1595,19 +1599,19 @@ model BookingStatusHistory {
 // ---------- Reviews / Favorites ----------
 
 model Review {
-  id         String   @id @default(uuid())
-  bookingId  String   @unique
+  id         String @id @default(uuid())
+  bookingId  String @unique
   clientId   String
   providerId String
 
   // Overall rating drives Provider.rating; the four dimension ratings are
   // optional and only ever averaged over the reviews that filled them in.
-  rating              Int
-  qualityRating       Int?
-  communicationRating Int?
+  rating                Int
+  qualityRating         Int?
+  communicationRating   Int?
   professionalismRating Int?
-  valueRating         Int?
-  comment    String?
+  valueRating           Int?
+  comment               String?
 
   // "Strong" verified signal: true only when the review came from a COMPLETED
   // platform booking AND the reviewer has a verified email or phone. Snapshot
@@ -1621,11 +1625,11 @@ model Review {
   hiddenAt     DateTime?
   hiddenById   String?
 
-  providerResponse     String?
-  providerRespondedAt  DateTime?
+  providerResponse    String?
+  providerRespondedAt DateTime?
 
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   booking  Booking       @relation(fields: [bookingId], references: [id])
   client   ClientProfile @relation(fields: [clientId], references: [id])
@@ -1746,16 +1750,16 @@ model SavedSearch {
 }
 
 model Notification {
-  id        String            @id @default(uuid())
-  userId    String
-  eventKey  String?
-  type      NotificationType
-  title     String
-  body      String?
-  data      Json?
-  readAt    DateTime?
+  id         String           @id @default(uuid())
+  userId     String
+  eventKey   String?
+  type       NotificationType
+  title      String
+  body       String?
+  data       Json?
+  readAt     DateTime?
   archivedAt DateTime?
-  createdAt DateTime          @default(now())
+  createdAt  DateTime         @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1766,35 +1770,35 @@ model Notification {
 }
 
 model NotificationOutbox {
-  id           String           @id @default(uuid())
-  eventKey     String           @unique
-  userId       String
-  type         NotificationType
-  payload      Json
-  status       String           @default("PENDING")
-  attempts     Int              @default(0)
-  lastError    String?
-  availableAt  DateTime         @default(now())
-  createdAt    DateTime         @default(now())
-  processedAt  DateTime?
+  id          String           @id @default(uuid())
+  eventKey    String           @unique
+  userId      String
+  type        NotificationType
+  payload     Json
+  status      String           @default("PENDING")
+  attempts    Int              @default(0)
+  lastError   String?
+  availableAt DateTime         @default(now())
+  createdAt   DateTime         @default(now())
+  processedAt DateTime?
 
   @@index([status, availableAt])
   @@map("notification_outbox")
 }
 
 model NotificationDelivery {
-  id                String   @id @default(uuid())
+  id                String    @id @default(uuid())
   eventKey          String
   userId            String
   channel           String
   status            String
   provider          String?
   providerMessageId String?
-  attempts          Int      @default(1)
+  attempts          Int       @default(1)
   error             String?
   sentAt            DateTime?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@unique([eventKey, channel])
   @@index([userId, createdAt])
@@ -1805,18 +1809,18 @@ model NotificationDelivery {
 // ---------- Reports / Disputes ----------
 
 model Report {
-  id             String           @id @default(uuid())
-  reporterId     String
-  targetType     ReportTargetType
-  targetId       String
-  category       ReportCategory   @default(OTHER)
-  reason         String
-  details        String?
-  status         ReportStatus     @default(OPEN)
-  resolution     String?
-  resolvedById   String?
-  resolvedAt     DateTime?
-  createdAt      DateTime         @default(now())
+  id           String           @id @default(uuid())
+  reporterId   String
+  targetType   ReportTargetType
+  targetId     String
+  category     ReportCategory   @default(OTHER)
+  reason       String
+  details      String?
+  status       ReportStatus     @default(OPEN)
+  resolution   String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime         @default(now())
 
   reporter User @relation("ReportsFiledByUser", fields: [reporterId], references: [id])
 
@@ -1900,26 +1904,26 @@ model DisputeEvidence {
 // At most one PENDING record per (provider, type, offering) — enforced by the
 // partial unique index in prisma/manual-sql/002_trust_and_reviews.sql.
 model VerificationRecord {
-  id                String             @id @default(uuid())
-  providerId        String
-  type              VerificationType
-  serviceOfferingId String? // set only when type = SERVICE
-  status            VerificationStatus @default(PENDING)
-  legalName         String? // name as it appears on the document / registration
-  referenceNumber   String? // business reg. no., licence no., etc. (not a government ID number for IDENTITY)
-  submitterNote     String?
-  decisionNote      String? // rejection / suspension reason, shown to the provider
-  submittedAt       DateTime           @default(now())
-  reviewedAt        DateTime?
-  reviewedById      String?
-  verifiedAt        DateTime?
-  expiresAt         DateTime?
+  id                   String             @id @default(uuid())
+  providerId           String
+  type                 VerificationType
+  serviceOfferingId    String? // set only when type = SERVICE
+  status               VerificationStatus @default(PENDING)
+  legalName            String? // name as it appears on the document / registration
+  referenceNumber      String? // business reg. no., licence no., etc. (not a government ID number for IDENTITY)
+  submitterNote        String?
+  decisionNote         String? // rejection / suspension reason, shown to the provider
+  submittedAt          DateTime           @default(now())
+  reviewedAt           DateTime?
+  reviewedById         String?
+  verifiedAt           DateTime?
+  expiresAt            DateTime?
   expiryReminderSentAt DateTime?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
 
-  provider        Provider         @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  serviceOffering ServiceOffering? @relation(fields: [serviceOfferingId], references: [id], onDelete: Cascade)
+  provider        Provider               @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  serviceOffering ServiceOffering?       @relation(fields: [serviceOfferingId], references: [id], onDelete: Cascade)
   documents       VerificationDocument[]
 
   @@index([providerId, type])
@@ -1939,7 +1943,7 @@ model VerificationDocument {
   sizeBytes      Int
   originalName   String?
   contentHash    String?
-  scanStatus     DocumentScanStatus      @default(SKIPPED)
+  scanStatus     DocumentScanStatus       @default(SKIPPED)
   scannedAt      DateTime?
   createdAt      DateTime                 @default(now())
 
@@ -1953,17 +1957,17 @@ model VerificationDocument {
 // Append-only security telemetry. IP/device values are HMACed before storage;
 // raw addresses and user agents must never be persisted here.
 model SecurityEvent {
-  id           String           @id @default(uuid())
+  id           String            @id @default(uuid())
   userId       String?
   eventType    SecurityEventType
   ipHash       String?
   deviceIdHash String?
   metadata     Json?
-  dedupeKey    String?          @unique
-  createdAt    DateTime         @default(now())
+  dedupeKey    String?           @unique
+  createdAt    DateTime          @default(now())
 
-  user            User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
-  riskAssessment  RiskAssessment?
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  riskAssessment RiskAssessment?
 
   @@index([userId, createdAt])
   @@index([eventType, createdAt])
@@ -1985,9 +1989,9 @@ model RiskAssessment {
   reviewedAt        DateTime?
   createdAt         DateTime             @default(now())
 
-  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sourceEvent SecurityEvent? @relation(fields: [sourceEventId], references: [id], onDelete: SetNull)
-  reviewedBy  User?          @relation("RiskAssessmentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceEvent SecurityEvent?  @relation(fields: [sourceEventId], references: [id], onDelete: SetNull)
+  reviewedBy  User?           @relation("RiskAssessmentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   indicators  RiskIndicator[]
 
   @@index([userId, createdAt])
@@ -2014,14 +2018,14 @@ model RiskIndicator {
 }
 
 model ProviderVerificationCheck {
-  id            String                 @id @default(uuid())
+  id            String                  @id @default(uuid())
   providerId    String
   applicationId String?
   checkType     VerificationCheckType
   status        VerificationCheckStatus
   details       String?
   evidence      Json?
-  createdAt     DateTime               @default(now())
+  createdAt     DateTime                @default(now())
 
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
@@ -2047,8 +2051,8 @@ model FraudReport {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
-  reporter     User     @relation("FraudReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
-  reportedUser User     @relation("FraudReportsAgainst", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reporter     User      @relation("FraudReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User      @relation("FraudReportsAgainst", fields: [reportedUserId], references: [id], onDelete: Cascade)
   provider     Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
   booking      Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
   assignedTo   User?     @relation("FraudReportsAssigned", fields: [assignedToId], references: [id], onDelete: SetNull)
@@ -2060,7 +2064,7 @@ model FraudReport {
 }
 
 model AccountRestriction {
-  id              String             @id @default(uuid())
+  id              String            @id @default(uuid())
   userId          String
   restrictionType RestrictionType
   reason          String
@@ -2068,12 +2072,12 @@ model AccountRestriction {
   expiresAt       DateTime?
   liftedAt        DateTime?
   liftedById      String?
-  status          RestrictionStatus  @default(ACTIVE)
-  createdAt       DateTime           @default(now())
+  status          RestrictionStatus @default(ACTIVE)
+  createdAt       DateTime          @default(now())
 
-  user     User               @relation("AccountRestrictions", fields: [userId], references: [id], onDelete: Cascade)
-  issuedBy User               @relation("RestrictionsIssued", fields: [issuedById], references: [id], onDelete: Restrict)
-  liftedBy User?              @relation("RestrictionsLifted", fields: [liftedById], references: [id], onDelete: SetNull)
+  user     User                @relation("AccountRestrictions", fields: [userId], references: [id], onDelete: Cascade)
+  issuedBy User                @relation("RestrictionsIssued", fields: [issuedById], references: [id], onDelete: Restrict)
+  liftedBy User?               @relation("RestrictionsLifted", fields: [liftedById], references: [id], onDelete: SetNull)
   appeals  RestrictionAppeal[]
 
   @@index([userId, status])
@@ -2082,15 +2086,15 @@ model AccountRestriction {
 }
 
 model RestrictionAppeal {
-  id             String       @id @default(uuid())
-  restrictionId  String
-  userId         String
-  reason         String
-  status         AppealStatus @default(PENDING)
-  reviewedById   String?
-  reviewedAt     DateTime?
-  decisionNote   String?
-  createdAt      DateTime     @default(now())
+  id            String       @id @default(uuid())
+  restrictionId String
+  userId        String
+  reason        String
+  status        AppealStatus @default(PENDING)
+  reviewedById  String?
+  reviewedAt    DateTime?
+  decisionNote  String?
+  createdAt     DateTime     @default(now())
 
   restriction AccountRestriction @relation(fields: [restrictionId], references: [id], onDelete: Cascade)
   user        User               @relation("RestrictionAppealsFiled", fields: [userId], references: [id], onDelete: Cascade)
@@ -2145,10 +2149,15 @@ model ContactVerificationCode {
 model SubscriptionPlan {
   id                  String          @id @default(uuid())
   workspaceType       ProviderType
+  slug                String          @default("free")
   name                String // FREE | STANDARD | PRO (configurable, not a hard enum)
+  description         String?
   price               Decimal         @db.Decimal(12, 2)
   currency            String          @default("RWF")
   billingInterval     BillingInterval
+  isActive            Boolean         @default(true)
+  isDefault           Boolean         @default(false)
+  displayOrder        Int             @default(0)
   maxServices         Int?
   maxPortfolioImages  Int?
   maxMonthlyRequests  Int?
@@ -2160,49 +2169,109 @@ model SubscriptionPlan {
   // WorkspaceMembership (see docs/WORKSPACES.md on the two rosters).
   maxManagedProviders Int?
   features            Json?
-  isActive            Boolean         @default(true)
   createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
 
-  subscriptions ProviderSubscription[]
+  subscriptions       ProviderSubscription[]
+  entitlements        PlanEntitlement[]
+  historyAsPrevious   SubscriptionHistory[]     @relation("SubscriptionHistoryPreviousPlan")
+  historyAsNew        SubscriptionHistory[]     @relation("SubscriptionHistoryNewPlan")
+  paymentTransactions SubscriptionTransaction[]
 
   @@unique([workspaceType, name])
+  @@unique([workspaceType, slug])
   @@index([workspaceType])
   @@map("subscription_plans")
 }
 
-model ProviderSubscription {
-  id            String              @id @default(uuid())
-  providerId    String
-  planId        String
-  status        SubscriptionStatus  @default(ACTIVE)
-  startDate     DateTime            @default(now())
-  endDate       DateTime?
-  renewalDate   DateTime?
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+model PlanEntitlement {
+  id           String   @id @default(uuid())
+  planId       String
+  featureKey   String
+  enabled      Boolean  @default(true)
+  numericValue Int?
+  textValue    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  provider     Provider                 @relation(fields: [providerId], references: [id])
-  plan         SubscriptionPlan         @relation(fields: [planId], references: [id])
+  plan SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+  @@index([featureKey])
+  @@map("plan_entitlements")
+}
+
+model ProviderSubscription {
+  id          String             @id @default(uuid())
+  providerId  String
+  planId      String
+  status      SubscriptionStatus @default(ACTIVE)
+  startDate   DateTime           @default(now())
+  endDate     DateTime?
+  renewalDate DateTime?
+  autoRenew   Boolean            @default(false)
+  cancelledAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  provider     Provider                  @relation(fields: [providerId], references: [id])
+  plan         SubscriptionPlan          @relation(fields: [planId], references: [id])
   transactions SubscriptionTransaction[]
+  histories    SubscriptionHistory[]
 
   @@index([providerId])
   @@index([status])
+  @@index([providerId, status])
   @@map("provider_subscriptions")
 }
 
+model SubscriptionHistory {
+  id             String   @id @default(uuid())
+  providerId     String
+  subscriptionId String?
+  previousPlanId String?
+  newPlanId      String
+  action         String
+  reason         String?
+  effectiveAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  provider     Provider              @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  subscription ProviderSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  previousPlan SubscriptionPlan?     @relation("SubscriptionHistoryPreviousPlan", fields: [previousPlanId], references: [id])
+  newPlan      SubscriptionPlan      @relation("SubscriptionHistoryNewPlan", fields: [newPlanId], references: [id])
+
+  @@index([providerId, createdAt])
+  @@index([subscriptionId])
+  @@map("subscription_histories")
+}
+
 model SubscriptionTransaction {
-  id                  String        @id @default(uuid())
-  subscriptionId      String
-  amount              Decimal       @db.Decimal(12, 2)
-  currency            String        @default("RWF")
-  paymentProvider     String        // "mtn_momo" | "airtel_money" | "card" | "mock" | ...
+  id                   String        @id @default(uuid())
+  subscriptionId       String
+  providerId           String
+  planId               String
+  amount               Decimal       @db.Decimal(12, 2)
+  currency             String        @default("RWF")
+  paymentProvider      String // "mtn_momo" | "airtel_money" | "card" | "mock" | ...
   transactionReference String?
-  paymentStatus       PaymentStatus @default(PENDING)
-  createdAt           DateTime      @default(now())
+  merchantReference    String?
+  paymentMethod        String?
+  gatewayResponse      Json?
+  paidAt               DateTime?
+  failureReason        String?
+  paymentStatus        PaymentStatus @default(PENDING)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
   subscription ProviderSubscription @relation(fields: [subscriptionId], references: [id])
+  provider     Provider             @relation(fields: [providerId], references: [id])
+  plan         SubscriptionPlan     @relation(fields: [planId], references: [id])
 
+  @@unique([merchantReference])
   @@index([subscriptionId])
+  @@index([providerId, createdAt])
+  @@index([paymentProvider, paymentStatus])
   @@map("subscription_transactions")
 }
 
@@ -2231,13 +2300,13 @@ model AuditLog {
 // module that should stay swappable/removable independently.
 
 model UserInteraction {
-  id         String                  @id @default(uuid())
+  id         String                 @id @default(uuid())
   userId     String
   type       InteractionType
   entityType InteractionEntityType?
   entityId   String?
   metadata   Json?
-  createdAt  DateTime                @default(now())
+  createdAt  DateTime               @default(now())
 
   @@index([userId])
   @@index([userId, type])
@@ -2272,17 +2341,17 @@ model UserInterest {
 }
 
 model UserPreference {
-  id                      String    @id @default(uuid())
-  userId                  String    @unique
-  preferredCategories     String[]  @default([])
-  preferredServices       String[]  @default([])
-  preferredPriceMin       Decimal?  @db.Decimal(12, 2)
-  preferredPriceMax       Decimal?  @db.Decimal(12, 2)
+  id                      String   @id @default(uuid())
+  userId                  String   @unique
+  preferredCategories     String[] @default([])
+  preferredServices       String[] @default([])
+  preferredPriceMin       Decimal? @db.Decimal(12, 2)
+  preferredPriceMax       Decimal? @db.Decimal(12, 2)
   preferredSearchRadiusKm Float?
-  personalizationEnabled  Boolean   @default(true)
-  locationBasedEnabled    Boolean   @default(true)
-  recentlyViewedEnabled   Boolean   @default(true)
-  updatedAt               DateTime  @updatedAt
+  personalizationEnabled  Boolean  @default(true)
+  locationBasedEnabled    Boolean  @default(true)
+  recentlyViewedEnabled   Boolean  @default(true)
+  updatedAt               DateTime @updatedAt
 
   @@map("user_preferences")
 }

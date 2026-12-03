@@ -1117,6 +1117,8 @@ async function main() {
         await prisma.subscriptionTransaction.create({
           data: {
             subscriptionId: sub.id,
+            providerId: provider.id,
+            planId: plan.id,
             amount: plan.price,
             currency: 'RWF',
             paymentProvider: 'mock',

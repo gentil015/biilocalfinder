@@ -9,6 +9,7 @@ import { notificationsApi, type NotificationQuery } from '@/src/services/api/end
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { workspacesApi } from '@/src/services/api/endpoints/workspaces';
+import { subscriptionsApi } from '@/src/services/api/endpoints/subscriptions';
 import { useAppStore } from '@/src/stores/app.store';
 
 export const queryKeys = {
@@ -41,6 +42,10 @@ export const queryKeys = {
   analytics: ['provider', 'analytics'] as const,
   inboxReviews: ['provider', 'reviews'] as const,
   workspaces: ['workspaces'] as const,
+  subscriptions: ['subscriptions'] as const,
+  subscriptionUsage: ['subscriptions', 'usage'] as const,
+  subscriptionHistory: ['subscriptions', 'history'] as const,
+  subscriptionPayments: ['subscriptions', 'payments'] as const,
 };
 
 function useWorkspaceScopedKey(key: readonly unknown[]) {
@@ -238,4 +243,28 @@ export function useInboxReviews() {
 
 export function useAuthWorkspaces() {
   return useQuery({ queryKey: queryKeys.workspaces, queryFn: () => workspacesApi.list() });
+}
+
+export function useSubscriptionPlans() {
+  return useQuery({ queryKey: [...queryKeys.subscriptions, 'plans'], queryFn: () => subscriptionsApi.plans() });
+}
+
+export function useMySubscription() {
+  const queryKey = useWorkspaceScopedKey([...queryKeys.subscriptions, 'me']);
+  return useQuery({ queryKey, queryFn: () => subscriptionsApi.me() });
+}
+
+export function useSubscriptionUsage() {
+  const queryKey = useWorkspaceScopedKey(queryKeys.subscriptionUsage);
+  return useQuery({ queryKey, queryFn: () => subscriptionsApi.usage() });
+}
+
+export function useSubscriptionHistory() {
+  const queryKey = useWorkspaceScopedKey(queryKeys.subscriptionHistory);
+  return useQuery({ queryKey, queryFn: () => subscriptionsApi.history() });
+}
+
+export function useSubscriptionPayments() {
+  const queryKey = useWorkspaceScopedKey(queryKeys.subscriptionPayments);
+  return useQuery({ queryKey, queryFn: () => subscriptionsApi.paymentHistory() });
 }

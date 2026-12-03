@@ -244,8 +244,15 @@ export default function ProviderProfileScreen() {
               <Badge label={humanize(subscriptionStatus ?? 'INACTIVE')} tone={subscriptionStatus === 'ACTIVE' || subscriptionStatus === 'TRIALING' ? 'success' : 'neutral'} />
             </View>
             <Text style={[typography.caption, { color: colors.textMuted }]}>
-              Status: {humanize(subscriptionStatus ?? 'INACTIVE')}. Billing and plan changes are temporarily unavailable while the backend payment module is being repaired.
+              Status: {humanize(subscriptionStatus ?? 'INACTIVE')}. Manage your plan, service capacity and payment history.
             </Text>
+            <Button
+              label="Manage subscription"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push('/provider/subscription')}
+              fullWidth
+            />
           </View>
         )}
       </Card>

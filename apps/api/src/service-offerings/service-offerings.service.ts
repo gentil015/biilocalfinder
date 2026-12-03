@@ -9,6 +9,7 @@ import { STORAGE_SERVICE, StorageService } from '../files/storage.interface';
 import { CreateOfferingDto } from './dto/create-offering.dto';
 import { UpdateOfferingDto } from './dto/update-offering.dto';
 import { resolvePricing } from './pricing-mode';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 
 const OFFERING_INCLUDE = {
   service: { include: { category: true } },
@@ -50,6 +51,7 @@ export class ServiceOfferingsService {
     private interactions: InteractionService,
     private embeddingIndex: EmbeddingIndexService,
     private providerContext: ProviderContextService,
+    private subscriptions: SubscriptionsService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
   ) {}
 
@@ -72,24 +74,30 @@ export class ServiceOfferingsService {
       basePrice: dto.basePrice,
     });
 
-    const created = await this.prisma.serviceOffering.create({
-      data: {
-        providerId: provider.id,
-        serviceId: dto.serviceId,
-        title: dto.title,
-        description: dto.description,
-        basePrice: pricing.basePrice,
-        priceType: pricing.priceType,
-        pricingMode: pricing.pricingMode,
-        duration: dto.duration,
-        availabilityNote: dto.availabilityNote,
-        attributeValues: normalizedValues.length
-          ? { create: normalizedValues.map((v) => ({ ...attributeValueWrite(v.value), categoryAttributeId: v.attributeId })) }
-          : undefined,
-        images: images.length ? { create: images } : undefined,
+    const created = await this.prisma.$transaction(
+      async (tx) => {
+        await this.subscriptions.canPublishService(provider.id, tx);
+        return tx.serviceOffering.create({
+          data: {
+            providerId: provider.id,
+            serviceId: dto.serviceId,
+            title: dto.title,
+            description: dto.description,
+            basePrice: pricing.basePrice,
+            priceType: pricing.priceType,
+            pricingMode: pricing.pricingMode,
+            duration: dto.duration,
+            availabilityNote: dto.availabilityNote,
+            attributeValues: normalizedValues.length
+              ? { create: normalizedValues.map((v) => ({ ...attributeValueWrite(v.value), categoryAttributeId: v.attributeId })) }
+              : undefined,
+            images: images.length ? { create: images } : undefined,
+          },
+          include: OFFERING_INCLUDE,
+        });
       },
-      include: OFFERING_INCLUDE,
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
     void this.embeddingIndex.enqueueReindex(created.id);
     return created;
   }
@@ -183,6 +191,16 @@ export class ServiceOfferingsService {
 
   async update(userId: string, id: string, dto: UpdateOfferingDto) {
     const offering = await this.findOneForOwner(userId, id);
+    const provider = await this.getProvider(userId);
+
+    if (dto.isActive === true && !offering.isActive) {
+      await this.prisma.$transaction(
+        async (tx) => {
+          await this.subscriptions.canPublishService(provider.id, tx);
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    }
 
     if (dto.attributeValues) {
       const normalizedValues = await this.validateAttributeValues(

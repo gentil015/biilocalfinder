@@ -50,4 +50,12 @@ describe('RuleBasedRankingService', () => {
     // neither rewarded nor punished for the absence of a match.
     expect(noSignal).toBe(ranking.score(baseProvider()));
   });
+
+  it('applies a configurable subscription visibility multiplier after relevance scoring', () => {
+    const free = ranking.score(baseProvider({ subscriptionVisibilityMultiplier: 1 }));
+    const standard = ranking.score(baseProvider({ subscriptionVisibilityMultiplier: 1.2 }));
+    const pro = ranking.score(baseProvider({ subscriptionVisibilityMultiplier: 1.5 }));
+    expect(standard).toBeGreaterThan(free);
+    expect(pro).toBeGreaterThan(standard);
+  });
 });

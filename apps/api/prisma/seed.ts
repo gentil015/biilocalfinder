@@ -28,9 +28,9 @@ async function main() {
     features: Prisma.InputJsonValue;
   }> = [
     // INDIVIDUAL
-    { workspaceType: 'INDIVIDUAL', name: 'FREE', price: 0, maxServices: 2, maxPortfolioImages: 3, maxMonthlyRequests: 5, maxTeamMembers: null, maxManagedProviders: null, features: { visibility: 'standard', analytics: 'none' } },
-    { workspaceType: 'INDIVIDUAL', name: 'STANDARD', price: 4000, maxServices: 5, maxPortfolioImages: 10, maxMonthlyRequests: 20, maxTeamMembers: null, maxManagedProviders: null, features: { visibility: 'standard', analytics: 'basic' } },
-    { workspaceType: 'INDIVIDUAL', name: 'PRO', price: 8000, maxServices: 10, maxPortfolioImages: 20, maxMonthlyRequests: 50, maxTeamMembers: null, maxManagedProviders: null, features: { visibility: 'boosted', analytics: 'advanced' } },
+    { workspaceType: 'INDIVIDUAL', name: 'FREE', price: 0, maxServices: 3, maxPortfolioImages: 3, maxMonthlyRequests: null, maxTeamMembers: null, maxManagedProviders: null, features: { visibility: 'standard', search_visibility_multiplier: 1.0, analytics: 'none', subscription_badge: null } },
+    { workspaceType: 'INDIVIDUAL', name: 'STANDARD', price: 4890, maxServices: 10, maxPortfolioImages: 10, maxMonthlyRequests: null, maxTeamMembers: null, maxManagedProviders: null, features: { visibility: 'standard', search_visibility_multiplier: 1.2, analytics: 'basic', enhanced_profile: true, subscription_badge: 'Standard' } },
+    { workspaceType: 'INDIVIDUAL', name: 'PRO', price: 14960, maxServices: 30, maxPortfolioImages: 30, maxMonthlyRequests: null, maxTeamMembers: null, maxManagedProviders: null, features: { visibility: 'priority', search_visibility_multiplier: 1.5, analytics: 'advanced', enhanced_profile: true, featured_provider: true, subscription_badge: 'Pro' } },
     // TEAM
     { workspaceType: 'TEAM', name: 'FREE', price: 0, maxServices: 3, maxPortfolioImages: 5, maxMonthlyRequests: 10, maxTeamMembers: 2, maxManagedProviders: null, features: { visibility: 'standard', analytics: 'none', scheduling: 'basic' } },
     { workspaceType: 'TEAM', name: 'STANDARD', price: 10000, maxServices: 8, maxPortfolioImages: 15, maxMonthlyRequests: 40, maxTeamMembers: 6, maxManagedProviders: null, features: { visibility: 'standard', analytics: 'basic', scheduling: 'calendar', jobAssignment: true } },
@@ -46,10 +46,41 @@ async function main() {
   ];
 
   for (const plan of plans) {
-    await prisma.subscriptionPlan.upsert({
+    const created = await prisma.subscriptionPlan.upsert({
       where: { workspaceType_name: { workspaceType: plan.workspaceType, name: plan.name } },
-      update: {},
-      create: { ...plan, currency: 'RWF', billingInterval: 'MONTHLY' },
+      update: {
+        slug: plan.name.toLowerCase(),
+        price: plan.price,
+        currency: 'RWF',
+        billingInterval: 'MONTHLY',
+        maxServices: plan.maxServices,
+        maxPortfolioImages: plan.maxPortfolioImages,
+        maxMonthlyRequests: plan.maxMonthlyRequests,
+        maxTeamMembers: plan.maxTeamMembers,
+        maxManagedProviders: plan.maxManagedProviders,
+        features: plan.features,
+        isActive: true,
+        isDefault: plan.name === 'FREE',
+        displayOrder: plan.name === 'FREE' ? 0 : plan.name === 'STANDARD' ? 1 : plan.name === 'PRO' ? 2 : 99,
+      },
+      create: {
+        ...plan,
+        slug: plan.name.toLowerCase(),
+        isDefault: plan.name === 'FREE',
+        displayOrder: plan.name === 'FREE' ? 0 : plan.name === 'STANDARD' ? 1 : plan.name === 'PRO' ? 2 : 99,
+        currency: 'RWF',
+        billingInterval: 'MONTHLY',
+      },
+    });
+    await prisma.planEntitlement.upsert({
+      where: { planId_featureKey: { planId: created.id, featureKey: 'max_active_services' } },
+      update: { numericValue: plan.maxServices, enabled: plan.maxServices != null },
+      create: { planId: created.id, featureKey: 'max_active_services', numericValue: plan.maxServices, enabled: plan.maxServices != null },
+    });
+    await prisma.planEntitlement.upsert({
+      where: { planId_featureKey: { planId: created.id, featureKey: 'max_portfolio_images' } },
+      update: { numericValue: plan.maxPortfolioImages, enabled: plan.maxPortfolioImages != null },
+      create: { planId: created.id, featureKey: 'max_portfolio_images', numericValue: plan.maxPortfolioImages, enabled: plan.maxPortfolioImages != null },
     });
   }
 

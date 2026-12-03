@@ -6,6 +6,7 @@ import {
   Bell,
   CalendarDays,
   ClipboardList,
+  CreditCard,
   Eye,
   MessageSquareText,
   ShieldAlert,
@@ -356,6 +357,7 @@ export default function ProviderOverviewScreen() {
           <View style={{ gap: spacing.xs }}>
             <MenuRow icon={<BarChart3 size={18} color={colors.primaryDark} />} label="Insights & profile strength" onPress={() => router.push('/provider/insights')} />
             <MenuRow icon={<Wrench size={18} color={colors.primaryDark} />} label="Manage services" onPress={() => router.push('/provider/services')} />
+            <MenuRow icon={<CreditCard size={18} color={colors.primaryDark} />} label="Subscription & billing" onPress={() => router.push('/provider/subscription')} />
             <MenuRow icon={<ClipboardList size={18} color={colors.primaryDark} />} label="Review requests" onPress={() => router.push({ pathname: '/provider/requests' })} />
             <MenuRow icon={<UserRound size={18} color={colors.primaryDark} />} label="Business profile" onPress={() => router.push('/provider/profile')} />
             <MenuRow icon={<ShieldAlert size={18} color={colors.primaryDark} />} label="Verification" onPress={() => router.push('/verification')} />

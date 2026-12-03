@@ -43,6 +43,8 @@ import { BookingAssistModule } from './booking-assist/booking-assist.module';
 import { SearchAssistModule } from './search-assist/search-assist.module';
 import { CustomerAssistModule } from './customer-assist/customer-assist.module';
 import { TrustSafetyModule } from './trust-safety/trust-safety.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { PaymentsModule } from './payments/payments.module';
 
 function parseRedisUrl(url: string) {
   const u = new URL(url);
@@ -114,6 +116,8 @@ function parseRedisUrl(url: string) {
     // plain-language question to the right service and real providers.
     CustomerAssistModule,
     TrustSafetyModule,
+    SubscriptionsModule,
+    PaymentsModule,
   ],
   providers: [
     ThrottlerGuard,

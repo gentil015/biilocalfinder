@@ -61,6 +61,7 @@ interface Row {
   serves_area: boolean | null;
   starting_price: Prisma.Decimal | null;
   semantic_distance: number | null;
+  subscription_visibility_multiplier: number;
   total_count: bigint;
 }
 
@@ -395,6 +396,14 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         ${servesAreaExpr} AS serves_area,
         MIN(ps."basePrice") AS starting_price,
         ${semanticDistanceExpr} AS semantic_distance,
+        COALESCE((
+          SELECT (spl.features->>'search_visibility_multiplier')::double precision
+          FROM provider_subscriptions ps_sub
+          JOIN subscription_plans spl ON spl.id = ps_sub."planId"
+          WHERE ps_sub."providerId" = p.id
+            AND ps_sub.status = 'ACTIVE'
+          LIMIT 1
+        ), 1.0) AS subscription_visibility_multiplier,
         COUNT(*) OVER() AS total_count
       FROM providers p
       JOIN users u ON u.id = p."userId"
@@ -423,6 +432,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         availabilityStatus: r.availabilityStatus,
         yearsOfExperience: r.yearsOfExperience,
         verificationStatus: r.verificationStatus,
+        subscriptionVisibilityMultiplier: Number(r.subscription_visibility_multiplier ?? 1),
         semanticScore,
       });
       return {

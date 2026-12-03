@@ -1,0 +1,409 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import { Prisma, ProviderType, SubscriptionStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { ProviderContextService } from '../providers/provider-context.service';
+import { AuditLogService } from '../common/services/audit-log.service';
+import { ManagePlanDto } from './dto/manage-plan.dto';
+
+@Injectable()
+export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
+  private expiryTimer?: NodeJS.Timeout;
+
+  constructor(
+    private prisma: PrismaService,
+    private providerContext: ProviderContextService,
+    private auditLog: AuditLogService,
+  ) {}
+
+  onModuleInit() {
+    void this.expireSubscriptions();
+    this.expiryTimer = setInterval(() => void this.expireSubscriptions(), 60 * 60 * 1000);
+  }
+
+  onModuleDestroy() {
+    if (this.expiryTimer) clearInterval(this.expiryTimer);
+  }
+
+  async ensureFreeSubscription(providerId: string) {
+    const provider = await this.prisma.provider.findUnique({ where: { id: providerId }, select: { providerType: true } });
+    if (!provider) throw new NotFoundException('Provider profile not found');
+    const existing = await this.prisma.providerSubscription.findFirst({
+      where: { providerId, status: 'ACTIVE' },
+      include: { plan: true },
+    });
+    if (existing) return existing;
+
+    const providerType = provider.providerType ?? 'INDIVIDUAL';
+    const freePlan = await this.findDefaultFreePlan(providerType);
+    if (!freePlan) throw new NotFoundException('The default Free plan is not configured');
+
+    return this.prisma.$transaction(async (tx) => {
+      const active = await tx.providerSubscription.findFirst({ where: { providerId, status: 'ACTIVE' } });
+      if (active) return tx.providerSubscription.findUnique({ where: { id: active.id }, include: { plan: true } });
+      const subscription = await tx.providerSubscription.create({
+        data: {
+          providerId,
+          planId: freePlan.id,
+          status: 'ACTIVE',
+          startDate: new Date(),
+          autoRenew: false,
+        },
+        include: { plan: true },
+      });
+      await tx.subscriptionHistory.create({
+        data: {
+          providerId,
+          subscriptionId: subscription.id,
+          newPlanId: freePlan.id,
+          action: 'INITIAL_SUBSCRIPTION',
+          reason: 'Automatic Free plan assignment',
+        },
+      });
+      await tx.provider.update({ where: { id: providerId }, data: { subscriptionStatus: 'ACTIVE' } });
+      return subscription;
+    });
+  }
+
+  async getProviderSubscription(providerId: string) {
+    return this.ensureFreeSubscription(providerId);
+  }
+
+  async getProviderPlan(providerId: string) {
+    const subscription = await this.getProviderSubscription(providerId);
+    return subscription.plan;
+  }
+
+  async plans(providerType?: ProviderType) {
+    return this.prisma.subscriptionPlan.findMany({
+      where: { isActive: true, ...(providerType ? { workspaceType: providerType } : {}) },
+      include: { entitlements: true },
+      orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
+  async me(userId: string) {
+    const provider = await this.providerContext.resolveForUser(userId);
+    const subscription = await this.ensureFreeSubscription(provider.id);
+    return this.prisma.providerSubscription.findUnique({
+      where: { id: subscription.id },
+      include: { plan: { include: { entitlements: true } }, transactions: { orderBy: { createdAt: 'desc' } } },
+    });
+  }
+
+  async usage(userId: string) {
+    const provider = await this.providerContext.resolveForUser(userId);
+    const subscription = await this.ensureFreeSubscription(provider.id);
+    const limit = await this.numericEntitlement(subscription.planId, 'max_active_services', subscription.plan.maxServices);
+    const published = await this.prisma.serviceOffering.count({ where: { providerId: provider.id, isActive: true } });
+    return {
+      plan: subscription.plan,
+      publishedServices: published,
+      remainingServiceSlots: limit == null ? null : Math.max(limit - published, 0),
+      maxActiveServices: limit,
+    };
+  }
+
+  async history(userId: string) {
+    const provider = await this.providerContext.resolveForUser(userId);
+    await this.ensureFreeSubscription(provider.id);
+    return this.prisma.subscriptionHistory.findMany({
+      where: { providerId: provider.id },
+      include: { previousPlan: true, newPlan: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async checkEntitlement(providerId: string, featureKey: string): Promise<boolean> {
+    const subscription = await this.ensureFreeSubscription(providerId);
+    const entitlement = await this.prisma.planEntitlement.findUnique({
+      where: { planId_featureKey: { planId: subscription.planId, featureKey } },
+    });
+    return entitlement?.enabled ?? this.featureFallback(subscription.plan.features, featureKey);
+  }
+
+  async numericEntitlement(providerIdOrPlanId: string, featureKey: string, fallback?: number | null): Promise<number | null> {
+    const entitlement = await this.prisma.planEntitlement.findFirst({
+      where: {
+        featureKey,
+        OR: [{ planId: providerIdOrPlanId }, { plan: { subscriptions: { some: { providerId: providerIdOrPlanId, status: 'ACTIVE' } } } }],
+      },
+      orderBy: { plan: { displayOrder: 'asc' } },
+    });
+    if (entitlement) return entitlement.numericValue;
+    return fallback ?? null;
+  }
+
+  async canPublishService(providerId: string, tx?: Prisma.TransactionClient) {
+    const db = tx ?? this.prisma;
+    const subscription = await this.ensureFreeSubscription(providerId);
+    const plan = await db.subscriptionPlan.findUnique({
+      where: { id: subscription.planId },
+      include: { entitlements: true },
+    });
+    if (!plan) throw new NotFoundException('Subscription plan not found');
+    const entitlement = plan.entitlements.find((item) => item.featureKey === 'max_active_services');
+    const limit = entitlement?.numericValue ?? plan.maxServices;
+    const published = await db.serviceOffering.count({ where: { providerId, isActive: true } });
+    if (limit != null && published >= limit) {
+      throw new BadRequestException(
+        `Your ${plan.name} plan allows ${limit} active services. Upgrade your plan to publish more.`,
+      );
+    }
+    return { subscription, plan, published, remaining: limit == null ? null : limit - published };
+  }
+
+  async expireSubscriptions() {
+    const now = new Date();
+    const expired = await this.prisma.providerSubscription.findMany({
+      where: { status: 'ACTIVE', endDate: { not: null, lt: now } },
+      include: { plan: true },
+    });
+    for (const subscription of expired) {
+      await this.prisma.$transaction(async (tx) => {
+        const claimed = await tx.providerSubscription.updateMany({
+          where: { id: subscription.id, status: 'ACTIVE', endDate: { lt: now } },
+          data: { status: 'EXPIRED', updatedAt: now },
+        });
+        if (claimed.count !== 1) return;
+        const provider = await tx.provider.findUnique({ where: { id: subscription.providerId }, select: { providerType: true } });
+        const free = await this.findDefaultFreePlan(provider?.providerType ?? 'INDIVIDUAL', tx);
+        if (!free) return;
+        await tx.providerSubscription.create({
+          data: {
+            providerId: subscription.providerId,
+            planId: free.id,
+            status: 'ACTIVE',
+            startDate: now,
+            autoRenew: false,
+          },
+        });
+        const limit = await this.numericEntitlementForPlan(tx, free.id, 'max_active_services', free.maxServices);
+        if (limit != null) {
+          const excess = await tx.serviceOffering.findMany({
+            where: { providerId: subscription.providerId, isActive: true },
+            orderBy: [{ updatedAt: 'desc' }],
+            select: { id: true },
+          });
+          if (excess.length > limit) {
+            await tx.serviceOffering.updateMany({
+              where: { id: { in: excess.slice(limit).map((item) => item.id) } },
+              data: { isActive: false },
+            });
+          }
+        }
+        await tx.provider.update({ where: { id: subscription.providerId }, data: { subscriptionStatus: 'ACTIVE' } });
+        await tx.subscriptionHistory.create({
+          data: {
+            providerId: subscription.providerId,
+            previousPlanId: subscription.planId,
+            newPlanId: free.id,
+            action: 'EXPIRATION',
+            reason: 'Subscription expired; automatically moved to Free',
+            effectiveAt: now,
+          },
+        });
+      });
+    }
+  }
+
+  async requestUpgrade(userId: string, planId: string) {
+    const provider = await this.providerContext.resolveForUser(userId);
+    const current = await this.ensureFreeSubscription(provider.id);
+    const plan = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId } });
+    if (!plan || !plan.isActive) throw new BadRequestException('This plan is not available');
+    if (plan.workspaceType !== provider.providerType) throw new BadRequestException('This plan does not match your workspace type');
+    if (plan.id === current.planId) throw new BadRequestException('You are already subscribed to this plan');
+    return { providerId: provider.id, currentPlanId: current.planId, plan };
+  }
+
+  async requestDowngrade(userId: string, planId: string) {
+    const provider = await this.providerContext.resolveForUser(userId);
+    const current = await this.ensureFreeSubscription(provider.id);
+    const plan = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId } });
+    if (!plan || !plan.isActive) throw new BadRequestException('This plan is not available');
+    if (plan.id === current.planId) throw new BadRequestException('You are already subscribed to this plan');
+    await this.recordPlanChange(
+      provider.id,
+      current.id,
+      current.planId,
+      plan.id,
+      'DOWNGRADE',
+      'Downgrade requested; changes take effect at the end of the active period',
+    );
+    return {
+      providerId: provider.id,
+      effectiveAt: current.endDate ?? null,
+      requestedPlan: plan,
+    };
+  }
+
+  async recordPlanChange(
+    providerId: string,
+    subscriptionId: string,
+    previousPlanId: string,
+    newPlanId: string,
+    action: 'UPGRADE' | 'DOWNGRADE' | 'RENEWAL' | 'ADMIN_CHANGE' | 'CANCELLATION',
+    reason?: string,
+  ) {
+    await this.prisma.subscriptionHistory.create({
+      data: { providerId, subscriptionId, previousPlanId, newPlanId, action, reason, effectiveAt: new Date() },
+    });
+  }
+
+  async changeProviderPlan(
+    adminId: string,
+    providerId: string,
+    planId: string,
+    status: SubscriptionStatus,
+    endDate?: Date,
+  ) {
+    const plan = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId } });
+    if (!plan || !plan.isActive) throw new BadRequestException('Plan not found or inactive');
+    const provider = await this.prisma.provider.findUnique({ where: { id: providerId } });
+    if (!provider) throw new NotFoundException('Provider not found');
+    if (plan.workspaceType !== provider.providerType) throw new BadRequestException('Plan type mismatch');
+
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.providerSubscription.findFirst({ where: { providerId, status: 'ACTIVE' } });
+      if (current) {
+        await tx.providerSubscription.update({
+          where: { id: current.id },
+          data: { status: status === 'ACTIVE' ? 'CANCELLED' : status, cancelledAt: status === 'ACTIVE' ? new Date() : undefined },
+        });
+      }
+      const subscription = await tx.providerSubscription.create({
+        data: { providerId, planId, status, endDate, startDate: new Date(), autoRenew: false },
+      });
+      await tx.subscriptionHistory.create({
+        data: {
+          providerId,
+          subscriptionId: subscription.id,
+          previousPlanId: current?.planId,
+          newPlanId: planId,
+          action: 'ADMIN_CHANGE',
+          reason: 'Administrative plan assignment',
+        },
+      });
+      await tx.provider.update({
+        where: { id: providerId },
+        data: { subscriptionStatus: status },
+      });
+      await this.auditLog.log(adminId, 'SUBSCRIPTION_ADMIN_CHANGE', 'Provider', providerId, { planId, status, endDate });
+      return subscription;
+    });
+  }
+
+  async createPlan(adminId: string, dto: ManagePlanDto) {
+    if (!dto.workspaceType || !dto.name) throw new BadRequestException('workspaceType and name are required');
+    if (dto.isDefault) {
+      await this.prisma.subscriptionPlan.updateMany({
+        where: { workspaceType: dto.workspaceType, isDefault: true },
+        data: { isDefault: false },
+      });
+    }
+    const plan = await this.prisma.subscriptionPlan.create({
+      data: {
+        workspaceType: dto.workspaceType,
+        name: dto.name,
+        slug: dto.slug ?? dto.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        description: dto.description,
+        price: dto.price ?? 0,
+        currency: 'RWF',
+        billingInterval: 'MONTHLY',
+        isActive: dto.isActive ?? true,
+        isDefault: dto.isDefault ?? false,
+        displayOrder: dto.displayOrder ?? 99,
+        maxServices: dto.maxServices,
+      },
+    });
+    if (dto.maxServices != null) {
+      await this.prisma.planEntitlement.upsert({
+        where: { planId_featureKey: { planId: plan.id, featureKey: 'max_active_services' } },
+        update: { numericValue: dto.maxServices, enabled: true },
+        create: { planId: plan.id, featureKey: 'max_active_services', numericValue: dto.maxServices, enabled: true },
+      });
+    }
+    await this.auditLog.log(adminId, 'SUBSCRIPTION_PLAN_CREATED', 'SubscriptionPlan', plan.id, { workspaceType: dto.workspaceType, name: dto.name });
+    return plan;
+  }
+
+  async updatePlan(adminId: string, planId: string, dto: {
+    name?: string;
+    slug?: string;
+    description?: string;
+    price?: number;
+    isActive?: boolean;
+    isDefault?: boolean;
+    displayOrder?: number;
+    maxServices?: number;
+  }) {
+    const existing = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId } });
+    if (!existing) throw new NotFoundException('Plan not found');
+    if (existing.isDefault && dto.isActive === false) {
+      throw new BadRequestException('The default Free plan cannot be disabled');
+    }
+    if (existing.isDefault && dto.isDefault === false) {
+      throw new BadRequestException('The default Free plan cannot be unset');
+    }
+    if (dto.isDefault) {
+      await this.prisma.subscriptionPlan.updateMany({
+        where: { workspaceType: existing.workspaceType, isDefault: true, id: { not: planId } },
+        data: { isDefault: false },
+      });
+    }
+    const plan = await this.prisma.subscriptionPlan.update({
+      where: { id: planId },
+      data: {
+        name: dto.name,
+        slug: dto.slug,
+        description: dto.description,
+        price: dto.price,
+        isActive: dto.isActive,
+        isDefault: dto.isDefault,
+        displayOrder: dto.displayOrder,
+        maxServices: dto.maxServices,
+      },
+    });
+    if (dto.maxServices != null) {
+      await this.prisma.planEntitlement.upsert({
+        where: { planId_featureKey: { planId: plan.id, featureKey: 'max_active_services' } },
+        update: { numericValue: dto.maxServices, enabled: true },
+        create: { planId: plan.id, featureKey: 'max_active_services', numericValue: dto.maxServices, enabled: true },
+      });
+    }
+    await this.auditLog.log(adminId, 'SUBSCRIPTION_PLAN_UPDATED', 'SubscriptionPlan', planId, dto);
+    return plan;
+  }
+
+  private async findDefaultFreePlan(providerType: ProviderType, tx?: Prisma.TransactionClient) {
+    const db = tx ?? this.prisma;
+    return db.subscriptionPlan.findFirst({
+      where: { workspaceType: providerType, isActive: true, OR: [{ isDefault: true }, { slug: 'free' }, { name: 'FREE' }] },
+      orderBy: [{ isDefault: 'desc' }, { displayOrder: 'asc' }],
+    });
+  }
+
+  private async numericEntitlementForPlan(
+    tx: Prisma.TransactionClient,
+    planId: string,
+    featureKey: string,
+    fallback?: number | null,
+  ) {
+    const entitlement = await tx.planEntitlement.findUnique({
+      where: { planId_featureKey: { planId, featureKey } },
+    });
+    return entitlement?.numericValue ?? fallback ?? null;
+  }
+
+  private featureFallback(features: Prisma.JsonValue | null, featureKey: string) {
+    if (!features || typeof features !== 'object' || Array.isArray(features)) return false;
+    const value = (features as Record<string, unknown>)[featureKey];
+    return value === true || value === 'advanced' || value === 'boosted' || value === 'priority';
+  }
+}

@@ -25,7 +25,7 @@ export const DEFAULT_DESCRIPTION =
 // Public company and contact details. The phone and email are shown in the
 // landing-page About section, the site footer and the organization JSON-LD.
 // They can still be overridden at deploy time without a code change.
-export const COMPANY_NAME = 'BII Technology';
+export const COMPANY_NAME = 'BII Technologies';
 export const COMPANY_LEADER = 'Dushime Gentil';
 export const COMPANY_LEADER_ROLE = 'Co-founder and CEO';
 export const SUPPORT_EMAIL =

@@ -5,6 +5,7 @@ export interface RankableProvider {
   availabilityStatus: string;
   yearsOfExperience: number;
   verificationStatus: string;
+  subscriptionVisibilityMultiplier?: number;
   // 0 (unrelated) to 1 (near-identical meaning) similarity between the
   // search query and this provider's best-matching offering, from pgvector
   // cosine distance. Undefined/null whenever there was no text query, no

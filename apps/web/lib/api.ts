@@ -1227,14 +1227,32 @@ export interface UsageSummary {
 // Type-specific plans + backend-enforced entitlements (spec §7). Mirrors
 // SubscriptionsService/EntitlementsService — see apps/api/src/subscriptions.
 export const subscriptionsApi = {
+  plans: (workspaceType?: WorkspaceType) =>
+    request<SubscriptionPlan[]>(`/subscriptions/plans${workspaceType ? `?providerType=${workspaceType}` : ''}`),
   listPlans: (workspaceType?: WorkspaceType) =>
-    authRequest<SubscriptionPlan[]>(`/subscription/plans${workspaceType ? `?workspaceType=${workspaceType}` : ''}`),
-  current: () => authRequest<ProviderSubscription | null>('/subscriptions/current'),
-  usage: () => authRequest<UsageSummary>('/subscriptions/usage'),
-  subscribe: (planId: string) =>
-    authRequest<ProviderSubscription>('/subscriptions', { method: 'POST', body: JSON.stringify({ planId }) }),
-  cancel: (subscriptionId: string) =>
-    authRequest<ProviderSubscription>(`/subscriptions/${subscriptionId}/cancel`, { method: 'POST' }),
+    request<SubscriptionPlan[]>(`/subscriptions/plans${workspaceType ? `?providerType=${workspaceType}` : ''}`),
+  me: () => authRequest<ProviderSubscription | null>('/subscriptions/me'),
+  current: () => authRequest<ProviderSubscription | null>('/subscriptions/me'),
+  usage: () => authRequest<any>('/subscriptions/me/usage'),
+  history: () => authRequest<any[]>('/subscriptions/me/history'),
+  upgrade: (planId: string) =>
+    authRequest<{ plan: SubscriptionPlan }>('/subscriptions/upgrade', {
+      method: 'POST',
+      body: JSON.stringify({ planId }),
+    }),
+  downgrade: (planId: string) =>
+    authRequest<any>('/subscriptions/downgrade', {
+      method: 'POST',
+      body: JSON.stringify({ planId }),
+    }),
+  renew: () =>
+    authRequest<{ checkoutUrl: string }>('/subscriptions/renew', { method: 'POST' }),
+  initializePayment: (planId: string) =>
+    authRequest<{ checkoutUrl: string }>('/payments/initialize', {
+      method: 'POST',
+      body: JSON.stringify({ planId }),
+    }),
+  paymentHistory: () => authRequest<any[]>('/payments/history'),
 };
 
 export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY';

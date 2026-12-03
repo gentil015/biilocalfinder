@@ -38,6 +38,7 @@ export class RuleBasedRankingService implements ProviderRankingService {
       score += provider.semanticScore * 20;
     }
 
-    return score;
+    const visibilityMultiplier = provider.subscriptionVisibilityMultiplier ?? 1;
+    return score * visibilityMultiplier;
   }
 }

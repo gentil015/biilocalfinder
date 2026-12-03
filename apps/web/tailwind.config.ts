@@ -27,9 +27,9 @@ import type { Config } from 'tailwindcss';
  *
  *   home/night  #0B1712   every static dark band: footer, dark shells, hero
  *   home/forest #0F2E28   deepest forest — layered dark surfaces
- *   brand-700   #166534   THE primary forest green (light mode action fill)
- *   home/mist   #F1F5EC   secondary page band (`home-mist`)
- *   canvas      #FAF8F2   page background — warm ivory
+ *   brand-700   #087F5B   THE primary forest green (light mode action fill)
+ *   home/mist   #E6F1EC   secondary page band (`home-mist`)
+ *   canvas      #F7F8F3   page background — warm ivory
  *
  * Semantic status colours (success/warning/danger/info) stay recognisable on
  * purpose: they carry status meaning, not surface meaning, and a "red" that
@@ -52,7 +52,7 @@ import type { Config } from 'tailwindcss';
  *   - `white` itself — `text-white` on brand fills must stay white. Card
  *     surfaces use the separate `surface` token instead.
  *
- * PRIMARY BUTTON polarity flips in dark mode: light = brand-700 (#166534
+ * PRIMARY BUTTON polarity flips in dark mode: light = brand-700 (#087F5B
  * forest) fill + white text; dark = brand-700 (light green #86EFAC) fill +
  * deep-forest text, hovering to brand-800 (#BBF7D0). That keeps the primary
  * action the most present element on a deep-forest screen.
@@ -86,7 +86,7 @@ const config: Config = {
           night: '#0B1712', // deep forest — every static dark band
           mist: 'rgb(var(--home-mist) / <alpha-value>)',
           sand: 'rgb(var(--home-sand) / <alpha-value>)',
-          gold: '#166534', // legacy alias retired to forest
+          gold: '#087F5B', // legacy alias retired to forest
           mint: '#86EFAC', // light green highlight on dark bands
           forest: '#0F2E28', // deepest forest, for layered dark surfaces
         },
@@ -280,7 +280,7 @@ const config: Config = {
           'radial-gradient(ellipse 80% 70% at 8% -20%, rgb(134 239 172 / 0.20), transparent 52%), radial-gradient(ellipse 55% 50% at 100% 0%, rgb(228 181 106 / 0.18), transparent 48%), radial-gradient(ellipse 70% 55% at 70% 110%, rgb(11 23 18 / 0.95), transparent 58%)',
         'home-aurora':
           'radial-gradient(ellipse 80% 70% at 8% -20%, rgb(134 239 172 / 0.22), transparent 52%), radial-gradient(ellipse 55% 50% at 100% 0%, rgb(228 181 106 / 0.20), transparent 48%), radial-gradient(ellipse 70% 55% at 70% 110%, rgb(11 23 18 / 0.95), transparent 58%)',
-        'brand-gradient': 'linear-gradient(135deg, #15803D 0%, #166534 55%, #0B1712 100%)',
+        'brand-gradient': 'linear-gradient(135deg, #15803D 0%, #087F5B 55%, #0B1712 100%)',
         hairline: 'linear-gradient(to right, transparent, rgb(11 23 18 / 0.08), transparent)',
       },
 

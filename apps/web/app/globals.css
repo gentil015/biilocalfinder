@@ -22,17 +22,17 @@
 
   /* Warm ivory page, deep-forest text. The whole light theme is a forest-green
      + warm-ivory identity: ivory backgrounds, white cards, one confident
-     forest green (brand-700 #166534) doing every primary action. */
+     forest green (brand-700 #087F5B) doing every primary action. */
   --background: 250 248 242;
   --foreground: 28 41 34;
 
   /* Page canvas and raised surfaces. Ivory canvas so white cards read as
      *surfaces* rather than melting into the page. */
-  --canvas: 250 248 242; /* #FAF8F2 warm ivory */
+  --canvas: 247 248 243; /* #F7F8F3 warm ivory */
   --surface: 255 255 255; /* #FFFFFF */
 
   /* Marketing page bands (home-mist / home-sand), green-tinted. */
-  --home-mist: 241 245 236; /* #F1F5EC */
+  --home-mist: 230 241 236; /* #E6F1EC light sage */
   --home-sand: 233 239 227; /* #E9EFE3 */
 
   /* The neutral ramp — warm, green-leaning greys (not cool blue-grey), so
@@ -51,9 +51,9 @@
   --ink-900: 28 41 34; /* #1C2922 primary text */
   --ink-950: 20 32 25;
 
-  /* Brand, anchored on primary forest #166534. 500 is the interactive step
-     (focus, links), 600/700 the action fills (700 = #166534 primary), 800/900
-     the hover/pressed depths (#14532D strong forest). */
+  /* Brand, anchored on primary forest #087F5B. 500 is the interactive step
+     (focus, links), 600/700 the action fills (700 = #087F5B primary), 800/900
+     the hover/pressed depths (#056B4F strong forest). */
   --brand-50: 220 252 231; /* #DCFCE7 soft brand */
   --brand-100: 200 245 214;
   --brand-200: 165 232 187;
@@ -61,9 +61,9 @@
   --brand-400: 74 180 116;
   --brand-500: 34 143 76;
   --brand-600: 21 128 61; /* #15803D supporting green */
-  --brand-700: 22 101 52; /* #166534 PRIMARY forest */
-  --brand-800: 20 83 45; /* #14532D strong / hover */
-  --brand-900: 17 61 33;
+  --brand-700: 8 127 91; /* #087F5B PRIMARY forest */
+  --brand-800: 5 107 79; /* #056B4F strong / hover */
+  --brand-900: 6 78 59; /* #064E3B pressed */
 
   /* Status ramps. Soft 50-200 = badge/alert backgrounds; 500-800 = dots,
      icons and label text. Success aligns to the brand green family. */
@@ -105,10 +105,10 @@
   --rating-500: 201 150 63;
   --rating-600: 166 120 43;
 
-  --brand: 22 101 52;
-  --brand-strong: 20 83 45;
+  --brand: 8 127 91;
+  --brand-strong: 5 107 79;
 
-  --ring: 22 101 52; /* #166534 focus */
+  --ring: 8 127 91; /* #087F5B focus */
   --ring-offset: 255 255 255;
   --radius: 0.875rem;
 
@@ -116,7 +116,7 @@
 
   /* The pin-counter hole in the BrandMark tile (the glyph is currentColor;
      the hole must match the tile's own fill: bg-brand-700 per theme). */
-  --mark-hole: #166534;
+  --mark-hole: #087f5b;
 
   /* Select chevron, tinted to the muted-text token. */
   --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%23526258'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
@@ -450,7 +450,7 @@
      One base + variants + sizes. Every button in the product is one of these
      so height, radius and focus behaviour never drift between screens.
 
-     `.btn-primary` is solid forest green (#166534) with white text in light
+     `.btn-primary` is solid forest green (#087F5B) with white text in light
      mode; in dark mode the fill flips to the light-green accent (brand-700
      #86EFAC) with deep-forest text, hovering to the brighter accent
      (brand-800 #BBF7D0) — the polarity inversion described in

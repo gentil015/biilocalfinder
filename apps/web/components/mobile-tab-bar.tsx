@@ -2,54 +2,46 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, ClipboardList, MessageCircle, UserRound } from 'lucide-react';
+import { CalendarCheck, Compass, Home, MessageCircle, UserRound } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { useI18n } from '@/components/locale-provider';
 
 const TABS = [
   { label: 'Home', href: '/', icon: Home },
-  { label: 'Search', href: '/search', icon: Search },
-  { label: 'Requests', href: '/requests', icon: ClipboardList },
+  { label: 'Explore', href: '/search', icon: Compass },
+  { label: 'Bookings', href: '/bookings', icon: CalendarCheck },
   { label: 'Messages', href: '/messages', icon: MessageCircle },
-  // Clients have no workspace, so this must NOT point at /dashboard for
-  // everyone logged in — /account works for every role.
-  { label: 'Account', href: '/login', icon: UserRound, authHref: '/account' },
+  { label: 'Profile', href: '/login', authHref: '/account', icon: UserRound },
 ];
 
 export function MobileTabBar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { translateMessage: tr } = useI18n();
 
   return (
     <nav
       aria-label="Primary"
-      // env(safe-area-inset-bottom) keeps the bar clear of the iOS home
-      // indicator; the AppChrome wrapper reserves the matching padding.
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md md:hidden"
     >
-      <div className="mx-auto flex max-w-lg items-stretch justify-around px-1.5">
+      <div className="flex items-stretch gap-0.5 rounded-[28px] border border-ink-200/70 bg-surface/95 p-1.5 shadow-[0_16px_40px_-16px_rgba(6,78,59,0.38)] backdrop-blur-xl">
         {TABS.map((tab) => {
           const href = tab.authHref && user ? tab.authHref : tab.href;
-          const active = pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
+          const active =
+            href === '/'
+              ? pathname === '/'
+              : pathname === href || pathname.startsWith(`${href}/`) || (tab.label === 'Explore' && pathname.startsWith('/categories'));
           const Icon = tab.icon;
+
           return (
             <Link
               key={tab.label}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-w-[60px] flex-1 flex-col items-center gap-1 px-1 py-2 text-[11px] font-semibold transition ${
-                active ? 'text-brand-700' : 'text-ink-500 hover:text-ink-800'
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] px-1 py-2 text-[10px] font-bold transition ${
+                active ? 'bg-brand-50 text-brand-700' : 'text-ink-400 hover:text-ink-800'
               }`}
             >
-              <span
-                className={`flex h-7 w-12 items-center justify-center rounded-full transition ${
-                  active ? 'bg-brand-50' : ''
-                }`}
-              >
-                <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.25 : 2} />
-              </span>
-              {tr(tab.label)}
+              <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              <span className="truncate">{tab.label}</span>
             </Link>
           );
         })}

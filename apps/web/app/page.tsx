@@ -1,8 +1,7 @@
 'use client';
 
 import { useAuth } from '@/components/auth-provider';
-import { LandingPage } from '@/components/home/landing-page';
-import { MemberHome } from '@/components/home/member-home';
+import { MarketplaceHome } from '@/components/home/marketplace-home';
 import { Skeleton } from '@/components/ui/page';
 
 /**
@@ -19,7 +18,7 @@ import { Skeleton } from '@/components/ui/page';
  * flashes the anonymous hero while /users/me resolves.
  */
 export default function HomePage() {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
 
   if (loading) {
     return (
@@ -39,5 +38,5 @@ export default function HomePage() {
     );
   }
 
-  return user ? <MemberHome /> : <LandingPage />;
+  return <MarketplaceHome />;
 }

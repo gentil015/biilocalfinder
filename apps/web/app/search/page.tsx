@@ -133,11 +133,13 @@ function SearchResults() {
   const urlQuery = searchParams.get('q') ?? '';
   const urlServiceId = searchParams.get('serviceId') ?? undefined;
   const urlCategoryId = searchParams.get('categoryId') ?? undefined;
+  const urlLocation = searchParams.get('location') ?? '';
   const [query, setQuery] = useState(urlQuery);
   const [serviceId, setServiceId] = useState<string | undefined>(urlServiceId);
   const [categoryId, setCategoryId] = useState<string | undefined>(urlCategoryId);
   const [sort, setSort] = useState<SortOption>('recommended');
   const [minRating, setMinRating] = useState<number | undefined>();
+  const [maxPrice, setMaxPrice] = useState<number | undefined>();
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [availableNow, setAvailableNow] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -161,6 +163,19 @@ function SearchResults() {
   useEffect(() => setQuery(urlQuery), [urlQuery]);
   useEffect(() => setServiceId(urlServiceId), [urlServiceId]);
   useEffect(() => setCategoryId(urlCategoryId), [urlCategoryId]);
+
+  useEffect(() => {
+    const requestedSort = searchParams.get('sort');
+    if (requestedSort && SORTS.some((option) => option.value === requestedSort)) {
+      setSort(requestedSort as SortOption);
+    }
+    const requestedRating = Number(searchParams.get('minRating'));
+    if (requestedRating >= 3 && requestedRating <= 5) setMinRating(requestedRating);
+    const requestedPrice = Number(searchParams.get('maxPrice'));
+    if (requestedPrice > 0) setMaxPrice(requestedPrice);
+    if (searchParams.get('verifiedOnly') === '1') setVerifiedOnly(true);
+    if (searchParams.get('availableNow') === '1') setAvailableNow(true);
+  }, [searchParams]);
 
   const localizedSorts = SORTS.map((s) => ({
     ...s,
@@ -237,10 +252,10 @@ function SearchResults() {
         categoryId: categoryId ?? ai?.filters.categoryId,
         sort,
         minRating: minRating ?? ai?.filters.minRating,
+        maxPrice: maxPrice ?? ai?.filters.maxPrice,
         verifiedOnly: verifiedOnly || ai?.filters.verifiedOnly || undefined,
         availableNow: availableNow || ai?.filters.availableNow || undefined,
         minPrice: ai?.filters.minPrice,
-        maxPrice: ai?.filters.maxPrice,
         minExperience: ai?.filters.minExperience,
         // Coordinates: the searcher's own fix beats the parsed city, so the
         // map always reflects where the user actually is.
@@ -267,6 +282,7 @@ function SearchResults() {
     categoryId,
     sort,
     minRating,
+    maxPrice,
     verifiedOnly,
     availableNow,
     userLocation,
@@ -309,12 +325,13 @@ function SearchResults() {
   /** Number of filters narrowing the result set — drives the badge on the
    *  mobile Filters button, so a user who has filtered always knows it. */
   const activeFilterCount =
-    (serviceId ? 1 : 0) + (categoryId ? 1 : 0) + (minRating ? 1 : 0) + (verifiedOnly ? 1 : 0) + (availableNow ? 1 : 0) + (radiusKm ? 1 : 0);
+    (serviceId ? 1 : 0) + (categoryId ? 1 : 0) + (minRating ? 1 : 0) + (maxPrice ? 1 : 0) + (verifiedOnly ? 1 : 0) + (availableNow ? 1 : 0) + (radiusKm ? 1 : 0);
 
   function clearFilters() {
     setServiceId(undefined);
     setCategoryId(undefined);
     setMinRating(undefined);
+    setMaxPrice(undefined);
     setVerifiedOnly(false);
     setAvailableNow(false);
     setRadiusKm(undefined);
@@ -423,6 +440,24 @@ function SearchResults() {
 
       <div className="section-divider" />
 
+      <div>
+        <h3 className="eyebrow-muted mb-3">Starting price</h3>
+        <div className="flex flex-wrap gap-1.5">
+          {[30000, 50000].map((price) => (
+            <button
+              key={price}
+              onClick={() => setMaxPrice(maxPrice === price ? undefined : price)}
+              aria-pressed={maxPrice === price}
+              className={`chip-interactive ${maxPrice === price ? 'chip-active' : ''}`}
+            >
+              Under RWF {price.toLocaleString()}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="section-divider" />
+
       <div className="space-y-1">
         <label className="check-row">
           <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} />
@@ -455,6 +490,11 @@ function SearchResults() {
         <p className="eyebrow">{translateMessage('Marketplace')}</p>
         <h1 className="page-title mt-1.5">{translateMessage('Find a provider')}</h1>
         <BookingPath variant="inline" showPayNote={false} className="mt-3" />
+        {urlLocation && (
+          <p className="mt-2 text-xs text-ink-500">
+            Location: <span className="font-bold text-ink-700">{urlLocation}</span>. Use “Use my location” in filters for distance results.
+          </p>
+        )}
       </div>
 
       {/* Search bar — the one control that has to work everywhere, so it sits

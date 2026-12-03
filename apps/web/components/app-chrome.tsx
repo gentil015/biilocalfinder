@@ -35,22 +35,18 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   return (
-    <div className={appShell || auth ? '' : 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0'}>
-      {/* First focusable element on the page — before the header, so a
-          keyboard user skips the nav instead of tabbing through it. */}
+    <div className={appShell || auth ? '' : 'bg-canvas pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0'}>
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
 
-      {/* Records in-app navigations so <BackButton> knows whether there is a
-          previous page inside the app to return to. Renders nothing. */}
       <NavigationHistoryTracker />
 
-      {/* Chrome rule, and it is deliberately blunt: every page that is not an
-          auth screen or a self-contained app shell gets the same dark header
-          bookended by the same dark footer. That consistency is what makes
-          /search feel like the landing page instead of a separate product. */}
-      {!auth && !appShell && <SiteHeader />}
+      {!auth && !appShell && (
+        <div className={pathname === '/' ? 'hidden md:block' : undefined}>
+          <SiteHeader />
+        </div>
+      )}
 
       <div id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
         {children}

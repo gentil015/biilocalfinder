@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   discoveryApi,
   type ProviderSearchParams,
+  type PublicOfferingParams,
   type ServiceSearchParams,
 } from '@/src/services/api/endpoints/discovery';
 import { messagingApi, type ConversationQuery, type MessageQuery } from '@/src/services/api/endpoints/messaging';
@@ -17,6 +18,7 @@ export const queryKeys = {
   services: (categoryId?: string) => ['services', categoryId ?? null] as const,
   service: (id: string) => ['service', id] as const,
   serviceSearch: (params: ServiceSearchParams) => ['services', 'search', params] as const,
+  publicOfferings: (params: PublicOfferingParams) => ['offerings', 'public', params] as const,
   search: (params: ProviderSearchParams) => ['providers', 'search', params] as const,
   provider: (id: string) => ['provider', id] as const,
   reviews: (id: string) => ['provider', id, 'reviews'] as const,
@@ -74,6 +76,14 @@ export function useServiceSearch(params: ServiceSearchParams) {
     queryKey: queryKeys.serviceSearch(params),
     queryFn: () => discoveryApi.searchServices(params),
     enabled: Boolean(params.q?.trim() || params.categoryId),
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function usePublicOfferings(params: PublicOfferingParams = {}) {
+  return useQuery({
+    queryKey: queryKeys.publicOfferings(params),
+    queryFn: () => discoveryApi.publicOfferings(params),
     placeholderData: (previous) => previous,
   });
 }

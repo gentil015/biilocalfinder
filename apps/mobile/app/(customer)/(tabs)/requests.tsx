@@ -1,19 +1,17 @@
 import { CalendarDays, ChevronRight, CircleCheck, Clock3, CreditCard, Plus, ShieldCheck, Sparkles } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
-import { RequestCard } from '@/src/components/domain/RequestCard';
-import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { Button } from '@/src/components/ui/Button';
+import { MarketplaceRequestCard } from '@/src/components/marketplace/MarketplaceRequestCard';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { IconButton } from '@/src/components/ui/IconButton';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { Screen } from '@/src/components/ui/Screen';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
+import { MARKETPLACE_HERO_IMAGE } from '@/src/constants/marketplace';
 import { useBookings, useMyRequests } from '@/src/hooks/queries';
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { BOOKING_JOURNEY_STEPS, bookingJourneyStep } from '@/src/utils/booking-journey';
@@ -68,6 +66,18 @@ function bookingAdviceKeys(status: string): { title: TranslationKey; detail: Tra
     default:
       return { title: 'booking.guideDefaultTitle', detail: 'booking.guideDefaultBody' };
   }
+}
+
+function HeroStat({ value, label }: { value: number; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.heroStat}>
+      <Text style={[typography.h2, { color: colors.white }]}>{value}</Text>
+      <Text style={[typography.caption, styles.heroStatLabel]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
 }
 
 function CustomerBookingCard({ booking, onPress }: { booking: BookingItem; onPress: () => void }) {
@@ -143,7 +153,7 @@ function CustomerBookingCard({ booking, onPress }: { booking: BookingItem; onPre
 
 export default function CustomerRequestsScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, elevation } = useTheme();
   const { t } = useI18n();
   const [tab, setTab] = useState<'requests' | 'bookings'>('requests');
   const requests = useMyRequests();
@@ -173,141 +183,215 @@ export default function CustomerRequestsScreen() {
 
   return (
     <Screen
+      padded={false}
       refreshControl={<RefreshControl refreshing={active.isFetching && !active.isLoading} onRefresh={() => void active.refetch()} tintColor={colors.primary} />}
-      contentStyle={{ gap: spacing.lg }}
+      contentStyle={{ paddingBottom: spacing.xxxl }}
     >
-      <AppScreenHeader
-        title={t('customer.requests.title')}
-        subtitle={t('customer.requests.subtitle')}
-        back={false}
-        large
-        action={<IconButton icon={<Plus size={20} />} label={t('customer.requests.newRequest')} variant="primary" onPress={() => router.push('/request/new')} />}
-      />
+      <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.raised]}>
+        <Image source={MARKETPLACE_HERO_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <View style={styles.heroOverlay} />
+        <View style={styles.heroGlow} />
+        <View style={styles.heroContent}>
+          <View style={styles.heroHeader}>
+            <View style={styles.brandRow}>
+              <View style={styles.brandDot} />
+              <Text style={[typography.eyebrow, { color: colors.white }]}>BII LOCALFINDER</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('customer.requests.newRequest')}
+              onPress={() => router.push('/request/new')}
+              style={({ pressed }) => [styles.newRequest, { backgroundColor: colors.gold }, pressed && styles.pressed]}
+            >
+              <Plus size={16} color={colors.primaryDark} />
+              <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
+                {t('customer.requests.newRequest')}
+              </Text>
+            </Pressable>
+          </View>
 
-      <SegmentedControl
-        options={[
-          { label: t('customer.requests.requests'), value: 'requests', count: requests.data?.length },
-          { label: t('customer.requests.bookings'), value: 'bookings', count: bookings.data?.length },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+          <View style={styles.heroCopy}>
+            <Text style={[typography.display, { color: colors.white }]}>{t('customer.requests.title')}</Text>
+            <Text style={[typography.body, styles.heroSubtitle]}>{t('customer.requests.subtitle')}</Text>
+          </View>
 
-      {active.isError ? (
-        <ErrorState message={t('customer.requests.loadError')} onRetry={() => void active.refetch()} />
-      ) : tab === 'requests' ? (
-        requests.isLoading ? (
+          <View style={styles.heroStats}>
+            <HeroStat value={requests.data?.length ?? 0} label={t('customer.requests.requests')} />
+            <HeroStat value={requestGroups.needsAction.length} label={t('customer.requests.needsAction.title')} />
+            <HeroStat value={bookings.data?.length ?? 0} label={t('customer.requests.bookings')} />
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.body}>
+        <SegmentedControl
+          options={[
+            { label: t('customer.requests.requests'), value: 'requests', count: requests.data?.length },
+            { label: t('customer.requests.bookings'), value: 'bookings', count: bookings.data?.length },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+
+        {active.isError ? (
+          <ErrorState message={t('customer.requests.loadError')} onRetry={() => void active.refetch()} />
+        ) : tab === 'requests' ? (
+          requests.isLoading ? (
+            <ListSkeleton rows={4} />
+          ) : requests.data?.length ? (
+            <View style={{ gap: spacing.xl }}>
+              {requestGroups.needsAction.length ? (
+                <View style={{ gap: spacing.md }}>
+                  <SectionHeader title={t('customer.requests.needsAction.title')} subtitle={t('customer.requests.needsAction.subtitle')} />
+                  {requestGroups.needsAction.map((request) => (
+                    <MarketplaceRequestCard key={request.id} request={request} onPress={() => openRequest(request.id)} />
+                  ))}
+                </View>
+              ) : null}
+              {requestGroups.upcoming.length ? (
+                <View style={{ gap: spacing.md }}>
+                  <SectionHeader title={t('customer.requests.activeRequests')} />
+                  {requestGroups.upcoming.filter((r) => !NEEDS_ACTION_REQUEST.has(r.status)).map((request) => (
+                    <MarketplaceRequestCard key={request.id} request={request} onPress={() => openRequest(request.id)} />
+                  ))}
+                </View>
+              ) : null}
+              {requestGroups.history.length ? (
+                <View style={{ gap: spacing.md }}>
+                  <SectionHeader title={t('customer.requests.history')} />
+                  {requestGroups.history.map((request) => (
+                    <MarketplaceRequestCard key={request.id} request={request} onPress={() => openRequest(request.id)} />
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <EmptyState
+              title={t('customer.requests.emptyRequests.title')}
+              message={t('customer.requests.emptyRequests.body')}
+              actionLabel={t('customer.requests.emptyRequests.action')}
+              onAction={() => router.push('/explore')}
+            />
+          )
+        ) : bookings.isLoading ? (
           <ListSkeleton rows={4} />
-        ) : requests.data?.length ? (
+        ) : bookings.data?.length ? (
           <View style={{ gap: spacing.xl }}>
-            {requestGroups.needsAction.length ? (
+            <Card style={[styles.bookingIntro, { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }]}>
+              <View style={[styles.introIcon, { backgroundColor: colors.surface }]}>
+                <Sparkles size={20} color={colors.primaryDark} />
+              </View>
+              <View style={styles.introCopy}>
+                <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('customer.requests.bookingIntro.eyebrow')}</Text>
+                <Text style={[typography.h2, { color: colors.text }]}>{t('customer.requests.bookingIntro.title')}</Text>
+                <Text style={[typography.small, { color: colors.textSecondary }]}>
+                  {t('customer.requests.bookingIntro.body')}
+                </Text>
+              </View>
+            </Card>
+
+            <View style={styles.summaryRow}>
+              <Card variant="muted" style={styles.summaryCard}>
+                <Clock3 size={18} color={colors.warning} />
+                <Text style={[typography.metric, { color: colors.text }]}>{bookingGroups.waiting.length}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('customer.requests.summary.waiting')}</Text>
+              </Card>
+              <Card variant="muted" style={styles.summaryCard}>
+                <ShieldCheck size={18} color={colors.primary} />
+                <Text style={[typography.metric, { color: colors.text }]}>{bookingGroups.upcoming.length}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('customer.requests.summary.active')}</Text>
+              </Card>
+              <Card variant="muted" style={styles.summaryCard}>
+                <CircleCheck size={18} color={colors.success} />
+                <Text style={[typography.metric, { color: colors.text }]}>{bookingGroups.history.filter((b) => b.status === 'COMPLETED').length}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('customer.requests.summary.completed')}</Text>
+              </Card>
+            </View>
+
+            {bookingGroups.waiting.length ? (
               <View style={{ gap: spacing.md }}>
-                <SectionHeader title={t('customer.requests.needsAction.title')} subtitle={t('customer.requests.needsAction.subtitle')} />
-                {requestGroups.needsAction.map((request) => (
-                  <RequestCard key={request.id} request={request} onPress={() => openRequest(request.id)} />
+                <SectionHeader title={t('customer.requests.waiting.title')} subtitle={t('customer.requests.waiting.subtitle')} />
+                {bookingGroups.waiting.map((booking) => (
+                  <CustomerBookingCard key={booking.id} booking={booking} onPress={() => openBooking(booking.id)} />
                 ))}
               </View>
             ) : null}
-            {requestGroups.upcoming.length ? (
+            {bookingGroups.upcoming.length ? (
               <View style={{ gap: spacing.md }}>
-                <SectionHeader title={t('customer.requests.activeRequests')} />
-                {requestGroups.upcoming.filter((r) => !NEEDS_ACTION_REQUEST.has(r.status)).map((request) => (
-                  <RequestCard key={request.id} request={request} onPress={() => openRequest(request.id)} />
+                <SectionHeader title={t('customer.requests.upcoming.title')} subtitle={t('customer.requests.upcoming.subtitle')} />
+                {bookingGroups.upcoming.map((booking) => (
+                  <CustomerBookingCard key={booking.id} booking={booking} onPress={() => openBooking(booking.id)} />
                 ))}
               </View>
             ) : null}
-            {requestGroups.history.length ? (
+            {bookingGroups.history.length ? (
               <View style={{ gap: spacing.md }}>
-                <SectionHeader title={t('customer.requests.history')} />
-                {requestGroups.history.map((request) => (
-                  <RequestCard key={request.id} request={request} onPress={() => openRequest(request.id)} />
+                <SectionHeader title={t('customer.requests.past.title')} subtitle={t('customer.requests.past.subtitle')} />
+                {bookingGroups.history.map((booking) => (
+                  <CustomerBookingCard key={booking.id} booking={booking} onPress={() => openBooking(booking.id)} />
                 ))}
               </View>
             ) : null}
           </View>
         ) : (
           <EmptyState
-            title={t('customer.requests.emptyRequests.title')}
-            message={t('customer.requests.emptyRequests.body')}
-            actionLabel={t('customer.requests.emptyRequests.action')}
-            onAction={() => router.push('/explore')}
+            title={t('customer.requests.emptyBookings.title')}
+            message={t('customer.requests.emptyBookings.body')}
+            actionLabel={t('customer.requests.emptyBookings.action')}
+            onAction={() => router.push('/request/new')}
           />
-        )
-      ) : bookings.isLoading ? (
-        <ListSkeleton rows={4} />
-      ) : bookings.data?.length ? (
-        <View style={{ gap: spacing.xl }}>
-          <Card style={[styles.bookingIntro, { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }]}>
-            <View style={[styles.introIcon, { backgroundColor: colors.surface }]}>
-              <Sparkles size={20} color={colors.primaryDark} />
-            </View>
-            <View style={styles.introCopy}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('customer.requests.bookingIntro.eyebrow')}</Text>
-              <Text style={[typography.h2, { color: colors.text }]}>{t('customer.requests.bookingIntro.title')}</Text>
-              <Text style={[typography.small, { color: colors.textSecondary }]}>
-                {t('customer.requests.bookingIntro.body')}
-              </Text>
-            </View>
-          </Card>
-
-          <View style={styles.summaryRow}>
-            <Card variant="muted" style={styles.summaryCard}>
-              <Clock3 size={18} color={colors.warning} />
-              <Text style={[typography.metric, { color: colors.text }]}>{bookingGroups.waiting.length}</Text>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t('customer.requests.summary.waiting')}</Text>
-            </Card>
-            <Card variant="muted" style={styles.summaryCard}>
-              <ShieldCheck size={18} color={colors.primary} />
-              <Text style={[typography.metric, { color: colors.text }]}>{bookingGroups.upcoming.length}</Text>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t('customer.requests.summary.active')}</Text>
-            </Card>
-            <Card variant="muted" style={styles.summaryCard}>
-              <CircleCheck size={18} color={colors.success} />
-              <Text style={[typography.metric, { color: colors.text }]}>{bookingGroups.history.filter((b) => b.status === 'COMPLETED').length}</Text>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t('customer.requests.summary.completed')}</Text>
-            </Card>
-          </View>
-
-          {bookingGroups.waiting.length ? (
-            <View style={{ gap: spacing.md }}>
-              <SectionHeader title={t('customer.requests.waiting.title')} subtitle={t('customer.requests.waiting.subtitle')} />
-              {bookingGroups.waiting.map((booking) => (
-                <CustomerBookingCard key={booking.id} booking={booking} onPress={() => openBooking(booking.id)} />
-              ))}
-            </View>
-          ) : null}
-          {bookingGroups.upcoming.length ? (
-            <View style={{ gap: spacing.md }}>
-              <SectionHeader title={t('customer.requests.upcoming.title')} subtitle={t('customer.requests.upcoming.subtitle')} />
-              {bookingGroups.upcoming.map((booking) => (
-                <CustomerBookingCard key={booking.id} booking={booking} onPress={() => openBooking(booking.id)} />
-              ))}
-            </View>
-          ) : null}
-          {bookingGroups.history.length ? (
-            <View style={{ gap: spacing.md }}>
-              <SectionHeader title={t('customer.requests.past.title')} subtitle={t('customer.requests.past.subtitle')} />
-              {bookingGroups.history.map((booking) => (
-                <CustomerBookingCard key={booking.id} booking={booking} onPress={() => openBooking(booking.id)} />
-              ))}
-            </View>
-          ) : null}
-        </View>
-      ) : (
-        <EmptyState
-          title={t('customer.requests.emptyBookings.title')}
-          message={t('customer.requests.emptyBookings.body')}
-          actionLabel={t('customer.requests.emptyBookings.action')}
-          onAction={() => router.push('/request/new')}
-        />
-      )}
-
-      <Button label={t('customer.requests.requestService')} variant="secondary" onPress={() => router.push('/request/new')} fullWidth />
+        )}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  hero: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+    overflow: 'hidden',
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+  },
+  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4, 38, 29, 0.76)' },
+  heroGlow: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(216, 166, 78, 0.18)',
+    top: -120,
+    right: -70,
+  },
+  heroContent: { gap: spacing.lg },
+  heroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  newRequest: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  heroCopy: { gap: spacing.sm },
+  heroSubtitle: { color: 'rgba(255,255,255,0.82)', maxWidth: 310 },
+  heroStats: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
+  },
+  heroStat: { flex: 1, alignItems: 'center', gap: 1, paddingHorizontal: spacing.xs },
+  heroStatLabel: { color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
+  body: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.lg },
+  pressed: { opacity: 0.85 },
   bookingIntro: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
   introIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   introCopy: { flex: 1, gap: spacing.xs },

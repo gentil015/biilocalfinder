@@ -72,6 +72,9 @@ export function friendlyStatus(status: number): string {
 
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    console.warn('[api] unexpected error', error);
+  }
   if (error instanceof Error) {
     if (error.name === 'AbortError') return new ApiError(408, friendlyStatus(408));
     if (/network request failed|failed to fetch/i.test(error.message)) {

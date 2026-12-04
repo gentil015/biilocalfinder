@@ -1,13 +1,13 @@
-const forest = '#174D38';
-const forestDark = '#103A2B';
-const forestSoft = '#E8F0EA';
-const ivory = '#F6F1E7';
+const forest = '#087F5B';
+const forestDark = '#056B4F';
+const forestSoft = '#E6F1EC';
+const ivory = '#F7F8F3';
 const surface = '#FFFFFF';
 const gold = '#D8A64E';
-const ink = '#1B2620';
-const inkSecondary = '#5B6A61';
-const inkMuted = '#6F7D74';
-const line = '#E6E2D8';
+const ink = '#17231F';
+const inkSecondary = '#4F5E56';
+const inkMuted = '#78847F';
+const line = '#E8EDE9';
 
 export const lightColors = {
   primary: forest,
@@ -15,19 +15,19 @@ export const lightColors = {
   primarySoft: forestSoft,
   background: ivory,
   surface,
-  surfaceAlt: '#FBF9F4',
+  surfaceAlt: '#F0F4EF',
   surfaceElevated: '#FFFFFF',
-  surfaceMuted: '#EFE9DC',
+  surfaceMuted: '#E8EDE9',
   text: ink,
   textSecondary: inkSecondary,
-  textMuted: '#56645B',
+  textMuted: inkMuted,
   textOnPrimary: '#FFFFFF',
   border: line,
-  borderStrong: '#D3CCBE',
+  borderStrong: '#D3DDD5',
   gold,
   goldSoft: '#F7EDD7',
-  success: '#2E7D52',
-  successSoft: '#E8F0EA',
+  success: '#0F7A4F',
+  successSoft: '#E6F1EC',
   warning: '#8A5A10',
   warningSoft: '#FBF0DA',
   danger: '#B3352B',
@@ -35,7 +35,7 @@ export const lightColors = {
   info: '#2B6D9C',
   infoSoft: '#E7F0F7',
   overlay: 'rgba(16, 58, 43, 0.45)',
-  skeleton: '#EDE8DD',
+  skeleton: '#E8EDE9',
   white: '#FFFFFF',
 };
 

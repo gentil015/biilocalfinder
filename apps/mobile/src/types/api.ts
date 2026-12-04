@@ -458,8 +458,22 @@ export interface OfferingImage {
   position?: number;
 }
 
+export interface OfferingProviderSummary {
+  id: string;
+  businessName?: string | null;
+  logoUrl?: string | null;
+  verificationStatus?: VerificationStatus | null;
+  availabilityStatus?: AvailabilityStatus | null;
+  rating?: number | null;
+  reviewCount?: number | null;
+  location?: { city?: string | null } | null;
+  user?: { avatarUrl?: string | null } | null;
+}
+
 export interface OfferingItem {
   id: string;
+  providerId?: string;
+  provider?: OfferingProviderSummary | null;
   serviceId: string;
   title?: string | null;
   description?: string | null;

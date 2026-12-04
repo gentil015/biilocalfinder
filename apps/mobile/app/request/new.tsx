@@ -2,11 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowLeft, CalendarDays, Check, Clock, ImagePlus, MapPin, Wrench, X } from 'lucide-react-native';
+import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronUp, Clock, ImagePlus, MapPin, Send, ShieldCheck, Wrench, X } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { Button } from '@/src/components/ui/Button';
@@ -19,6 +19,7 @@ import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SearchBar } from '@/src/components/ui/SearchBar';
+import { categoryImageForText, MARKETPLACE_HERO_IMAGE } from '@/src/constants/marketplace';
 import { useI18n } from '@/src/i18n';
 import { queryKeys, useCategories, useServices } from '@/src/hooks/queries';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
@@ -27,10 +28,13 @@ import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { elevation } from '@/src/theme/elevation';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 import { serviceRequestFormSchema } from '@/src/utils/validation';
 
 type FormValues = z.infer<typeof serviceRequestFormSchema>;
+
+const SERVICE_PREVIEW_LIMIT = 6;
 
 type AttributeDef = {
   id: string;
@@ -146,26 +150,58 @@ function FormSection({
   icon,
   title,
   subtitle,
+  done,
+  optional,
   children,
 }: {
   label: string;
   icon: ReactNode;
   title: string;
   subtitle?: string;
+  done?: boolean;
+  optional?: boolean;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <View style={[styles.stepIcon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={[styles.sectionIcon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
+        <View style={styles.sectionHeading}>
           <Text style={[typography.eyebrow, { color: colors.primary }]}>{label}</Text>
           <Text style={[typography.h3, { color: colors.text }]}>{title}</Text>
           {subtitle ? <Text style={[typography.caption, { color: colors.textMuted }]}>{subtitle}</Text> : null}
         </View>
+        <View
+          style={[
+            styles.sectionState,
+            {
+              backgroundColor: done ? colors.successSoft : colors.surfaceAlt,
+              borderColor: done ? colors.success : colors.border,
+            },
+          ]}
+        >
+          {done ? (
+            <Check size={13} color={colors.success} />
+          ) : optional ? (
+            <Text style={[typography.caption, { color: colors.textMuted, fontSize: 10 }]}>+</Text>
+          ) : (
+            <View style={[styles.sectionDot, { backgroundColor: colors.borderStrong }]} />
+          )}
+        </View>
       </View>
-      <Card style={styles.sectionCard}>{children}</Card>
+      <Card variant="elevated" style={styles.sectionCard}>
+        {children}
+      </Card>
+    </View>
+  );
+}
+
+function ProgressRing({ percent }: { percent: number }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.progressRing, { borderColor: colors.gold }]}>
+      <Text style={[typography.h3, { color: colors.white, fontSize: 17 }]}>{percent}%</Text>
     </View>
   );
 }
@@ -205,6 +241,7 @@ export default function NewServiceRequestScreen() {
   const [isPublic] = useState(paramValue(params.isPublic) === 'true' || !paramValue(params.providerId));
   const [showDateInput, setShowDateInput] = useState(false);
   const [showTimeInput, setShowTimeInput] = useState(false);
+  const [showAllServices, setShowAllServices] = useState(false);
   const [attributeValues, setAttributeValues] = useState<Record<string, unknown>>(() => parseAttributeValues(paramValue(params.attributeValues)));
   const {
     control,
@@ -235,6 +272,8 @@ export default function NewServiceRequestScreen() {
   const preferredDate = watch('preferredDate');
   const preferredTime = watch('preferredTime');
   const locationNote = watch('locationNote');
+  const description = watch('description');
+  const additionalNotes = watch('additionalNotes');
   const dateOptions = useMemo(() => Array.from({ length: 14 }, (_, i) => toDateStr(addDays(new Date(), i))), []);
   const timeOptions = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
   const serviceOptions = (categoryId ? services.data : allServices.data) ?? [];
@@ -243,6 +282,16 @@ export default function NewServiceRequestScreen() {
     if (!needle) return serviceOptions;
     return serviceOptions.filter((service) => service.name.toLowerCase().includes(needle));
   }, [serviceOptions, serviceQuery]);
+  const hasServiceQuery = serviceQuery.trim().length > 0;
+  const visibleServiceOptions = useMemo(() => {
+    if (hasServiceQuery || showAllServices) return filteredServiceOptions;
+    const preview = filteredServiceOptions.slice(0, SERVICE_PREVIEW_LIMIT);
+    if (selectedServiceId && !preview.some((service) => service.id === selectedServiceId)) {
+      const selected = filteredServiceOptions.find((service) => service.id === selectedServiceId);
+      if (selected) return [...preview, selected];
+    }
+    return preview;
+  }, [filteredServiceOptions, hasServiceQuery, selectedServiceId, showAllServices]);
   const selectedServiceName = (allServices.data ?? services.data ?? []).find((s) => s.id === selectedServiceId)?.name;
   const attributeCategoryId = (allServices.data ?? services.data ?? []).find((s) => s.id === selectedServiceId)?.categoryId ?? categoryId;
   const categoryAttributes = useQuery({
@@ -251,6 +300,16 @@ export default function NewServiceRequestScreen() {
     enabled: Boolean(attributeCategoryId),
   });
   const attributes = asAttributeDefs(categoryAttributes.data);
+
+  const readyImages = images.filter((image) => !image.uploading && !image.error);
+  const serviceDone = Boolean(selectedServiceOfferingId) || Boolean(selectedServiceId);
+  const detailsDone = Boolean(selectedServiceOfferingId) || (description ?? '').trim().length >= 10;
+  const placeDone = Boolean((locationNote ?? '').trim() || locationId);
+  const timingDone = Boolean(preferredDate);
+  const extrasDone = readyImages.length > 0 || Boolean((additionalNotes ?? '').trim());
+  const doneSteps = [serviceDone, detailsDone, placeDone, timingDone];
+  const doneCount = doneSteps.filter(Boolean).length;
+  const percent = Math.round((doneCount / doneSteps.length) * 100);
 
   const mutation = useMutation({
     mutationFn: (values: FormValues) =>
@@ -306,7 +365,6 @@ export default function NewServiceRequestScreen() {
   };
 
   const formatDateLabel = (value: string) => date(`${value}T00:00:00`, { weekday: 'short', day: 'numeric', month: 'short' });
-  const readyImages = images.filter((image) => !image.uploading && !image.error);
   const summary = [
     selectedServiceName ?? (isPublic ? t('requests.simple.openRequest') : t('requests.simple.directRequest')),
     preferredDate ? formatDateLabel(preferredDate) : null,
@@ -320,61 +378,113 @@ export default function NewServiceRequestScreen() {
     .join('  ·  ');
 
   return (
-    <Screen padded={false} edges={['top', 'bottom']}>
-      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <View style={styles.heroBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.goBack')} onPress={() => router.back()} style={[styles.backButton, { backgroundColor: colors.goldSoft }]}>
-            <ArrowLeft size={18} color={colors.primaryDark} />
-          </Pressable>
-          <View style={[styles.heroPill, { borderColor: colors.goldSoft }]}>
-            <Text style={[typography.caption, { color: colors.textOnPrimary }]}>{t('requests.simple.guidedForm')}</Text>
+    <Screen padded={false} edges={['top', 'bottom']} contentStyle={{ paddingBottom: spacing.xxxl }}>
+      <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.raised]}>
+        <Image source={MARKETPLACE_HERO_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <View style={styles.heroOverlay} />
+        <View style={styles.heroGlow} />
+        <View style={styles.heroContent}>
+          <View style={styles.heroBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('requests.simple.goBack')}
+              onPress={() => router.back()}
+              style={({ pressed }) => [styles.backButton, { backgroundColor: colors.goldSoft }, pressed && styles.pressed]}
+            >
+              <ArrowLeft size={18} color={colors.primaryDark} />
+            </Pressable>
+            <View style={styles.brandRow}>
+              <View style={styles.brandDot} />
+              <Text style={[typography.eyebrow, { color: colors.white }]} numberOfLines={1}>BII LOCALFINDER</Text>
+            </View>
+            <View style={[styles.heroPill, { borderColor: colors.goldSoft }]}>
+              <Text style={[typography.caption, { color: colors.textOnPrimary }]} numberOfLines={1}>
+                {t('requests.simple.guidedForm')}
+              </Text>
+            </View>
           </View>
-        </View>
-        <View style={styles.heroTop}>
-          <View style={[styles.heroIcon, { backgroundColor: colors.goldSoft }]}>
-            <Wrench size={22} color={colors.primaryDark} />
+
+          <View style={styles.heroTop}>
+            <View style={[styles.heroIcon, { backgroundColor: colors.goldSoft }]}>
+              <Wrench size={22} color={colors.primaryDark} />
+            </View>
+            <View style={styles.heroText}>
+              <Text style={[typography.eyebrow, { color: colors.gold }]}>{t('requests.simple.newRequest')}</Text>
+              <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t('requests.simple.title')}</Text>
+              <Text style={[typography.body, { color: colors.textOnPrimary, opacity: 0.86 }]}>
+                {t('requests.simple.subtitle')}
+              </Text>
+            </View>
           </View>
-          <View style={styles.heroText}>
-            <Text style={[typography.eyebrow, { color: colors.gold }]}>{t('requests.simple.newRequest')}</Text>
-            <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t('requests.simple.title')}</Text>
-            <Text style={[typography.body, { color: colors.textOnPrimary, opacity: 0.86 }]}>
-              {t('requests.simple.subtitle')}
-            </Text>
+
+          <View style={styles.heroMeta}>
+            <View style={styles.heroMetaItem}>
+              <MapPin size={14} color={colors.gold} />
+              <Text style={[typography.caption, { color: colors.textOnPrimary, flexShrink: 1 }]} numberOfLines={1}>
+                {locationNote || t('requests.simple.locationNotSet')}
+              </Text>
+            </View>
+            <View style={styles.heroMetaItem}>
+              <CalendarDays size={14} color={colors.gold} />
+              <Text style={[typography.caption, { color: colors.textOnPrimary }]} numberOfLines={1}>
+                {preferredDate ? formatDateLabel(preferredDate) : t('requests.simple.dateLabel')}
+              </Text>
+            </View>
           </View>
-        </View>
-        <View style={styles.heroMeta}>
-          <View style={styles.heroMetaItem}>
-            <MapPin size={14} color={colors.gold} />
-            <Text style={[typography.caption, { color: colors.textOnPrimary }]} numberOfLines={1}>
-              {locationNote || t('requests.simple.locationNotSet')}
-            </Text>
-          </View>
-          <View style={styles.heroMetaItem}>
-            <CalendarDays size={14} color={colors.gold} />
-            <Text style={[typography.caption, { color: colors.textOnPrimary }]}>
-              {preferredDate ? formatDateLabel(preferredDate) : ''}
-            </Text>
+
+          <View style={styles.heroProgress}>
+            <ProgressRing percent={percent} />
+            <View style={styles.heroProgressCopy}>
+              <Text style={[typography.eyebrow, { color: colors.gold }]}>{t('requests.simple.progressTitle')}</Text>
+              <Text style={[typography.small, { color: colors.white }]}>
+                {t('requests.simple.completeCount', { done: doneCount, total: doneSteps.length })}
+              </Text>
+              <View style={styles.progressTrack}>
+                {doneSteps.map((done, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.progressSegment,
+                      { backgroundColor: done ? colors.gold : 'rgba(255,255,255,0.22)' },
+                    ]}
+                  />
+                ))}
+              </View>
+            </View>
           </View>
         </View>
       </View>
 
-      <View style={styles.content}>
+      <View style={styles.body}>
         <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
         {selectedServiceOfferingId ? (
-          <Card style={styles.highlightCard}>
-            <View style={styles.row}>
-              <View style={[styles.smallIcon, { backgroundColor: colors.primarySoft }]}>
-                <Check size={16} color={colors.primaryDark} />
+          <Card variant="elevated" style={styles.highlightCard}>
+            <View style={styles.highlightRow}>
+              <Image source={categoryImageForText(selectedServiceName)} style={styles.highlightImage} resizeMode="cover" />
+              <View style={styles.highlightCopy}>
+                <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('requests.simple.preselected')}</Text>
+                <Text style={[typography.h3, { color: colors.text }]} numberOfLines={2}>
+                  {selectedServiceName ?? t('requests.simple.selectedService')}
+                </Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
+                  {t('requests.simple.preselectedHint')}
+                </Text>
               </View>
-              <Text style={[typography.eyebrow, { color: colors.primary, flex: 1 }]}>{t('requests.simple.preselected')}</Text>
+              <View style={[styles.highlightCheck, { backgroundColor: colors.successSoft }]}>
+                <Check size={14} color={colors.success} />
+              </View>
             </View>
-            <Text style={[typography.h3, { color: colors.text }]}>{selectedServiceName ?? t('requests.simple.selectedService')}</Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.preselectedHint')}</Text>
           </Card>
         ) : null}
 
-        <FormSection label={t('requests.simple.what')} icon={<Wrench size={18} color={colors.primaryDark} />} title={t('requests.simple.whatTitle')} subtitle={t('requests.simple.whatHint')}>
+        <FormSection
+          label={t('requests.simple.what')}
+          icon={<Wrench size={19} color={colors.primaryDark} />}
+          title={t('requests.simple.whatTitle')}
+          subtitle={t('requests.simple.whatHint')}
+          done={serviceDone && detailsDone}
+        >
           {selectedServiceOfferingId ? (
             <Text style={[typography.bodyStrong, { color: colors.text }]}>{selectedServiceName ?? t('requests.simple.selectedService')}</Text>
           ) : (
@@ -383,15 +493,18 @@ export default function NewServiceRequestScreen() {
               <SearchableChips
                 options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
                 selectedIds={categoryId ? [categoryId] : []}
-                onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceQuery(''); }}
-                onClear={() => { setCategoryId(undefined); setServiceQuery(''); }}
+                onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceQuery(''); setShowAllServices(false); }}
+                onClear={() => { setCategoryId(undefined); setServiceQuery(''); setShowAllServices(false); }}
                 clearLabel={t('requests.simple.all')}
                 placeholder={t('requests.simple.searchCategories')}
                 emptyLabel={t('requests.simple.noCategories')}
               />
               <SearchBar value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('requests.simple.servicePlaceholder')} onClear={() => setServiceQuery('')} />
+              {!hasServiceQuery && !showAllServices && filteredServiceOptions.length > SERVICE_PREVIEW_LIMIT ? (
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.serviceSearchHint')}</Text>
+              ) : null}
               <View style={styles.optionGrid}>
-                {filteredServiceOptions.map((service) => {
+                {visibleServiceOptions.map((service) => {
                   const selected = selectedServiceId === service.id;
                   return (
                     <Pressable
@@ -412,11 +525,36 @@ export default function NewServiceRequestScreen() {
                       <Text style={[typography.small, { color: selected ? colors.primaryDark : colors.text, flex: 1 }]} numberOfLines={2}>
                         {service.name}
                       </Text>
-                      {selected ? <Check size={14} color={colors.primaryDark} /> : null}
+                      <View
+                        style={[
+                          styles.optionCheck,
+                          {
+                            backgroundColor: selected ? colors.primary : 'transparent',
+                            borderColor: selected ? colors.primary : colors.borderStrong,
+                          },
+                        ]}
+                      >
+                        {selected ? <Check size={11} color={colors.white} /> : null}
+                      </View>
                     </Pressable>
                   );
                 })}
               </View>
+              {!hasServiceQuery && filteredServiceOptions.length > SERVICE_PREVIEW_LIMIT ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showAllServices ? t('requests.simple.showFewerServices') : t('requests.simple.showAllServices', { count: filteredServiceOptions.length })}
+                  onPress={() => setShowAllServices((current) => !current)}
+                  style={({ pressed }) => [styles.showAllButton, pressed && styles.pressed]}
+                >
+                  <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
+                    {showAllServices
+                      ? t('requests.simple.showFewerServices')
+                      : t('requests.simple.showAllServices', { count: filteredServiceOptions.length })}
+                  </Text>
+                  {showAllServices ? <ChevronUp size={15} color={colors.primaryDark} /> : <ChevronDown size={15} color={colors.primaryDark} />}
+                </Pressable>
+              ) : null}
               {!filteredServiceOptions.length ? (
                 <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.serviceEmpty')}</Text>
               ) : null}
@@ -434,10 +572,11 @@ export default function NewServiceRequestScreen() {
             placeholder={t('requests.simple.descriptionPlaceholder')}
             multiline
             numberOfLines={4}
-            required
+            required={!selectedServiceOfferingId}
+            optional={Boolean(selectedServiceOfferingId)}
           />
           {attributes.length ? (
-            <View style={{ gap: spacing.sm }}>
+            <View style={styles.fieldGroup}>
               <FieldLabel label={t('requests.simple.serviceDetails')} optional />
               <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.serviceDetailsHint')}</Text>
               {attributes.map((attribute) => (
@@ -457,7 +596,13 @@ export default function NewServiceRequestScreen() {
           ) : null}
         </FormSection>
 
-        <FormSection label={t('requests.simple.where')} icon={<MapPin size={18} color={colors.primaryDark} />} title={t('requests.simple.whereTitle')} subtitle={t('requests.simple.whereHint')}>
+        <FormSection
+          label={t('requests.simple.where')}
+          icon={<MapPin size={19} color={colors.primaryDark} />}
+          title={t('requests.simple.whereTitle')}
+          subtitle={t('requests.simple.whereHint')}
+          done={placeDone}
+        >
           <FormInput
             label={t('requests.simple.where')}
             control={control}
@@ -469,7 +614,13 @@ export default function NewServiceRequestScreen() {
           {!locationNote ? <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.locationNotSet')}</Text> : null}
         </FormSection>
 
-        <FormSection label={t('requests.simple.when')} icon={<CalendarDays size={18} color={colors.primaryDark} />} title={t('requests.simple.whenTitle')} subtitle={t('requests.simple.whenHint')}>
+        <FormSection
+          label={t('requests.simple.when')}
+          icon={<CalendarDays size={19} color={colors.primaryDark} />}
+          title={t('requests.simple.whenTitle')}
+          subtitle={t('requests.simple.whenHint')}
+          done={timingDone}
+        >
           <View style={styles.fieldGroup}>
             <View style={styles.labelRow}>
               <CalendarDays size={16} color={colors.primary} />
@@ -503,7 +654,14 @@ export default function NewServiceRequestScreen() {
           </View>
         </FormSection>
 
-        <FormSection label={t('requests.simple.details')} icon={<ImagePlus size={18} color={colors.primaryDark} />} title={t('requests.simple.detailsTitle')} subtitle={t('requests.simple.detailsHint')}>
+        <FormSection
+          label={t('requests.simple.details')}
+          icon={<ImagePlus size={19} color={colors.primaryDark} />}
+          title={t('requests.simple.detailsTitle')}
+          subtitle={t('requests.simple.detailsHint')}
+          done={extrasDone}
+          optional
+        >
           <FormInput
             label={t('requests.simple.notesLabel')}
             control={control}
@@ -516,47 +674,69 @@ export default function NewServiceRequestScreen() {
           />
           <View style={styles.fieldGroup}>
             <FieldLabel label={t('requests.simple.photos')} optional />
-            <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.addPhotos')} onPress={() => void pickImages()} style={[styles.upload, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
-              <ImagePlus size={18} color={colors.primaryDark} />
-              <View style={{ gap: 2 }}>
-                <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600' }]}>{t('requests.simple.addPhotos')}</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.photosHint')}</Text>
-              </View>
-            </Pressable>
-            {images.length ? (
-              <View style={styles.imageRow}>
-                {images.map((image, index) => (
-                  <View key={`${image.key}-${index}`} style={styles.imageWrap}>
-                    <ExpoImage source={{ uri: image.url }} style={styles.image} contentFit="cover" />
-                    {image.uploading ? (
-                      <View style={[styles.imageOverlay, { backgroundColor: colors.overlay }]}>
-                        <Text style={[typography.caption, { color: colors.white }]}>{t('requests.simple.uploading')}</Text>
-                      </View>
-                    ) : null}
-                    {image.error ? (
-                      <View style={[styles.imageOverlay, { backgroundColor: colors.danger }]}>
-                        <Text style={[typography.caption, { color: colors.white }]}>{t('requests.simple.failed')}</Text>
-                      </View>
-                    ) : null}
-                    <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.removePhoto')} onPress={() => setImages((current) => current.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
-                      <X size={12} color={colors.white} />
-                    </Pressable>
-                  </View>
-                ))}
-              </View>
-            ) : null}
+            <View style={styles.imageRow}>
+              {images.map((image, index) => (
+                <View key={`${image.key}-${index}`} style={styles.imageWrap}>
+                  <ExpoImage source={{ uri: image.url }} style={styles.image} contentFit="cover" />
+                  {image.uploading ? (
+                    <View style={[styles.imageOverlay, { backgroundColor: colors.overlay }]}>
+                      <Text style={[typography.caption, { color: colors.white }]}>{t('requests.simple.uploading')}</Text>
+                    </View>
+                  ) : null}
+                  {image.error ? (
+                    <View style={[styles.imageOverlay, { backgroundColor: colors.danger }]}>
+                      <Text style={[typography.caption, { color: colors.white }]}>{t('requests.simple.failed')}</Text>
+                    </View>
+                  ) : null}
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('requests.simple.removePhoto')} onPress={() => setImages((current) => current.filter((_, i) => i !== index))} style={[styles.remove, { backgroundColor: colors.danger }]}>
+                    <X size={12} color={colors.white} />
+                  </Pressable>
+                </View>
+              ))}
+              {images.length < 5 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('requests.simple.addPhotos')}
+                  onPress={() => void pickImages()}
+                  style={({ pressed }) => [styles.addTile, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }, pressed && styles.pressed]}
+                >
+                  <ImagePlus size={22} color={colors.primaryDark} />
+                </Pressable>
+              ) : null}
+            </View>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.photosHint')}</Text>
           </View>
         </FormSection>
 
-        <Card style={[styles.submitCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.footerRow}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('requests.simple.ready')}</Text>
-              <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>{summary}</Text>
-              <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={3}>{t('requests.simple.footer')}</Text>
+        <Card variant="elevated" style={[styles.submitCard, { borderColor: colors.primarySoft }]}>
+          <View style={styles.submitHeader}>
+            <View style={[styles.submitIcon, { backgroundColor: colors.primarySoft }]}>
+              <Send size={18} color={colors.primaryDark} />
             </View>
-            <Button label={t('requests.simple.send')} onPress={handleSubmit((values) => mutation.mutate(values))} loading={isSubmitting || mutation.isPending} disabled={images.some((i) => i.uploading)} />
+            <View style={styles.submitCopy}>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('requests.simple.ready')}</Text>
+              <Text style={[typography.h3, { color: colors.text }]}>{t('requests.simple.reviewTitle')}</Text>
+            </View>
+            <View style={[styles.percentPill, { backgroundColor: colors.primarySoft }]}>
+              <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{percent}%</Text>
+            </View>
           </View>
+          <View style={[styles.summaryTrack, { backgroundColor: colors.surfaceMuted }]}>
+            <View style={[styles.summaryFill, { width: `${percent}%` as `${number}%`, backgroundColor: colors.primary }]} />
+          </View>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>{summary}</Text>
+          <View style={styles.trustRow}>
+            <ShieldCheck size={15} color={colors.primary} />
+            <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]}>{t('requests.simple.footer')}</Text>
+          </View>
+          <Button
+            label={t('requests.simple.send')}
+            fullWidth
+            icon={<Send size={17} color={colors.white} />}
+            onPress={handleSubmit((values) => mutation.mutate(values))}
+            loading={isSubmitting || mutation.isPending}
+            disabled={images.some((i) => i.uploading)}
+          />
         </Card>
       </View>
     </Screen>
@@ -566,33 +746,87 @@ export default function NewServiceRequestScreen() {
 const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+    overflow: 'hidden',
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
   },
-  heroBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
+  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4, 38, 29, 0.74)' },
+  heroGlow: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(216, 166, 78, 0.18)',
+    top: -120,
+    right: -70,
+  },
+  heroContent: { gap: spacing.lg },
+  heroBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   backButton: { width: hit.min, height: hit.min, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
   heroPill: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  heroIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  heroIcon: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   heroText: { flex: 1, gap: spacing.xs },
-  heroMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.lg },
-  heroMetaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '48%' },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
+  heroMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  heroMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    maxWidth: '100%',
+  },
+  heroProgress: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  progressRing: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+  heroProgressCopy: { flex: 1, gap: 3, minWidth: 0 },
+  progressTrack: { flexDirection: 'row', gap: 6, marginTop: spacing.xs },
+  progressSegment: { flex: 1, height: 5, borderRadius: 3 },
+  body: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.xl },
   section: { gap: spacing.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  stepIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  sectionIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  sectionHeading: { flex: 1, gap: 2 },
+  sectionState: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  sectionDot: { width: 7, height: 7, borderRadius: 4 },
   sectionCard: { gap: spacing.md },
   highlightCard: { gap: spacing.sm },
+  highlightRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  highlightImage: { width: 56, height: 56, borderRadius: radius.md },
+  highlightCopy: { flex: 1, gap: 2, minWidth: 0 },
+  highlightCheck: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  smallIcon: { width: 30, height: 30, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingRight: spacing.md },
   optionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   option: {
     flexGrow: 1,
     flexBasis: '46%',
-    minHeight: 54,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -601,15 +835,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radius.md,
   },
-  pressed: { opacity: 0.7 },
+  optionCheck: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.72 },
+  showAllButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.sm },
   fieldGroup: { gap: spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  upload: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.md, padding: spacing.md },
   imageRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   imageWrap: { position: 'relative' },
-  image: { width: 72, height: 72, borderRadius: radius.sm },
-  imageOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  image: { width: 76, height: 76, borderRadius: radius.md },
+  imageOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
   remove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  submitCard: { padding: spacing.md, gap: spacing.md },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  addTile: { width: 76, height: 76, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  submitCard: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
+  submitHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  submitIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  submitCopy: { flex: 1, gap: 2 },
+  percentPill: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  summaryTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  summaryFill: { height: '100%', borderRadius: 3 },
+  trustRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
 });

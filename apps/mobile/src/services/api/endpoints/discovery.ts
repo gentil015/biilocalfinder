@@ -1,8 +1,9 @@
 import { apiRequest, toQueryString } from '../client';
-import { normalizeProvider, normalizeReview, normalizeReviewSummary } from '../normalizers';
+import { normalizeOffering, normalizeProvider, normalizeReview, normalizeReviewSummary } from '../normalizers';
 import type {
   Category,
   NotificationItem,
+  OfferingItem,
   Paginated,
   ProviderDetail,
   ReviewItem,
@@ -41,6 +42,14 @@ export interface ServiceSearchResult {
   total: number;
 }
 
+export interface PublicOfferingParams {
+  providerId?: string;
+  serviceId?: string;
+  categoryId?: string;
+  q?: string;
+  limit?: number;
+}
+
 export interface GeocodeResult {
   label: string;
   latitude: number;
@@ -64,6 +73,10 @@ export const discoveryApi = {
   service: (id: string) => apiRequest<ServiceWithCategory>(`/services/${id}`),
   searchServices: (params: ServiceSearchParams) =>
     apiRequest<ServiceSearchResult>(`/services/search${toQueryString({ ...params })}`),
+  publicOfferings: async (params: PublicOfferingParams = {}) => {
+    const rows = await apiRequest<OfferingItem[]>(`/service-offerings${toQueryString({ ...params })}`);
+    return rows.map(normalizeOffering);
+  },
   searchProviders: async (params: ProviderSearchParams) => {
     const result = await apiRequest<Paginated<ProviderDetail>>(`/search/providers${toQueryString({ ...params })}`);
     return { ...result, items: result.items.map(normalizeProvider) };

@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowLeft,
   ArrowRight,
   BadgeCheck,
   CalendarClock,
-  Clock,
   Heart,
   MapPin,
   MessageCircle,
@@ -15,7 +15,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image as RNImage, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ProviderServicesCatalogue } from '@/src/components/domain/ProviderServicesCatalogue';
@@ -31,6 +31,7 @@ import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { ListSkeleton, ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { categoryImageForText } from '@/src/constants/marketplace';
 import { useI18n } from '@/src/i18n';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
@@ -190,20 +191,46 @@ export default function ProviderDetailScreen() {
   const rating = typeof ratingSource === 'number' && Number.isFinite(ratingSource) && ratingSource > 0 ? ratingSource : null;
   const reviewCount = typeof data.reviewCount === 'number' ? data.reviewCount : summary?.total;
   const activeOfferingName = formatServiceTitle(activeOffering?.title ?? activeOffering?.service?.name);
+  const portfolioCover = data.portfolios
+    ?.flatMap((portfolio) => portfolio.images ?? [])
+    .map((image) => image.url ?? image.storageKey)
+    .find((uri): uri is string => Boolean(uri));
+  const heroImage = portfolioCover
+    ? { uri: portfolioCover }
+    : categoryImageForText(
+        [
+          displayBusinessName,
+          data.description,
+          data.bio,
+          ...offerings.map((offering) => `${offering.title ?? ''} ${offering.service?.name ?? ''}`),
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
 
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
       <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.heroWrap, { backgroundColor: colors.primary }]}>
+        <View style={[styles.heroWrap, { backgroundColor: colors.primaryDark }]}>
+          <RNImage source={heroImage} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <View style={styles.heroOverlay} />
+          <View style={styles.heroGlow} />
           <View style={styles.heroTop}>
-            <AppScreenHeader title="" back onBack={() => router.back()} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={() => router.back()}
+              style={({ pressed }) => [styles.heroAction, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, elevation.subtle, pressed && styles.pressed]}
+            >
+              <ArrowLeft size={20} color={colors.text} />
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={isFavorite ? 'Remove favorite' : 'Add favorite'}
               accessibilityState={{ selected: isFavorite, disabled: favoriteMutation.isPending }}
               disabled={favoriteMutation.isPending}
               onPress={() => favoriteMutation.mutate()}
-              style={({ pressed }) => [styles.favoriteButton, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, elevation.subtle, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.heroAction, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, elevation.subtle, pressed && styles.pressed]}
             >
               <Heart size={20} color={isFavorite ? colors.danger : colors.text} fill={isFavorite ? colors.danger : 'transparent'} />
             </Pressable>
@@ -212,11 +239,11 @@ export default function ProviderDetailScreen() {
             {data.logoUrl ? (
               <Image source={{ uri: data.logoUrl }} style={styles.heroAvatar} contentFit="cover" />
             ) : (
-              <Avatar uri={data.avatarUrl} name={displayBusinessName} size={80} />
+              <Avatar uri={data.avatarUrl} name={displayBusinessName} size={88} />
             )}
-            <View style={{ flex: 1, gap: spacing.xs }}>
+            <View style={styles.heroIdentity}>
               <Text style={[typography.eyebrow, { color: colors.gold }]}>{providerTypeLabel(data.providerType)}</Text>
-              <Text style={[typography.h2, { color: colors.white }]} numberOfLines={2}>{displayBusinessName}</Text>
+              <Text style={[typography.h1, { color: colors.white }]} numberOfLines={2}>{displayBusinessName}</Text>
               <View style={styles.badges}>
                 <VerificationBadge status={data.verificationStatus} />
                 <AvailabilityBadge status={data.availabilityStatus} />
@@ -240,6 +267,26 @@ export default function ProviderDetailScreen() {
                   </View>
                 ) : null}
               </View>
+            </View>
+          </View>
+          <View style={styles.heroStats}>
+            <View style={styles.heroStat}>
+              <Text style={[typography.h3, { color: colors.white }]} numberOfLines={1}>
+                {typeof data.yearsOfExperience === 'number' ? `${data.yearsOfExperience} yrs` : 'New'}
+              </Text>
+              <Text style={[typography.caption, styles.heroStatLabel]}>Experience</Text>
+            </View>
+            <View style={[styles.heroStat, styles.heroStatBorder]}>
+              <Text style={[typography.h3, { color: colors.white }]} numberOfLines={1}>
+                {typeof data.completedJobCount === 'number' ? String(data.completedJobCount) : '—'}
+              </Text>
+              <Text style={[typography.caption, styles.heroStatLabel]}>Jobs done</Text>
+            </View>
+            <View style={[styles.heroStat, styles.heroStatBorder]}>
+              <Text style={[typography.h3, { color: colors.white }]} numberOfLines={1}>
+                {responsePct != null ? `${Math.round(responsePct)}%` : '—'}
+              </Text>
+              <Text style={[typography.caption, styles.heroStatLabel]}>Response</Text>
             </View>
           </View>
           <View style={styles.heroFooter}>
@@ -285,12 +332,6 @@ export default function ProviderDetailScreen() {
                   {data.description || data.bio || 'This provider has not added a description yet. Send a free request to ask about their services and availability.'}
                 </Text>
               </Card>
-
-              <View style={styles.stats}>
-                <Stat label="Experience" value={typeof data.yearsOfExperience === 'number' ? `${data.yearsOfExperience} yrs` : 'New'} icon={<Clock size={14} color={colors.primary} />} />
-                <Stat label="Jobs done" value={typeof data.completedJobCount === 'number' ? String(data.completedJobCount) : '—'} icon={<BadgeCheck size={14} color={colors.primary} />} />
-                <Stat label="Response" value={responsePct != null ? `${Math.round(responsePct)}%` : '—'} icon={<Shield size={14} color={colors.primary} />} />
-              </View>
 
               <View>
                 <SectionHeader title="Quick facts" subtitle="The details buyers check most" />
@@ -541,16 +582,6 @@ export default function ProviderDetailScreen() {
   );
 }
 
-function Stat({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={styles.statHead}>{icon}<Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text></View>
-      <Text style={[styles.statValue, { color: colors.primaryDark }]} numberOfLines={1}>{value}</Text>
-    </View>
-  );
-}
-
 function SummaryStat({ label, value }: { label: string; value: string }) {
   const { colors } = useTheme();
   return (
@@ -591,23 +622,43 @@ function ProcessStep({ step, index, icon }: { step: { title: string; body: strin
 
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 110 },
-  heroWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
+  heroWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+    overflow: 'hidden',
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+  },
+  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4, 38, 29, 0.78)' },
+  heroGlow: {
+    position: 'absolute',
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(216, 166, 78, 0.2)',
+    top: -130,
+    right: -80,
+  },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1 },
   hero: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  heroAvatar: { width: 80, height: 80, borderRadius: radius.xl, backgroundColor: 'rgba(255,255,255,0.15)' },
+  heroAvatar: { width: 88, height: 88, borderRadius: radius.xl, backgroundColor: 'rgba(255,255,255,0.15)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
+  heroIdentity: { flex: 1, gap: spacing.xs, minWidth: 0 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   heroMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 },
   heroPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  heroStats: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: radius.lg, paddingVertical: spacing.md },
+  heroStat: { flex: 1, alignItems: 'center', gap: 1, paddingHorizontal: spacing.xs },
+  heroStatBorder: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.14)' },
+  heroStatLabel: { color: 'rgba(255,255,255,0.7)', textAlign: 'center' },
   heroFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: spacing.md },
   heroLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing.xs },
   tabsWrap: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.lg },
   cardHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   iconTile: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  stats: { flexDirection: 'row', gap: spacing.sm },
-  stat: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
-  statHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  statValue: { fontSize: 21, lineHeight: 25, fontWeight: '700', letterSpacing: -0.4 },
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   factRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   factIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
@@ -622,6 +673,5 @@ const styles = StyleSheet.create({
   portfolioImages: { gap: spacing.sm },
   portfolioImage: { width: 118, height: 92, borderRadius: radius.sm },
   actionBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1 },
-  favoriteButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1 },
   pressed: { opacity: 0.72 },
 });

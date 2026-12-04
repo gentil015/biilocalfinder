@@ -1,0 +1,122 @@
+import { BadgeCheck, MapPin, Star } from 'lucide-react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/src/components/ui/Typography';
+import { usePricingLabel } from '@/src/components/domain/Pricing';
+import { categoryImageForText } from '@/src/constants/marketplace';
+import { useTheme } from '@/src/theme/ThemeProvider';
+import { radius, spacing, typography } from '@/src/theme/metrics';
+import type { OfferingItem } from '@/src/types/api';
+import { formatBusinessName } from '@/src/utils/format';
+
+export function MarketplaceOfferingCard({
+  offering,
+  onPress,
+  onBook,
+}: {
+  offering: OfferingItem;
+  onPress: () => void;
+  onBook?: () => void;
+}) {
+  const { colors, elevation } = useTheme();
+  const pricing = usePricingLabel();
+  const provider = offering.provider;
+  const title = offering.title || offering.service?.name || 'Local service';
+  const category = offering.service?.category?.name || offering.service?.name || title;
+  const image = categoryImageForText(`${title} ${category}`);
+  const providerName = provider?.businessName ? formatBusinessName(provider.businessName) : 'Local professional';
+  const rating = provider?.rating;
+  const city = provider?.location?.city;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${title}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+        elevation.subtle,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.imageWrap}>
+        <Image source={image} style={styles.image} resizeMode="cover" />
+        <View style={[styles.imageBadge, { backgroundColor: colors.surface }]}>
+          <Text style={[typography.caption, { color: colors.primaryDark }]} numberOfLines={1}>
+            {category}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.body}>
+        <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
+          {title}
+        </Text>
+
+        <View style={styles.providerRow}>
+          <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]} numberOfLines={1}>
+            {providerName}
+          </Text>
+          {provider?.verificationStatus === 'VERIFIED' ? <BadgeCheck size={15} color={colors.primary} /> : null}
+        </View>
+
+        <View style={styles.metaRow}>
+          <View style={styles.rating}>
+            <Star size={13} color={colors.gold} fill={colors.gold} />
+            <Text style={[typography.caption, { color: colors.text }]}>
+              {typeof rating === 'number' && rating > 0 ? rating.toFixed(1) : 'New'}
+            </Text>
+            {provider?.reviewCount ? (
+              <Text style={[typography.caption, { color: colors.textMuted }]}>({provider.reviewCount})</Text>
+            ) : null}
+          </View>
+          <View style={styles.location}>
+            <MapPin size={13} color={colors.textMuted} />
+            <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
+              {city || 'Rwanda'}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.footer}>
+          <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
+            {pricing(offering)}
+          </Text>
+          {onBook ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Book ${title}`}
+              onPress={onBook}
+              style={({ pressed }) => [styles.bookButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}
+            >
+              <Text style={[typography.caption, { color: colors.textOnPrimary, fontWeight: '700' }]}>Book</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { width: 268, borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
+  pressed: { opacity: 0.88 },
+  imageWrap: { height: 128 },
+  image: { width: '100%', height: '100%' },
+  imageBadge: {
+    position: 'absolute',
+    left: spacing.sm,
+    bottom: spacing.sm,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    maxWidth: '80%',
+  },
+  body: { padding: spacing.md, gap: spacing.xs },
+  providerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  rating: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  location: { flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 1 },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  bookButton: { borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 7 },
+});

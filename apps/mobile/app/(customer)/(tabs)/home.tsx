@@ -3,156 +3,154 @@ import {
   ArrowRight,
   BadgeCheck,
   Bell,
+  BriefcaseBusiness,
+  CheckCircle2,
   ChevronRight,
-  ClipboardList,
   MapPin,
   Search,
   ShieldCheck,
   Sparkles,
   Star,
-  Wrench,
+  Wallet,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { ProviderCard } from '@/src/components/domain/ProviderCard';
+import { Avatar } from '@/src/components/ui/Badges';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { IconButton } from '@/src/components/ui/IconButton';
-import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { Screen } from '@/src/components/ui/Screen';
+import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
-import { useCategories, usePersonalization, useProviderSearch } from '@/src/hooks/queries';
-import { queryKeys } from '@/src/hooks/queries';
+import { MarketplaceCategoryCard } from '@/src/components/marketplace/MarketplaceCategoryCard';
+import { MarketplaceOfferingCard } from '@/src/components/marketplace/MarketplaceOfferingCard';
+import { MarketplaceProfessionalCard } from '@/src/components/marketplace/MarketplaceProfessionalCard';
+import { MARKETPLACE_CATEGORIES, MARKETPLACE_HERO_IMAGE } from '@/src/constants/marketplace';
+import { useProviderSearch, usePublicOfferings } from '@/src/hooks/queries';
 import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
-import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
+import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
+import type { OfferingItem, ProviderDetail } from '@/src/types/api';
+import { formatBusinessName } from '@/src/utils/format';
 
-type SectionProvider = { id: string; businessName?: string };
+const STEPS = [
+  { title: 'Search or post a job', body: 'Tell us what you need and where you need it.' },
+  { title: 'Compare trusted pros', body: 'Review profiles, prices, ratings and verified reviews.' },
+  { title: 'Book with confidence', body: 'Agree the details, book the pro and get the job done.' },
+];
 
-const HERO_SLIDES = [
-  {
-    key: 'local',
-    image: require('../../../assets/home/hero-local-pros.png'),
-    caption: 'Local talent, right around the corner',
-  },
-  {
-    key: 'skills',
-    image: require('../../../assets/home/hero-skilled-trades.png'),
-    caption: 'Skilled professionals for every job',
-  },
-  {
-    key: 'booking',
-    image: require('../../../assets/home/hero-compare-book.png'),
-    caption: 'Compare quotes and book with confidence',
-  },
-] as const;
-
-function QuickAction({
-  icon,
-  title,
-  subtitle,
-  onPress,
-}: {
-  icon: ReactNode;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-}) {
+function RailAction({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Card onPress={onPress} accessibilityLabel={title} style={[styles.quickAction, { borderColor: colors.border }]}>
-      <View style={[styles.quickIcon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
-      <View style={{ gap: 2 }}>
-        <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-    </Card>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
+      <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{label}</Text>
+    </Pressable>
   );
 }
 
-function TrustPill({ icon, label }: { icon: ReactNode; label: string }) {
+function OfferingRailSkeleton() {
   const { colors } = useTheme();
   return (
-    <View style={[styles.trustPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={[styles.trustIcon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
-      <Text style={[typography.caption, { color: colors.textSecondary }]}>{label}</Text>
+    <View style={styles.skeletonRail}>
+      {[0, 1].map((index) => (
+        <View key={index} style={[styles.skeletonCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Skeleton height={120} />
+          <Skeleton width="76%" height={16} />
+          <Skeleton width="54%" height={12} />
+          <Skeleton width="40%" height={12} />
+        </View>
+      ))}
     </View>
+  );
+}
+
+function ProfessionalRailSkeleton() {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.skeletonRail}>
+      {[0, 1].map((index) => (
+        <View key={index} style={[styles.skeletonCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.skeletonTop}>
+            <Skeleton width={52} height={52} style={{ borderRadius: radius.md }} />
+            <View style={styles.skeletonLines}>
+              <Skeleton width="70%" height={16} />
+              <Skeleton width="46%" height={12} />
+            </View>
+          </View>
+          <Skeleton height={12} />
+          <Skeleton width="82%" height={12} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function NearbyProviderCard({ provider, onPress }: { provider: ProviderDetail; onPress: () => void }) {
+  const { colors } = useTheme();
+  const name = formatBusinessName(provider.businessName);
+  const location = provider.location?.city ?? provider.city;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`View ${name}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.nearbyCard,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+        elevation.subtle,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Avatar uri={provider.logoUrl ?? provider.avatarUrl} name={name} size={44} />
+      <View style={styles.nearbyText}>
+        <View style={styles.nearbyNameRow}>
+          <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={1}>
+            {name}
+          </Text>
+          {provider.verificationStatus === 'VERIFIED' ? <BadgeCheck size={15} color={colors.primary} /> : null}
+        </View>
+        <View style={styles.nearbyMeta}>
+          <Star size={12} color={colors.gold} fill={colors.gold} />
+          <Text style={[typography.caption, { color: colors.text }]}>
+            {typeof provider.rating === 'number' && provider.rating > 0 ? provider.rating.toFixed(1) : 'New'}
+          </Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
+            {provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : location || 'Rwanda'}
+          </Text>
+        </View>
+      </View>
+      <ChevronRight size={17} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
 export default function CustomerHomeScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const user = useAuthStore((state) => state.user);
   const selectedLocation = useAppStore((state) => state.selectedLocation);
   const [search, setSearch] = useState('');
-  const [categoryQuery, setCategoryQuery] = useState('');
-  const [activeSlide, setActiveSlide] = useState(0);
-  const slideOpacities = useRef(
-    HERO_SLIDES.map((_, index) => new Animated.Value(index === 0 ? 1 : 0)),
-  ).current;
-  const currentSlide = useRef(0);
   const lat = selectedLocation?.latitude;
   const lng = selectedLocation?.longitude;
   const locationParams = lat !== undefined && lng !== undefined ? { lat, lng } : {};
-  const categories = useCategories();
-  const filteredCategories = useMemo(() => {
-    const needle = categoryQuery.trim().toLowerCase();
-    const options = categories.data ?? [];
-    if (!needle) return options;
-    return options.filter((category) => category.name.toLowerCase().includes(needle));
-  }, [categories.data, categoryQuery]);
-  const personalization = usePersonalization(lat, lng);
-  const featured = useProviderSearch({ ...locationParams, sort: 'highest_rated', limit: 5 });
+  const offerings = usePublicOfferings({ limit: 24 });
+  const topProfessionals = useProviderSearch({ ...locationParams, sort: 'highest_rated', limit: 8 });
   const nearby = useProviderSearch(
-    lat !== undefined && lng !== undefined ? { lat, lng, sort: 'nearest', limit: 5 } : { sort: 'recommended', limit: 5 },
+    lat !== undefined && lng !== undefined ? { lat, lng, sort: 'nearest', limit: 6 } : { sort: 'recommended', limit: 5 },
   );
-  const refreshing = categories.isFetching || personalization.isFetching || featured.isFetching || nearby.isFetching;
-  const heroHeight = Math.round(Math.min(440, Math.max(360, width * 1.02)));
-
-  const goToSlide = useCallback(
-    (next: number) => {
-      if (next === currentSlide.current || next < 0 || next >= HERO_SLIDES.length) return;
-      const previous = currentSlide.current;
-      currentSlide.current = next;
-      setActiveSlide(next);
-      Animated.timing(slideOpacities[next], {
-        toValue: 1,
-        duration: 700,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-      Animated.timing(slideOpacities[previous], {
-        toValue: 0,
-        duration: 700,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-    },
-    [slideOpacities],
-  );
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      goToSlide((currentSlide.current + 1) % HERO_SLIDES.length);
-    }, 5200);
-    return () => clearInterval(timer);
-  }, [goToSlide]);
+  const refreshing =
+    offerings.isFetching || topProfessionals.isFetching || nearby.isFetching;
+  const greeting = user?.firstName ? `Hello, ${user.firstName}` : 'Find local talent';
+  const providerName = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || 'Profile';
 
   const refresh = () => {
     void Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.personalization(lat, lng) }),
+      queryClient.invalidateQueries({ queryKey: ['offerings', 'public'] }),
       queryClient.invalidateQueries({ queryKey: ['providers', 'search'] }),
     ]);
   };
@@ -162,20 +160,36 @@ export default function CustomerHomeScreen() {
     router.push({ pathname: '/explore', params: q ? { q } : {} });
   };
 
-  const personalizedSections = useMemo(() => {
-    const sections = personalization.data?.sections;
-    if (!sections || typeof sections !== 'object') return [] as Array<{ key: string; title: string; items: SectionProvider[] }>;
-    return Object.entries(sections)
-      .map(([key, value]) => {
-        if (!Array.isArray(value)) return null;
-        const items = value.filter((item): item is SectionProvider => Boolean(item && typeof item === 'object' && 'id' in item));
-        if (!items.length) return null;
-        const title = key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim();
-        return { key, title: title.charAt(0).toUpperCase() + title.slice(1), items: items.slice(0, 5) };
-      })
-      .filter((s): s is { key: string; title: string; items: SectionProvider[] } => Boolean(s))
-      .slice(0, 2);
-  }, [personalization.data?.sections]);
+  const openProvider = (id: string) => router.push({ pathname: '/provider/[id]', params: { id } });
+
+  const openOffering = (offering: OfferingItem) => {
+    const serviceId = offering.service?.id ?? offering.serviceId;
+    if (serviceId) {
+      router.push({ pathname: '/service/[id]', params: { id: serviceId } });
+      return;
+    }
+    if (offering.provider?.id) openProvider(offering.provider.id);
+  };
+
+  const bookOffering = (offering: OfferingItem) => {
+    const providerId = offering.providerId ?? offering.provider?.id;
+    if (!providerId) return;
+    router.push({
+      pathname: '/request/new',
+      params: { providerId, serviceOfferingId: offering.id },
+    });
+  };
+
+  const bookProvider = (provider: ProviderDetail) => {
+    const offering = provider.serviceOfferings?.[0] ?? provider.services?.[0];
+    router.push({
+      pathname: '/request/new',
+      params: {
+        providerId: provider.id,
+        ...(offering?.id ? { serviceOfferingId: offering.id } : {}),
+      },
+    });
+  };
 
   return (
     <Screen
@@ -183,281 +197,286 @@ export default function CustomerHomeScreen() {
       scroll
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
     >
-      <View style={[styles.hero, { backgroundColor: colors.primary, height: heroHeight }, elevation.subtle]}>
-        {HERO_SLIDES.map((slide, index) => (
-          <Animated.Image
-            key={slide.key}
-            source={slide.image}
-            resizeMode="cover"
-            style={[
-              styles.heroImage,
-              { width, height: heroHeight, opacity: slideOpacities[index] },
-            ]}
-          />
-        ))}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.primary, opacity: 0.46 }]} />
-        <View style={[StyleSheet.absoluteFill, styles.heroShade]} />
-        <View style={[styles.heroOrb, { backgroundColor: colors.gold, opacity: 0.14 }]} />
-        <View style={[styles.heroRing, { borderColor: colors.gold, opacity: 0.3 }]} />
-
+      <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.subtle]}>
+        <Image source={MARKETPLACE_HERO_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <View style={styles.heroOverlay} />
+        <View style={styles.heroGlow} />
         <View style={styles.heroContent}>
           <View style={styles.header}>
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <View style={styles.eyebrowRow}>
-                <View style={[styles.eyebrowDot, { backgroundColor: colors.gold }]} />
-                <Text style={[typography.eyebrow, { color: colors.gold }]}>
-                  {selectedLocation?.city ?? 'BII LOCALFINDER'}
-                </Text>
-              </View>
-              <Text style={[typography.display, { color: colors.white }]}>
-                {personalization.data?.greeting ?? `Hello, ${user?.firstName ?? 'there'}`}
-              </Text>
-              <Text style={[typography.body, { color: colors.white, opacity: 0.88 }]}>
-                Find trusted local professionals, compare quotes, and book with confidence.
-              </Text>
-              <View style={styles.slideCaption}>
-                <Sparkles size={14} color={colors.gold} />
-                <Text style={[typography.caption, { color: colors.gold }]}>{HERO_SLIDES[activeSlide].caption}</Text>
-              </View>
+            <View style={styles.brandRow}>
+              <View style={styles.brandDot} />
+              <Text style={[typography.eyebrow, { color: colors.white }]}>BII LOCALFINDER</Text>
             </View>
-            <IconButton
-              icon={<Bell size={20} />}
-              label="Notifications"
-              variant="surface"
-              onPress={() => router.push('/notifications')}
-            />
+            <View style={styles.headerActions}>
+              <IconButton
+                icon={<Bell size={19} color={colors.white} />}
+                label="Notifications"
+                variant="ghost"
+                onPress={() => router.push('/notifications')}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open profile"
+                onPress={() => router.push('/profile')}
+                style={styles.avatarButton}
+              >
+                <Avatar uri={user?.avatarUrl} name={providerName} size={38} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.heroCopy}>
+            <Text style={[typography.display, { color: colors.white }]}>{greeting}</Text>
+            <Text style={[typography.body, styles.heroSubtitle]}>
+              Trusted local professionals for every job, from quick fixes to big projects.
+            </Text>
           </View>
 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Change location"
             onPress={() => router.push('/location')}
-            style={[styles.location, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={({ pressed }) => [styles.location, pressed && styles.pressed]}
           >
-            <MapPin size={16} color={colors.gold} />
-            <Text style={[typography.small, { color: colors.text, flex: 1 }]} numberOfLines={1}>
-              {selectedLocation?.label ?? 'Set your location for nearby professionals'}
-            </Text>
+            <View style={styles.locationIcon}>
+              <MapPin size={16} color={colors.primaryDark} />
+            </View>
+            <View style={styles.locationText}>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>Your location</Text>
+              <Text style={[typography.small, { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
+                {selectedLocation?.label ?? 'Set your location for nearby pros'}
+              </Text>
+            </View>
             <ChevronRight size={16} color={colors.textMuted} />
           </Pressable>
 
           <SearchBar
             value={search}
             onChangeText={setSearch}
-            placeholder="What service do you need?"
+            placeholder="Search for services, professionals..."
             onSubmitEditing={submitSearch}
             onClear={() => setSearch('')}
           />
 
-          <View style={styles.slides}>
-            {HERO_SLIDES.map((slide, index) => (
-              <Pressable
-                key={slide.key}
-                accessibilityRole="button"
-                accessibilityLabel={`Show ${slide.caption}`}
-                onPress={() => goToSlide(index)}
-                style={styles.slideHit}
-              >
-                <View
-                  style={[
-                    styles.slideDot,
-                    {
-                      backgroundColor: activeSlide === index ? colors.gold : colors.white,
-                      opacity: activeSlide === index ? 1 : 0.45,
-                      width: activeSlide === index ? 20 : 6,
-                    },
-                  ]}
-                />
-              </Pressable>
-            ))}
+          <View style={styles.trustRow}>
+            <View style={styles.trustPill}>
+              <ShieldCheck size={13} color={colors.white} />
+              <Text style={[typography.caption, styles.trustText]}>Verified providers</Text>
+            </View>
+            <View style={styles.trustPill}>
+              <Wallet size={13} color={colors.white} />
+              <Text style={[typography.caption, styles.trustText]}>Direct payment</Text>
+            </View>
           </View>
         </View>
       </View>
 
-      <View style={styles.quickActions}>
-        <QuickAction
-          icon={<Search size={18} color={colors.primaryDark} />}
-          title="Find a pro"
-          subtitle="Browse services"
-          onPress={() => router.push('/explore')}
+      <View>
+        <SectionHeader
+          title="Explore Categories"
+          subtitle="Find trusted help for every part of your home and life"
+          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
         />
-        <QuickAction
-          icon={<ClipboardList size={18} color={colors.primaryDark} />}
-          title="Post a request"
-          subtitle="Get quick quotes"
-          onPress={() => router.push('/request/new')}
-        />
-        <QuickAction
-          icon={<ArrowRight size={18} color={colors.primaryDark} />}
-          title="My requests"
-          subtitle="Track progress"
-          onPress={() => router.push('/requests')}
-        />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railContent} style={styles.rail}>
+          {MARKETPLACE_CATEGORIES.map((category) => (
+            <MarketplaceCategoryCard
+              key={category.slug}
+              category={category}
+              onPress={() => router.push({ pathname: '/explore', params: { q: category.query } })}
+            />
+          ))}
+        </ScrollView>
       </View>
 
-      <View style={[styles.trustStrip, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-        <TrustPill icon={<ShieldCheck size={15} color={colors.primaryDark} />} label="Verified professionals" />
-        <TrustPill icon={<BadgeCheck size={15} color={colors.primaryDark} />} label="Transparent quotes" />
-        <TrustPill icon={<Star size={15} color={colors.primaryDark} />} label="Client reviews" />
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Post a request"
+        onPress={() => router.push('/request/new')}
+        style={({ pressed }) => [styles.promo, { backgroundColor: colors.primary }, elevation.subtle, pressed && styles.pressed]}
+      >
+        <View style={styles.promoTop}>
+          <View style={[styles.promoIcon, { backgroundColor: colors.gold }]}>
+            <Sparkles size={22} color={colors.primaryDark} />
+          </View>
+          <View style={styles.promoCopy}>
+            <Text style={[typography.h2, { color: colors.white }]}>Need something specific?</Text>
+            <Text style={[typography.small, styles.promoBody]}>
+              Post a request once and compare quotes from nearby professionals.
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.promoButton, { backgroundColor: colors.gold }]}>
+          <Text style={[typography.button, { color: colors.primaryDark }]}>Post a request</Text>
+          <ArrowRight size={16} color={colors.primaryDark} />
+        </View>
+      </Pressable>
 
       <View>
         <SectionHeader
-          title="Browse categories"
-          subtitle="Start with a service type"
-          action={
-            <Pressable accessibilityRole="button" onPress={() => router.push('/explore')}>
-              <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600' }]}>Explore</Text>
-            </Pressable>
-          }
+          title="Popular Services"
+          subtitle="Clear prices from trusted local professionals"
+          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
         />
-        {categories.isError ? (
-          <ErrorState message="Categories could not be loaded." onRetry={refresh} />
-        ) : (
-          <>
-            <SearchBar
-              value={categoryQuery}
-              onChangeText={setCategoryQuery}
-              placeholder="Search categories"
-              onClear={() => setCategoryQuery('')}
-            />
-            {categories.isLoading ? (
-              <View style={styles.categories}>
-                {[0, 1, 2, 3, 4, 5].map((index) => (
-                  <View key={index} style={[styles.category, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]} />
-                ))}
-              </View>
-            ) : filteredCategories.length ? (
-              <View style={styles.categories}>
-                {(categoryQuery ? filteredCategories : filteredCategories.slice(0, 8)).map((category) => (
-                  <Pressable
-                    key={category.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Browse ${category.name}`}
-                    onPress={() => router.push({ pathname: '/explore', params: { categoryId: category.id } })}
-                    style={[styles.category, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                  >
-                    <View style={[styles.categoryIcon, { backgroundColor: colors.primarySoft }]}>
-                      <Wrench size={18} color={colors.primaryDark} />
-                    </View>
-                    <Text style={[typography.caption, { color: colors.text, textAlign: 'center' }]} numberOfLines={2}>
-                      {category.name}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : (
-              <EmptyState
-                title={categoryQuery ? 'No matching categories' : 'No categories yet'}
-                message={categoryQuery ? 'Try a different search term.' : 'The service catalogue is being prepared.'}
+        {offerings.isError ? (
+          <ErrorState message="Popular services could not be loaded." onRetry={() => void offerings.refetch()} />
+        ) : offerings.isLoading ? (
+          <OfferingRailSkeleton />
+        ) : offerings.data?.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railContent} style={styles.rail}>
+            {offerings.data.slice(0, 8).map((offering) => (
+              <MarketplaceOfferingCard
+                key={offering.id}
+                offering={offering}
+                onPress={() => openOffering(offering)}
+                onBook={() => bookOffering(offering)}
               />
-            )}
-          </>
-        )}
-      </View>
-
-      {personalizedSections.map((section) => (
-        <View key={section.key}>
-          <SectionHeader title={section.title} subtitle="Based on your activity" />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalCards}>
-            {section.items.map((item) => (
-              <Card
-                key={item.id}
-                onPress={() => router.push({ pathname: '/provider/[id]', params: { id: item.id } })}
-                style={styles.miniCard}
-              >
-                <View style={styles.miniCardTop}>
-                  <Sparkles size={16} color={colors.primary} />
-                  <ArrowRight size={15} color={colors.textMuted} />
-                </View>
-                <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
-                  {item.businessName ?? 'Provider'}
-                </Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>View profile</Text>
-              </Card>
             ))}
           </ScrollView>
-        </View>
-      ))}
-
-      <View>
-        <SectionHeader
-          title={selectedLocation ? 'Nearby professionals' : 'Recommended professionals'}
-          subtitle={selectedLocation ? 'Close to your selected location' : 'Set a location for nearby matches'}
-          action={
-            <Pressable accessibilityRole="button" onPress={() => router.push('/explore')}>
-              <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600' }]}>View all</Text>
-            </Pressable>
-          }
-        />
-        {nearby.isError ? (
-          <ErrorState message="Providers could not be loaded." onRetry={refresh} />
-        ) : nearby.isLoading ? (
-          <ListSkeleton rows={3} />
-        ) : nearby.data?.items.length ? (
-          <View style={{ gap: spacing.md }}>
-            {nearby.data.items.map((provider) => (
-              <ProviderCard
-                key={provider.id}
-                provider={provider}
-                onPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
-              />
-            ))}
-          </View>
         ) : (
           <EmptyState
-            title="No professionals yet"
-            message="Try setting a location or browsing another category."
-            actionLabel="Set location"
-            onAction={() => router.push('/location')}
+            title="Services are being added"
+            message="Browse the full marketplace while providers publish their services."
+            actionLabel="Explore services"
+            onAction={() => router.push('/explore')}
           />
         )}
       </View>
 
-      <Card variant="elevated" style={[styles.promo, { backgroundColor: colors.primary, borderColor: colors.primaryDark }]}>
-        <View style={[styles.promoIcon, { backgroundColor: colors.gold }]}>
-          <ClipboardList size={22} color={colors.primaryDark} />
-        </View>
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={[typography.h3, { color: colors.white }]}>Can't find the right pro?</Text>
-          <Text style={[typography.small, { color: colors.white, opacity: 0.82 }]}>
-            Describe the job once and receive quotes from nearby professionals.
-          </Text>
-        </View>
+      <View>
+        <SectionHeader
+          title="Top Professionals"
+          subtitle="Highly rated professionals ready to help"
+          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
+        />
+        {topProfessionals.isError ? (
+          <ErrorState message="Top professionals could not be loaded." onRetry={() => void topProfessionals.refetch()} />
+        ) : topProfessionals.isLoading ? (
+          <ProfessionalRailSkeleton />
+        ) : topProfessionals.data?.items.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railContent} style={styles.rail}>
+            {topProfessionals.data.items.slice(0, 6).map((provider) => (
+              <MarketplaceProfessionalCard
+                key={provider.id}
+                provider={provider}
+                onPress={() => openProvider(provider.id)}
+                onBook={() => bookProvider(provider)}
+              />
+            ))}
+          </ScrollView>
+        ) : (
+          <EmptyState
+            title="No professionals yet"
+            message="Top professionals will appear here as providers publish their services."
+            actionLabel="Browse all"
+            onAction={() => router.push('/explore')}
+          />
+        )}
+      </View>
+
+      <View>
+        <SectionHeader
+          title={selectedLocation ? 'Professionals Near You' : 'Find Professionals Near You'}
+          subtitle={selectedLocation ? 'Close to your selected location' : 'Share your location to see who can reach you'}
+          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
+        />
+        {!selectedLocation ? (
+          <Card variant="muted" style={styles.locationCard}>
+            <View style={[styles.locationCardIcon, { backgroundColor: colors.surface }]}>
+              <MapPin size={22} color={colors.primaryDark} />
+            </View>
+            <View style={styles.locationCardCopy}>
+              <Text style={[typography.h3, { color: colors.text }]}>See who is close to you</Text>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>
+                Set your location to find providers within your area.
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Set your location"
+              onPress={() => router.push('/location')}
+              style={({ pressed }) => [styles.locationButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}
+            >
+              <Text style={[typography.button, { color: colors.textOnPrimary }]}>Set location</Text>
+            </Pressable>
+          </Card>
+        ) : nearby.isError ? (
+          <ErrorState message="Nearby professionals could not be loaded." onRetry={() => void nearby.refetch()} />
+        ) : nearby.isLoading ? (
+          <ProfessionalRailSkeleton />
+        ) : nearby.data?.items.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railContent} style={styles.rail}>
+            {nearby.data.items.slice(0, 6).map((provider) => (
+              <NearbyProviderCard key={provider.id} provider={provider} onPress={() => openProvider(provider.id)} />
+            ))}
+          </ScrollView>
+        ) : (
+          <EmptyState
+            title="No nearby professionals found"
+            message="Try a wider search or browse all professionals."
+            actionLabel="Browse all"
+            onAction={() => router.push('/explore')}
+          />
+        )}
+      </View>
+
+      <Card style={styles.stepsCard}>
+        <SectionHeader title="How BII LocalFinder Works" subtitle="Three simple steps to get help" />
+        {STEPS.map((step, index) => (
+          <View key={step.title} style={styles.step}>
+            <View style={[styles.stepNumber, { backgroundColor: colors.primarySoft }]}>
+              <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{index + 1}</Text>
+            </View>
+            <View style={styles.stepCopy}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{step.title}</Text>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{step.body}</Text>
+            </View>
+          </View>
+        ))}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Post a request"
-          onPress={() => router.push('/request/new')}
-          style={[styles.promoButton, { backgroundColor: colors.gold }]}
+          accessibilityLabel="Start exploring"
+          onPress={() => router.push('/explore')}
+          style={({ pressed }) => [styles.stepsAction, { borderColor: colors.primary }, pressed && styles.pressed]}
         >
-          <Text style={[typography.button, { color: colors.primaryDark }]}>Post request</Text>
+          <Search size={16} color={colors.primaryDark} />
+          <Text style={[typography.button, { color: colors.primaryDark }]}>Start exploring</Text>
         </Pressable>
       </Card>
 
-      <View style={{ paddingBottom: spacing.xxl }}>
-        <SectionHeader title="Top rated" subtitle="Highly reviewed by clients" />
-        {featured.isError ? (
-          <ErrorState message="Top rated professionals could not be loaded." onRetry={refresh} />
-        ) : featured.isLoading ? (
-          <ListSkeleton rows={2} />
-        ) : featured.data?.items.length ? (
-          <View style={{ gap: spacing.md }}>
-            {featured.data.items.slice(0, 3).map((provider) => (
-              <ProviderCard
-                key={provider.id}
-                provider={provider}
-                onPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
-              />
-            ))}
+      <Card variant="elevated" style={[styles.providerCta, { backgroundColor: colors.primary, borderColor: colors.primaryDark }]}>
+        <View style={[styles.providerCtaIcon, { backgroundColor: colors.gold }]}>
+          <BriefcaseBusiness size={24} color={colors.primaryDark} />
+        </View>
+        <Text style={[typography.h1, { color: colors.white }]}>Grow your business with BII LocalFinder</Text>
+        <Text style={[typography.small, styles.providerCtaBody]}>
+          Reach nearby customers, showcase your work and manage bookings in one place.
+        </Text>
+        <View style={styles.providerCtaPoints}>
+          <View style={styles.providerCtaPoint}>
+            <CheckCircle2 size={14} color={colors.gold} />
+            <Text style={[typography.caption, styles.providerCtaPointText]}>Get discovered locally</Text>
           </View>
-        ) : null}
-      </View>
+          <View style={styles.providerCtaPoint}>
+            <CheckCircle2 size={14} color={colors.gold} />
+            <Text style={[typography.caption, styles.providerCtaPointText]}>Receive more requests</Text>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Join as a provider"
+          onPress={() => router.push('/become-provider')}
+          style={({ pressed }) => [styles.providerCtaButton, { backgroundColor: colors.gold }, pressed && styles.pressed]}
+        >
+          <Text style={[typography.button, { color: colors.primaryDark }]}>Join as a Provider</Text>
+          <ArrowRight size={16} color={colors.primaryDark} />
+        </Pressable>
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.xl },
+  content: { gap: spacing.xl, paddingBottom: spacing.xxxl },
   hero: {
     marginHorizontal: -spacing.lg,
     marginTop: -spacing.lg,
@@ -467,81 +486,107 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
   },
-  heroImage: { position: 'absolute', top: 0, left: 0 },
-  heroShade: {
-    backgroundColor: 'rgba(2, 16, 13, 0.3)',
-  },
-  heroOrb: {
+  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4, 38, 29, 0.72)' },
+  heroGlow: {
     position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    top: -110,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(216, 166, 78, 0.18)',
+    top: -120,
     right: -70,
   },
-  heroRing: {
-    position: 'absolute',
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    borderWidth: 1,
-    bottom: 86,
-    right: 28,
-  },
-  heroContent: { gap: spacing.lg, zIndex: 1 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  eyebrowDot: { width: 6, height: 6, borderRadius: 3 },
-  slideCaption: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
+  heroContent: { gap: spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  avatarButton: { width: 38, height: 38, borderRadius: 19, overflow: 'hidden' },
+  heroCopy: { gap: spacing.sm },
+  heroSubtitle: { color: 'rgba(255,255,255,0.82)', maxWidth: 310 },
   location: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: borderWidth.thin,
-    borderRadius: radius.md,
-    padding: spacing.md,
-  },
-  slides: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  slideHit: { minWidth: hit.compact, minHeight: hit.compact, alignItems: 'center', justifyContent: 'center' },
-  slideDot: { height: 6, borderRadius: radius.pill },
-  quickActions: { flexDirection: 'row', gap: spacing.sm },
-  quickAction: { flex: 1, minWidth: 0, padding: spacing.md, gap: spacing.sm },
-  quickIcon: { width: 38, height: 38, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  trustStrip: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.sm,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.lg,
-    borderWidth: borderWidth.thin,
-  },
-  trustPill: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.pill,
-    borderWidth: borderWidth.thin,
-  },
-  trustIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  category: {
-    width: '31%',
-    minHeight: 100,
-    borderRadius: radius.md,
-    borderWidth: borderWidth.thin,
     padding: spacing.sm,
+  },
+  locationIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
+    backgroundColor: '#E6F1EC',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
   },
-  categoryIcon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  horizontalCards: { gap: spacing.md, paddingVertical: spacing.xs },
-  miniCard: { width: 168, gap: spacing.sm },
-  miniCardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  promo: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
-  promoIcon: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  promoButton: { minHeight: hit.min, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md },
+  locationText: { flex: 1, gap: 1 },
+  trustRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  trustPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  trustText: { color: 'rgba(255,255,255,0.82)' },
+  rail: { marginHorizontal: -spacing.lg },
+  railContent: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
+  promo: { borderRadius: radius.xl, padding: spacing.lg, gap: spacing.lg },
+  promoTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  promoIcon: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  promoCopy: { flex: 1, gap: spacing.xs },
+  promoBody: { color: 'rgba(255,255,255,0.82)' },
+  promoButton: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  skeletonRail: { flexDirection: 'row', gap: spacing.md },
+  skeletonCard: { width: 268, borderRadius: radius.xl, borderWidth: borderWidth.thin, padding: spacing.md, gap: spacing.sm },
+  skeletonTop: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
+  skeletonLines: { flex: 1, gap: spacing.sm },
+  nearbyCard: {
+    width: 244,
+    borderRadius: radius.lg,
+    borderWidth: borderWidth.thin,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  nearbyText: { flex: 1, gap: 3, minWidth: 0 },
+  nearbyNameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  nearbyMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  locationCard: { gap: spacing.md, alignItems: 'flex-start' },
+  locationCardIcon: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  locationCardCopy: { gap: spacing.xs },
+  locationButton: { minHeight: 46, borderRadius: radius.md, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center' },
+  stepsCard: { gap: spacing.sm },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingVertical: spacing.xs },
+  stepNumber: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  stepCopy: { flex: 1, gap: 2 },
+  stepsAction: {
+    marginTop: spacing.sm,
+    minHeight: 46,
+    borderRadius: radius.md,
+    borderWidth: borderWidth.thin,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  providerCta: { gap: spacing.md },
+  providerCtaIcon: { width: 50, height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  providerCtaBody: { color: 'rgba(255,255,255,0.82)' },
+  providerCtaPoints: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  providerCtaPoint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  providerCtaPointText: { color: 'rgba(255,255,255,0.86)' },
+  providerCtaButton: {
+    marginTop: spacing.xs,
+    minHeight: 48,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  pressed: { opacity: 0.86 },
 });

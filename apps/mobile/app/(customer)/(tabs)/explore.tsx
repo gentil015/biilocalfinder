@@ -1,12 +1,24 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Bookmark, Check, MapPin, Navigation, Scale, SlidersHorizontal, Sparkles } from 'lucide-react-native';
+import {
+  Bookmark,
+  Check,
+  ChevronRight,
+  LayoutList,
+  Map as MapIcon,
+  MapPin,
+  Navigation,
+  Scale,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import MapView, { Marker } from 'react-native-maps';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { ServiceCard } from '@/src/components/domain/ServiceCard';
+import { MarketplaceCategoryCard } from '@/src/components/marketplace/MarketplaceCategoryCard';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
 import { SectionHeader } from '@/src/components/ui/Card';
@@ -19,10 +31,12 @@ import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { MARKETPLACE_CATEGORIES, MARKETPLACE_HERO_IMAGE, type MarketplaceCategory } from '@/src/constants/marketplace';
 import { useCategories, useProviderSearch, useServiceSearch, useServices } from '@/src/hooks/queries';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { elevation } from '@/src/theme/elevation';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import { discoveryApi, type ProviderSearchParams } from '@/src/services/api/endpoints/discovery';
 import { parityCustomerApi } from '@/src/services/api/endpoints/parity-customer';
@@ -423,6 +437,40 @@ export default function ExploreScreen() {
     ...attributeChips,
   ].filter((c): c is { key: string; label: string } => Boolean(c));
 
+  const selectedCategory = categories.data?.find((category) => category.id === categoryId);
+  const activeMarketplaceSlug = selectedCategory
+    ? MARKETPLACE_CATEGORIES.find(
+        (category) =>
+          category.slug === selectedCategory.slug ||
+          category.name.toLowerCase() === selectedCategory.name.toLowerCase(),
+      )?.slug
+    : MARKETPLACE_CATEGORIES.find(
+        (category) => category.query.toLowerCase() === debouncedQuery.trim().toLowerCase(),
+      )?.slug;
+
+  const selectMarketplaceCategory = (category: MarketplaceCategory) => {
+    const matched = categories.data?.find(
+      (item) =>
+        item.slug === category.slug ||
+        item.name.toLowerCase() === category.name.toLowerCase(),
+    );
+    setServiceId(undefined);
+    if (matched) {
+      const nextCategoryId = categoryId === matched.id ? undefined : matched.id;
+      setCategoryId(nextCategoryId);
+      setQuery('');
+      setDebouncedQuery('');
+      router.setParams({ q: '', categoryId: nextCategoryId ?? '', serviceId: '' });
+      return;
+    }
+    const nextQuery =
+      debouncedQuery.trim().toLowerCase() === category.query.toLowerCase() ? '' : category.query;
+    setCategoryId(undefined);
+    setQuery(nextQuery);
+    setDebouncedQuery(nextQuery);
+    router.setParams({ q: nextQuery, categoryId: '', serviceId: '' });
+  };
+
   const clearAll = () => {
     setQuery(''); setDebouncedQuery(''); setCategoryId(undefined); setServiceId(undefined);
     setVerifiedOnly(false); setRadiusKm('15'); setSort('recommended');
@@ -483,45 +531,129 @@ export default function ExploreScreen() {
         />
       }
     >
-      <View style={[styles.searchHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <View style={styles.searchRow}>
-          <View style={styles.searchField}>
-            <SearchBar
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search providers or services"
-              onSubmitEditing={() => syncParams({ q: query.trim() || undefined })}
-              onClear={() => { setQuery(''); setDebouncedQuery(''); router.setParams({ q: '' }); }}
+      <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.subtle]}>
+        <Image source={MARKETPLACE_HERO_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <View style={styles.heroOverlay} />
+        <View style={styles.heroGlow} />
+        <View style={styles.heroContent}>
+          <View style={styles.brandRow}>
+            <View style={styles.brandDot} />
+            <Text style={[typography.eyebrow, { color: colors.white }]}>BII LOCALFINDER</Text>
+          </View>
+          <View style={styles.heroCopy}>
+            <Text style={[typography.h1, { color: colors.white }]}>Find trusted local help</Text>
+            <Text style={[typography.small, styles.heroSubtitle]}>
+              Search services and compare professionals near you.
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change search location"
+            onPress={() => router.push('/location')}
+            style={({ pressed }) => [styles.location, pressed && styles.pressed]}
+          >
+            <View style={styles.locationIcon}>
+              <MapPin size={16} color={colors.primaryDark} />
+            </View>
+            <View style={styles.locationText}>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>Searching near</Text>
+              <Text style={[typography.small, { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
+                {locationLabel}
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textMuted} />
+          </Pressable>
+          <View style={styles.searchRow}>
+            <View style={styles.searchField}>
+              <SearchBar
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search providers or services"
+                onSubmitEditing={() => syncParams({ q: query.trim() || undefined })}
+                onClear={() => { setQuery(''); setDebouncedQuery(''); router.setParams({ q: '' }); }}
+              />
+            </View>
+            <IconButton
+              icon={<SlidersHorizontal size={20} />}
+              label="Search filters and tools"
+              variant="surface"
+              size={52}
+              onPress={() => setShowFilters(true)}
+              badgeCount={activeFilterCount || undefined}
             />
           </View>
-          <IconButton
-            icon={<SlidersHorizontal size={20} />}
-            label="Search filters and tools"
-            variant="surface"
-            size={52}
-            onPress={() => setShowFilters(true)}
-            badgeCount={activeFilterCount || undefined}
-          />
         </View>
       </View>
 
-      <Pressable accessibilityRole="button" onPress={() => setShowFilters(true)} style={styles.resultStrip}>
-        <View style={styles.resultCopy}>
-          <Text style={[typography.h3, { color: colors.text }]}>
-            {resultTab === 'services'
-              ? `${serviceTotal} service${serviceTotal === 1 ? '' : 's'} found`
-              : results.data
-                ? serviceSearchEnabled
-                  ? `${results.data.total} professional${results.data.total === 1 ? '' : 's'} · ${serviceTotal} service${serviceTotal === 1 ? '' : 's'}`
-                  : `${results.data.total} professional${results.data.total === 1 ? '' : 's'} found`
-                : 'Searching…'}
-          </Text>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>
-            {activeSortLabel} · Within {radiusKm} km · {locationLabel}
-          </Text>
+      <View style={styles.categorySection}>
+        <View style={styles.sectionHeadingRow}>
+          <View style={styles.sectionHeadingCopy}>
+            <Text style={[typography.h2, { color: colors.text }]}>Browse categories</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>
+              Start with a category or refine with filters.
+            </Text>
+          </View>
+          {activeMarketplaceSlug ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear category"
+              onPress={clearAll}
+              hitSlop={8}
+            >
+              <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>Clear</Text>
+            </Pressable>
+          ) : null}
         </View>
-        <SlidersHorizontal size={16} color={colors.primary} />
-      </Pressable>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRail}>
+          {MARKETPLACE_CATEGORIES.map((category) => (
+            <MarketplaceCategoryCard
+              key={category.slug}
+              category={category}
+              selected={activeMarketplaceSlug === category.slug}
+              onPress={() => selectMarketplaceCategory(category)}
+            />
+          ))}
+        </ScrollView>
+      </View>
+
+      <View style={styles.resultsWrap}>
+        <View style={[styles.resultsToolbar, { backgroundColor: colors.surface, borderColor: colors.border }, elevation.subtle]}>
+          <View style={styles.resultCopy}>
+            <Text style={[typography.h3, { color: colors.text }]}>
+              {resultTab === 'services'
+                ? `${serviceTotal} service${serviceTotal === 1 ? '' : 's'} found`
+                : results.data
+                  ? serviceSearchEnabled
+                    ? `${results.data.total} professional${results.data.total === 1 ? '' : 's'} · ${serviceTotal} service${serviceTotal === 1 ? '' : 's'}`
+                    : `${results.data.total} professional${results.data.total === 1 ? '' : 's'} found`
+                  : 'Searching…'}
+            </Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
+              {activeSortLabel} · Within {radiusKm} km · {locationLabel}
+            </Text>
+          </View>
+          <View style={[styles.viewToggle, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Show list view"
+              accessibilityState={{ selected: viewMode === 'list' }}
+              onPress={() => setViewMode('list')}
+              style={[styles.viewToggleItem, viewMode === 'list' && { backgroundColor: colors.surface }]}
+            >
+              <LayoutList size={17} color={viewMode === 'list' ? colors.primaryDark : colors.textMuted} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Show map view"
+              accessibilityState={{ selected: viewMode === 'map' }}
+              onPress={() => setViewMode('map')}
+              style={[styles.viewToggleItem, viewMode === 'map' && { backgroundColor: colors.surface }]}
+            >
+              <MapIcon size={17} color={viewMode === 'map' ? colors.primaryDark : colors.textMuted} />
+            </Pressable>
+          </View>
+        </View>
+      </View>
 
       {serviceSearchEnabled ? (
         <View style={styles.tabsWrap}>
@@ -878,23 +1010,72 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, gap: spacing.sm },
-  searchHeader: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
+  root: { flex: 1, gap: spacing.lg, paddingBottom: spacing.sm },
+  hero: {
+    padding: spacing.xl,
+    paddingTop: spacing.lg,
+    gap: spacing.lg,
+    overflow: 'hidden',
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
   },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  searchField: { flex: 1 },
-  resultStrip: {
+  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4, 38, 29, 0.8)' },
+  heroGlow: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(216, 166, 78, 0.2)',
+    top: -110,
+    right: -60,
+  },
+  heroContent: { gap: spacing.lg },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  heroCopy: { gap: spacing.xs },
+  heroSubtitle: { color: 'rgba(255,255,255,0.82)', maxWidth: 320 },
+  location: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    padding: spacing.sm,
+  },
+  locationIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
+    backgroundColor: '#E6F1EC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationText: { flex: 1, gap: 1 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  searchField: { flex: 1 },
+  categorySection: { gap: spacing.md },
+  sectionHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+  },
+  sectionHeadingCopy: { flex: 1, gap: 2 },
+  categoryRail: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
+  resultsWrap: { paddingHorizontal: spacing.lg },
+  resultsToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
   },
   resultCopy: { flex: 1, gap: 2 },
+  viewToggle: { flexDirection: 'row', padding: 3, borderRadius: radius.pill, borderWidth: 1, gap: 2 },
+  viewToggleItem: { width: 38, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.86 },
   activeFilters: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, flexGrow: 0 },
   tabsWrap: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
   servicesSection: { gap: spacing.sm, paddingBottom: spacing.sm },

@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter, useSegments } from 'expo-router';
-import { BellOff, MessageCircle, Plus } from 'lucide-react-native';
+import { ArrowLeft, BellOff, MessageCircle, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Avatar, Badge } from '@/src/components/ui/Badges';

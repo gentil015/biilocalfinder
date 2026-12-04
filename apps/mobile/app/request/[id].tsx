@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
-import { ChevronDown, ChevronUp, MessageCircle } from 'lucide-react-native';
+import { ArrowLeft, CalendarDays, ChevronDown, ChevronUp, MapPin, MessageCircle } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image as RNImage, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { QuoteCard } from '@/src/components/domain/QuoteCard';
@@ -16,6 +16,7 @@ import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { categoryImageForText } from '@/src/constants/marketplace';
 import { useI18n } from '@/src/i18n';
 import { queryKeys, useQuotes, useRequest } from '@/src/hooks/queries';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
@@ -29,7 +30,7 @@ export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors } = useTheme();
+  const { colors, elevation } = useTheme();
   const { t } = useI18n();
   const pricingLabel = usePricingLabel();
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
@@ -115,22 +116,65 @@ export default function RequestDetailScreen() {
     attributeValue?: unknown;
   }>;
   const canCancel = !['CANCELLED', 'BOOKED', 'EXPIRED'].includes(data.status);
+  const quoteCount = quotes.data?.length ?? 0;
+  const locationLabel = data.location?.label ?? data.location?.city ?? data.locationNote;
+  const requestDate = `${formatDate(data.preferredDate)}${data.preferredTime ? ` · ${data.preferredTime}` : ''}`;
+  const heroPhoto = images.find((image) => image.uri)?.uri;
+  const heroImage = heroPhoto
+    ? { uri: heroPhoto }
+    : categoryImageForText(`${data.title} ${data.service?.name ?? ''} ${data.description ?? ''}`);
+
   return (
-    <Screen>
-      <AppScreenHeader title="Request details" subtitle={data.service?.name ?? 'Service request'} />
-      <ScrollView contentContainerStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl }}>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
-          <Text style={[typography.h2, { color: colors.text, flex: 1 }]}>{data.title}</Text>
-          <Badge label={statusLabel.request(data.status)} tone={data.status === 'CANCELLED' ? 'danger' : data.status === 'BOOKED' ? 'success' : 'accent'} />
-        </View>
-        <Notice message={notice?.message ?? null} tone={notice?.tone} />
-        <Card variant="muted">
-          <Text style={[typography.body, { color: colors.textSecondary }]}>{data.description}</Text>
-          <View style={styles.details}>
-            <Detail label="Preferred date" value={`${formatDate(data.preferredDate)} ${data.preferredTime ?? ''}`.trim()} />
-            <Detail label="Budget" value={formatMoney(data.budgetMax ?? data.budgetMin)} />
-            <Detail label="Visibility" value={data.isPublic ? 'Public' : 'Private'} />
+    <Screen padded={false} contentStyle={styles.scrollContent}>
+      <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.raised]}>
+        <RNImage source={heroImage} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <View style={styles.heroOverlay} />
+        <View style={styles.heroGlow} />
+        <View style={styles.heroContent}>
+          <View style={styles.heroTop}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={() => router.back()}
+              style={({ pressed }) => [styles.heroAction, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, elevation.subtle, pressed && styles.pressed]}
+            >
+              <ArrowLeft size={20} color={colors.text} />
+            </Pressable>
+            <Badge label={statusLabel.request(data.status)} tone={data.status === 'CANCELLED' ? 'danger' : data.status === 'BOOKED' ? 'success' : 'accent'} />
           </View>
+
+          <View style={styles.heroCopy}>
+            <Text style={[typography.eyebrow, { color: colors.gold }]}>
+              {data.service?.name ?? data.serviceOffering?.title ?? 'Service request'}
+            </Text>
+            <Text style={[typography.display, { color: colors.white }]} numberOfLines={3}>{data.title}</Text>
+            <View style={styles.heroMeta}>
+              <View style={styles.heroPill}>
+                <CalendarDays size={14} color="rgba(255,255,255,0.8)" />
+                <Text style={[typography.caption, { color: 'rgba(255,255,255,0.82)' }]}>{requestDate}</Text>
+              </View>
+              {locationLabel ? (
+                <View style={[styles.heroPill, styles.heroLocation]}>
+                  <MapPin size={14} color="rgba(255,255,255,0.8)" />
+                  <Text style={[typography.caption, { color: 'rgba(255,255,255,0.82)' }]} numberOfLines={1}>{locationLabel}</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+
+          <View style={styles.heroStats}>
+            <HeroFact label="Budget" value={formatMoney(data.budgetMax ?? data.budgetMin)} />
+            <HeroFact label="Quotes" value={String(quoteCount)} />
+            <HeroFact label="Visibility" value={data.isPublic ? 'Public' : 'Private'} />
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.body}>
+        <Notice message={notice?.message ?? null} tone={notice?.tone} />
+        <Card variant="elevated" style={styles.briefCard}>
+          <Text style={[typography.eyebrow, { color: colors.primary }]}>REQUEST BRIEF</Text>
+          <Text style={[typography.body, { color: colors.textSecondary }]}>{data.description}</Text>
         </Card>
 
         {data.serviceOffering ? (
@@ -170,11 +214,11 @@ export default function RequestDetailScreen() {
           <Card variant="muted" style={{ gap: spacing.sm }}>
             <Text style={[typography.bodyStrong, { color: colors.text }]}>Photos ({images.length})</Text>
             {images.some((image) => image.uri) ? (
-              <View style={styles.imageRow}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.imageRow}>
                 {images.filter((image) => image.uri).map((image, index) => (
                   <ExpoImage key={`${image.label}-${index}`} source={{ uri: image.uri! }} style={styles.image} contentFit="cover" />
                 ))}
-              </View>
+              </ScrollView>
             ) : null}
             {images.map((image, index) => (
               <Text key={`${image.label}-${index}`} style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>{image.label}</Text>
@@ -205,7 +249,7 @@ export default function RequestDetailScreen() {
         ) : null}
 
         <View>
-          <SectionHeader title={`Quotes (${quotes.data?.length ?? 0})`} subtitle="Compare offers and respond" />
+          <SectionHeader title={`Quotes (${quoteCount})`} subtitle="Compare offers and respond" />
           {quotes.data?.length ? (
             <View style={{ gap: spacing.md }}>
               {quotes.data.map((quote) => {
@@ -272,7 +316,7 @@ export default function RequestDetailScreen() {
         </View>
 
         {canCancel ? <Button label="Cancel request" variant="danger" onPress={() => setConfirmCancel(true)} /> : null}
-      </ScrollView>
+      </View>
       <ConfirmDialog
         visible={confirmCancel}
         title="Cancel request?"
@@ -284,6 +328,16 @@ export default function RequestDetailScreen() {
         onCancel={() => setConfirmCancel(false)}
       />
     </Screen>
+  );
+}
+
+function HeroFact({ label, value }: { label: string; value: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.heroFact}>
+      <Text style={[typography.bodyStrong, { color: colors.white }]} numberOfLines={1}>{value}</Text>
+      <Text style={[typography.caption, styles.heroFactLabel]} numberOfLines={1}>{label}</Text>
+    </View>
   );
 }
 
@@ -322,10 +376,43 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  scrollContent: { paddingBottom: spacing.xxl },
+  hero: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+    overflow: 'hidden',
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+  },
+  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4, 38, 29, 0.78)' },
+  heroGlow: {
+    position: 'absolute',
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    backgroundColor: 'rgba(216, 166, 78, 0.18)',
+    top: -125,
+    right: -75,
+  },
+  heroContent: { gap: spacing.lg },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  heroAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1 },
+  heroCopy: { gap: spacing.sm },
+  heroMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  heroPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 5, maxWidth: '100%' },
+  heroLocation: { flexShrink: 1 },
+  heroStats: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRadius: radius.lg, paddingVertical: spacing.md },
+  heroFact: { flex: 1, alignItems: 'center', gap: 1, paddingHorizontal: spacing.xs },
+  heroFactLabel: { color: 'rgba(255,255,255,0.7)', textAlign: 'center' },
+  body: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.lg },
+  briefCard: { gap: spacing.sm },
+  pressed: { opacity: 0.85 },
   quoteBlock: { gap: spacing.sm },
   details: { gap: spacing.sm, marginTop: spacing.md },
   detail: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: 2 },
   counterHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  imageRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  image: { width: 72, height: 72, borderRadius: radius.sm },
+  imageRow: { gap: spacing.sm },
+  image: { width: 112, height: 96, borderRadius: radius.md },
 });

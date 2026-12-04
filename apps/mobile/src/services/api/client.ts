@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { fetch as expoFetch } from 'expo/fetch';
 import { API_TIMEOUT_MS, API_URL } from '@/src/constants/config';
 import { useAppStore } from '@/src/stores/app.store';
 import { tokenStore } from '@/src/services/storage/token-store';
@@ -16,6 +17,18 @@ let unauthorizedHandler: UnauthorizedHandler | null = null;
 let refreshInFlight: Promise<boolean> | null = null;
 let activeQueryClient: QueryClient | null = null;
 
+const devLogging = typeof __DEV__ !== 'undefined' && __DEV__;
+
+// Vercel can serve Brotli when the client advertises it, but React Native's
+// fetch does not reliably decode Brotli on every platform. Ask for gzip, which
+// the native networking stack handles transparently.
+const ACCEPT_ENCODING = 'gzip';
+
+function describeError(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  return String(error);
+}
+
 export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
   unauthorizedHandler = handler;
 }
@@ -32,6 +45,7 @@ async function buildHeaders(options: ApiRequestOptions): Promise<HeadersInit> {
   const headers = new Headers(options.headers);
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (!isFormData && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (!headers.has('Accept-Encoding')) headers.set('Accept-Encoding', ACCEPT_ENCODING);
 
   if (options.auth !== false) {
     const tokens = await tokenStore.read();
@@ -49,9 +63,9 @@ async function refreshAccess(): Promise<boolean> {
       const tokens = await tokenStore.read();
       if (!tokens?.refreshToken) return false;
       try {
-        const response = await fetch(`${API_URL}/api/auth/refresh`, {
+        const response = await expoFetch(`${API_URL}/api/auth/refresh`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Accept-Encoding': ACCEPT_ENCODING },
           body: JSON.stringify({ refreshToken: tokens.refreshToken }),
         });
         if (!response.ok) return false;
@@ -63,7 +77,8 @@ async function refreshAccess(): Promise<boolean> {
         if (!data.accessToken || !data.refreshToken) return false;
         await tokenStore.save(data);
         return true;
-      } catch {
+      } catch (error) {
+        if (devLogging) console.warn('[api] token refresh failed', describeError(error));
         return false;
       }
     })().finally(() => {
@@ -99,13 +114,18 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const send = async (): Promise<Response> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const isFormDataBody = typeof FormData !== 'undefined' && init.body instanceof FormData;
+    // Expo's fetch decodes Brotli/Zstd from Vercel correctly, but cannot
+    // serialize React Native's { uri } FormData parts for uploads.
+    const requestFetch = isFormDataBody ? fetch : (expoFetch as unknown as typeof fetch);
     try {
-      return await fetch(url, {
+      return await requestFetch(url, {
         ...init,
         headers: await buildHeaders({ ...options, auth }),
         signal: controller.signal,
       });
     } catch (error) {
+      if (devLogging) console.warn(`[api] ${method} ${cleanPath} transport failed`, describeError(error));
       if (error instanceof Error && error.name === 'AbortError') {
         throw new ApiError(408, friendlyStatus(408));
       }
@@ -151,11 +171,24 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
         await new Promise((resolve) => setTimeout(resolve, backoffMs(attempt)));
         continue;
       }
-      throw await ApiError.fromResponse(response);
+      const apiError = await ApiError.fromResponse(response);
+      if (devLogging) console.warn(`[api] ${method} ${cleanPath} -> ${response.status}`, apiError.message);
+      throw apiError;
     }
 
     const text = await response.text();
-    return (text ? JSON.parse(text) : null) as T;
+    if (!text) return null as T;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      if (devLogging) {
+        console.warn(
+          `[api] ${method} ${cleanPath} returned invalid JSON (status ${response.status}, ${response.headers.get('content-type') ?? 'no content-type'})`,
+          text.slice(0, 300),
+        );
+      }
+      throw new ApiError(response.status, friendlyStatus(response.status));
+    }
   }
 
   throw new ApiError(0, friendlyStatus(0));

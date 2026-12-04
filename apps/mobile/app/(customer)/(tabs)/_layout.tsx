@@ -1,5 +1,5 @@
 import { Tabs, useFocusEffect } from 'expo-router';
-import { Compass, Home, ListChecks, MessageCircle, UserRound } from 'lucide-react-native';
+import { CalendarCheck, Compass, Home, MessageCircle, UserRound } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
@@ -24,7 +24,7 @@ export default function CustomerTabsLayout() {
     <Tabs screenOptions={getTabScreenOptions(colors, bottom)}>
       <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: ({ color, size }) => <Home size={size} color={color} /> }} />
       <Tabs.Screen name="explore" options={{ title: 'Explore', tabBarIcon: ({ color, size }) => <Compass size={size} color={color} /> }} />
-      <Tabs.Screen name="requests" options={{ title: 'Requests', tabBarIcon: ({ color, size }) => <ListChecks size={size} color={color} /> }} />
+      <Tabs.Screen name="requests" options={{ title: 'Bookings', tabBarIcon: ({ color, size }) => <CalendarCheck size={size} color={color} /> }} />
       <Tabs.Screen
         name="messages"
         options={{

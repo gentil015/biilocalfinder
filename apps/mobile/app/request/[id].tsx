@@ -3,7 +3,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { ArrowLeft, CalendarDays, ChevronDown, ChevronUp, MapPin, MessageCircle } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image as RNImage, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { QuoteCard } from '@/src/components/domain/QuoteCard';
@@ -127,7 +127,7 @@ export default function RequestDetailScreen() {
   return (
     <Screen padded={false} contentStyle={styles.scrollContent}>
       <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.raised]}>
-        <RNImage source={heroImage} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <ExpoImage source={heroImage} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} />
         <View style={styles.heroOverlay} />
         <View style={styles.heroGlow} />
         <View style={styles.heroContent}>

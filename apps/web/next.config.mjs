@@ -72,7 +72,10 @@ const nextConfig = {
   poweredByHeader: false,
   experimental: { cpus: 2 },
   images: {
-    remotePatterns: [{ protocol: 'http', hostname: 'localhost' }],
+    remotePatterns: [
+      { protocol: 'http', hostname: 'localhost' },
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
+    ],
   },
   async headers() {
     return [

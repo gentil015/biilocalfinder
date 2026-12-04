@@ -1,5 +1,6 @@
 import { BadgeCheck, MapPin, Star } from 'lucide-react-native';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { categoryImageForText } from '@/src/constants/marketplace';
@@ -40,7 +41,7 @@ export function MarketplaceOfferingCard({
       ]}
     >
       <View style={styles.imageWrap}>
-        <Image source={image} style={styles.image} resizeMode="cover" />
+        <Image source={image} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={150} />
         <View style={[styles.imageBadge, { backgroundColor: colors.surface }]}>
           <Text style={[typography.caption, { color: colors.primaryDark }]} numberOfLines={1}>
             {category}

@@ -1,5 +1,6 @@
 import { CalendarDays, ChevronRight, MapPin } from 'lucide-react-native';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Badge } from '@/src/components/ui/Badges';
 import { categoryImageForText } from '@/src/constants/marketplace';
@@ -44,7 +45,7 @@ export function MarketplaceRequestCard({
       ]}
     >
       <View style={styles.top}>
-        <Image source={categoryImageForText(`${serviceName} ${description}`)} style={styles.thumb} resizeMode="cover" />
+        <Image source={categoryImageForText(`${serviceName} ${description}`)} style={styles.thumb} contentFit="cover" cachePolicy="memory-disk" transition={150} />
         <View style={styles.heading}>
           <View style={styles.titleRow}>
             <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>

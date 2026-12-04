@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import type { MarketplaceCategory } from '@/src/constants/marketplace';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -27,7 +28,13 @@ export function MarketplaceCategoryCard({
         pressed && styles.pressed,
       ]}
     >
-      <Image source={category.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <Image
+        source={category.image}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        transition={150}
+      />
       <View style={[styles.scrim, selected && styles.selectedScrim]} />
       <View style={styles.content}>
         <View style={styles.text}>

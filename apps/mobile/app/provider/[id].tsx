@@ -15,7 +15,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { Image as RNImage, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ProviderServicesCatalogue } from '@/src/components/domain/ProviderServicesCatalogue';
@@ -212,7 +212,7 @@ export default function ProviderDetailScreen() {
     <Screen padded={false} edges={['top', 'bottom']}>
       <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.heroWrap, { backgroundColor: colors.primaryDark }]}>
-          <RNImage source={heroImage} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={heroImage} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={200} />
           <View style={styles.heroOverlay} />
           <View style={styles.heroGlow} />
           <View style={styles.heroTop}>

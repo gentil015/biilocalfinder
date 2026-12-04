@@ -461,7 +461,7 @@ export default function NewServiceRequestScreen() {
         {selectedServiceOfferingId ? (
           <Card variant="elevated" style={styles.highlightCard}>
             <View style={styles.highlightRow}>
-              <Image source={categoryImageForText(selectedServiceName)} style={styles.highlightImage} resizeMode="cover" />
+              <ExpoImage source={categoryImageForText(selectedServiceName)} style={styles.highlightImage} contentFit="cover" cachePolicy="memory-disk" transition={150} />
               <View style={styles.highlightCopy}>
                 <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('requests.simple.preselected')}</Text>
                 <Text style={[typography.h3, { color: colors.text }]} numberOfLines={2}>

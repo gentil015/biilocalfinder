@@ -29,6 +29,7 @@ import { offeringsApi, searchApi, type ProviderSearchItem } from '@/lib/api';
 import { formatBusinessName } from '@/lib/format';
 import {
   MARKETPLACE_CATEGORIES,
+  MARKETPLACE_CATEGORY_IMAGES,
   isVerified,
   offeringForProvider,
   offeringTitle,
@@ -232,7 +233,7 @@ export function MarketplaceHome() {
               </Link>
             </div>
             <div className="relative h-36 overflow-hidden rounded-[24px] md:hidden">
-              <Image src="/images/categories/cleaning.png" alt="Professional at work" fill sizes="100vw" className="object-cover" />
+              <Image src={MARKETPLACE_CATEGORY_IMAGES.cleaning} alt="Professional at work" fill sizes="100vw" className="object-cover" />
             </div>
             <div className="hidden md:block" />
           </div>
@@ -397,7 +398,7 @@ export function MarketplaceHome() {
           <div className="grid md:grid-cols-2">
             <div className="relative min-h-[230px] md:min-h-full">
               <Image
-                src="/images/categories/construction.png"
+                src={MARKETPLACE_CATEGORY_IMAGES.construction}
                 alt="Professional service provider working"
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"

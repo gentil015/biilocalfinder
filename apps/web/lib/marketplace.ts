@@ -6,90 +6,106 @@ export type MarketplaceCategory = {
   query: string;
 };
 
+const CLOUDINARY_BASE = 'https://res.cloudinary.com/hwm4as8a/image/upload';
+
+/** Remote category artwork. */
+export const MARKETPLACE_CATEGORY_IMAGES = {
+  cleaning: `${CLOUDINARY_BASE}/v1796424488/cleaning.png`,
+  plumbing: `${CLOUDINARY_BASE}/v1796425162/plumbing.png`,
+  electrical: `${CLOUDINARY_BASE}/v1796424748/electrical.png`,
+  painting: `${CLOUDINARY_BASE}/v1796425140/painting.png`,
+  photography: `${CLOUDINARY_BASE}/v1796425153/photography.png`,
+  construction: `${CLOUDINARY_BASE}/v1796424737/construction.png`,
+  transport: `${CLOUDINARY_BASE}/v1796425180/transport.png`,
+  events: `${CLOUDINARY_BASE}/v1796425129/events.png`,
+  beauty: `${CLOUDINARY_BASE}/f_auto,q_auto/beauty`,
+  technology: `${CLOUDINARY_BASE}/v1796425172/technology.png`,
+} as const;
+
 export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
   {
     slug: 'cleaning',
     name: 'Cleaning',
     hint: 'Homes and offices',
-    image: '/images/categories/cleaning.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.cleaning,
     query: 'cleaning',
   },
   {
     slug: 'plumbing',
     name: 'Plumbing',
     hint: 'Leaks and fittings',
-    image: '/images/categories/plumbing.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.plumbing,
     query: 'plumbing',
   },
   {
     slug: 'electrical',
     name: 'Electrical',
     hint: 'Wiring and repairs',
-    image: '/images/categories/electrical.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.electrical,
     query: 'electrical',
   },
   {
     slug: 'painting',
     name: 'Painting',
     hint: 'Interior and exterior',
-    image: '/images/categories/painting.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.painting,
     query: 'painting',
   },
   {
     slug: 'photography',
     name: 'Photography',
     hint: 'Events and portraits',
-    image: '/images/categories/photography.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.photography,
     query: 'photography',
   },
   {
     slug: 'construction',
     name: 'Construction',
     hint: 'Build and renovate',
-    image: '/images/categories/construction.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.construction,
     query: 'construction',
   },
   {
     slug: 'transport',
     name: 'Transport',
     hint: 'Moving and delivery',
-    image: '/images/categories/transport.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.transport,
     query: 'transport',
   },
   {
     slug: 'events',
     name: 'Events',
     hint: 'Planning and decor',
-    image: '/images/categories/events.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.events,
     query: 'events',
   },
   {
     slug: 'beauty',
     name: 'Beauty',
     hint: 'Salon and styling',
-    image: '/images/categories/beauty.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.beauty,
     query: 'beauty',
   },
   {
     slug: 'technology',
     name: 'Technology',
     hint: 'IT and devices',
-    image: '/images/categories/technology.png',
+    image: MARKETPLACE_CATEGORY_IMAGES.technology,
     query: 'technology',
   },
 ];
 
 const IMAGE_KEYWORDS: Array<{ match: string[]; image: string }> = [
-  { match: ['clean'], image: '/images/categories/cleaning.png' },
-  { match: ['plumb', 'pipe', 'water heater', 'leak'], image: '/images/categories/plumbing.png' },
-  { match: ['electric', 'wiring', 'solar', 'cctv'], image: '/images/categories/electrical.png' },
-  { match: ['paint', 'decor'], image: '/images/categories/painting.png' },
-  { match: ['photo', 'video', 'camera'], image: '/images/categories/photography.png' },
-  { match: ['construct', 'build', 'mason', 'roof', 'carpent'], image: '/images/categories/construction.png' },
-  { match: ['transport', 'driver', 'moving', 'delivery', 'taxi'], image: '/images/categories/transport.png' },
-  { match: ['event', 'wedding', 'party'], image: '/images/categories/events.png' },
-  { match: ['beauty', 'hair', 'makeup', 'salon', 'spa'], image: '/images/categories/beauty.png' },
-  { match: ['computer', 'laptop', 'it ', 'software', 'website', 'tech', 'network'], image: '/images/categories/technology.png' },
+  { match: ['clean'], image: MARKETPLACE_CATEGORY_IMAGES.cleaning },
+  { match: ['plumb', 'pipe', 'water heater', 'leak'], image: MARKETPLACE_CATEGORY_IMAGES.plumbing },
+  { match: ['electric', 'wiring', 'solar', 'cctv'], image: MARKETPLACE_CATEGORY_IMAGES.electrical },
+  { match: ['paint', 'decor'], image: MARKETPLACE_CATEGORY_IMAGES.painting },
+  { match: ['photo', 'video', 'camera'], image: MARKETPLACE_CATEGORY_IMAGES.photography },
+  { match: ['construct', 'build', 'mason', 'roof', 'carpent'], image: MARKETPLACE_CATEGORY_IMAGES.construction },
+  { match: ['transport', 'driver', 'moving', 'delivery', 'taxi'], image: MARKETPLACE_CATEGORY_IMAGES.transport },
+  { match: ['event', 'wedding', 'party'], image: MARKETPLACE_CATEGORY_IMAGES.events },
+  { match: ['beauty', 'hair', 'makeup', 'salon', 'spa'], image: MARKETPLACE_CATEGORY_IMAGES.beauty },
+  { match: ['computer', 'laptop', 'it ', 'software', 'website', 'tech', 'network'], image: MARKETPLACE_CATEGORY_IMAGES.technology },
 ];
 
 export function categoryImageForText(text?: string | null): string {

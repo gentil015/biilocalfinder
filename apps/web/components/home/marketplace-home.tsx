@@ -232,7 +232,7 @@ export function MarketplaceHome() {
               </Link>
             </div>
             <div className="relative h-36 overflow-hidden rounded-[24px] md:hidden">
-              <Image src="/images/categories/cleaning.jpg" alt="Professional at work" fill sizes="100vw" className="object-cover" />
+              <Image src="/images/categories/cleaning.png" alt="Professional at work" fill sizes="100vw" className="object-cover" />
             </div>
             <div className="hidden md:block" />
           </div>
@@ -397,7 +397,7 @@ export function MarketplaceHome() {
           <div className="grid md:grid-cols-2">
             <div className="relative min-h-[230px] md:min-h-full">
               <Image
-                src="/images/categories/construction.jpg"
+                src="/images/categories/construction.png"
                 alt="Professional service provider working"
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"

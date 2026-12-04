@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Info, TriangleAlert } from 'lucide-react-native';
+import { CircleCheck, CircleX, Info, TriangleAlert } from '@/src/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';

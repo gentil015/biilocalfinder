@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Bookmark, Building2, FileText, Flag, Heart, LogOut, MapPin, Scale, Settings2, ShieldCheck, Sparkles, UserPlus, UserRound } from 'lucide-react-native';
+import { Bell, Bookmark, Building2, FileText, Flag, Heart, LogOut, MapPin, Scale, Settings2, ShieldCheck, Sparkles, UserPlus, UserRound } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';

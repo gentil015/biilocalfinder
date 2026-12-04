@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

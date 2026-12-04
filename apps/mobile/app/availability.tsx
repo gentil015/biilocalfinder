@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays } from 'lucide-react-native';
+import { CalendarDays } from '@/src/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

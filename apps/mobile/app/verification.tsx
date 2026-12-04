@@ -13,7 +13,7 @@ import {
   TriangleAlert,
   Upload,
   Wrench,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

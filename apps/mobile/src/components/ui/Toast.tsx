@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { CircleCheck, CircleX, Info, X } from 'lucide-react-native';
+import { CircleCheck, CircleX, Info, X } from '@/src/components/icons';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { hit, motion, radius, spacing, typography } from '@/src/theme/metrics';

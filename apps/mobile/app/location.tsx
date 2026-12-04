@@ -1,4 +1,4 @@
-import { LocateFixed, MapPin, Navigation } from 'lucide-react-native';
+import { LocateFixed, MapPin, Navigation } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';

@@ -1,4 +1,4 @@
-import { Calendar, Check, Clock, X } from 'lucide-react-native';
+import { Calendar, Check, Clock, X } from '@/src/components/icons';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';

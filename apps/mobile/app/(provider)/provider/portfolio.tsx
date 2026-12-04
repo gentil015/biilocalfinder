@@ -14,7 +14,7 @@ import {
   MapPin,
   Pencil,
   Trash2,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, Switch, View } from 'react-native';

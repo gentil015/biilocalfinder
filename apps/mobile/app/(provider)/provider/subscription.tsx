@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, CreditCard, RefreshCw, WalletCards } from 'lucide-react-native';
+import { ArrowUpRight, CreditCard, RefreshCw, WalletCards } from '@/src/components/icons';
 import { useState } from 'react';
 import { Linking, RefreshControl, View } from 'react-native';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';

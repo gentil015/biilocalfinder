@@ -1,4 +1,4 @@
-import { CalendarDays, CreditCard } from 'lucide-react-native';
+import { CalendarDays, CreditCard } from '@/src/components/icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Badge } from '@/src/components/ui/Badges';

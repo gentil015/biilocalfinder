@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { X } from 'lucide-react-native';
+import { X } from '@/src/components/icons';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';

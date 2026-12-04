@@ -12,7 +12,6 @@
       "bundleIdentifier": "com.biitechnologies.localfinder",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "BII LocalFinder uses your location to show professionals and services near you. You can choose a location manually instead.",
-        "NSCameraUsageDescription": "Take photos of the work needed or add images to your provider portfolio.",
         "NSPhotoLibraryUsageDescription": "Choose photos to attach to a service request or provider profile.",
         "NSUserNotificationAlertStyle": "alert"
       }
@@ -20,13 +19,12 @@
     "android": {
       "package": "com.biitechnologies.localfinder",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#174D38"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "CAMERA",
         "READ_MEDIA_IMAGES",
         "POST_NOTIFICATIONS",
         "VIBRATE"
@@ -38,7 +36,6 @@
     },
     "plugins": [
       "expo-router",
-      "expo-camera",
       "expo-image-picker",
       "@react-native-google-signin/google-signin",
       [
@@ -67,13 +64,28 @@
         "expo-font",
         {
           "fonts": [
-            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
-            "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf",
-            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
-            "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf",
-            "./node_modules/@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf",
-            "./node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf"
+            "./assets/fonts/Inter_400Regular.ttf",
+            "./assets/fonts/Inter_500Medium.ttf",
+            "./assets/fonts/Inter_600SemiBold.ttf",
+            "./assets/fonts/Inter_700Bold.ttf",
+            "./assets/fonts/Manrope_600SemiBold.ttf",
+            "./assets/fonts/Manrope_700Bold.ttf"
           ]
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ],
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enablePngCrunchInReleaseBuilds": true,
+            "useLegacyPackaging": false
+          }
         }
       ]
     ],

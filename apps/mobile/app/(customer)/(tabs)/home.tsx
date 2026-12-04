@@ -12,7 +12,7 @@ import {
   Sparkles,
   Star,
   Wallet,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { ChevronRight, Sparkles, Tag } from 'lucide-react-native';
+import { ChevronRight, Sparkles, Tag } from '@/src/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Badge } from '@/src/components/ui/Badges';

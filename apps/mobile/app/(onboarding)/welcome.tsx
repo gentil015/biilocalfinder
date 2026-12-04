@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, MessageCircle, Search, Sparkles } from 'lucide-react-native';
+import { ArrowRight, BadgeCheck, MessageCircle, Search, Sparkles } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

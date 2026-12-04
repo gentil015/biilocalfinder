@@ -10,7 +10,7 @@ import {
   Scale,
   SlidersHorizontal,
   Sparkles,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';

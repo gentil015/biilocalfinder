@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Scale } from 'lucide-react-native';
+import { Scale } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';

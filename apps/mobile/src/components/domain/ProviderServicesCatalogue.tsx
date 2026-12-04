@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { CalendarClock, ChevronDown, Clock, Search, X } from 'lucide-react-native';
+import { CalendarClock, ChevronDown, Clock, Search, X } from '@/src/components/icons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';

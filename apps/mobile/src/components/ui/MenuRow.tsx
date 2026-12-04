@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight } from '@/src/components/icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';

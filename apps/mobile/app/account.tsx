@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Bookmark, Download, Flag, Languages, Scale, ShieldCheck, Sparkles, Trash2, UserRound } from 'lucide-react-native';
+import { Bell, Bookmark, Download, Flag, Languages, Scale, ShieldCheck, Sparkles, Trash2, UserRound } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';

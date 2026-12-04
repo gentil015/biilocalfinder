@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Archive, Bell, Check, CheckCheck, Search, Smartphone, Trash2 } from 'lucide-react-native';
+import { Archive, Bell, Check, CheckCheck, Search, Smartphone, Trash2 } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';

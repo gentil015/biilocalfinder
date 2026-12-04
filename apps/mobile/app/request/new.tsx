@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronUp, Clock, ImagePlus, MapPin, Send, ShieldCheck, Wrench, X } from 'lucide-react-native';
+import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronUp, Clock, ImagePlus, MapPin, Send, ShieldCheck, Wrench, X } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';

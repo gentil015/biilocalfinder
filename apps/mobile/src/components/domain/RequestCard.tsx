@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CalendarDays, MapPin } from 'lucide-react-native';
+import { CalendarDays, MapPin } from '@/src/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Card } from '@/src/components/ui/Card';

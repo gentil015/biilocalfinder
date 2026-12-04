@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquareReply, Star } from 'lucide-react-native';
+import { MessageSquareReply, Star } from '@/src/components/icons';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';

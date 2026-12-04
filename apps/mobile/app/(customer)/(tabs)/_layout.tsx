@@ -1,5 +1,5 @@
 import { Tabs, useFocusEffect } from 'expo-router';
-import { CalendarCheck, Compass, Home, MessageCircle, UserRound } from 'lucide-react-native';
+import { CalendarCheck, Compass, Home, MessageCircle, UserRound } from '@/src/components/icons';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';

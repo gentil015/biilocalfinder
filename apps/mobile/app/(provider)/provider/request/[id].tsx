@@ -14,7 +14,7 @@ import {
   RefreshCw,
   User,
   X,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';

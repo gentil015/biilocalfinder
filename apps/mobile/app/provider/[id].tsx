@@ -11,7 +11,7 @@ import {
   Shield,
   Sparkles,
   Star,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';

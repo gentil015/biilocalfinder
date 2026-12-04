@@ -1,5 +1,5 @@
 import { Tabs, useFocusEffect } from 'expo-router';
-import { ClipboardList, LayoutDashboard, MessageCircle, UserRound, Wrench } from 'lucide-react-native';
+import { ClipboardList, LayoutDashboard, MessageCircle, UserRound, Wrench } from '@/src/components/icons';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';

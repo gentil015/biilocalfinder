@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CalendarDays, ChevronRight, FileText, Sparkles, Tag, Users } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, FileText, Sparkles, Tag, Users } from '@/src/components/icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

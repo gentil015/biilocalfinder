@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Eye, EyeOff } from 'lucide-react-native';
+import { Check, Eye, EyeOff } from '@/src/components/icons';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {

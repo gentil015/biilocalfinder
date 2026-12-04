@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Circle, ListChecks, RefreshCw, TrendingUp } from 'lucide-react-native';
+import { Check, Circle, ListChecks, RefreshCw, TrendingUp } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';

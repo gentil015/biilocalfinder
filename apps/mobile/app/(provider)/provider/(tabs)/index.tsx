@@ -13,7 +13,7 @@ import {
   TrendingUp,
   UserRound,
   Wrench,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { type ReactNode } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

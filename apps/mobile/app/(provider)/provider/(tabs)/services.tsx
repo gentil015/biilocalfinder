@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2, Wrench, X } from 'lucide-react-native';
+import { Pencil, Plus, Trash2, Wrench, X } from '@/src/components/icons';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, Switch, View } from 'react-native';

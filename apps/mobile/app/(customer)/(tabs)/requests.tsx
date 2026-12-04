@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, CircleCheck, Clock3, CreditCard, Plus, ShieldCheck, Sparkles } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, CircleCheck, Clock3, CreditCard, Plus, ShieldCheck, Sparkles } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';

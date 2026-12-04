@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, MapPin } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, MapPin } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

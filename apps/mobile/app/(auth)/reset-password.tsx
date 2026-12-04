@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff } from '@/src/components/icons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { type Control, type FieldPath, type FieldValues, useController, useForm } from 'react-hook-form';

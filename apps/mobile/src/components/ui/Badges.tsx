@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { Clock, Star } from 'lucide-react-native';
+import { Clock, Star } from '@/src/components/icons';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/metrics';
 import type { AvailabilityStatus, VerificationStatus } from '@/src/types/api';

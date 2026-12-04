@@ -1,4 +1,4 @@
-import { BadgeCheck, MapPin, Star } from 'lucide-react-native';
+import { BadgeCheck, MapPin, Star } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

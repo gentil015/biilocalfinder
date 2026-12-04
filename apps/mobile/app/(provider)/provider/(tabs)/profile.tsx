@@ -18,7 +18,7 @@ import {
   Star,
   UserRound,
   Wrench,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';

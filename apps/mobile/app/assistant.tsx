@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Send, Sparkles } from 'lucide-react-native';
+import { Send, Sparkles } from '@/src/components/icons';
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';

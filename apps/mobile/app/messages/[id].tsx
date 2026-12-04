@@ -11,7 +11,7 @@ import {
   Send,
   Video,
   X,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';

@@ -14,7 +14,7 @@ import {
   Sparkles,
   Star,
   X,
-} from 'lucide-react-native';
+} from '@/src/components/icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';

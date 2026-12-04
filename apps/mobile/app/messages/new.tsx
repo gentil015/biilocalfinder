@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { MessageCircle, Search, Star } from 'lucide-react-native';
+import { MessageCircle, Search, Star } from '@/src/components/icons';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';

@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react-native';
+import { Search, X } from '@/src/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { TextInput } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BriefcaseBusiness, GraduationCap, Images, MapPin, Trash2, TrendingUp } from 'lucide-react-native';
+import { BriefcaseBusiness, GraduationCap, Images, MapPin, Trash2, TrendingUp } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';

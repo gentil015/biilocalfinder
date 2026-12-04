@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Check, Mail, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react-native';
+import { Building2, Check, Mail, ShieldCheck, Trash2, UserRound, Users } from '@/src/components/icons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';

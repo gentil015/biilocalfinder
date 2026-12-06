@@ -411,6 +411,7 @@ export class AdminService {
             responseRate: true,
             responseTimeMinutes: true,
             availabilityStatus: true,
+            subscriptionStatus: true,
             createdAt: true,
             updatedAt: true,
             location: {
@@ -462,6 +463,25 @@ export class AdminService {
                 expiresAt: true,
                 serviceOffering: {
                   select: { id: true, title: true, service: { select: { name: true } } },
+                },
+              },
+            },
+            subscriptions: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              select: {
+                id: true,
+                status: true,
+                startDate: true,
+                renewalDate: true,
+                endDate: true,
+                plan: {
+                  select: {
+                    name: true,
+                    price: true,
+                    currency: true,
+                    billingInterval: true,
+                  },
                 },
               },
             },

@@ -532,7 +532,18 @@ export default function AdminUserDetailPage() {
     adminApi
       .user(id)
       .then((result) => {
-        setData(result);
+        setData({
+          ...result,
+          providers: Array.isArray(result?.providers)
+            ? result.providers.map((provider) => ({
+                ...provider,
+                services: Array.isArray(provider.services) ? provider.services : [],
+                verifications: Array.isArray(provider.verifications) ? provider.verifications : [],
+                subscriptions: Array.isArray(provider.subscriptions) ? provider.subscriptions : [],
+              }))
+            : [],
+          providerApplications: Array.isArray(result?.providerApplications) ? result.providerApplications : [],
+        });
         setError(null);
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load this account'))

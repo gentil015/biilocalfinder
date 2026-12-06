@@ -58,6 +58,7 @@ export interface CompareProvider {
   responseRateSummary?: { percentage: number; answeredRequests: number; totalRequests: number } | null;
   verificationStatus: string;
   businessVerified?: boolean;
+  adminVerified?: boolean;
   startingPrice?: number | null;
   currency?: string;
   availabilityStatus?: 'AVAILABLE' | 'BUSY' | 'UNAVAILABLE';

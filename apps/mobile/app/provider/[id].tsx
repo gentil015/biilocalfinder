@@ -245,7 +245,10 @@ export default function ProviderDetailScreen() {
               <Text style={[typography.eyebrow, { color: colors.gold }]}>{providerTypeLabel(data.providerType)}</Text>
               <Text style={[typography.h1, { color: colors.white }]} numberOfLines={2}>{displayBusinessName}</Text>
               <View style={styles.badges}>
-                <VerificationBadge status={data.verificationStatus} />
+                <VerificationBadge
+                  status={data.verificationStatus}
+                  adminVerified={data.adminVerified}
+                />
                 <AvailabilityBadge status={data.availabilityStatus} />
                 {data.businessVerified ? <Badge label="Business verified" tone="success" /> : null}
               </View>

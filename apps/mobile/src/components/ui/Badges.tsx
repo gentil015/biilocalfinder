@@ -74,7 +74,13 @@ export function Badge({
   );
 }
 
-export function VerificationBadge({ status }: { status: VerificationStatus }) {
+export function VerificationBadge({
+  status,
+  adminVerified,
+}: {
+  status: VerificationStatus;
+  adminVerified?: boolean;
+}) {
   const label: Record<VerificationStatus, string> = {
     UNVERIFIED: 'Not verified',
     PENDING: 'Verification pending',
@@ -91,7 +97,14 @@ export function VerificationBadge({ status }: { status: VerificationStatus }) {
         : status === 'UNVERIFIED'
           ? 'neutral'
           : 'danger';
-  return <Badge label={label[status] ?? label.UNVERIFIED} tone={tone} />;
+  // Admin-granted badge is shown alongside the normal verification state,
+  // never merged into it. Revoking it cannot change the label above.
+  return (
+    <View style={styles.verificationBadges}>
+      <Badge label={label[status] ?? label.UNVERIFIED} tone={tone} />
+      {adminVerified ? <Badge label="Admin verified" tone="accent" /> : null}
+    </View>
+  );
 }
 
 export function AvailabilityBadge({ status }: { status: AvailabilityStatus }) {
@@ -148,4 +161,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  verificationBadges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
 });

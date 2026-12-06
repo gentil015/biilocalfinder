@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
   BarChart3,
+  BadgeCheck,
   BellRing,
   ChevronDown,
   FolderTree,
@@ -43,6 +44,7 @@ const ADMIN_NAV: { label: string; href: string; icon: LucideIcon }[] = [
   { label: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCard },
   { label: 'Categories', href: '/admin/categories', icon: FolderTree },
   { label: 'Verifications', href: '/admin/verifications', icon: ShieldCheck },
+  { label: 'Badges', href: '/admin/verification-badges', icon: BadgeCheck },
   { label: 'Trust & safety', href: '/admin/trust-safety', icon: ShieldAlert },
   { label: 'Disputes', href: '/admin/disputes', icon: Scale },
   { label: 'Reports', href: '/admin/reports', icon: Flag },

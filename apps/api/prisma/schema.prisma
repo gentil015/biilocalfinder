@@ -61,6 +61,21 @@ enum VerificationDocumentType {
   OTHER
 }
 
+// Admin-granted badges are a separate trust channel from the document/phone/
+// email verification workflow (VerificationRecord + Provider.verificationStatus).
+// An admin can grant one directly, and revoking it never changes the normal
+// verification state. Kept as its own enum/model so the two systems cannot
+// accidentally overwrite each other.
+enum AdminBadgeTargetType {
+  USER
+  PROVIDER
+}
+
+enum AdminBadgeStatus {
+  ACTIVE
+  REVOKED
+}
+
 enum ContactChannel {
   EMAIL
   PHONE
@@ -509,6 +524,11 @@ model User {
   restrictionAppeals           RestrictionAppeal[]       @relation("RestrictionAppealsFiled")
   restrictionAppealsReviewed   RestrictionAppeal[]       @relation("RestrictionAppealsReviewed")
   termsAcceptances             TermsAcceptance[]
+  // Admin-granted trust badges — deliberately separate from
+  // emailVerified/phoneVerified and VerificationRecord.
+  adminBadge                   AdminVerificationBadge?   @relation("AdminBadgeTargetUser")
+  adminBadgesGranted           AdminVerificationBadge[]  @relation("AdminBadgeGrantedBy")
+  adminBadgesRevoked           AdminVerificationBadge[]  @relation("AdminBadgeRevokedBy")
 
   @@index([email])
   @@index([phone])
@@ -735,6 +755,9 @@ model Provider {
   subscriptionTransactions SubscriptionTransaction[]
   conversations            ConversationParticipant[]
   verifications            VerificationRecord[]
+  // Admin-granted provider badge; independent of `verifications` and
+  // `verificationStatus` above.
+  adminBadge               AdminVerificationBadge?    @relation("AdminBadgeTargetProvider")
   // Professional history shown on the public profile (Experience / Education
   // tabs). Kept as separate tables rather than columns on Provider because a
   // provider can have any number of entries.
@@ -2313,6 +2336,37 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@map("audit_logs")
+}
+
+// One badge per target. It starts ACTIVE when an administrator grants it and
+// flips to REVOKED when they take it away; the audit log keeps the full
+// action history. This table intentionally has no relation to
+// VerificationRecord, Provider.verificationStatus, or User.emailVerified /
+// phoneVerified, so the admin badge and the normal verification workflows can
+// never overwrite each other.
+model AdminVerificationBadge {
+  id               String              @id @default(uuid())
+  targetType       AdminBadgeTargetType
+  userId           String?             @unique
+  providerId       String?             @unique
+  status           AdminBadgeStatus    @default(ACTIVE)
+  reason           String              @db.VarChar(500)
+  revocationReason String?             @db.VarChar(500)
+  grantedById      String
+  grantedAt        DateTime            @default(now())
+  revokedById      String?
+  revokedAt        DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  user        User?     @relation("AdminBadgeTargetUser", fields: [userId], references: [id], onDelete: Cascade)
+  provider    Provider? @relation("AdminBadgeTargetProvider", fields: [providerId], references: [id], onDelete: Cascade)
+  grantedBy   User      @relation("AdminBadgeGrantedBy", fields: [grantedById], references: [id], onDelete: Restrict)
+  revokedBy   User?     @relation("AdminBadgeRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@index([targetType, status])
+  @@index([status, grantedAt])
+  @@map("admin_verification_badges")
 }
 
 // UserInteraction/UserInterest/UserPreference/RecommendationCache are

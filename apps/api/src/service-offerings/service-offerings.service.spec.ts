@@ -25,6 +25,7 @@ describe('ServiceOfferingsService.validateAttributeValues', () => {
       { enqueueReindex: jest.fn() } as any,
       { assertCanAdd: jest.fn().mockResolvedValue(undefined) } as any,
       { resolveForUser: jest.fn() } as any,
+      {} as any,
     );
   });
 

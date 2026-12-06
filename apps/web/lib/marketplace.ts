@@ -144,6 +144,10 @@ export function offeringTitle(offering: any | null, fallback: string): string {
   return offering?.title || offering?.service?.name || fallback;
 }
 
-export function isVerified(provider: { verificationStatus?: string; businessVerified?: boolean }): boolean {
-  return provider.verificationStatus === 'VERIFIED' || !!provider.businessVerified;
+export function isVerified(provider: {
+  verificationStatus?: string;
+  businessVerified?: boolean;
+  adminVerified?: boolean;
+}): boolean {
+  return provider.verificationStatus === 'VERIFIED' || !!provider.businessVerified || !!provider.adminVerified;
 }

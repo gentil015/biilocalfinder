@@ -50,7 +50,11 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 pr-9">
             <h3 className="body-strong truncate text-[15px] tracking-tight text-ink-950" title={displayName}>{displayName}</h3>
-            <VerificationBadge status={provider.verificationStatus} businessVerified={provider.businessVerified} />
+            <VerificationBadge
+              status={provider.verificationStatus}
+              businessVerified={provider.businessVerified}
+              adminVerified={provider.adminVerified}
+            />
           </div>
 
           {/* Rating is the strongest single signal on the card, so it gets the

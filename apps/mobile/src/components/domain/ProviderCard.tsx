@@ -57,7 +57,10 @@ export function ProviderCard({
             <Text style={[typography.caption, { color: colors.textMuted }]}>{t('providerCard.noRating')}</Text>
           )}
           <View style={styles.badges}>
-            <VerificationBadge status={provider.verificationStatus} />
+            <VerificationBadge
+              status={provider.verificationStatus}
+              adminVerified={provider.adminVerified}
+            />
             <AvailabilityBadge status={provider.availabilityStatus} />
           </View>
         </View>

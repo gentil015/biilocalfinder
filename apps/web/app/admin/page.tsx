@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  BadgeCheck,
   BarChart3,
   ClipboardList,
   CreditCard,
@@ -58,6 +59,12 @@ const QUEUES: { href: string; label: string; description: string; icon: LucideIc
     label: 'Verifications',
     description: 'Review identity and business documents before a provider badge goes live.',
     icon: ShieldCheck,
+  },
+  {
+    href: '/admin/verification-badges',
+    label: 'Verification badges',
+    description: 'Grant or revoke the independent admin badge for a user or provider.',
+    icon: BadgeCheck,
   },
   {
     href: '/admin/trust-safety',

@@ -1,15 +1,17 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AdminService } from './admin.service';
+import { AdminVerificationBadgeService } from './admin-verification-badge.service';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto';
 import { BusinessAnalyticsQueryDto } from './dto/business-analytics-query.dto';
 import { AdminUpdateProviderDto } from './dto/admin-update-provider.dto';
 import { AdminUnverifyProviderDto, AdminVerifyProviderDto } from './dto/admin-provider-verification.dto';
+import { GrantAdminBadgeDto, RevokeAdminBadgeDto, SearchAdminBadgesQueryDto } from './dto/admin-badge.dto';
 
 // Everything here is admin-only — categories/services, provider
 // verification/reports/disputes each have their own admin-gated endpoints
@@ -21,7 +23,10 @@ import { AdminUnverifyProviderDto, AdminVerifyProviderDto } from './dto/admin-pr
 @Roles('ADMIN')
 @Controller('admin')
 export class AdminController {
-  constructor(private adminService: AdminService) {}
+  constructor(
+    private adminService: AdminService,
+    private adminBadges: AdminVerificationBadgeService,
+  ) {}
 
   @Get('dashboard')
   dashboard() {
@@ -83,6 +88,47 @@ export class AdminController {
     @Body() dto: AdminUnverifyProviderDto,
   ) {
     return this.adminService.unverifyProvider(admin.id, id, dto.reason);
+  }
+
+  @Get('verification-badges')
+  searchVerificationBadges(@Query() query: SearchAdminBadgesQueryDto) {
+    return this.adminBadges.search(query);
+  }
+
+  @Post('verification-badges/users/:userId')
+  grantUserVerificationBadge(
+    @CurrentUser() admin: { id: string },
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: GrantAdminBadgeDto,
+  ) {
+    return this.adminBadges.grantUserBadge(admin.id, userId, dto.reason);
+  }
+
+  @Post('verification-badges/users/:userId/revoke')
+  revokeUserVerificationBadge(
+    @CurrentUser() admin: { id: string },
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: RevokeAdminBadgeDto,
+  ) {
+    return this.adminBadges.revokeUserBadge(admin.id, userId, dto.reason);
+  }
+
+  @Post('verification-badges/providers/:providerId')
+  grantProviderVerificationBadge(
+    @CurrentUser() admin: { id: string },
+    @Param('providerId', ParseUUIDPipe) providerId: string,
+    @Body() dto: GrantAdminBadgeDto,
+  ) {
+    return this.adminBadges.grantProviderBadge(admin.id, providerId, dto.reason);
+  }
+
+  @Post('verification-badges/providers/:providerId/revoke')
+  revokeProviderVerificationBadge(
+    @CurrentUser() admin: { id: string },
+    @Param('providerId', ParseUUIDPipe) providerId: string,
+    @Body() dto: RevokeAdminBadgeDto,
+  ) {
+    return this.adminBadges.revokeProviderBadge(admin.id, providerId, dto.reason);
   }
 
   @Get('audit-logs')

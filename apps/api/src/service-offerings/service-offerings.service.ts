@@ -125,7 +125,15 @@ export class ServiceOfferingsService {
         ...OFFERING_INCLUDE,
         provider: {
           include: {
-            user: { select: { firstName: true, lastName: true, avatarUrl: true } },
+            user: {
+              select: {
+                firstName: true,
+                lastName: true,
+                avatarUrl: true,
+                adminBadge: { select: { status: true, grantedAt: true } },
+              },
+            },
+            adminBadge: { select: { status: true, grantedAt: true } },
             location: true,
             availabilityWindows: true,
             availabilityOverrides: { where: { date: { gte: new Date() } }, orderBy: { date: 'asc' }, take: 14 },
@@ -137,13 +145,21 @@ export class ServiceOfferingsService {
     if (viewerUserId) {
       await this.interactions.record(viewerUserId, 'VIEW_SERVICE', 'SERVICE_OFFERING', id);
     }
-    return offering;
+    return {
+      ...offering,
+      provider: {
+        ...offering.provider,
+        adminVerified:
+          offering.provider.adminBadge?.status === 'ACTIVE' ||
+          offering.provider.user.adminBadge?.status === 'ACTIVE',
+      },
+    };
   }
 
   async listPublic(query: { providerId?: string; serviceId?: string; categoryId?: string; q?: string; limit?: number } = {}) {
     const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
     const q = query.q?.trim();
-    return this.prisma.serviceOffering.findMany({
+    const items = await this.prisma.serviceOffering.findMany({
       where: {
         isActive: true,
         ...(query.providerId ? { providerId: query.providerId } : {}),
@@ -171,14 +187,30 @@ export class ServiceOfferingsService {
             availabilityStatus: true,
             rating: true,
             reviewCount: true,
+            adminBadge: { select: { status: true } },
             location: { select: { city: true } },
-            user: { select: { avatarUrl: true } },
+            user: {
+              select: {
+                avatarUrl: true,
+                adminBadge: { select: { status: true } },
+              },
+            },
           },
         },
       },
       orderBy: [{ provider: { rating: 'desc' } }, { updatedAt: 'desc' }],
       take: limit,
     });
+
+    return items.map((offering) => ({
+      ...offering,
+      provider: {
+        ...offering.provider,
+        adminVerified:
+          offering.provider.adminBadge?.status === 'ACTIVE' ||
+          offering.provider.user.adminBadge?.status === 'ACTIVE',
+      },
+    }));
   }
 
   async listPublicSitemapEntries() {

@@ -293,6 +293,7 @@ export interface ProviderSearchItem {
   verifiedReviewCount?: number;
   verificationStatus: string;
   businessVerified?: boolean;
+  adminVerified?: boolean;
   availability?: {
     paused: boolean;
     availableToday: boolean;
@@ -613,6 +614,51 @@ export interface AdminUsersPage {
   limit: number;
 }
 
+export interface AdminBadge {
+  id: string;
+  targetType: 'USER' | 'PROVIDER';
+  userId: string | null;
+  providerId: string | null;
+  status: 'ACTIVE' | 'REVOKED';
+  reason: string;
+  revocationReason: string | null;
+  grantedAt: string;
+  revokedAt: string | null;
+  grantedBy: { id: string; firstName: string; lastName: string; email: string } | null;
+  revokedBy: { id: string; firstName: string; lastName: string; email: string } | null;
+}
+
+export interface AdminBadgeProvider {
+  id: string;
+  businessName: string;
+  providerType: string | null;
+  verificationStatus: string;
+  availabilityStatus: string;
+  adminBadge: AdminBadge | null;
+}
+
+export interface AdminBadgeUser {
+  id: string;
+  email: string;
+  phone: string | null;
+  firstName: string;
+  lastName: string;
+  role: AdminUser['role'];
+  status: AdminUser['status'];
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  createdAt: string;
+  adminBadge: AdminBadge | null;
+  providers: AdminBadgeProvider[];
+}
+
+export interface AdminBadgeSearchPage {
+  items: AdminBadgeUser[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface AdminAuditLog {
   id: string;
   action: string;
@@ -708,6 +754,32 @@ export const adminApi = {
     }),
   unverifyProvider: (id: string, reason: string) =>
     authRequest<any>(`/admin/providers/${id}/unverify`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  searchVerificationBadges: (params: { search?: string; page?: number }) => {
+    const query = new URLSearchParams();
+    if (params.search) query.set('search', params.search);
+    if (params.page) query.set('page', String(params.page));
+    return authRequest<AdminBadgeSearchPage>(`/admin/verification-badges?${query.toString()}`);
+  },
+  grantUserBadge: (userId: string, reason: string) =>
+    authRequest<AdminBadge>(`/admin/verification-badges/users/${userId}`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  revokeUserBadge: (userId: string, reason: string) =>
+    authRequest<AdminBadge>(`/admin/verification-badges/users/${userId}/revoke`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  grantProviderBadge: (providerId: string, reason: string) =>
+    authRequest<AdminBadge>(`/admin/verification-badges/providers/${providerId}`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    }),
+  revokeProviderBadge: (providerId: string, reason: string) =>
+    authRequest<AdminBadge>(`/admin/verification-badges/providers/${providerId}/revoke`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),

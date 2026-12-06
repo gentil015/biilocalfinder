@@ -89,6 +89,7 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
   const provider = offering.provider;
   const providerImage = provider.logoUrl ?? provider.user?.avatarUrl ?? null;
   const verified = provider.verificationStatus === 'VERIFIED';
+  const adminVerified = !!provider.adminVerified;
   const requestHref = `/requests/new?providerId=${provider.id}&serviceOfferingId=${offering.id}&serviceId=${offering.service.id}`;
   const serviceName = offering.title || offering.service?.name || 'Local service';
   const serviceUrl = absoluteUrl(`/service-offerings/${offering.id}`);
@@ -206,6 +207,12 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
               <>
                 <BadgeCheck className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <span className="sr-only">Verified provider</span>
+              </>
+            )}
+            {adminVerified && (
+              <>
+                <BadgeCheck className="h-4 w-4 shrink-0 text-warning-600" aria-hidden="true" />
+                <span className="sr-only">Admin verified provider</span>
               </>
             )}
           </span>

@@ -112,6 +112,7 @@ function NearbyProviderCard({ provider, onPress }: { provider: ProviderDetail; o
             {name}
           </Text>
           {provider.verificationStatus === 'VERIFIED' ? <BadgeCheck size={15} color={colors.primary} /> : null}
+          {provider.adminVerified ? <BadgeCheck size={15} color={colors.gold} /> : null}
         </View>
         <View style={styles.nearbyMeta}>
           <Star size={12} color={colors.gold} fill={colors.gold} />

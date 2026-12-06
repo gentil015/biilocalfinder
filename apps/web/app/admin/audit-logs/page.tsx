@@ -8,6 +8,8 @@ import { EmptyState, LoadingBlock, PageHeader, Panel } from '@/components/ui/pag
 const PAGE_SIZE = 50;
 
 const ACTIONS = [
+  'ADMIN_BADGE_GRANTED',
+  'ADMIN_BADGE_REVOKED',
   'DISPUTE_UNDER_REVIEW',
   'DISPUTE_RESOLVED',
   'PROVIDER_APPLICATION_APPROVED',
@@ -33,6 +35,7 @@ const ACTIONS = [
 
 const ENTITIES = [
   'Dispute',
+  'Provider',
   'ProviderApplication',
   'Report',
   'Review',

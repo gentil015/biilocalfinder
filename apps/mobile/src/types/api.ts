@@ -80,6 +80,8 @@ export interface ProviderSearchItem {
   reviewCount: number;
   verifiedReviewCount?: number;
   verificationStatus: VerificationStatus;
+  // Granted by an administrator and independent of `verificationStatus`.
+  adminVerified?: boolean;
   availabilityStatus: AvailabilityStatus;
   availability?: AvailabilitySummary | null;
   yearsOfExperience: number;
@@ -463,6 +465,7 @@ export interface OfferingProviderSummary {
   businessName?: string | null;
   logoUrl?: string | null;
   verificationStatus?: VerificationStatus | null;
+  adminVerified?: boolean;
   availabilityStatus?: AvailabilityStatus | null;
   rating?: number | null;
   reviewCount?: number | null;

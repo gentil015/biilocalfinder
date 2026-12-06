@@ -49,7 +49,16 @@ const PUBLIC_PROVIDER_INCLUDE = {
     orderBy: { createdAt: 'desc' as const },
     include: { client: { include: { user: { select: { firstName: true, avatarUrl: true } } } } },
   },
-  user: { select: { firstName: true, lastName: true, avatarUrl: true } },
+  // Admin badge status only — reason and administrator identity are internal.
+  adminBadge: { select: { status: true, grantedAt: true } },
+  user: {
+    select: {
+      firstName: true,
+      lastName: true,
+      avatarUrl: true,
+      adminBadge: { select: { status: true, grantedAt: true } },
+    },
+  },
 } as const;
 
 @Injectable()
@@ -145,8 +154,14 @@ export class ProvidersService {
     void _phone;
     void _storedResponseRate;
     void _storedResponseTimeMinutes;
+    const adminVerified =
+      provider.adminBadge?.status === 'ACTIVE' || provider.user.adminBadge?.status === 'ACTIVE';
     return {
       ...publicFields,
+      // Explicitly separate from verificationStatus. An admin-granted badge
+      // can be present while the normal document verification is not, and
+      // vice versa.
+      adminVerified,
       ...reputation,
       // Exact home/workshop coordinates and the street address are not part
       // of a public marketplace profile. The map still works at roughly
@@ -250,7 +265,13 @@ export class ProvidersService {
         yearsOfExperience: true,
         verificationStatus: true,
         businessVerified: true,
-        user: { select: { avatarUrl: true } },
+        adminBadge: { select: { status: true } },
+        user: {
+          select: {
+            avatarUrl: true,
+            adminBadge: { select: { status: true } },
+          },
+        },
         location: { select: { city: true } },
         services: {
           where: { isActive: true, basePrice: { not: null } },
@@ -286,6 +307,7 @@ export class ProvidersService {
         ...reputation.get(id),
         verificationStatus: p.verificationStatus,
         businessVerified: p.businessVerified,
+        adminVerified: p.adminBadge?.status === 'ACTIVE' || p.user?.adminBadge?.status === 'ACTIVE',
         startingPrice: p.services?.[0] ? Number(p.services[0].basePrice) : null,
         currency: p.services?.[0]?.currency ?? 'RWF',
         availability: availabilityById.get(id) ?? null,

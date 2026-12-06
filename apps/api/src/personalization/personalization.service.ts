@@ -196,9 +196,21 @@ export class PersonalizationService {
       // Same publishing gate as search/compare/public profile — a
       // recently-viewed card is still a public surface.
       where: { id: { in: orderedIds }, onboardingStep: 'COMPLETED' },
-      include: { user: { select: { avatarUrl: true } }, location: true },
+      include: {
+        adminBadge: { select: { status: true } },
+        user: { select: { avatarUrl: true, adminBadge: { select: { status: true } } } },
+        location: true,
+      },
     });
     const byId = new Map(providers.map((p: (typeof providers)[number]) => [p.id, p]));
-    return orderedIds.map((id) => byId.get(id)).filter((p): p is (typeof providers)[number] => !!p);
+    return orderedIds
+      .map((id) => byId.get(id))
+      .filter((p): p is (typeof providers)[number] => !!p)
+      .map((p) => ({
+        ...p,
+        // Admin-granted badge, separate from the derived verificationStatus.
+        adminVerified:
+          p.adminBadge?.status === 'ACTIVE' || p.user.adminBadge?.status === 'ACTIVE',
+      }));
   }
 }

@@ -292,6 +292,11 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
   const today = new Date().getDay();
 
   const trustSignals = [
+    provider.adminVerified && {
+      icon: BadgeCheck,
+      label: 'Admin verified',
+      body: 'Badge granted directly by a platform administrator.',
+    },
     provider.verificationStatus === 'VERIFIED' && {
       icon: BadgeCheck,
       label: 'Identity verified',
@@ -470,6 +475,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                 <VerificationLabel
                   status={provider.verificationStatus}
                   businessVerified={provider.businessVerified}
+                  adminVerified={provider.adminVerified}
                 />
                 {topCategory && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-2xs font-semibold text-white/80 backdrop-blur">

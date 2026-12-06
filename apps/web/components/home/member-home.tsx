@@ -302,6 +302,7 @@ export function MemberHome() {
                 rating: Number(p.rating),
                 reviewCount: p.reviewCount,
                 verificationStatus: p.verificationStatus,
+                adminVerified: p.adminVerified,
                 availabilityStatus: p.availabilityStatus,
                 yearsOfExperience: p.yearsOfExperience,
                 distanceKm: null,

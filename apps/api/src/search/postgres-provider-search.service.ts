@@ -53,6 +53,7 @@ interface Row {
   verifiedReviewCount: number;
   verificationStatus: string;
   businessVerified: boolean;
+  admin_verified: boolean;
   availabilityStatus: string;
   yearsOfExperience: number;
   latitude: number | null;
@@ -388,6 +389,12 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         p."verifiedReviewCount",
         p."verificationStatus",
         p."businessVerified",
+        EXISTS (
+          SELECT 1
+          FROM admin_verification_badges b
+          WHERE b.status = 'ACTIVE'
+            AND (b."providerId" = p.id OR b."userId" = p."userId")
+        ) AS admin_verified,
         p."availabilityStatus",
         p."yearsOfExperience",
         l.latitude,
@@ -446,6 +453,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         verifiedReviewCount: r.verifiedReviewCount,
         verificationStatus: r.verificationStatus,
         businessVerified: r.businessVerified,
+        adminVerified: !!r.admin_verified,
         availabilityStatus: r.availabilityStatus,
         yearsOfExperience: r.yearsOfExperience,
         distanceKm,

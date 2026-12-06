@@ -59,6 +59,7 @@ export function MarketplaceOfferingCard({
             {providerName}
           </Text>
           {provider?.verificationStatus === 'VERIFIED' ? <BadgeCheck size={15} color={colors.primary} /> : null}
+          {provider?.adminVerified ? <BadgeCheck size={15} color={colors.gold} /> : null}
         </View>
 
         <View style={styles.metaRow}>

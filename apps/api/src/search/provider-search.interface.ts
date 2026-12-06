@@ -11,6 +11,7 @@ export interface ProviderSearchResultItem {
   verifiedReviewCount: number;
   verificationStatus: string;
   businessVerified: boolean;
+  adminVerified: boolean;
   availabilityStatus: string;
   yearsOfExperience: number;
   distanceKm: number | null;

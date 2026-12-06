@@ -5,7 +5,6 @@ import { BadgeCheck, MapPin, Star } from 'lucide-react';
 import type { ProviderSearchItem } from '@/lib/api';
 import { formatBusinessName } from '@/lib/format';
 import {
-  isVerified,
   offeringForProvider,
   offeringTitle,
   providerLocationLabel,
@@ -27,7 +26,8 @@ export function MarketplaceProfessionalCard({
   actionLabel?: string;
 }) {
   const offering = offeringForProvider(offerings, provider.id);
-  const verified = isVerified(provider);
+  const verified = provider.verificationStatus === 'VERIFIED' || !!provider.businessVerified;
+  const adminVerified = !!provider.adminVerified;
   const description = provider.description || provider.bio;
 
   return (
@@ -40,6 +40,9 @@ export function MarketplaceProfessionalCard({
               {formatBusinessName(provider.businessName)}
             </h3>
             {verified && <BadgeCheck className="h-4 w-4 shrink-0 text-brand-700" aria-label="Verified professional" />}
+            {adminVerified && (
+              <BadgeCheck className="h-4 w-4 shrink-0 text-warning-600" aria-label="Admin verified professional" />
+            )}
           </div>
           <p className="mt-1 text-xs font-semibold text-brand-700">
             {categoryHint ?? offeringTitle(offering, 'Service professional')}

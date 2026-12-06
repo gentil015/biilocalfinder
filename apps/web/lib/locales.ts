@@ -586,6 +586,7 @@ const EN = {
   'providerCard.addAria': 'Add {name} to comparison',
 
   'verification.verifiedProvider': 'Verified provider',
+  'verification.adminVerified': 'Admin verified',
   'verification.businessVerified': 'Business verified',
   'verification.suspended': 'Verification suspended',
 
@@ -1485,6 +1486,7 @@ const RW: Record<MessageKey, string> = {
   'providerCard.addAria': 'Ongeraho {name}',
 
   'verification.verifiedProvider': 'Utanga serivisi wemejwe',
+  'verification.adminVerified': 'Yemejwe n’umuyobozi',
   'verification.businessVerified': 'Ikigo cyemejwe',
   'verification.suspended': 'Byahagaritswe',
 

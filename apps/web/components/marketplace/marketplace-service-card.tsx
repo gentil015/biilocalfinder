@@ -6,7 +6,6 @@ import type { ProviderSearchItem } from '@/lib/api';
 import { formatBusinessName } from '@/lib/format';
 import {
   categoryImageForText,
-  isVerified,
   offeringForProvider,
   offeringTitle,
   providerLocationLabel,
@@ -25,7 +24,8 @@ export function MarketplaceServiceCard({
   const offering = offeringForProvider(offerings, provider.id);
   const image = offering?.images?.[0]?.url || categoryImageForText(offering?.service?.name || provider.businessName);
   const title = offeringTitle(offering, formatBusinessName(provider.businessName));
-  const verified = isVerified(provider);
+  const verified = provider.verificationStatus === 'VERIFIED' || !!provider.businessVerified;
+  const adminVerified = !!provider.adminVerified;
   const location = providerLocationLabel(provider);
   const rating = provider.reviewCount > 0 ? provider.rating.toFixed(1) : 'New';
   const price = startingPriceLabel(provider.startingPrice, provider.currency);
@@ -42,12 +42,20 @@ export function MarketplaceServiceCard({
             className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-home-night/20 via-transparent to-transparent" />
-          {verified && (
-            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-bold text-brand-800 shadow-sm backdrop-blur">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Verified
-            </span>
-          )}
+          <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
+            {verified && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-bold text-brand-800 shadow-sm backdrop-blur">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Verified
+              </span>
+            )}
+            {adminVerified && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-warning-50/95 px-2.5 py-1 text-[11px] font-bold text-warning-800 shadow-sm backdrop-blur">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Admin verified
+              </span>
+            )}
+          </div>
         </div>
       </Link>
 

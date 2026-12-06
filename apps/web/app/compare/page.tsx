@@ -82,14 +82,19 @@ const ROWS: {
     label: 'Verified',
     better: null,
     render: (p) =>
-      p.verificationStatus === 'VERIFIED' ? (
+      p.verificationStatus === 'VERIFIED' || p.adminVerified ? (
         <span className="flex justify-center">
-          <VerificationBadge status={p.verificationStatus} businessVerified={p.businessVerified} size="md" />
+          <VerificationBadge
+            status={p.verificationStatus}
+            businessVerified={p.businessVerified}
+            adminVerified={p.adminVerified}
+            size="md"
+          />
         </span>
       ) : (
         <span className="text-ink-300">—</span>
       ),
-    value: (p) => (p.verificationStatus === 'VERIFIED' ? 1 : 0),
+    value: (p) => (p.verificationStatus === 'VERIFIED' || p.adminVerified ? 1 : 0),
   },
   {
     key: 'availability',

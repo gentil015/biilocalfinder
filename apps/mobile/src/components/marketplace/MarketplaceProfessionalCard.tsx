@@ -25,6 +25,7 @@ export function MarketplaceProfessionalCard({
     .filter(Boolean)
     .join(' · ');
   const verified = provider.verificationStatus === 'VERIFIED' || provider.businessVerified;
+  const adminVerified = provider.adminVerified === true;
   const rating = provider.rating;
   const imageUri = provider.logoUrl ?? provider.avatarUrl;
 
@@ -52,6 +53,7 @@ export function MarketplaceProfessionalCard({
               {name}
             </Text>
             {verified ? <BadgeCheck size={16} color={colors.primary} /> : null}
+            {adminVerified ? <BadgeCheck size={16} color={colors.gold} /> : null}
           </View>
           <View style={styles.ratingRow}>
             <Star size={13} color={colors.gold} fill={colors.gold} />

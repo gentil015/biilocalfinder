@@ -78,10 +78,13 @@ const ROWS: CompareRow[] = [
     key: 'verification',
     label: 'Verification',
     render: (provider) => (
-      <Badge
-        label={humanize(provider.verificationStatus ?? 'UNVERIFIED')}
-        tone={provider.verificationStatus === 'VERIFIED' ? 'success' : 'neutral'}
-      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+        <Badge
+          label={humanize(provider.verificationStatus ?? 'UNVERIFIED')}
+          tone={provider.verificationStatus === 'VERIFIED' ? 'success' : 'neutral'}
+        />
+        {provider.adminVerified ? <Badge label="Admin verified" tone="accent" /> : null}
+      </View>
     ),
   },
   {

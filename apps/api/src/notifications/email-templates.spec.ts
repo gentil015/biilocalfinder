@@ -42,6 +42,14 @@ describe('notificationEmail', () => {
     expect(email.html).not.toContain('<a href="https://app.bii.example/bookings');
   });
 
+  it('uses the production domain for preference links when WEB_URL is localhost', () => {
+    process.env.WEB_URL = 'http://localhost:3000';
+    const email = notificationEmail({ to: 'x@example.com', title: 'Heads up' });
+
+    expect(email.body).toContain('https://biilocalfinder.com/settings/notifications');
+    expect(email.html).toContain('href="https://biilocalfinder.com/settings/notifications"');
+  });
+
   it('greets the recipient by name when provided', () => {
     const email = notificationEmail({
       to: 'x@example.com',

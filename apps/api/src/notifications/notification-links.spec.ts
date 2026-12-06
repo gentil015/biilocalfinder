@@ -18,10 +18,10 @@ describe('notificationLink', () => {
     }
   });
 
-  it('trims trailing slashes from WEB_URL so the href has no double slash', () => {
+  it('replaces localhost URLs with the production domain', () => {
     process.env.WEB_URL = 'http://localhost:3000/';
     expect(notificationLink('BOOKING_UPDATED', { bookingId: 'b1' })?.href).toBe(
-      'http://localhost:3000/bookings/b1',
+      'https://biilocalfinder.com/bookings/b1',
     );
   });
 

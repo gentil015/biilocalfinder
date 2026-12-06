@@ -1,5 +1,6 @@
 import { EmailMessage } from './channels/email-sender';
 import { NotificationLink } from './notification-links';
+import { emailWebBaseUrl } from '../common/utils/email-web-url';
 
 // The one HTML shell every notification email is wrapped in. Kept dependency-
 // and framework-free on purpose (no React/JSX/MJML): it is a single string
@@ -110,8 +111,7 @@ function buildHtml({
 }
 
 function manageUrl(): string {
-  const base = (process.env.WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
-  return `${base}/settings/notifications`;
+  return `${emailWebBaseUrl()}/settings/notifications`;
 }
 
 // Values interpolated into HTML can come from user data (names, business

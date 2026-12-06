@@ -1,4 +1,5 @@
 import { EmailMessage } from '../notifications/channels/email-sender';
+import { emailWebBaseUrl } from '../common/utils/email-web-url';
 
 const EXPIRY_MINUTES = Number(process.env.PASSWORD_RESET_EXPIRES_MINUTES ?? 10);
 const EMAIL_VERIFICATION_EXPIRY_MINUTES = 10;
@@ -81,7 +82,7 @@ export function workspaceInviteEmail(
   role: string,
   token: string,
 ): EmailMessage {
-  const base = (process.env.WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+  const base = emailWebBaseUrl();
   const href = `${base}/invite/${encodeURIComponent(token)}`;
   return {
     to,

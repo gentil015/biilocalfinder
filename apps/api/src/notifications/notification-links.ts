@@ -1,12 +1,9 @@
 import { NotificationType, UserRole } from '@prisma/client';
+import { emailWebBaseUrl } from '../common/utils/email-web-url';
 
 export interface NotificationLink {
   href: string;
   label: string;
-}
-
-function webUrl(): string {
-  return (process.env.WEB_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 }
 
 function str(data: Record<string, unknown> | undefined, key: string): string | undefined {
@@ -19,7 +16,7 @@ export function notificationLink(
   data: Record<string, unknown> | undefined,
   role?: UserRole,
 ): NotificationLink | null {
-  const base = webUrl();
+  const base = emailWebBaseUrl();
   const conversationId = str(data, 'conversationId');
   const requestId = str(data, 'requestId');
   const bookingId = str(data, 'bookingId');

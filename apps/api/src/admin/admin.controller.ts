@@ -12,6 +12,7 @@ import { BusinessAnalyticsQueryDto } from './dto/business-analytics-query.dto';
 import { AdminUpdateProviderDto } from './dto/admin-update-provider.dto';
 import { AdminUnverifyProviderDto, AdminVerifyProviderDto } from './dto/admin-provider-verification.dto';
 import { GrantAdminBadgeDto, RevokeAdminBadgeDto, SearchAdminBadgesQueryDto } from './dto/admin-badge.dto';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 
 // Everything here is admin-only — categories/services, provider
 // verification/reports/disputes each have their own admin-gated endpoints
@@ -26,6 +27,7 @@ export class AdminController {
   constructor(
     private adminService: AdminService,
     private adminBadges: AdminVerificationBadgeService,
+    private subscriptions: SubscriptionsService,
   ) {}
 
   @Get('dashboard')
@@ -41,6 +43,17 @@ export class AdminController {
   @Get('users')
   listUsers(@Query() query: ListUsersQueryDto) {
     return this.adminService.listUsers(query);
+  }
+
+  @Get('subscriptions')
+  listSubscriptions(
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('providerType') providerType?: string,
+    @Query('billingIssues') billingIssues?: string,
+    @Query('page') page?: string,
+  ) {
+    return this.subscriptions.listAdminSubscriptions({ search, status, providerType, billingIssues, page });
   }
 
   @Get('users/:id')

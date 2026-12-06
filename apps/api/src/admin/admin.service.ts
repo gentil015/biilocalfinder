@@ -302,6 +302,7 @@ export class AdminService {
               providerType: true,
               verificationStatus: true,
               availabilityStatus: true,
+              subscriptionStatus: true,
             },
             orderBy: { createdAt: 'asc' },
           },

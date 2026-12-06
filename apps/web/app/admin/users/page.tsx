@@ -53,7 +53,17 @@ export default function AdminUsersPage() {
     adminApi
       .users({ search, role: role || undefined, status: status || undefined, page })
       .then((result) => {
-        if (!cancelled) setData(result);
+        if (!cancelled) {
+          setData({
+            ...result,
+            items: Array.isArray(result?.items)
+              ? result.items.map((user) => ({
+                  ...user,
+                  providers: Array.isArray(user.providers) ? user.providers : [],
+                }))
+              : [],
+          });
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load users');

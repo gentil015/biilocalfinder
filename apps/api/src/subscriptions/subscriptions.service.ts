@@ -89,6 +89,84 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async listAdminSubscriptions(query: {
+    search?: string;
+    status?: string;
+    providerType?: string;
+    billingIssues?: string;
+    page?: string;
+  }) {
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = 20;
+    const now = new Date();
+    const expiringBy = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const term = query.search?.trim();
+    const where: Prisma.ProviderSubscriptionWhereInput = {
+      ...(query.status ? { status: query.status as SubscriptionStatus } : {}),
+      ...(query.providerType ? { provider: { providerType: query.providerType as ProviderType } } : {}),
+      ...(query.billingIssues === 'true'
+        ? { transactions: { some: { paymentStatus: { in: ['PENDING', 'FAILED'] } } } }
+        : {}),
+      ...(term
+        ? {
+            provider: {
+              ...(query.providerType ? { providerType: query.providerType as ProviderType } : {}),
+              OR: [
+                { businessName: { contains: term, mode: 'insensitive' } },
+                { user: { firstName: { contains: term, mode: 'insensitive' } } },
+                { user: { lastName: { contains: term, mode: 'insensitive' } } },
+                { user: { email: { contains: term, mode: 'insensitive' } } },
+              ],
+            },
+          }
+        : {}),
+    };
+    const billingIssueWhere: Prisma.ProviderSubscriptionWhereInput = {
+      transactions: { some: { paymentStatus: { in: ['PENDING', 'FAILED'] } } },
+    };
+
+    const [items, total, active, pastDue, expiringSoon, billingIssues] = await this.prisma.$transaction([
+      this.prisma.providerSubscription.findMany({
+        where,
+        include: {
+          provider: {
+            select: {
+              id: true,
+              businessName: true,
+              providerType: true,
+              subscriptionStatus: true,
+              user: { select: { firstName: true, lastName: true, email: true } },
+            },
+          },
+          plan: { select: { id: true, name: true, workspaceType: true, price: true, currency: true, billingInterval: true } },
+          transactions: {
+            select: { id: true, amount: true, currency: true, paymentProvider: true, paymentStatus: true, createdAt: true },
+            orderBy: { createdAt: 'desc' },
+            take: 5,
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.providerSubscription.count({ where }),
+      this.prisma.providerSubscription.count({ where: { status: 'ACTIVE' } }),
+      this.prisma.providerSubscription.count({ where: { status: 'PAST_DUE' } }),
+      this.prisma.providerSubscription.count({
+        where: {
+          status: 'ACTIVE',
+          OR: [
+            { renewalDate: { gte: now, lte: expiringBy } },
+            { endDate: { gte: now, lte: expiringBy } },
+          ],
+        },
+      }),
+      this.prisma.providerSubscription.count({ where: billingIssueWhere }),
+    ]);
+
+    return { items, total, page, limit, stats: { active, pastDue, expiringSoon, billingIssues } };
+  }
+
   async me(userId: string) {
     const provider = await this.providerContext.resolveForUser(userId);
     const subscription = await this.ensureFreeSubscription(provider.id);

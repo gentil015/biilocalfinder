@@ -81,12 +81,12 @@ describe('AdminVerificationBadgeService', () => {
     expect(prisma.provider.update).not.toHaveBeenCalled();
   });
 
-  it('grants a provider badge without touching the normal verification system', async () => {
+  it('grants a provider badge when the owner phone is unverified', async () => {
     prisma.provider.findUnique.mockResolvedValue({
       id: 'provider-1',
       userId: 'user-1',
       businessName: 'Studio One',
-      user: { phoneVerified: true },
+      user: { phoneVerified: false },
     });
     prisma.adminVerificationBadge.findUnique.mockResolvedValue(null);
     prisma.adminVerificationBadge.create.mockResolvedValue({ id: 'badge-2', status: 'ACTIVE' });
@@ -105,22 +105,6 @@ describe('AdminVerificationBadgeService', () => {
     );
     expect(prisma.verificationRecord.create).not.toHaveBeenCalled();
     expect(prisma.provider.update).not.toHaveBeenCalled();
-  });
-
-  it('rejects granting a provider badge when the owner has not verified their phone', async () => {
-    prisma.provider.findUnique.mockResolvedValue({
-      id: 'provider-1',
-      userId: 'user-1',
-      businessName: 'Studio One',
-      user: { phoneVerified: false },
-    });
-
-    await expect(service.grantProviderBadge('admin-1', 'provider-1', 'Verified offline')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-
-    expect(prisma.adminVerificationBadge.create).not.toHaveBeenCalled();
-    expect(auditLog.log).not.toHaveBeenCalled();
   });
 
   it('revokes only the admin badge and leaves normal verification untouched', async () => {

@@ -153,7 +153,7 @@ export default function AdminVerificationBadgesPage() {
       <PageHeader
         eyebrow="Admin · Trust"
         title="Verification management"
-        description="Grant or revoke the admin-granted verification badge for a user or provider. Provider owners must verify their phone before a provider badge can be granted."
+        description="Grant or revoke the admin-granted verification badge for a user or provider. This badge is separate from identity, email, and phone verification — changing it never alters those checks."
       />
 
       {error && (
@@ -390,9 +390,6 @@ function UserBadgeRow({
                   <span className="text-2xs text-ink-400">
                     Normal verification: {provider.verificationStatus.toLowerCase().replace(/_/g, ' ')}
                   </span>
-                  {!user.phoneVerified && (
-                    <span className="badge badge-warning">Owner phone not verified</span>
-                  )}
                 </p>
               </div>
               <div className="flex shrink-0 items-center">
@@ -425,9 +422,7 @@ function UserBadgeRow({
                         mode: 'grant',
                       })
                     }
-                    disabled={!user.phoneVerified}
-                    title={!user.phoneVerified ? 'The provider owner must verify their phone first' : undefined}
-                    className="btn-primary btn-sm disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn-primary btn-sm"
                   >
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     Grant

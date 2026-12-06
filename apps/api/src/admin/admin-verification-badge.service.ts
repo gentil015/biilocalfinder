@@ -127,17 +127,9 @@ export class AdminVerificationBadgeService {
   async grantProviderBadge(adminId: string, providerId: string, reason: string) {
     const provider = await this.prisma.provider.findUnique({
       where: { id: providerId },
-      select: {
-        id: true,
-        userId: true,
-        businessName: true,
-        user: { select: { phoneVerified: true } },
-      },
+      select: { id: true, userId: true, businessName: true },
     });
     if (!provider) throw new NotFoundException('Provider not found');
-    if (!provider.user.phoneVerified) {
-      throw new BadRequestException('The provider owner must verify their phone number before a badge can be granted');
-    }
 
     const badge = await this.grant(adminId, 'PROVIDER', providerId, reason);
     await this.auditLog.log(adminId, 'ADMIN_BADGE_GRANTED', 'Provider', providerId, {

@@ -3,7 +3,18 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Check, Eye, EyeOff, UserRound, Wrench } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+  UserRound,
+  Wrench,
+} from 'lucide-react';
 import { authApi, ApiError } from '@/lib/api';
 import { AuthShell, AUTH_POINTS_CLIENT, AUTH_POINTS_PROVIDER } from '@/components/auth-shell';
 import { useAuth, homeForRole } from '@/components/auth-provider';
@@ -32,8 +43,6 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: sessionLoading, login: adoptSession } = useAuth();
-  // Provider CTAs link here with ?role=provider so the "I'm offering" option is
-  // already selected instead of defaulting to the hiring (client) form.
   const [role, setRole] = useState<'CLIENT' | 'PROVIDER'>(
     searchParams.get('role') === 'provider' ? 'PROVIDER' : 'CLIENT',
   );
@@ -42,19 +51,15 @@ function RegisterForm() {
     lastName: '',
     email: '',
     password: '',
+    confirmPassword: '',
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  // Set while we are creating an account on this very page. `adoptSession`
-  // populates `user`, which would otherwise trip the redirect below and
-  // bounce a brand-new provider to their (empty) workspace dashboard instead
-  // of onboarding.
   const justRegistered = useRef(false);
 
-  // A signed-in visitor has no business on the signup form — it would
-  // create a second account. Send them where they actually belong.
   useEffect(() => {
     if (sessionLoading || !user) return;
     if (justRegistered.current) {
@@ -67,10 +72,23 @@ function RegisterForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (form.password !== form.confirmPassword) {
+      setError(t('register.passwordMismatch'));
+      return;
+    }
+    if (!termsAccepted) {
+      setError(t('register.acceptTermsError'));
+      return;
+    }
+
     setLoading(true);
     try {
       const tokens = await authApi.register({
-        ...form,
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        password: form.password,
         role,
         termsAccepted: true,
         termsVersion: CURRENT_TERMS_VERSION,
@@ -79,7 +97,9 @@ function RegisterForm() {
       const me = await adoptSession(tokens);
       const requestedNext = new URLSearchParams(window.location.search).get('next');
       const next =
-        requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : null;
+        requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//')
+          ? requestedNext
+          : null;
       const destination = next ?? (role === 'PROVIDER' ? '/provider/onboarding' : '/');
       if (!me.emailVerified) {
         router.push(`/verify-email?next=${encodeURIComponent(destination)}`);
@@ -95,11 +115,14 @@ function RegisterForm() {
   }
 
   const isProvider = role === 'PROVIDER';
+  const next = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').get('next');
 
   return (
     <AuthShell
+      mode="register"
       eyebrow={isProvider ? t('register.forProviders') : t('register.forClients')}
-      heading={isProvider ? t('register.headingProvider') : t('register.headingClient')}
+      heading={t('register.heroTitle')}
+      description={isProvider ? t('register.heroDescriptionProvider') : t('register.heroDescriptionClient')}
       footer={
         <>
           {t('register.footer')}{' '}
@@ -111,176 +134,212 @@ function RegisterForm() {
       asideFooter={t('register.asideFooter')}
       points={isProvider ? AUTH_POINTS_PROVIDER : AUTH_POINTS_CLIENT}
     >
-      <h1 className="font-display text-[28px] font-extrabold tracking-tight text-ink-950">
-        {t('register.title')}
-      </h1>
-      <p className="mt-2 text-sm text-ink-500">{t('register.subtitle')}</p>
+      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/80 bg-surface/95 p-6 shadow-[0_24px_80px_-40px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.02] backdrop-blur-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-500/10 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-[#c9963f]/10 blur-3xl" aria-hidden="true" />
 
-      {/* Role switch. Two explicit cards rather than a free-text choice —
-          this is the single decision that shapes the whole onboarding, so the
-          title, icon and one-line hint all restate who each option is for. */}
-      <div className="mt-6">
-        <p className="text-sm font-semibold text-ink-800">{t('register.roleQuestion')}</p>
-        <div
-          role="radiogroup"
-          aria-label={t('register.accountType')}
-          className="mt-2.5 grid grid-cols-1 gap-2.5"
-        >
-          {ROLES.map(({ value, labelKey, hintKey, icon: Icon }) => {
-            const active = role === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setRole(value)}
-                className={`group flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition ${
-                  active
-                    ? 'border-brand-600 bg-brand-50/70 ring-1 ring-brand-600'
-                    : 'border-ink-200 bg-surface hover:border-ink-300 hover:bg-ink-25'
-                }`}
-              >
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition ${
-                    active ? 'bg-brand-700 text-white' : 'bg-ink-100 text-ink-600 group-hover:text-ink-800'
-                  }`}
+        <div className="relative">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
+            {t('register.eyebrow')}
+          </div>
+
+          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">
+            {t('register.title')}
+          </h2>
+          <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">{t('register.subtitle')}</p>
+
+          <div className="mt-7">
+            <p className="auth-label">{t('register.roleQuestion')}</p>
+            <div role="radiogroup" aria-label={t('register.accountType')} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {ROLES.map(({ value, labelKey, hintKey, icon: Icon }) => {
+                const active = role === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setRole(value)}
+                    className={`group relative flex items-start gap-3 rounded-2xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15 ${
+                      active
+                        ? 'border-brand-600 bg-brand-50/70 shadow-[0_0_0_1px_rgba(8,127,91,0.2)]'
+                        : 'border-ink-200 bg-surface/60 hover:border-ink-300 hover:bg-ink-25'
+                    }`}
+                  >
+                    <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${active ? 'bg-brand-700 text-white shadow-sm dark:text-home-night' : 'bg-ink-100 text-ink-600 group-hover:text-ink-800'}`}>
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-ink-950">{t(labelKey)}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-ink-500">{t(hintKey)}</span>
+                    </span>
+                    <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${active ? 'border-brand-700 bg-brand-700 text-white dark:text-home-night' : 'border-ink-300 bg-surface'}`}>
+                      {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <form onSubmit={onSubmit} className="mt-7 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="firstName" className="auth-label">{t('register.firstName')}</label>
+                <div className="group relative">
+                  <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
+                  <input
+                    id="firstName"
+                    required
+                    autoComplete="given-name"
+                    placeholder={t('register.firstNamePlaceholder')}
+                    value={form.firstName}
+                    onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                    className="auth-input"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="lastName" className="auth-label">{t('register.lastName')}</label>
+                <div className="group relative">
+                  <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
+                  <input
+                    id="lastName"
+                    required
+                    autoComplete="family-name"
+                    placeholder={t('register.lastNamePlaceholder')}
+                    value={form.lastName}
+                    onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                    className="auth-input"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="email" className="auth-label">{t('auth.email')}</label>
+              <div className="group relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
+                <input
+                  id="email"
+                  required
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={t('auth.emailPlaceholder')}
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="auth-input"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="password" className="auth-label">{t('auth.password')}</label>
+              <div className="group relative">
+                <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
+                <input
+                  id="password"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  minLength={8}
+                  placeholder={t('register.passwordHint')}
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  className="auth-input auth-input-with-toggle"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40"
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  aria-pressed={showPassword}
                 >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-ink-950">{t(labelKey)}</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-ink-500">{t(hintKey)}</span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition ${
-                    active ? 'border-brand-700 bg-brand-700 text-white' : 'border-ink-300'
-                  }`}
+                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-ink-400">{t('register.passwordSupport')}</p>
+            </div>
+
+            <div>
+              <label htmlFor="confirmPassword" className="auth-label">{t('register.confirmPassword')}</label>
+              <div className="group relative">
+                <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
+                <input
+                  id="confirmPassword"
+                  required
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  minLength={8}
+                  placeholder={t('register.confirmPasswordPlaceholder')}
+                  value={form.confirmPassword}
+                  onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                  className="auth-input auth-input-with-toggle"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40"
+                  aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  aria-pressed={showConfirmPassword}
                 >
-                  {active && <Check className="h-3 w-3" strokeWidth={3} />}
-                </span>
-              </button>
-            );
-          })}
+                  {showConfirmPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                </button>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-3 rounded-2xl border border-ink-200/80 bg-ink-25/70 px-4 py-3.5 text-sm leading-relaxed text-ink-600">
+              <input
+                type="checkbox"
+                required
+                checked={termsAccepted}
+                onChange={(event) => setTermsAccepted(event.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 accent-brand-600 focus:ring-brand-500/20"
+              />
+              <span>
+                {t('register.termsPrefix')}{' '}
+                <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
+                  {t('register.termsLink')}
+                </Link>
+                .
+              </span>
+            </label>
+
+            {error && (
+              <div className="flex items-start gap-3 rounded-2xl border border-danger-200/80 bg-danger-50/90 px-4 py-3 text-sm text-danger-700" role="alert" aria-live="polite">
+                <span className="mt-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button type="submit" disabled={loading} className="auth-submit">
+              {loading ? (
+                <>
+                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  {t('register.creating')}
+                </>
+              ) : (
+                <>
+                  {isProvider ? t('register.submitProvider') : t('register.submitClient')}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <GoogleAuthButton mode="register" role={role} termsAccepted={termsAccepted} next={next} onError={setError} />
+
+          <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-ink-400">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600/80" aria-hidden="true" />
+            <span>{t('auth.securityNote')}</span>
+          </p>
         </div>
       </div>
-
-      <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-          <div className="field">
-            <label htmlFor="firstName" className="label">
-              {t('register.firstName')}
-            </label>
-            <input
-              id="firstName"
-              required
-              autoComplete="given-name"
-              placeholder={t('register.firstNamePlaceholder')}
-              value={form.firstName}
-              onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="lastName" className="label">
-              {t('register.lastName')}
-            </label>
-            <input
-              id="lastName"
-              required
-              autoComplete="family-name"
-              placeholder={t('register.lastNamePlaceholder')}
-              value={form.lastName}
-              onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <div className="field">
-          <label htmlFor="email" className="label">
-            {t('auth.email')}
-          </label>
-          <input
-            id="email"
-            required
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder={t('auth.emailPlaceholder')}
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="password" className="label">
-            {t('auth.password')}
-          </label>
-          <div className="relative">
-            <input
-              id="password"
-              required
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              minLength={8}
-              placeholder={t('register.passwordHint')}
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="pr-12"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-ink-400 transition hover:text-ink-700"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
-
-        <label className="flex items-start gap-3 text-sm leading-relaxed text-ink-600">
-          <input
-            type="checkbox"
-            required
-            checked={termsAccepted}
-            onChange={(event) => setTermsAccepted(event.target.checked)}
-            className="mt-1 h-4 w-4 shrink-0 rounded border-ink-300 accent-brand-600"
-          />
-          <span>
-            {t('register.termsPrefix')}{' '}
-            <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline underline-offset-2">
-              {t('register.termsLink')}
-            </Link>
-            .
-          </span>
-        </label>
-
-        {error && (
-          <div className="alert alert-error py-3" role="alert">
-            {error}
-          </div>
-        )}
-
-        <button disabled={loading} className="btn-primary btn-lg mt-1 w-full">
-          {loading
-            ? t('register.creating')
-            : isProvider
-              ? t('register.submitProvider')
-              : t('register.submitClient')}
-        </button>
-      </form>
-
-      <GoogleAuthButton
-        mode="register"
-        role={role}
-        termsAccepted={termsAccepted}
-        next={new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').get('next')}
-        onError={setError}
-      />
     </AuthShell>
   );
 }

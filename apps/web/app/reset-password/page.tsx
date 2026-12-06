@@ -51,8 +51,10 @@ function ResetPasswordForm() {
 
   return (
     <AuthShell
+      mode="reset"
       eyebrow={t('reset.eyebrow')}
-      heading={t('reset.heading')}
+      heading={t('reset.heroTitle')}
+      description={t('reset.heroDescription')}
       footer={
         <>
           {t('reset.footer')}{' '}
@@ -64,75 +66,89 @@ function ResetPasswordForm() {
       asideFooter={t('login.asideCities')}
       points={AUTH_POINTS_CLIENT}
     >
-      <h1 className="font-display text-[28px] font-extrabold tracking-tight text-ink-950">
-        {t('reset.title')}
-      </h1>
-      <p className="mt-2 text-sm text-ink-500">{t('reset.descriptionCode')}</p>
-
-      <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
-        <div className="field">
-          <label htmlFor="code" className="label">
-            {t('reset.code')}
-          </label>
-          <input
-            id="code"
-            required
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            placeholder="123456"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="password" className="label">
-            {t('reset.newPassword')}
-          </label>
-          <input
-            id="password"
-            required
-            type="password"
-            autoComplete="new-password"
-            placeholder="••••••••"
-            minLength={MIN_PASSWORD_LENGTH}
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-          />
-          <p className="mt-1 text-xs text-ink-500">{t('reset.minChars', { min: MIN_PASSWORD_LENGTH })}</p>
-        </div>
-
-        <div className="field">
-          <label htmlFor="confirm" className="label">
-            {t('reset.confirmPassword')}
-          </label>
-          <input
-            id="confirm"
-            required
-            type="password"
-            autoComplete="new-password"
-            placeholder="••••••••"
-            minLength={MIN_PASSWORD_LENGTH}
-            value={form.confirm}
-            onChange={(e) => setForm({ ...form, confirm: e.target.value })}
-          />
-        </div>
-
-        {error && (
-          <div className="alert alert-error py-3" role="alert">
-            {error}
+      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/80 bg-surface/95 p-6 shadow-[0_24px_80px_-40px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.02] backdrop-blur-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-500/10 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-[#c9963f]/10 blur-3xl" aria-hidden="true" />
+        <div className="relative">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
+            {t('reset.eyebrow')}
           </div>
-        )}
+          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">
+            {t('reset.title')}
+          </h2>
+          <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">{t('reset.descriptionCode')}</p>
 
-        <button disabled={loading} className="btn-primary btn-lg mt-1 w-full">
-          {loading ? t('reset.updating') : t('reset.submit')}
-        </button>
-        <Link href="/forgot-password" className="btn-ghost w-full text-center">
-          {t('reset.requestNewCode')}
-        </Link>
-      </form>
+          <form onSubmit={onSubmit} className="mt-8 space-y-5">
+            <div>
+              <label htmlFor="code" className="auth-label">
+                {t('reset.code')}
+              </label>
+              <input
+                id="code"
+                required
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                placeholder="123456"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="auth-input !pl-4"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="auth-label">
+                {t('reset.newPassword')}
+              </label>
+              <input
+                id="password"
+                required
+                type="password"
+                autoComplete="new-password"
+                placeholder={t('auth.passwordPlaceholder')}
+                minLength={MIN_PASSWORD_LENGTH}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                className="auth-input !pl-4"
+              />
+              <p className="mt-2 text-xs text-ink-400">{t('reset.minChars', { min: MIN_PASSWORD_LENGTH })}</p>
+            </div>
+
+            <div>
+              <label htmlFor="confirm" className="auth-label">
+                {t('reset.confirmPassword')}
+              </label>
+              <input
+                id="confirm"
+                required
+                type="password"
+                autoComplete="new-password"
+                placeholder={t('register.confirmPasswordPlaceholder')}
+                minLength={MIN_PASSWORD_LENGTH}
+                value={form.confirm}
+                onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+                className="auth-input !pl-4"
+              />
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-3 rounded-2xl border border-danger-200/80 bg-danger-50/90 px-4 py-3 text-sm text-danger-700" role="alert" aria-live="polite">
+                <span className="mt-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button type="submit" disabled={loading} className="auth-submit">
+              {loading ? t('reset.updating') : t('reset.submit')}
+            </button>
+            <Link href="/forgot-password" className="block text-center text-sm font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 transition hover:text-brand-800">
+              {t('reset.requestNewCode')}
+            </Link>
+          </form>
+        </div>
+      </div>
     </AuthShell>
   );
 }

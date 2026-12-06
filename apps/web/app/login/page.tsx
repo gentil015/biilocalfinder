@@ -3,25 +3,35 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  LockKeyhole,
+  Mail,
+  ShieldCheck,
+} from 'lucide-react';
 import { authApi, ApiError } from '@/lib/api';
 import { AuthShell, AUTH_POINTS_CLIENT } from '@/components/auth-shell';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { useI18n } from '@/components/locale-provider';
 
-// useSearchParams needs a Suspense boundary during static prerendering.
 function LoginForm() {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Sent here by /reset-password after a successful change, so the user knows
-  // the sign-out they're seeing is expected and not a bug.
   const justReset = searchParams.get('reset') === '1';
   const requestedNext = searchParams.get('next');
-  const next = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : null;
+  const next =
+    requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//')
+      ? requestedNext
+      : null;
   const { login: adoptSession } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -32,20 +42,11 @@ function LoginForm() {
     setLoading(true);
     try {
       const tokens = await authApi.login(form);
-      // Store the tokens AND resolve the session, so the header/guards know
-      // the role immediately instead of flashing the logged-out UI. The
-      // resolved user is returned so routing below uses the real role rather
-      // than a stale closure value (which was always null on first login).
-      // A null here means login succeeded but the session did not stick —
-      // usually a cookie policy/origin problem. Say so instead of bouncing
-      // silently.
       const me = await adoptSession(tokens).catch(() => null);
       if (!me) {
         setError(t('login.failed'));
         return;
       }
-      // Route by role. Sending everyone to '/' is what dropped a signed-in
-      // admin into the provider onboarding wizard.
       router.push(next ?? homeForRole(me.role));
       router.refresh();
     } catch (err) {
@@ -57,8 +58,10 @@ function LoginForm() {
 
   return (
     <AuthShell
+      mode="login"
       eyebrow={t('login.eyebrow')}
-      heading={t('login.heading')}
+      heading={t('login.heroTitle')}
+      description={t('login.heroDescription')}
       footer={
         <>
           {t('login.footer')}{' '}
@@ -70,43 +73,25 @@ function LoginForm() {
       asideFooter={t('login.asideCities')}
       points={AUTH_POINTS_CLIENT}
     >
-      <div className="relative overflow-hidden rounded-3xl border border-ink-200/70 bg-surface/95 p-6 shadow-[0_24px_80px_-32px_rgba(11,23,18,0.35)] ring-1 ring-black/[0.02] backdrop-blur-sm sm:p-8">
-        <div
-          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-500/10 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-accent-400/10 blur-3xl"
-          aria-hidden="true"
-        />
+      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/80 bg-surface/95 p-6 shadow-[0_24px_80px_-40px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.02] backdrop-blur-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-500/10 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-[#c9963f]/10 blur-3xl" aria-hidden="true" />
 
         <div className="relative">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/70 bg-brand-50/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
             <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
             {t('login.eyebrow')}
           </div>
 
-          <h1 className="font-display text-[30px] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[34px]">
+          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">
             {t('login.title')}
-          </h1>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-500">{t('login.description')}</p>
+          </h2>
+          <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">{t('login.description')}</p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {AUTH_POINTS_CLIENT.map(({ icon: Icon, titleKey }) => (
-              <span
-                key={titleKey}
-                className="inline-flex items-center gap-1.5 rounded-full border border-brand-200/70 bg-brand-50/60 px-2.5 py-1 text-[11px] font-semibold text-brand-800"
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {t(titleKey)}
-              </span>
-            ))}
-          </div>
-
-          <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-5">
+          <form onSubmit={onSubmit} className="mt-8 space-y-5">
             {justReset && (
               <div
-                className="flex items-start gap-3 rounded-2xl border border-success-200/70 bg-success-50/80 px-4 py-3 text-sm text-success-800"
+                className="flex items-start gap-3 rounded-2xl border border-success-200/80 bg-success-50/90 px-4 py-3 text-sm text-success-800"
                 role="status"
               >
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -115,15 +100,12 @@ function LoginForm() {
             )}
 
             <div className="space-y-4">
-              <div className="field gap-2">
-                <label htmlFor="email" className="label text-ink-700">
+              <div>
+                <label htmlFor="email" className="auth-label">
                   {t('auth.email')}
                 </label>
                 <div className="group relative">
-                  <Mail
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600"
-                    aria-hidden="true"
-                  />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
                     id="email"
                     required
@@ -136,60 +118,66 @@ function LoginForm() {
                     placeholder={t('auth.emailPlaceholder')}
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="h-12 rounded-xl border-ink-200 bg-canvas/40 pl-10 pr-4 shadow-sm transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/10"
+                    className="auth-input"
                   />
                 </div>
               </div>
 
-              <div className="field gap-2">
-                <div className="flex items-center justify-between gap-3">
-                  <label htmlFor="password" className="label text-ink-700">
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <label htmlFor="password" className="auth-label mb-0">
                     {t('auth.password')}
                   </label>
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs font-semibold text-brand-700 transition hover:text-brand-800 hover:underline underline-offset-4"
-                  >
+                  <Link href="/forgot-password" className="text-[13px] font-semibold text-brand-700 transition hover:text-brand-800 hover:underline underline-offset-4">
                     {t('auth.forgotPassword')}
                   </Link>
                 </div>
                 <div className="group relative">
-                  <LockKeyhole
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600"
-                    aria-hidden="true"
-                  />
+                  <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
                     id="password"
                     required
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
-                    placeholder="••••••••"
+                    placeholder={t('auth.passwordPlaceholder')}
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="h-12 rounded-xl border-ink-200 bg-canvas/40 pl-10 pr-12 shadow-sm transition focus:border-brand-500 focus:bg-surface focus:ring-4 focus:ring-brand-500/10"
+                    className="auth-input auth-input-with-toggle"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40"
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    aria-pressed={showPassword}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
                   </button>
                 </div>
               </div>
             </div>
 
+            <div className="flex items-center justify-between gap-4">
+              <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-ink-600">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-ink-300 text-brand-600 accent-brand-600 focus:ring-brand-500/20"
+                />
+                <span>{t('auth.rememberMe')}</span>
+              </label>
+              <span className="hidden text-xs text-ink-400 sm:inline">{t('auth.secureSignIn')}</span>
+            </div>
+
             {error && (
-              <div className="alert alert-error rounded-2xl border-danger-200/70 bg-danger-50/80 py-3" role="alert">
-                {error}
+              <div className="flex items-start gap-3 rounded-2xl border border-danger-200/80 bg-danger-50/90 px-4 py-3 text-sm text-danger-700" role="alert" aria-live="polite">
+                <span className="mt-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
+                <span>{error}</span>
               </div>
             )}
 
-            <button
-              disabled={loading}
-              className="btn-primary group mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold shadow-lg shadow-brand-900/20 transition hover:shadow-xl hover:shadow-brand-900/25 disabled:cursor-not-allowed disabled:opacity-70"
-            >
+            <button type="submit" disabled={loading} className="auth-submit">
               {loading ? (
                 <>
                   <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -205,6 +193,11 @@ function LoginForm() {
           </form>
 
           <GoogleAuthButton mode="login" next={next} onError={setError} />
+
+          <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-ink-400">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600/80" aria-hidden="true" />
+            <span>{t('auth.securityNote')}</span>
+          </p>
         </div>
       </div>
     </AuthShell>

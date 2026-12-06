@@ -842,6 +842,42 @@
   .animate-slide-up-sheet {
     animation: slideUpSheet 180ms ease-out both;
   }
+
+  /* ----------------------------------------------------------------------
+     Auth experience (login / register / forgot / reset)
+     ---------------------------------------------------------------------- */
+  .auth-card-enter {
+    animation: authCardEnter 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .auth-orb {
+    animation: authFloat 14s ease-in-out infinite;
+  }
+
+  .auth-orb-delay {
+    animation-delay: -6s;
+    animation-duration: 18s;
+  }
+
+  .auth-input {
+    @apply h-12 w-full rounded-xl border border-ink-200 bg-surface/70 pl-11 pr-4 text-[15px] text-ink-900 shadow-[0_1px_2px_rgba(11,23,18,0.04)] outline-none transition duration-200 placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-600 focus:bg-surface focus:ring-4 focus:ring-brand-500/10;
+  }
+
+  .auth-input-with-toggle {
+    @apply pr-12;
+  }
+
+  .auth-label {
+    @apply mb-2 block text-[13px] font-semibold text-ink-800;
+  }
+
+  .auth-submit {
+    @apply inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(8,127,91,0.65)] transition duration-200 hover:-translate-y-0.5 hover:bg-brand-800 hover:shadow-[0_16px_30px_-12px_rgba(8,127,91,0.7)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-65 disabled:shadow-none dark:bg-brand-700 dark:text-home-night dark:hover:bg-brand-800;
+  }
+
+  .auth-secondary-link {
+    @apply text-sm font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 transition hover:text-brand-800 hover:decoration-brand-700/50;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -960,6 +996,27 @@
   border: 1px solid rgb(var(--ink-200));
 }
 
+@keyframes authCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes authFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -18px, 0) scale(1.04);
+  }
+}
+
 /* --------------------------------------------------------------------------
    Reduced-motion: kill transforms and shimmer, keep opacity so nothing that
    relies on animation to become visible stays invisible.
@@ -979,7 +1036,9 @@
   }
 
   .animate-marquee,
-  .animate-float {
+  .animate-float,
+  .auth-card-enter,
+  .auth-orb {
     animation: none !important;
   }
 }

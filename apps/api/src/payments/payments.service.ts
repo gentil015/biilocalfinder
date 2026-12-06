@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { PaymentGateway } from './payment-gateway.interface';
 import { MockPaymentGateway } from './mock-payment.gateway';
 import { PesapalPaymentGateway } from './pesapal-payment.gateway';
@@ -20,6 +21,7 @@ export class PaymentsService {
     private prisma: PrismaService,
     private providerContext: ProviderContextService,
     private subscriptions: SubscriptionsService,
+    private notifications: NotificationsService,
   ) {
     this.gateway =
       process.env.PESAPAL_CONSUMER_KEY && process.env.PESAPAL_CONSUMER_SECRET
@@ -229,7 +231,18 @@ export class PaymentsService {
       });
       await tx.providerSubscription.update({
         where: { id: transaction.subscriptionId },
-        data: { status: 'ACTIVE', startDate: now, endDate, renewalDate: endDate },
+        data: {
+          status: 'ACTIVE',
+          startDate: now,
+          endDate,
+          renewalDate: endDate,
+          // Reset reminder markers for the new billing cycle.
+          reminder7dSentAt: null,
+          reminder3dSentAt: null,
+          reminder1dSentAt: null,
+          expiredNoticeSentAt: null,
+          followUpSentAt: null,
+        },
       });
       await tx.provider.update({
         where: { id: transaction.providerId },
@@ -246,7 +259,23 @@ export class PaymentsService {
           effectiveAt: now,
         },
       });
-      return tx.subscriptionTransaction.findUnique({ where: { id: transaction.id }, include: { plan: true } });
+      const updated = await tx.subscriptionTransaction.findUnique({ where: { id: transaction.id }, include: { plan: true, subscription: true } });
+      const provider = await tx.provider.findUnique({ where: { id: transaction.providerId }, select: { userId: true } });
+      if (provider && updated) {
+        const action = current?.planId === transaction.planId ? 'RENEWAL' : 'UPGRADE';
+        await this.notifications.notify({
+          userId: provider.userId,
+          type: action === 'RENEWAL' ? 'SUBSCRIPTION_RENEWED' : 'SUBSCRIPTION_STARTED',
+          title: action === 'RENEWAL' ? 'Subscription renewed' : 'Subscription activated',
+          body: action === 'RENEWAL'
+            ? `Your ${updated.plan.name} plan has been renewed successfully.`
+            : `Your ${updated.plan.name} plan is now active.`,
+          data: { subscriptionId: transaction.subscriptionId, planId: transaction.planId, planName: updated.plan.name, endDate: endDate.toISOString() },
+          eventKey: `subscription:${transaction.subscriptionId}:${action.toLowerCase()}:${updated.id}`,
+          dedupeKey: `subscription:${transaction.subscriptionId}:${action.toLowerCase()}:${updated.id}`,
+        });
+      }
+      return updated;
     });
   }
 }

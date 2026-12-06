@@ -481,6 +481,12 @@ export class MessagingService {
       where: { conversationId, senderId: { not: userId }, readAt: null },
       data: { readAt },
     });
+    // Clear unread-reminder cooldown once a participant reads; future unread
+    // messages can trigger a fresh reminder after the delay.
+    await this.prisma.conversation.updateMany({
+      where: { id: conversationId },
+      data: { unreadReminderSentAt: null },
+    });
     const recipientIds = await this.otherParticipantUserIds(conversationId, userId);
     recipientIds.forEach((recipientId) =>
       this.emitToUser(recipientId, 'message:read', { conversationId, userId, readAt }),

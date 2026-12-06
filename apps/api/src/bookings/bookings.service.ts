@@ -9,6 +9,7 @@ import { WorkspaceContextService } from '../common/workspace/workspace-context.s
 import { BookingStateMachine } from './booking-state-machine';
 import { bookingAllowsContact } from './booking-contact';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
+import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 
 const BOOKING_INCLUDE = {
   serviceRequest: { include: { service: true } },
@@ -74,6 +75,69 @@ export class BookingsService {
     return { ...booking, viewerRole: role, contact };
   }
 
+  async reschedule(id: string, userId: string, dto: RescheduleBookingDto) {
+    const booking = await this.prisma.booking.findUnique({ where: { id }, include: { serviceRequest: { select: { title: true, service: { select: { name: true } } } } } });
+    if (!booking) throw new NotFoundException('Booking not found');
+    const { role } = await this.assertParticipant(booking, userId);
+    if (!['REQUESTED', 'CONFIRMED'].includes(booking.status)) {
+      throw new BadRequestException('Only requested or confirmed bookings can be rescheduled');
+    }
+    const scheduledAt = new Date(dto.scheduledAt);
+    if (Number.isNaN(scheduledAt.getTime())) throw new BadRequestException('Invalid scheduled date');
+    if (scheduledAt.getTime() < Date.now() - 5 * 60 * 1000) throw new BadRequestException('Scheduled time must be in the future');
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const b = await tx.booking.update({
+        where: { id },
+        data: {
+          scheduledAt,
+          // Reset reminder markers so new time gets fresh reminders.
+          reminder24hSentAt: null,
+          reminder2hSentAt: null,
+          reminder30mSentAt: null,
+          reminderSentAt: null,
+        },
+      });
+      await tx.bookingStatusHistory.create({
+        data: {
+          bookingId: id,
+          fromStatus: booking.status,
+          toStatus: booking.status,
+          note: dto.note ? `Rescheduled: ${dto.note}` : 'Rescheduled',
+        },
+      });
+      if (dto.preferredTime || dto.note) {
+        await tx.serviceRequest.update({
+          where: { id: booking.serviceRequestId },
+          data: {
+            preferredDate: scheduledAt,
+            ...(dto.preferredTime ? { preferredTime: dto.preferredTime } : {}),
+          },
+        }).catch(() => undefined);
+      }
+      return b;
+    });
+
+    const [client, provider] = await Promise.all([
+      this.prisma.clientProfile.findUniqueOrThrow({ where: { id: booking.clientId }, include: { user: { select: { firstName: true, lastName: true } } } }),
+      this.prisma.provider.findUniqueOrThrow({ where: { id: booking.providerId } }),
+    ]);
+    const otherUserId = role === 'CLIENT' ? provider.userId : client.userId;
+    const service = booking.serviceRequest?.service?.name ?? booking.serviceRequest?.title ?? 'your booking';
+    const when = scheduledAt.toLocaleString('en-RW', { timeZone: 'Africa/Kigali' });
+
+    await this.notifications.notify({
+      userId: otherUserId,
+      type: 'BOOKING_RESCHEDULED',
+      title: 'Booking rescheduled',
+      body: `Your ${service} booking was rescheduled to ${when}.${dto.note ? ` Note: ${dto.note}` : ''}`,
+      data: { bookingId: id, scheduledAt: scheduledAt.toISOString(), note: dto.note ?? null, previousScheduledAt: booking.scheduledAt?.toISOString() ?? null },
+      eventKey: `booking:${id}:rescheduled:${scheduledAt.toISOString()}`,
+      dedupeKey: `booking:${id}:rescheduled:${scheduledAt.toISOString()}`,
+    });
+    return updated;
+  }
+
   async updateStatus(id: string, userId: string, dto: UpdateBookingStatusDto) {
     const booking = await this.prisma.booking.findUnique({ where: { id } });
     if (!booking) throw new NotFoundException('Booking not found');
@@ -89,6 +153,13 @@ export class BookingsService {
     const extra: Record<string, unknown> = {};
     if (dto.status === 'COMPLETED') extra.completedAt = new Date();
     if (dto.status === 'CANCELLED') extra.cancelledAt = new Date();
+    // Cancel/complete invalidates pending reminder windows.
+    if (dto.status === 'CANCELLED' || dto.status === 'COMPLETED') {
+      extra.reminder24hSentAt = null;
+      extra.reminder2hSentAt = null;
+      extra.reminder30mSentAt = null;
+      extra.pendingResponseReminderSentAt = null;
+    }
 
     const [updated] = await this.prisma.$transaction([
       this.prisma.booking.update({ where: { id }, data: { status: dto.status, ...extra } }),
@@ -145,7 +216,8 @@ export class BookingsService {
       title,
       body,
       data,
-      dedupeKey: `booking-status:${id}:${dto.status}`,
+      eventKey: `booking:${id}:status:${dto.status}:${updated.updatedAt.toISOString()}`,
+      dedupeKey: `booking-status:${id}:${dto.status}:${updated.updatedAt.toISOString()}`,
     });
 
     if (dto.status === 'CONFIRMED') {

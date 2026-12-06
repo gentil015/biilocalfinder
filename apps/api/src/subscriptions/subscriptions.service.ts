@@ -9,6 +9,7 @@ import { Prisma, ProviderType, SubscriptionStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { AuditLogService } from '../common/services/audit-log.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { ManagePlanDto } from './dto/manage-plan.dto';
 
 @Injectable()
@@ -19,6 +20,7 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     private prisma: PrismaService,
     private providerContext: ProviderContextService,
     private auditLog: AuditLogService,
+    private notifications: NotificationsService,
   ) {}
 
   onModuleInit() {
@@ -171,7 +173,7 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
           data: { status: 'EXPIRED', updatedAt: now },
         });
         if (claimed.count !== 1) return;
-        const provider = await tx.provider.findUnique({ where: { id: subscription.providerId }, select: { providerType: true } });
+        const provider = await tx.provider.findUnique({ where: { id: subscription.providerId }, select: { providerType: true, userId: true } });
         const free = await this.findDefaultFreePlan(provider?.providerType ?? 'INDIVIDUAL', tx);
         if (!free) return;
         await tx.providerSubscription.create({
@@ -208,6 +210,21 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
             effectiveAt: now,
           },
         });
+
+        // Notify only for paid plans (Free must never get paid-expiry reminders).
+        const wasPaid = (subscription.plan?.name || '').toUpperCase() !== 'FREE' && Number(subscription.plan?.price ?? 0) > 0;
+        if (wasPaid && provider?.userId) {
+          await this.notifications.notify({
+            userId: provider.userId,
+            type: 'SUBSCRIPTION_EXPIRED',
+            title: 'Subscription expired',
+            body: `Your ${subscription.plan?.name ?? 'paid'} plan has expired. You are now on the Free plan.`,
+            data: { subscriptionId: subscription.id, planName: subscription.plan?.name ?? null },
+            eventKey: `subscription:${subscription.id}:expired`,
+            dedupeKey: `subscription:${subscription.id}:expired`,
+          });
+          await tx.providerSubscription.updateMany({ where: { id: subscription.id, expiredNoticeSentAt: null }, data: { expiredNoticeSentAt: now } });
+        }
       });
     }
   }

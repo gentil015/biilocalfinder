@@ -8,6 +8,7 @@ import { WorkspaceScoped } from '../common/workspace/workspace-scoped.decorator'
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { BookingsService } from './bookings.service';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
+import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 
 // NOTE: intentionally no POST /bookings/:id/payment or similar endpoint —
 // the platform never processes client-to-provider service payments (spec
@@ -47,5 +48,15 @@ export class BookingsController {
     @Body() dto: UpdateBookingStatusDto,
   ) {
     return this.bookingsService.updateStatus(id, user.id, dto);
+  }
+
+  @Roles('CLIENT', 'PROVIDER')
+  @Patch(':id/reschedule')
+  reschedule(
+    @CurrentUser() user: { id: string },
+    @Param('id') id: string,
+    @Body() dto: RescheduleBookingDto,
+  ) {
+    return this.bookingsService.reschedule(id, user.id, dto);
   }
 }

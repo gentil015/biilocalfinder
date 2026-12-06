@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Eye, EyeOff } from '@/src/components/icons';
+import { ArrowRight, BadgeCheck, Check, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, UserRound } from '@/src/components/icons';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -12,7 +12,6 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
-import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
@@ -35,8 +34,8 @@ import { registerFormSchema } from '@/src/utils/validation';
 type RegisterValues = z.infer<typeof registerFormSchema>;
 
 const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
-  { label: 'Customer', value: 'CLIENT' },
-  { label: 'Provider', value: 'PROVIDER' },
+  { label: 'I need a service', value: 'CLIENT' },
+  { label: 'I offer services', value: 'PROVIDER' },
 ];
 
 export default function RegisterScreen() {
@@ -83,51 +82,93 @@ export default function RegisterScreen() {
     }
   };
 
-  return (
-    <Screen contentStyle={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.xxl }}>
-      <AppScreenHeader
-        back={false}
-        large
-        eyebrow="Get started"
-        title="Create your account"
-        subtitle="Join as a customer to hire professionals, or as a provider to grow your business."
-      />
+  const isProvider = roleField.field.value === 'PROVIDER';
 
-      <Card variant="elevated">
-        <View style={{ gap: theme.spacing.md }}>
-          <SegmentedControl
-            options={roleOptions}
-            value={roleField.field.value}
-            onChange={roleField.field.onChange}
-          />
-          <FormInput label="First name" control={control} name="firstName" error={errors.firstName?.message} />
-          <FormInput label="Last name" control={control} name="lastName" error={errors.lastName?.message} />
-          <FormInput
-            label="Email"
-            control={control}
-            name="email"
-            error={errors.email?.message}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-          <FormInput
-            label="Phone (optional)"
-            control={control}
-            name="phone"
-            error={errors.phone?.message}
-            keyboardType="phone-pad"
-          />
-          <PasswordField
-            label="Password"
-            control={control}
-            name="password"
-            error={errors.password?.message}
-            hint="At least 8 characters"
-          />
+  return (
+    <Screen contentStyle={styles.content}>
+      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
+        <View style={[styles.heroOrb, { backgroundColor: colors.textOnPrimary }]} importantForAccessibility="no-hide-descendants" />
+        <View style={[styles.heroOrbSmall, { backgroundColor: colors.gold }]} importantForAccessibility="no-hide-descendants" />
+        <View style={styles.heroContent}>
+          <View style={[styles.heroBadge, { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
+            <Sparkles size={13} color={colors.gold} />
+            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>BII LocalFinder</Text>
+          </View>
+          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>Create your account</Text>
+          <Text style={[typography.body, styles.heroSubtitle, { color: 'rgba(255,255,255,0.84)' }]}>
+            Join a trusted marketplace where customers find reliable pros and providers grow their business.
+          </Text>
+          <View style={styles.heroPills}>
+            <View style={styles.heroPill}>
+              <ShieldCheck size={13} color={colors.white} />
+              <Text style={[typography.caption, styles.heroPillText]}>Trusted community</Text>
+            </View>
+            <View style={styles.heroPill}>
+              <BadgeCheck size={13} color={colors.white} />
+              <Text style={[typography.caption, styles.heroPillText]}>Verified profiles</Text>
+            </View>
+          </View>
         </View>
+      </View>
+
+      <Card variant="elevated" style={styles.formCard}>
+        <View style={styles.sectionHead}>
+          <View style={[styles.sectionIcon, { backgroundColor: colors.primarySoft }]}>
+            <UserRound size={18} color={colors.primaryDark} />
+          </View>
+          <View style={styles.sectionHeadText}>
+            <Text style={[typography.h3, { color: colors.text }]}>Get started</Text>
+            <Text style={[typography.small, { color: colors.textMuted }]}>
+              {isProvider
+                ? 'Create a provider account to reach customers near you.'
+                : 'Create a customer account to find trusted local professionals.'}
+            </Text>
+          </View>
+        </View>
+
+        <SegmentedControl
+          options={roleOptions}
+          value={roleField.field.value}
+          onChange={roleField.field.onChange}
+        />
+
+        <View style={styles.nameRow}>
+          <View style={styles.nameField}>
+            <FormInput label="First name" control={control} name="firstName" error={errors.firstName?.message} placeholder="John" />
+          </View>
+          <View style={styles.nameField}>
+            <FormInput label="Last name" control={control} name="lastName" error={errors.lastName?.message} placeholder="Doe" />
+          </View>
+        </View>
+        <FormInput
+          label="Email"
+          control={control}
+          name="email"
+          error={errors.email?.message}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          placeholder="you@example.com"
+        />
+        <FormInput
+          label="Phone"
+          control={control}
+          name="phone"
+          error={errors.phone?.message}
+          keyboardType="phone-pad"
+          placeholder="Optional"
+          optional
+        />
+        <PasswordField
+          label="Password"
+          control={control}
+          name="password"
+          error={errors.password?.message}
+          hint="Use at least 8 characters"
+          placeholder="Create a password"
+        />
       </Card>
 
-      <Card variant="muted">
+      <Card variant="muted" style={styles.termsCard}>
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: termsField.field.value }}
@@ -146,20 +187,22 @@ export default function RegisterScreen() {
             {termsField.field.value ? <Check size={14} color={colors.textOnPrimary} /> : null}
           </View>
           <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-            I accept the BII LocalFinder Terms of Service (version {CURRENT_TERMS_VERSION}).
+            I agree to the BII LocalFinder <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Terms of Service</Text> (v{CURRENT_TERMS_VERSION}).
           </Text>
         </Pressable>
+        <Notice message={errors.termsAccepted?.message ?? null} tone="warning" />
       </Card>
-      <Notice message={errors.termsAccepted?.message ?? null} tone="warning" />
+
       <Notice message={formError} tone="error" />
 
-      <View style={{ gap: theme.spacing.md }}>
+      <View style={styles.actions}>
         <Button
           label="Create account"
           onPress={handleSubmit(onSubmit)}
           loading={isSubmitting}
           disabled={isSubmitting}
           fullWidth
+          icon={<ArrowRight size={17} color={colors.textOnPrimary} />}
         />
         <GoogleAuthButton
           mode="register"
@@ -167,12 +210,20 @@ export default function RegisterScreen() {
           termsAccepted={termsField.field.value}
           onError={setFormError}
         />
-        <Link
-          href="/login"
-          style={[typography.small, { color: colors.primaryDark, textAlign: 'center' }]}
-        >
-          Already have an account? Sign in
+      </View>
+
+      <View style={styles.footer}>
+        <Text style={[typography.small, { color: colors.textMuted }]}>Already have an account?</Text>
+        <Link href="/login" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
+          Sign in
         </Link>
+      </View>
+
+      <View style={[styles.secureNote, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
+        <LockKeyhole size={14} color={colors.primaryDark} />
+        <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>
+          Your details are used to create your account and keep your marketplace experience secure.
+        </Text>
       </View>
     </Screen>
   );
@@ -223,15 +274,82 @@ function PasswordField<T extends FieldValues>({
 }
 
 const styles = StyleSheet.create({
+  content: { gap: spacing.lg, paddingBottom: spacing.xxl },
+  hero: {
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+    padding: spacing.xl,
+    marginTop: spacing.xs,
+  },
+  heroOrb: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    right: -80,
+    top: -90,
+    opacity: 0.08,
+  },
+  heroOrbSmall: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    left: -50,
+    bottom: -70,
+    opacity: 0.14,
+  },
+  heroContent: { gap: spacing.sm },
+  heroBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 6,
+  },
+  heroSubtitle: { maxWidth: 320, marginTop: 2 },
+  heroPills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+  heroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+  },
+  heroPillText: { color: 'rgba(255,255,255,0.9)' },
+  formCard: { gap: spacing.md },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing.xs },
+  sectionIcon: { width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  sectionHeadText: { flex: 1, gap: 2 },
+  nameRow: { flexDirection: 'row', gap: spacing.sm },
+  nameField: { flex: 1, minWidth: 0 },
+  termsCard: { gap: spacing.sm },
   terms: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   checkbox: {
-    width: 20,
-    height: 20,
+    width: 22,
+    height: 22,
     borderRadius: radius.sm - 2,
     borderWidth: 1,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    marginTop: 2,
+    marginTop: 1,
+  },
+  actions: { gap: spacing.md },
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs },
+  secureNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
   },
   passwordField: { position: 'relative' },
   passwordInput: { paddingRight: spacing.xxl },

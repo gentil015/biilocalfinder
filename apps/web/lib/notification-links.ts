@@ -18,9 +18,11 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
 
   switch (item.type) {
     case 'NEW_MESSAGE':
+    case 'MESSAGE_UNREAD_REMINDER':
     case 'DISPUTE_RESPONSE':
       return conversationId ? `/messages/${conversationId}` : disputeId ? `/disputes/${disputeId}` : null;
     case 'NEW_SERVICE_REQUEST':
+    case 'SERVICE_REQUEST_PENDING_REMINDER':
       return requestId ? `/provider/requests/${requestId}` : null;
     case 'NEW_QUOTE':
     case 'QUOTE_ACCEPTED':
@@ -33,6 +35,7 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
     case 'BOOKING_UPDATED':
     case 'BOOKING_COMPLETED':
     case 'BOOKING_REMINDER':
+    case 'BOOKING_PENDING_RESPONSE_REMINDER':
     case 'BOOKING_CANCELLED':
     case 'BOOKING_RESCHEDULED':
     case 'BOOKING_STARTED':
@@ -44,6 +47,7 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
     case 'REFUND_COMPLETED':
       return bookingId ? `/bookings/${bookingId}` : null;
     case 'NEW_REVIEW':
+    case 'REVIEW_REQUEST':
     case 'REVIEW_MODERATED':
     case 'REVIEW_RATING_CHANGED':
     case 'REVIEW_REPORTED':
@@ -53,6 +57,7 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
     case 'VERIFICATION_UPDATED':
     case 'VERIFICATION_EXPIRING':
     case 'VERIFICATION_ADDITIONAL_INFO_REQUIRED':
+    case 'VERIFICATION_PENDING_REMINDER':
     case 'SERVICE_LISTING_APPROVED':
     case 'SERVICE_LISTING_REJECTED':
     case 'ACCOUNT_VERIFIED':
@@ -77,6 +82,8 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
       return disputeId ? `/disputes/${disputeId}` : null;
     case 'ACCOUNT_WELCOME':
     case 'ACCOUNT_UPDATED':
+    case 'PROFILE_INCOMPLETE_REMINDER':
+    case 'PHONE_VERIFICATION_REMINDER':
     case 'ACCOUNT_RESTRICTED':
     case 'ACCOUNT_RESTRICTION_LIFTED':
     case 'PASSWORD_CHANGED':

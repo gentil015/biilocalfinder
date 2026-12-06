@@ -26,12 +26,6 @@ export class BookingsModule implements OnModuleInit {
   constructor(@InjectQueue(BOOKING_REMINDER_QUEUE) private queue: Queue) {}
 
   async onModuleInit() {
-    try {
-      // Idempotent upsert, same pattern as the verification sweep — safe
-      // to boot several API instances without multiplying the job.
-      await this.queue.upsertJobScheduler('booking-reminder-hourly', { pattern: '0 * * * *' }, { name: 'remind' });
-    } catch (err) {
-      this.logger.error('Could not schedule the hourly booking reminder sweep', err as Error);
-    }
+    // Scheduling is owned by BookingReminderProcessor (idempotent upsert).
   }
 }

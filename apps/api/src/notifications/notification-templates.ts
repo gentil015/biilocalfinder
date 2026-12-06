@@ -56,6 +56,11 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     rw: { title: 'Kwibutsa ubukode', body: 'Ubukode bwawe bwa {serviceName} bugiye kuba vuba.' },
     fr: { title: 'Rappel de réservation', body: 'Votre réservation {serviceName} approche.' },
   },
+  BOOKING_PENDING_RESPONSE_REMINDER: {
+    en: { title: 'Booking needs your response', body: 'A booking for {serviceName} is still waiting for your response.' },
+    rw: { title: 'Ubukode burategereje igisubizo', body: 'Ubukode bwa {serviceName} buracyategereje igisubizo cyawe.' },
+    fr: { title: 'Réservation en attente de réponse', body: 'Une réservation pour {serviceName} attend toujours votre réponse.' },
+  },
   BOOKING_CANCELLED: {
     en: { title: 'Booking cancelled', body: 'A booking was cancelled.' },
     rw: { title: 'Ubukode bwahagaritswe', body: 'Ubukode burahagaritswe.' },
@@ -70,6 +75,11 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     en: { title: 'New review', body: '{reviewerName} left a {rating}-star review.' },
     rw: { title: 'Isuzuma rishya', body: '{reviewerName} yasize isuzuma rya {rating} nyenyeri.' },
     fr: { title: 'Nouvel avis', body: '{reviewerName} a laissé un avis de {rating} étoiles.' },
+  },
+  REVIEW_REQUEST: {
+    en: { title: 'How was your service?', body: 'Please rate your recent {serviceName} service and help others choose with confidence.' },
+    rw: { title: 'Serivisi yagenze gute?', body: 'Tanga isuzuma rya serivisi ya {serviceName} uherutse kwakira, ufashe abandi guhitamo neza.' },
+    fr: { title: 'Comment s’est passé le service ?', body: 'Évaluez votre service {serviceName} récent pour aider les autres à choisir en confiance.' },
   },
   PAYMENT_SUCCEEDED: {
     en: { title: 'Payment received', body: 'Payment of {amount} {currency} was successful.' },
@@ -115,6 +125,31 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     en: { title: 'Phone verified', body: 'Your phone number has been verified.' },
     rw: { title: 'Telefone yemejwe', body: 'Numero yawe ya telefone yemejwe.' },
     fr: { title: 'Téléphone vérifié', body: 'Votre numéro de téléphone a été vérifié.' },
+  },
+  PROFILE_INCOMPLETE_REMINDER: {
+    en: { title: 'Complete your profile', body: 'Finish your profile so customers can trust and contact you more easily.' },
+    rw: { title: 'Uzuza umwirondoro wawe', body: 'Uzuza umwirondoro wawe kugira ngo abakiriya bakwizere kandi bakuvugishe byoroshye.' },
+    fr: { title: 'Complétez votre profil', body: 'Complétez votre profil pour inspirer confiance et faciliter les contacts.' },
+  },
+  PHONE_VERIFICATION_REMINDER: {
+    en: { title: 'Verify your phone number', body: 'Verify your phone number to secure your account and receive important updates.' },
+    rw: { title: 'Emeza numero ya telefone', body: 'Emeza numero ya telefone yawe kugira ngo ukingire konte yawe kandi wakire ubutumwa bwingenzi.' },
+    fr: { title: 'Vérifiez votre numéro', body: 'Vérifiez votre numéro de téléphone pour sécuriser votre compte et recevoir les mises à jour importantes.' },
+  },
+  VERIFICATION_PENDING_REMINDER: {
+    en: { title: 'Verification still pending', body: 'Your account verification is still incomplete. Submit the required details to build trust.' },
+    rw: { title: 'Kugenzura kuracyategereje', body: 'Kugenzura konte yawe ntikurarangira. Ohereza ibisabwa kugira ngo wubake icyizere.' },
+    fr: { title: 'Vérification en attente', body: 'La vérification de votre compte est encore incomplète. Envoyez les informations requises.' },
+  },
+  MESSAGE_UNREAD_REMINDER: {
+    en: { title: 'Unread messages', body: 'You have unread messages waiting for your reply.' },
+    rw: { title: 'Ubutumwa utarasoma', body: 'Ufite ubutumwa utarasoma butegereje igisubizo cyawe.' },
+    fr: { title: 'Messages non lus', body: 'Vous avez des messages non lus en attente de réponse.' },
+  },
+  SERVICE_REQUEST_PENDING_REMINDER: {
+    en: { title: 'Pending service request', body: 'A service request is still waiting for your response.' },
+    rw: { title: 'Icyifuzo kirategereje', body: 'Icyifuzo cya serivisi kiracyategereje igisubizo cyawe.' },
+    fr: { title: 'Demande en attente', body: 'Une demande de service attend toujours votre réponse.' },
   },
   PASSWORD_CHANGED: {
     en: { title: 'Password changed', body: 'Your password was changed. Contact support if this was not you.' },

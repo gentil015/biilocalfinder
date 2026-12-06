@@ -60,6 +60,13 @@ export class NotificationsController {
     return this.notificationsService.getDeliveryAnalytics(userId);
   }
 
+  @Get('admin/reminders')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  getReminderMonitoring() {
+    return this.notificationsService.getReminderMonitoring();
+  }
+
   @Post('admin/broadcast')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')

@@ -502,4 +502,50 @@ export class NotificationsService implements OnModuleInit {
       recent,
     };
   }
+
+  async getReminderMonitoring() {
+    const now = new Date();
+    const since24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const reminderTypes: NotificationType[] = [
+      'BOOKING_REMINDER',
+      'BOOKING_PENDING_RESPONSE_REMINDER',
+      'REVIEW_REQUEST',
+      'SUBSCRIPTION_EXPIRING',
+      'SUBSCRIPTION_EXPIRED',
+      'MESSAGE_UNREAD_REMINDER',
+      'SERVICE_REQUEST_PENDING_REMINDER',
+      'PROFILE_INCOMPLETE_REMINDER',
+      'PHONE_VERIFICATION_REMINDER',
+      'VERIFICATION_PENDING_REMINDER',
+    ] as NotificationType[];
+
+    const [outboxCounts, deliveries24h, recentOutbox, upcomingBookings, expiringSubscriptions, pendingRequests, sent24h, failed24h, cancelled24h] = await Promise.all([
+      this.prisma.notificationOutbox.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.notificationDelivery.groupBy({
+        by: ['status', 'channel'],
+        where: { createdAt: { gte: since24h }, notification: { type: { in: reminderTypes } } },
+        _count: { _all: true },
+      }),
+      this.prisma.notificationOutbox.findMany({
+        where: { type: { in: reminderTypes } },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+      this.prisma.booking.count({ where: { status: 'CONFIRMED', scheduledAt: { gt: now } } }),
+      this.prisma.providerSubscription.count({ where: { status: 'ACTIVE', endDate: { gt: now, lte: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) } } }),
+      this.prisma.serviceRequest.count({ where: { status: 'OPEN', createdAt: { lte: new Date(now.getTime() - 24 * 60 * 60 * 1000) }, pendingReminderSentAt: null } }),
+      this.prisma.notificationDelivery.count({ where: { createdAt: { gte: since24h }, status: { in: ['SENT', 'ACCEPTED', 'DELIVERED'] }, notification: { type: { in: reminderTypes } } } }),
+      this.prisma.notificationDelivery.count({ where: { createdAt: { gte: since24h }, status: 'FAILED', notification: { type: { in: reminderTypes } } } }),
+      this.prisma.notificationOutbox.count({ where: { createdAt: { gte: since24h }, status: 'CANCELLED', type: { in: reminderTypes } } }),
+    ]);
+
+    return {
+      generatedAt: now.toISOString(),
+      windows: { upcomingBookings, expiringSubscriptionsWithin7Days: expiringSubscriptions, pendingRequestsOver24h: pendingRequests },
+      outboxCounts: Object.fromEntries(outboxCounts.map((r) => [r.status, r._count._all])),
+      deliveries24h,
+      summary24h: { sent: sent24h, failed: failed24h, cancelled: cancelled24h },
+      recentOutbox,
+    };
+  }
 }

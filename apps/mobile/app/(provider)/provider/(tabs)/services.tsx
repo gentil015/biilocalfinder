@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2, Wrench, X } from '@/src/components/icons';
+import { Pencil, Plus, Trash2, X } from '@/src/components/icons';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, Switch, View } from 'react-native';
@@ -13,10 +14,9 @@ import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
-import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
+import { HeroIconButton, HeroStat, HeroStats, ProviderHero } from '@/src/components/layout/ProviderHero';
 import { FieldLabel } from '@/src/components/ui/FieldLabel';
 import { FormInput } from '@/src/components/ui/FormInput';
-import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
@@ -24,12 +24,14 @@ import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
+import { categoryImageForText } from '@/src/constants/marketplace';
 import { useI18n } from '@/src/i18n';
 import { queryKeys, useOfferings, useServices } from '@/src/hooks/queries';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { radius, spacing } from '@/src/theme/metrics';
 import { offeringFormSchema } from '@/src/utils/validation';
 import type { OfferingItem } from '@/src/types/api';
 
@@ -81,7 +83,7 @@ function toDto(values: Values, attributeValues: AttributeValues) {
 }
 
 export default function ProviderServicesScreen() {
-  const { colors, spacing, radius, typography, borderWidth, elevation, hit, layout } = useTheme();
+  const { colors, spacing, radius, typography, borderWidth, elevation } = useTheme();
   const { t } = useI18n();
   const pricingLabel = usePricingLabel();
   const { showToast } = useToast();
@@ -333,32 +335,34 @@ export default function ProviderServicesScreen() {
   };
 
   return (
-    <Screen contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}>
-      <AppScreenHeader
+    <Screen padded={false} contentStyle={{ paddingBottom: spacing.xxxl }}>
+      <ProviderHero
         eyebrow={t('provider.services.eyebrow')}
         title={t('provider.services.title')}
         subtitle={t('provider.services.subtitle')}
-        back={false}
-        large
         action={
-          <IconButton
-            icon={showForm ? <X size={20} /> : <Plus size={20} />}
+          <HeroIconButton
+            icon={showForm ? <X size={20} color={colors.white} /> : <Plus size={20} color={colors.white} />}
             label={showForm ? t('provider.services.closeForm') : t('provider.services.addService')}
-            variant="primary"
-            size={hit.min}
             onPress={() => (showForm ? closeForm() : openCreate())}
           />
         }
-      />
+      >
+        <HeroStats>
+          <HeroStat value={offerings.data?.length ?? 0} label={t('provider.services.eyebrow')} />
+          <HeroStat value={offerings.data?.filter((offering) => offering.isActive).length ?? 0} label={t('provider.services.active')} />
+        </HeroStats>
+      </ProviderHero>
 
-      {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
-      {errors.serviceId?.message ? <Notice message={errors.serviceId.message} tone="error" /> : null}
+      <View style={styles.body}>
+        {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
+        {errors.serviceId?.message ? <Notice message={errors.serviceId.message} tone="error" /> : null}
 
-      <View>
-        <SectionHeader
-          title={t('provider.services.yourOfferings')}
-          subtitle={t('provider.services.count', { count: offerings.data?.length ?? 0 })}
-        />
+        <View>
+          <SectionHeader
+            title={t('provider.services.yourOfferings')}
+            subtitle={t('provider.services.count', { count: offerings.data?.length ?? 0 })}
+          />
         {offerings.isError ? (
           <ErrorState message={t('provider.services.loadError')} onRetry={() => void offerings.refetch()} />
         ) : offerings.isLoading ? (
@@ -371,32 +375,58 @@ export default function ProviderServicesScreen() {
               const updating = update.isPending && update.variables?.id === offering.id;
               return (
                 <Card key={offering.id} variant="elevated" style={[cardStyle, elevation.subtle]}>
-                  <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' }}>
-                    <View style={{ width: 38, height: 38, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
-                      <Wrench size={18} color={colors.primaryDark} />
-                    </View>
-                    <View style={{ flex: 1, gap: spacing.xs }}>
-                        <Text style={[typography.bodyStrong, { color: colors.text }]}>{offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback')}</Text>
-                        <Text style={[typography.caption, { color: colors.textMuted }]}>{offering.service?.name ?? t('provider.services.offeringFallback')}</Text>
-                      {offering.service?.category?.name ? (
-                        <Text style={[typography.caption, { color: colors.textMuted }]}>{offering.service.category.name}</Text>
-                      ) : null}
-                      <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <Text style={[typography.small, { color: colors.primaryDark }]}>{pricingLabel(offering)}</Text>
-                        <Badge label={t(pricingModeLabelKey(resolvePricingMode(offering)))} tone="neutral" />
-                        {offering.duration !== null && offering.duration !== undefined && offering.duration !== '' ? (
-                          <Text style={[typography.caption, { color: colors.textMuted }]}>{String(offering.duration)}</Text>
-                        ) : null}
-                      </View>
-                    </View>
-                    <Badge
-                      label={offering.isActive ? t('provider.services.active') : t('provider.services.paused')}
-                      tone={offering.isActive ? 'success' : 'neutral'}
+                  <View style={styles.offeringTop}>
+                    <Image
+                      source={categoryImageForText(`${offering.title ?? ''} ${offering.service?.name ?? ''} ${offering.service?.category?.name ?? ''}`)}
+                      style={styles.offeringThumb}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                      transition={150}
                     />
+                    <View style={styles.offeringHeading}>
+                      <View style={styles.offeringTitleRow}>
+                        <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
+                          {offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback')}
+                        </Text>
+                        <Badge
+                          label={offering.isActive ? t('provider.services.active') : t('provider.services.paused')}
+                          tone={offering.isActive ? 'success' : 'neutral'}
+                        />
+                      </View>
+                      <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
+                        {offering.service?.name ?? t('provider.services.offeringFallback')}
+                      </Text>
+                      {offering.service?.category?.name ? (
+                        <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
+                          {offering.service.category.name}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
+
+                  <View style={[styles.offeringPrice, { backgroundColor: colors.surfaceAlt }]}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>Price</Text>
+                      <Text style={[typography.bodyStrong, { color: colors.primaryDark }]} numberOfLines={1}>
+                        {pricingLabel(offering)}
+                      </Text>
+                    </View>
+                    <View style={styles.offeringPriceMeta}>
+                      <Badge label={t(pricingModeLabelKey(resolvePricingMode(offering)))} tone="neutral" />
+                      {offering.duration !== null && offering.duration !== undefined && offering.duration !== '' ? (
+                        <Text style={[typography.caption, { color: colors.textMuted }]}>{String(offering.duration)}</Text>
+                      ) : null}
+                    </View>
+                  </View>
+
                   <View style={[styles.divider, { backgroundColor: colors.border }]} />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-                    <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.services.visible')}</Text>
+                  <View style={styles.offeringFooter}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.services.visible')}</Text>
+                      <Text style={[typography.small, { color: offering.isActive ? colors.success : colors.textMuted }]}>
+                        {offering.isActive ? t('provider.services.active') : t('provider.services.paused')}
+                      </Text>
+                    </View>
                     <Switch
                       value={offering.isActive}
                       disabled={toggling}
@@ -408,7 +438,7 @@ export default function ProviderServicesScreen() {
                       thumbColor={colors.white}
                     />
                   </View>
-                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <View style={styles.offeringActions}>
                     <Button
                       label={t('provider.services.edit')}
                       variant="secondary"
@@ -416,6 +446,7 @@ export default function ProviderServicesScreen() {
                       icon={<Pencil size={14} color={colors.primaryDark} />}
                       loading={updating}
                       onPress={() => openEdit(offering)}
+                      style={{ flex: 1 }}
                     />
                     <Button
                       label={t('provider.services.delete')}
@@ -424,6 +455,7 @@ export default function ProviderServicesScreen() {
                       icon={<Trash2 size={14} color={colors.white} />}
                       loading={deleting}
                       onPress={() => setPendingDeleteId(offering.id)}
+                      style={{ flex: 1 }}
                     />
                   </View>
                 </Card>
@@ -438,6 +470,7 @@ export default function ProviderServicesScreen() {
             onAction={openCreate}
           />
         )}
+        </View>
       </View>
 
       <BottomSheet
@@ -554,5 +587,21 @@ export default function ProviderServicesScreen() {
 }
 
 const styles = StyleSheet.create({
+  body: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.lg },
   divider: { height: 1 },
+  offeringTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  offeringThumb: { width: 72, height: 72, borderRadius: radius.lg },
+  offeringHeading: { flex: 1, gap: 2, minWidth: 0 },
+  offeringTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  offeringPrice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  offeringPriceMeta: { alignItems: 'flex-end', gap: spacing.xs, flexShrink: 1 },
+  offeringFooter: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  offeringActions: { flexDirection: 'row', gap: spacing.sm },
 });

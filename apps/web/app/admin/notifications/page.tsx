@@ -23,6 +23,7 @@ export default function AdminNotificationsPage() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<any>(null);
+  const [reminders, setReminders] = useState<any>(null);
 
   async function send() {
     setBusy(true);
@@ -52,6 +53,14 @@ export default function AdminNotificationsPage() {
       setAnalytics(await notificationsApi.getDeliveries());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delivery analytics could not be loaded.');
+    }
+  }
+
+  async function loadReminders() {
+    try {
+      setReminders(await notificationsApi.getReminderMonitoring());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Reminder monitoring could not be loaded.');
     }
   }
 
@@ -151,6 +160,28 @@ export default function AdminNotificationsPage() {
             </div>
           ) : (
             <p className="text-sm text-ink-500">No delivery data loaded yet.</p>
+          )}
+        </Panel>
+      </div>
+
+      <div className="mt-6">
+        <Panel title="Reminder monitoring" description="Reminder windows and delivery/outbox health (last 24h summary)." actions={<button className="btn btn-secondary btn-sm" onClick={() => void loadReminders()}>Refresh</button>}>
+          {reminders ? (
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Sent (24h)</p><p className="text-lg font-semibold">{reminders.summary24h?.sent ?? 0}</p></div>
+                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Failed (24h)</p><p className="text-lg font-semibold">{reminders.summary24h?.failed ?? 0}</p></div>
+                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Cancelled (24h)</p><p className="text-lg font-semibold">{reminders.summary24h?.cancelled ?? 0}</p></div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Upcoming bookings</p><p className="text-lg font-semibold">{reminders.windows?.upcomingBookings ?? 0}</p></div>
+                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Expiring subs (7d)</p><p className="text-lg font-semibold">{reminders.windows?.expiringSubscriptionsWithin7Days ?? 0}</p></div>
+                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Pending requests &gt;24h</p><p className="text-lg font-semibold">{reminders.windows?.pendingRequestsOver24h ?? 0}</p></div>
+              </div>
+              <pre className="overflow-auto rounded-xl bg-ink-50 p-3 text-xs">{JSON.stringify({ outboxCounts: reminders.outboxCounts, deliveries24h: reminders.deliveries24h, recentOutbox: reminders.recentOutbox?.slice?.(0, 10) ?? reminders.recentOutbox }, null, 2)}</pre>
+            </div>
+          ) : (
+            <p className="text-sm text-ink-500">Load reminder monitoring to inspect scheduled/sent/failed/cancelled reminder activity.</p>
           )}
         </Panel>
       </div>

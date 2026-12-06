@@ -5,12 +5,12 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { RequestCard } from '@/src/components/domain/RequestCard';
-import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { IconButton } from '@/src/components/ui/IconButton';
+import { HeroIconButton, HeroStat, HeroStats, ProviderHero } from '@/src/components/layout/ProviderHero';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
+import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { queryKeys, useIncomingRequests } from '@/src/hooks/queries';
@@ -18,30 +18,28 @@ import { useI18n, type TranslationKey } from '@/src/i18n';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { spacing } from '@/src/theme/metrics';
+import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem } from '@/src/types/api';
 
-type RequestSection = 'new' | 'reviewing' | 'conversations' | 'confirmed' | 'completed';
+type RequestGroup = 'new' | 'active' | 'confirmed' | 'history';
 
-const SECTIONS: RequestSection[] = ['new', 'reviewing', 'conversations', 'confirmed', 'completed'];
+const GROUPS: RequestGroup[] = ['new', 'active', 'confirmed', 'history'];
 
-const SECTION_TITLES: Record<RequestSection, TranslationKey> = {
-  new: 'provider.requests.section.new',
-  reviewing: 'provider.requests.section.reviewing',
-  conversations: 'provider.requests.section.conversations',
-  confirmed: 'provider.requests.section.confirmed',
-  completed: 'provider.requests.section.completed',
+const GROUP_LABEL: Record<RequestGroup, TranslationKey> = {
+  new: 'provider.requests.tab.new',
+  active: 'provider.requests.tab.active',
+  confirmed: 'provider.requests.tab.confirmed',
+  history: 'provider.requests.tab.history',
 };
 
-const SECTION_EMPTY: Record<RequestSection, TranslationKey> = {
+const GROUP_EMPTY: Record<RequestGroup, TranslationKey> = {
   new: 'provider.requests.section.new.empty',
-  reviewing: 'provider.requests.section.reviewing.empty',
-  conversations: 'provider.requests.section.conversations.empty',
+  active: 'provider.requests.section.conversations.empty',
   confirmed: 'provider.requests.section.confirmed.empty',
-  completed: 'provider.requests.section.completed.empty',
+  history: 'provider.requests.section.completed.empty',
 };
 
-function sectionFor(request: ServiceRequestItem): RequestSection {
+function groupFor(request: ServiceRequestItem): RequestGroup {
   const status = request.status;
   const bookingStatus = request.booking?.status;
   const quotes = request.quotes ?? [];
@@ -52,16 +50,13 @@ function sectionFor(request: ServiceRequestItem): RequestSection {
     status === 'CANCELLED' ||
     status === 'EXPIRED'
   ) {
-    return 'completed';
+    return 'history';
   }
   if (request.booking || status === 'ACCEPTED' || status === 'BOOKED' || quotes.some((quote) => quote.status === 'ACCEPTED')) {
     return 'confirmed';
   }
-  if (status === 'NEGOTIATING' || quotes.some((quote) => quote.status !== 'PENDING')) {
-    return 'conversations';
-  }
-  if (status === 'QUOTED' || quotes.length > 0) {
-    return 'reviewing';
+  if (status === 'QUOTED' || status === 'NEGOTIATING' || quotes.length > 0) {
+    return 'active';
   }
   return 'new';
 }
@@ -70,12 +65,20 @@ export default function ProviderRequestsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t } = useI18n();
-  const { colors, spacing, radius, typography, borderWidth, elevation, hit, layout } = useTheme();
+  const { colors, spacing, radius, typography, borderWidth } = useTheme();
+  const [tab, setTab] = useState<RequestGroup>('new');
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
   const requests = useIncomingRequests();
   const items = (requests.data ?? []).filter((request) => !removedIds.includes(request.id));
+  const groups = GROUPS.reduce(
+    (result, group) => {
+      result[group] = items.filter((request) => groupFor(request) === group);
+      return result;
+    },
+    {} as Record<RequestGroup, ServiceRequestItem[]>,
+  );
 
   const decline = useMutation({
     mutationFn: (id: string) => requestsApi.decline(id),
@@ -92,18 +95,16 @@ export default function ProviderRequestsScreen() {
   });
 
   const decliningId = decline.isPending ? decline.variables : undefined;
-  const emptyCardStyle = [
-    {
-      backgroundColor: colors.surfaceAlt,
-      borderColor: colors.border,
-      borderWidth: borderWidth.thin,
-      borderRadius: radius.lg,
-    },
-    elevation.subtle,
-  ];
+  const emptyCardStyle = {
+    backgroundColor: colors.surfaceAlt,
+    borderColor: colors.border,
+    borderWidth: borderWidth.thin,
+    borderRadius: radius.lg,
+  };
 
   return (
     <Screen
+      padded={false}
       refreshControl={
         <RefreshControl
           refreshing={requests.isFetching}
@@ -111,105 +112,114 @@ export default function ProviderRequestsScreen() {
           tintColor={colors.primary}
         />
       }
-      contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}
+      contentStyle={{ paddingBottom: spacing.xxxl }}
     >
-      <AppScreenHeader
+      <ProviderHero
         eyebrow={t('provider.requests.eyebrow')}
         title={t('provider.requests.title')}
         subtitle={t('provider.requests.description')}
-        back={false}
-        large
         action={
-          <IconButton
-            icon={<RefreshCw size={19} />}
+          <HeroIconButton
+            icon={<RefreshCw size={20} color={colors.white} />}
             label={t('provider.requests.refresh')}
-            size={hit.min}
             onPress={() => void requests.refetch()}
             disabled={requests.isFetching}
           />
         }
-      />
+      >
+        <HeroStats>
+          <HeroStat value={groups.new.length} label={t('provider.requests.tab.new')} />
+          <HeroStat value={groups.active.length} label={t('provider.requests.tab.active')} />
+          <HeroStat value={groups.confirmed.length} label={t('provider.requests.tab.confirmed')} />
+        </HeroStats>
+      </ProviderHero>
 
-      <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'info'} />
+      <View style={styles.body}>
+        <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'info'} />
 
-      {requests.isError ? (
-        <ErrorState message={t('provider.requests.error')} onRetry={() => void requests.refetch()} />
-      ) : requests.isLoading ? (
-        <ListSkeleton rows={4} />
-      ) : items.length === 0 ? (
-        <Card variant="muted" style={emptyCardStyle}>
-          <EmptyState title={t('provider.requests.title')} message={t('provider.requests.emptyBody')} />
-        </Card>
-      ) : (
-        <View style={{ gap: spacing.xxl }}>
-          {SECTIONS.map((section) => {
-            const sectionItems = items.filter((request) => sectionFor(request) === section);
-            return (
-              <View key={section} style={{ gap: spacing.md }}>
-                <SectionHeader title={t(SECTION_TITLES[section])} />
-                {sectionItems.length ? (
-                  <View style={{ gap: spacing.md }}>
-                    {sectionItems.map((request) => (
-                      <RequestCard
-                        key={request.id}
-                        request={request}
-                        onPress={() => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } })}
-                        action={
-                          <View style={styles.actionGroup}>
-                            <View style={styles.actionRow}>
-                              <Button
-                                label={t('requestActions.accept')}
-                                size="sm"
-                                style={styles.actionButton}
-                                onPress={() => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } })}
-                              />
-                              <Button
-                                label={t('requestActions.discuss')}
-                                size="sm"
-                                variant="secondary"
-                                style={styles.actionButton}
-                                onPress={() => router.push('/messages')}
-                              />
-                              <Button
-                                label={decliningId === request.id ? t('requestActions.declining') : t('requestActions.cantHelp')}
-                                size="sm"
-                                variant="ghost"
-                                style={styles.actionButton}
-                                loading={decliningId === request.id}
-                                disabled={Boolean(decliningId)}
-                                onPress={() => {
-                                  setNotice(null);
-                                  setActionError(null);
-                                  decline.mutate(request.id);
-                                }}
-                              />
-                            </View>
-                            {actionError?.id === request.id ? <Notice message={actionError.message} tone="error" /> : null}
-                          </View>
-                        }
-                      />
-                    ))}
-                  </View>
-                ) : (
-                  <Card variant="muted" style={emptyCardStyle}>
-                    <EmptyState title={t(SECTION_EMPTY[section])} message={t('provider.requests.emptyBody')} />
-                  </Card>
-                )}
+        {requests.isError ? (
+          <ErrorState message={t('provider.requests.error')} onRetry={() => void requests.refetch()} />
+        ) : requests.isLoading ? (
+          <ListSkeleton rows={4} />
+        ) : items.length === 0 ? (
+          <Card variant="muted" style={emptyCardStyle}>
+            <EmptyState title={t('provider.requests.title')} message={t('provider.requests.emptyBody')} />
+          </Card>
+        ) : (
+          <>
+            <SegmentedControl
+              options={GROUPS.map((group) => ({
+                label: t(GROUP_LABEL[group]),
+                value: group,
+                count: groups[group].length,
+              }))}
+              value={tab}
+              onChange={setTab}
+            />
+
+            {groups[tab].length ? (
+              <View style={{ gap: spacing.md }}>
+                <SectionHeader title={t(GROUP_LABEL[tab])} subtitle={t('provider.requests.description')} />
+                {groups[tab].map((request) => (
+                  <RequestCard
+                    key={request.id}
+                    request={request}
+                    onPress={() => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } })}
+                    action={
+                      <View style={styles.actionGroup}>
+                        <View style={styles.actionRow}>
+                          <Button
+                            label={t('requestActions.accept')}
+                            size="sm"
+                            style={styles.actionButton}
+                            onPress={() => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } })}
+                          />
+                          <Button
+                            label={t('requestActions.discuss')}
+                            size="sm"
+                            variant="secondary"
+                            style={styles.actionButton}
+                            onPress={() => router.push('/messages')}
+                          />
+                          <Button
+                            label={decliningId === request.id ? t('requestActions.declining') : t('requestActions.cantHelp')}
+                            size="sm"
+                            variant="ghost"
+                            style={styles.actionButton}
+                            loading={decliningId === request.id}
+                            disabled={Boolean(decliningId)}
+                            onPress={() => {
+                              setNotice(null);
+                              setActionError(null);
+                              decline.mutate(request.id);
+                            }}
+                          />
+                        </View>
+                        {actionError?.id === request.id ? <Notice message={actionError.message} tone="error" /> : null}
+                      </View>
+                    }
+                  />
+                ))}
               </View>
-            );
-          })}
-        </View>
-      )}
+            ) : (
+              <Card variant="muted" style={emptyCardStyle}>
+                <EmptyState title={t(GROUP_LABEL[tab])} message={t(GROUP_EMPTY[tab])} />
+              </Card>
+            )}
+          </>
+        )}
 
-      <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/provider/services' })} style={styles.footer}>
-        <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.requests.manageServices')}</Text>
-        <Text style={[typography.small, { color: colors.primaryDark }]}>{t('provider.requests.manageServicesAction')} →</Text>
-      </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/provider/services' })} style={styles.footer}>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.requests.manageServices')}</Text>
+          <Text style={[typography.small, { color: colors.primaryDark }]}>{t('provider.requests.manageServicesAction')} →</Text>
+        </Pressable>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  body: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.lg },
   actionGroup: { gap: spacing.xs },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actionButton: { flexGrow: 1, flexBasis: 120 },

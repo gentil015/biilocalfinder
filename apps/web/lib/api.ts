@@ -1631,6 +1631,7 @@ export const notificationsApi = {
     authRequest<any>('/notifications/settings', { method: 'PATCH', body: JSON.stringify(data) }),
   getDeliveries: (userId?: string) =>
     authRequest<any>(`/notifications/admin/deliveries${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`),
+  getReminderMonitoring: () => authRequest<any>('/notifications/admin/reminders'),
   broadcast: (data: Record<string, unknown>) =>
     authRequest<any>('/notifications/admin/broadcast', { method: 'POST', body: JSON.stringify(data) }),
   getPushPublicKey: () => request<{ publicKey: string | null }>('/notifications/push-public-key'),

@@ -4,6 +4,7 @@ import { NotificationsController } from './notifications.controller';
 import { PushConfigController } from './push-config.controller';
 import { NotificationsService, NOTIFICATIONS_QUEUE } from './notifications.service';
 import { NotificationsProcessor } from './notifications.processor';
+import { REMINDERS_QUEUE, RemindersProcessor } from './reminders.processor';
 import { EMAIL_SENDER, EmailSender, LoggingEmailSender } from './channels/email-sender';
 import { SmtpEmailSender } from './channels/smtp-email-sender';
 import { PUSH_SENDER, WebPushSender } from './channels/push-sender';
@@ -23,11 +24,12 @@ function provideEmailSender(): { provide: string; useFactory: () => EmailSender 
 }
 
 @Module({
-  imports: [BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE })],
+  imports: [BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }, { name: REMINDERS_QUEUE })],
   controllers: [NotificationsController, PushConfigController],
   providers: [
     NotificationsService,
     NotificationsProcessor,
+    RemindersProcessor,
     // Swap these bindings for real providers as they're wired up — see
     // channels/email-sender.ts and channels/push-sender.ts.
     provideEmailSender(),

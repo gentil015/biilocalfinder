@@ -5,6 +5,7 @@ export interface RecordLike {
   status: VerificationStatus;
   expiresAt: Date | null;
   updatedAt: Date;
+  phoneVerificationOverride?: boolean;
 }
 
 export interface ProviderVerificationState {
@@ -25,7 +26,8 @@ export function isLive(r: Pick<RecordLike, 'status' | 'expiresAt'>, now: Date): 
 //
 //   SUSPENDED  any identity/business record is suspended (admin decision;
 //              also hides the provider from search)
-//   VERIFIED   a live identity verification AND a verified phone number
+//   VERIFIED   a live identity verification AND a verified phone number, or
+//              an explicit admin override on the live identity record
 //   PENDING    something awaiting admin review, or identity approved but the
 //              phone isn't verified yet
 //   EXPIRED / REJECTED  whichever of those happened most recently, when
@@ -52,7 +54,10 @@ export function computeProviderVerification(
   let status: VerificationStatus;
   if (providerLevel.some((r) => r.status === 'SUSPENDED')) {
     status = 'SUSPENDED';
-  } else if (identityVerified && opts.phoneVerified) {
+  } else if (
+    identityVerified &&
+    (opts.phoneVerified || liveIdentity.some((record) => record.phoneVerificationOverride))
+  ) {
     status = 'VERIFIED';
   } else if (providerLevel.some((r) => r.status === 'PENDING') || identityVerified) {
     status = 'PENDING';

@@ -84,7 +84,7 @@ export class VerificationService {
 
     const records = await db.verificationRecord.findMany({
       where: { providerId, type: { in: PROVIDER_LEVEL_TYPES } },
-      select: { type: true, status: true, expiresAt: true, updatedAt: true },
+      select: { type: true, status: true, expiresAt: true, updatedAt: true, phoneVerificationOverride: true },
     });
 
     const state = computeProviderVerification(records, { phoneVerified: provider.user.phoneVerified, now });
@@ -405,7 +405,13 @@ export class VerificationService {
     }
   }
 
-  async approve(id: string, adminId: string, dto: ApproveVerificationDto, now = new Date()) {
+  async approve(
+    id: string,
+    adminId: string,
+    dto: ApproveVerificationDto,
+    now = new Date(),
+    phoneVerificationOverride = false,
+  ) {
     const record = await this.loadForDecision(id);
     this.assertTransition(record.status, 'VERIFIED');
     const expiresAt = addMonths(now, dto.validityMonths ?? DEFAULT_VALIDITY_MONTHS);
@@ -431,6 +437,7 @@ export class VerificationService {
           reviewedAt: now,
           reviewedById: adminId,
           decisionNote: dto.note ?? null,
+          phoneVerificationOverride,
           expiryReminderSentAt: null,
         },
       });
@@ -564,18 +571,15 @@ export class VerificationService {
   // ---------------------------------------------------------------------
 
   // Grants the provider-level badge without a document submission, for cases
-  // an admin has already checked offline. It still respects the derived-state
-  // rule: a verified phone number is required, and a suspended record must be
-  // reinstated rather than silently overridden.
+  // an admin has already checked offline. Phone verification can be explicitly
+  // overridden here; a suspended record must still be reinstated first.
   async adminVerifyProvider(adminId: string, providerId: string, note?: string, now = new Date()) {
     const provider = await this.prisma.provider.findUnique({
       where: { id: providerId },
       select: { id: true, userId: true, user: { select: { phoneVerified: true } } },
     });
     if (!provider) throw new NotFoundException('Provider not found');
-    if (!provider.user.phoneVerified) {
-      throw new BadRequestException('The provider must verify their phone number before the badge can be granted');
-    }
+    const phoneVerificationOverride = !provider.user.phoneVerified;
 
     const records = await this.prisma.verificationRecord.findMany({
       where: { providerId, type: { in: PROVIDER_LEVEL_TYPES }, serviceOfferingId: null },
@@ -592,10 +596,29 @@ export class VerificationService {
     // A real submission waiting in the queue should be reviewed through the
     // normal flow so its documents and recorded decision stay consistent.
     if (pendingIdentity) {
-      await this.approve(pendingIdentity.id, adminId, { note }, now);
+      await this.approve(pendingIdentity.id, adminId, { note }, now, phoneVerificationOverride);
       return this.recomputeProvider(this.prisma, providerId, now);
     }
     if (liveIdentity) {
+      if (phoneVerificationOverride && !liveIdentity.phoneVerificationOverride) {
+        await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+          await tx.verificationRecord.update({
+            where: { id: liveIdentity.id },
+            data: {
+              phoneVerificationOverride: true,
+              reviewedAt: now,
+              reviewedById: adminId,
+              decisionNote: note ?? null,
+            },
+          });
+          await this.recomputeProvider(tx, providerId, now);
+        });
+        await this.auditLog.log(adminId, 'VERIFICATION_MANUALLY_VERIFIED', 'Provider', providerId, {
+          recordId: liveIdentity.id,
+          phoneVerificationOverride: true,
+          note: note ?? null,
+        });
+      }
       return this.recomputeProvider(this.prisma, providerId, now);
     }
 
@@ -608,6 +631,7 @@ export class VerificationService {
           status: 'VERIFIED',
           submitterNote: 'Manually verified by an administrator',
           decisionNote: note ?? null,
+          phoneVerificationOverride,
           verifiedAt: now,
           expiresAt,
           reviewedAt: now,

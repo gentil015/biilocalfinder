@@ -12,7 +12,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { STORAGE_SERVICE, StorageService } from '../files/storage.interface';
-import { VerificationService } from '../verification/verification.service';
 
 @Injectable()
 export class UsersService {
@@ -22,7 +21,6 @@ export class UsersService {
     private prisma: PrismaService,
     private audit: AuditLogService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
-    private verification: VerificationService,
     private notifications: NotificationsService,
   ) {}
 
@@ -62,10 +60,7 @@ export class UsersService {
     const nextPhone = data.phone !== undefined ? data.phone?.trim() || null : undefined;
     const phoneChanged = nextPhone !== undefined && nextPhone !== current.phone;
     const update: any = {};
-    if (nextPhone !== undefined) {
-      update.phone = nextPhone;
-      if (phoneChanged) update.phoneVerified = false;
-    }
+    if (nextPhone !== undefined) update.phone = nextPhone;
     if (data.firstName !== undefined) update.firstName = data.firstName;
     if (data.lastName !== undefined) update.lastName = data.lastName;
     if (data.avatarUrl !== undefined) update.avatarUrl = data.avatarUrl;
@@ -80,33 +75,11 @@ export class UsersService {
       if (existing) throw new BadRequestException('Phone number already in use');
     }
 
-    const ownedProviderIds = phoneChanged
-      ? (
-          await this.prisma.provider.findMany({
-            where: { userId: id },
-            select: { id: true },
-          })
-        ).map((provider) => provider.id)
-      : [];
-
     await this.prisma.$transaction(async (tx: any) => {
       await tx.user.update({ where: { id }, data: update });
-
-      if (phoneChanged) {
-        await tx.contactVerificationCode.updateMany({
-          where: { userId: id, channel: 'PHONE', consumedAt: null },
-          data: { consumedAt: new Date() },
-        });
-        for (const providerId of ownedProviderIds) {
-          await this.verification.recomputeProvider(tx, providerId);
-        }
-      }
     });
 
     if (phoneChanged) {
-      await this.verification.recomputeForUser(id).catch((err) => {
-        this.logger.warn(`Could not recompute provider verification for ${id}: ${(err as Error).message}`);
-      });
       await this.audit.log(id, 'USER_PHONE_CHANGED', 'User', id).catch((err) => {
         this.logger.warn(`Could not audit phone change for ${id}: ${(err as Error).message}`);
       });

@@ -60,7 +60,7 @@ export class ProviderVerificationController {
   }
 }
 
-// ---- Any signed-in user: prove ownership of email / phone ----
+// ---- Any signed-in user: prove ownership of their email ----
 
 @ApiTags('verification')
 @ApiBearerAuth()

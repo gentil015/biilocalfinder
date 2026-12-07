@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { ContactChannel, SecurityEventType } from '@prisma/client';
 import * as crypto from 'crypto';
 import { ContactVerificationService } from './contact-verification.service';
@@ -6,7 +7,6 @@ describe('ContactVerificationService', () => {
   let service: ContactVerificationService;
   let prisma: any;
   let verification: { recomputeForUser: jest.Mock };
-  let otpSender: { send: jest.Mock };
   let emailSender: { send: jest.Mock };
   let notifications: { notify: jest.Mock };
 
@@ -29,17 +29,16 @@ describe('ContactVerificationService', () => {
       $transaction: jest.fn().mockResolvedValue([]),
     };
     verification = { recomputeForUser: jest.fn().mockResolvedValue(undefined) };
-    otpSender = { send: jest.fn().mockResolvedValue(undefined) };
     emailSender = { send: jest.fn().mockResolvedValue(undefined) };
     notifications = { notify: jest.fn().mockResolvedValue(undefined) };
-    service = new ContactVerificationService(prisma, verification as any, otpSender, emailSender, notifications as any);
+    service = new ContactVerificationService(prisma, verification as any, emailSender, notifications as any);
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it('emails the code for EMAIL instead of using the OTP sender', async () => {
+  it('emails the code for EMAIL', async () => {
     jest.spyOn(crypto as any, 'randomInt').mockReturnValue(123456);
     prisma.user.findUnique.mockResolvedValue({
       id: 'user-1',
@@ -54,7 +53,6 @@ describe('ContactVerificationService', () => {
     expect(emailSender.send).toHaveBeenCalledTimes(1);
     expect(emailSender.send.mock.calls[0][0].to).toBe('client@example.com');
     expect(emailSender.send.mock.calls[0][0].body).toContain('Your verification code: 123456');
-    expect(otpSender.send).not.toHaveBeenCalled();
   });
 
   it('marks email verified, records a security event, and recomputes verification state', async () => {
@@ -93,29 +91,10 @@ describe('ContactVerificationService', () => {
     );
   });
 
-  it('emits PHONE_VERIFIED without leaking the code or phone number', async () => {
-    const code = '123456';
-    const target = '+250700000000';
-    prisma.contactVerificationCode.findFirst.mockResolvedValue({
-      id: 'code-2',
-      target,
-      codeHash: ContactVerificationService.hashCode(code, 'user-1', ContactChannel.PHONE, target),
-      attempts: 0,
-    });
-    prisma.user.findUniqueOrThrow.mockResolvedValue({ phone: target });
-
-    await service.confirm('user-1', ContactChannel.PHONE, code, new Date('2026-11-28T12:01:00.000Z'));
-
-    expect(notifications.notify).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'user-1',
-        type: 'PHONE_VERIFIED',
-        data: { channel: ContactChannel.PHONE, verifiedAt: expect.any(String) },
-        dedupeKey: `contact-verified:user-1:${ContactChannel.PHONE}`,
-      }),
-    );
-    const payload = JSON.stringify(notifications.notify.mock.calls[0][0]);
-    expect(payload).not.toContain(code);
-    expect(payload).not.toContain(target);
+  it('rejects phone verification requests', async () => {
+    await expect(service.request('user-1', ContactChannel.PHONE)).rejects.toThrow(BadRequestException);
+    await expect(service.confirm('user-1', ContactChannel.PHONE, '123456')).rejects.toThrow(BadRequestException);
+    expect(emailSender.send).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
   });
 });

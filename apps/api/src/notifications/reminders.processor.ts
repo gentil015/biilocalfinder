@@ -386,35 +386,6 @@ export class RemindersProcessor extends WorkerHost implements OnModuleInit {
     const cutoff = new Date(now.getTime() - 24 * HOUR);
     let sent = 0;
 
-    const phoneUsers = await this.prisma.user.findMany({
-      where: {
-        status: 'ACTIVE',
-        phone: { not: null },
-        phoneVerified: false,
-        phoneReminderSentAt: null,
-        createdAt: { lte: cutoff },
-      },
-      select: { id: true },
-      take: 100,
-    });
-    for (const user of phoneUsers) {
-      const claimed = await this.prisma.user.updateMany({
-        where: { id: user.id, phoneReminderSentAt: null, phoneVerified: false },
-        data: { phoneReminderSentAt: now },
-      });
-      if (claimed.count === 0) continue;
-      await this.notifications.notify({
-        userId: user.id,
-        type: 'PHONE_VERIFICATION_REMINDER',
-        title: 'Verify your phone number',
-        body: 'Verify your phone number to secure your account and receive important updates.',
-        data: { kind: 'phone_verification' },
-        eventKey: `user:${user.id}:phone-reminder`,
-        dedupeKey: `user:${user.id}:phone-reminder`,
-      });
-      sent++;
-    }
-
     const providers = await this.prisma.provider.findMany({
       where: {
         user: { status: 'ACTIVE', profileReminderSentAt: null, createdAt: { lte: cutoff } },

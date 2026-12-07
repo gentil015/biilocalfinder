@@ -1779,12 +1779,14 @@ export const verificationApi = {
 };
 
 export const contactVerificationApi = {
-  request: (channel: 'EMAIL' | 'PHONE') =>
+  // Phone verification no longer exists: a phone number is an optional
+  // profile detail. The API rejects PHONE outright.
+  request: (channel: 'EMAIL') =>
     authRequest<{ sent: boolean; expiresInMinutes: number }>('/verification/contact/request', {
       method: 'POST',
       body: JSON.stringify({ channel }),
     }),
-  confirm: (channel: 'EMAIL' | 'PHONE', code: string) =>
+  confirm: (channel: 'EMAIL', code: string) =>
     authRequest<{ verified: boolean }>('/verification/contact/confirm', {
       method: 'POST',
       body: JSON.stringify({ channel, code }),

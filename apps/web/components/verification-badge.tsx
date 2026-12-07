@@ -28,7 +28,7 @@ export function VerificationBadge({
         <ShieldCheck className={`${iconSize} text-brand-600`} aria-label={t('verification.businessVerified')} />
       )}
       {/* Admin-granted badge: deliberately shown separately from the normal
-          document/phone verification badge so the two states stay legible. */}
+          document verification badge so the two states stay legible. */}
       {adminVerified && (
         <BadgeCheck
           className={`${iconSize} text-warning-600`}

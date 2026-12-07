@@ -5,7 +5,6 @@ export interface RecordLike {
   status: VerificationStatus;
   expiresAt: Date | null;
   updatedAt: Date;
-  phoneVerificationOverride?: boolean;
 }
 
 export interface ProviderVerificationState {
@@ -20,22 +19,22 @@ export function isLive(r: Pick<RecordLike, 'status' | 'expiresAt'>, now: Date): 
   return r.status === 'VERIFIED' && (!r.expiresAt || r.expiresAt.getTime() > now.getTime());
 }
 
-// The single rule that turns verification records (+ phone ownership) into
-// the badge state shown on a provider. Pure, so the rules are unit-tested
-// without a database and can't drift between code paths.
+// The single rule that turns verification records into the badge state shown
+// on a provider. Pure, so the rules are unit-tested without a database and
+// can't drift between code paths.
 //
 //   SUSPENDED  any identity/business record is suspended (admin decision;
 //              also hides the provider from search)
-//   VERIFIED   a live identity verification AND a verified phone number, or
-//              an explicit admin override on the live identity record
-//   PENDING    something awaiting admin review, or identity approved but the
-//              phone isn't verified yet
+//   VERIFIED   a live identity verification
+//   PENDING    something awaiting admin review
 //   EXPIRED / REJECTED  whichever of those happened most recently, when
 //              nothing live or pending remains
 //   UNVERIFIED nothing submitted
+//
+// A phone number is an optional profile detail; it never affects the badge.
 export function computeProviderVerification(
   records: RecordLike[],
-  opts: { phoneVerified: boolean; now?: Date },
+  opts: { now?: Date } = {},
 ): ProviderVerificationState {
   const now = opts.now ?? new Date();
   const providerLevel = records.filter((r) => r.type === 'IDENTITY' || r.type === 'BUSINESS');
@@ -54,12 +53,9 @@ export function computeProviderVerification(
   let status: VerificationStatus;
   if (providerLevel.some((r) => r.status === 'SUSPENDED')) {
     status = 'SUSPENDED';
-  } else if (
-    identityVerified &&
-    (opts.phoneVerified || liveIdentity.some((record) => record.phoneVerificationOverride))
-  ) {
+  } else if (identityVerified) {
     status = 'VERIFIED';
-  } else if (providerLevel.some((r) => r.status === 'PENDING') || identityVerified) {
+  } else if (providerLevel.some((r) => r.status === 'PENDING')) {
     status = 'PENDING';
   } else {
     const lapsed = providerLevel

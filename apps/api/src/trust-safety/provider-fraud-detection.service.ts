@@ -58,7 +58,6 @@ export class ProviderFraudDetectionService {
       select: {
         id: true,
         emailVerified: true,
-        phoneVerified: true,
         providers: {
           select: {
             id: true,
@@ -204,10 +203,10 @@ export class ProviderFraudDetectionService {
         });
       }
 
-      if (quotingProviderIds.has(provider.id) && (!user.emailVerified || !user.phoneVerified)) {
+      if (quotingProviderIds.has(provider.id) && !user.emailVerified) {
         signals.push({
           code: FRAUD_SIGNAL.UNVERIFIED_CONTACT_ACTIVITY,
-          reason: 'Account is quoting clients before email or phone verification is complete.',
+          reason: 'Account is quoting clients before email verification is complete.',
         });
       }
 

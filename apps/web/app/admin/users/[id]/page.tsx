@@ -17,7 +17,6 @@ import {
   MapPin,
   Pencil,
   Phone,
-  PhoneCall,
   ShieldCheck,
   ShieldOff,
   Star,
@@ -790,7 +789,7 @@ export default function AdminUserDetailPage() {
           <Panel title="Account">
             <dl>
               <Row label="Email" value={<span className="inline-flex items-center gap-1.5">{data.email}{data.emailVerified && <MailCheck className="h-3.5 w-3.5 text-success-600" aria-label="Verified" />}</span>} />
-              <Row label="Phone" value={<span className="inline-flex items-center gap-1.5">{data.phone ?? '—'}{data.phoneVerified && <PhoneCall className="h-3.5 w-3.5 text-success-600" aria-label="Verified" />}</span>} />
+              <Row label="Phone" value={data.phone ?? '—'} />
               <Row label="Role" value={<span className="capitalize">{data.role.toLowerCase()}</span>} />
               <Row label="Status" value={<StatusBadge status={data.status} />} />
               <Row label="Language" value={data.locale} />

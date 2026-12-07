@@ -31,7 +31,6 @@ type NotificationUser = {
   email: string;
   emailVerified: boolean;
   phone: string | null;
-  phoneVerified: boolean;
   firstName: string;
   locale: string;
   quietHoursEnabled: boolean;
@@ -72,7 +71,6 @@ export class NotificationsProcessor extends WorkerHost {
         email: true,
         emailVerified: true,
         phone: true,
-        phoneVerified: true,
         firstName: true,
         locale: true,
         quietHoursEnabled: true,
@@ -313,7 +311,7 @@ export class NotificationsProcessor extends WorkerHost {
 
   private async dispatchSms(data: NotificationJobData, user: NotificationUser, body: string): Promise<DeliveryResult> {
     if (!this.smsSender.isConfigured()) return { status: 'SKIPPED', error: 'sms-not-configured' };
-    if (!user.phone || !user.phoneVerified) return { status: 'SKIPPED', error: 'phone-not-verified' };
+    if (!user.phone) return { status: 'SKIPPED', error: 'no-phone' };
     const result = await this.smsSender.send({ to: user.phone, body: body.slice(0, 1600) });
     return { status: 'ACCEPTED', providerMessageId: result.providerMessageId };
   }
@@ -324,7 +322,7 @@ export class NotificationsProcessor extends WorkerHost {
     body: string,
   ): Promise<DeliveryResult> {
     if (!this.whatsappSender.isConfigured()) return { status: 'SKIPPED', error: 'whatsapp-not-configured' };
-    if (!user.phone || !user.phoneVerified) return { status: 'SKIPPED', error: 'phone-not-verified' };
+    if (!user.phone) return { status: 'SKIPPED', error: 'no-phone' };
     const result = await this.whatsappSender.send({ to: user.phone, body: body.slice(0, 4000) });
     return { status: 'ACCEPTED', providerMessageId: result.providerMessageId };
   }

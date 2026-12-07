@@ -9,7 +9,6 @@ import {
   Clock,
   FileText,
   Mail,
-  Phone,
   TriangleAlert,
   Upload,
   Wrench,
@@ -40,6 +39,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 import { formatDate, humanize, statusLabel } from '@/src/utils/format';
+import { withoutPhoneVerificationSteps } from '@/src/utils/verification';
 
 const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
 
@@ -58,14 +58,10 @@ const TYPE_OPTIONS: SegmentOption<VerificationType>[] = TYPES.map((item) => ({
 }));
 
 const NEXT_STEP_ROUTES: Record<string, string> = {
-  ADD_PHONE: '/verify-contact',
-  VERIFY_PHONE: '/verify-contact',
   VERIFY_EMAIL: '/verify-email',
 };
 
 const NEXT_STEP_COPY: Record<string, string> = {
-  ADD_PHONE: 'Add and verify a phone number in your account.',
-  VERIFY_PHONE: 'Verify your phone number to complete your profile.',
   VERIFY_EMAIL: 'Verify your email address to complete your profile.',
   SUBMIT_IDENTITY: 'Submit an identity document in the form below.',
   RENEW_IDENTITY: 'Renew your identity document in the form below.',
@@ -309,10 +305,11 @@ export default function VerificationScreen() {
   const status = asText(data.status) ?? 'UNVERIFIED';
   const identityVerified = typeof data.identityVerified === 'boolean' ? data.identityVerified : null;
   const businessVerified = typeof data.businessVerified === 'boolean' ? data.businessVerified : null;
-  const nextSteps = Array.isArray(data.nextSteps) ? data.nextSteps.map(String) : [];
+  const nextSteps = withoutPhoneVerificationSteps(
+    Array.isArray(data.nextSteps) ? data.nextSteps.map(String) : [],
+  );
   const records = Array.isArray(data.records) ? (data.records as VerificationRecordView[]) : [];
   const expiresAt = asText(data.expiresAt);
-  const phoneVerified = typeof data.phoneVerified === 'boolean' ? data.phoneVerified : null;
   const emailVerified = typeof data.emailVerified === 'boolean' ? data.emailVerified : null;
   const hasPhone = typeof data.hasPhone === 'boolean' ? data.hasPhone : null;
   const verifiedOfferings = Array.isArray(data.offerings)
@@ -321,11 +318,10 @@ export default function VerificationScreen() {
   const hasStatusDetails = Boolean(
     expiresAt ||
       hasPhone !== null ||
-      phoneVerified !== null ||
       emailVerified !== null ||
       verifiedOfferings.length > 0,
   );
-  const checks = [identityVerified, businessVerified, phoneVerified, emailVerified];
+  const checks = [identityVerified, businessVerified, emailVerified];
   const completedChecks = checks.filter((check) => check === true).length;
   const canSubmit =
     Boolean(document) &&
@@ -392,7 +388,7 @@ export default function VerificationScreen() {
               <View style={[styles.heroMetaItem, { borderColor: colors.goldSoft }]}>
                 <CircleCheck size={14} color={colors.gold} />
                 <Text style={[typography.caption, { color: colors.textOnPrimary }]}>
-                  {completedChecks} of 4 checks verified
+                  {completedChecks} of {checks.length} checks verified
                 </Text>
               </View>
             </View>
@@ -421,7 +417,7 @@ export default function VerificationScreen() {
                   <View
                     style={[
                       styles.progressFill,
-                      { backgroundColor: colors.primary, width: `${Math.round((completedChecks / 4) * 100)}%` },
+                      { backgroundColor: colors.primary, width: `${Math.round((completedChecks / 3) * 100)}%` },
                     ]}
                   />
                 </View>
@@ -430,7 +426,6 @@ export default function VerificationScreen() {
                 <View style={styles.checkList}>
                   <CheckRow label="Identity document" state={checkState(identityVerified)} icon={<FileText size={16} color={colors.primaryDark} />} />
                   <CheckRow label="Business details" state={checkState(businessVerified)} icon={<Wrench size={16} color={colors.primaryDark} />} />
-                  <CheckRow label="Phone number" state={checkState(phoneVerified)} icon={<Phone size={16} color={colors.primaryDark} />} />
                   <CheckRow label="Email address" state={checkState(emailVerified)} icon={<Mail size={16} color={colors.primaryDark} />} />
                 </View>
 
@@ -460,7 +455,7 @@ export default function VerificationScreen() {
               <SectionBlock
                 eyebrow="EMAIL VERIFICATION"
                 title="Verify your email"
-                subtitle="Confirm the one-time code sent to your inbox to complete contact verification."
+                subtitle="Confirm the one-time code sent to your inbox to complete email verification."
                 icon={<Mail size={18} color={colors.primaryDark} />}
               >
                 <View style={{ gap: theme.spacing.md }}>

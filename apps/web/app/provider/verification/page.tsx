@@ -203,15 +203,13 @@ export default function ProviderVerificationPage() {
   const identity = data.records.find((r: any) => r.type === 'IDENTITY' && !r.offering);
   const business = data.records.find((r: any) => r.type === 'BUSINESS' && !r.offering);
 
-  const contactDone = data.emailVerified && data.phoneVerified;
+  const contactDone = data.emailVerified;
   const steps: { label: string; hint: string; icon: LucideIcon; iconClass: string; tone: 'done' | 'required' | 'neutral' }[] = [
     {
-      label: 'Contact verification',
+      label: 'Email verification',
       hint: contactDone
-        ? 'Email and phone confirmed.'
-        : data.hasPhone
-          ? 'Confirm your email and phone so clients can reach you.'
-          : 'Add a phone number, then confirm your email and phone.',
+        ? 'Email confirmed.'
+        : 'Confirm your email so clients can reach you.',
       icon: Mail,
       iconClass: contactDone ? 'bg-success-50 text-success-600' : 'bg-warning-50 text-warning-600',
       tone: contactDone ? 'done' : 'required',
@@ -304,7 +302,7 @@ export default function ProviderVerificationPage() {
         <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
           <p className="font-semibold">{tr('Verify your email address')}</p>
           <p className="mt-1 text-warning-800">
-            {tr('Confirm the code sent to your inbox to complete contact verification.')}
+            {tr('Confirm the code sent to your inbox to complete email verification.')}
           </p>
           <a href="#contact-verification" className="btn-secondary btn-sm mt-3">
             {tr('Go to email verification')}
@@ -314,6 +312,7 @@ export default function ProviderVerificationPage() {
 
       <div id="contact-verification" className="mb-6">
         <ContactVerificationPanel
+          description="Confirm the email address on your account. A phone number is optional and does not need to be verified."
           savePhone={(phone) => providersApi.updateMe({ phone })}
           onChanged={refresh}
         />

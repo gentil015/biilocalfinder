@@ -4,10 +4,9 @@ import { ProvidersService } from './providers.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PersonalizationModule } from '../personalization/personalization.module';
 import { AvailabilityModule } from '../availability/availability.module';
-import { VerificationModule } from '../verification/verification.module';
 
 @Module({
-  imports: [NotificationsModule, PersonalizationModule, AvailabilityModule, VerificationModule],
+  imports: [NotificationsModule, PersonalizationModule, AvailabilityModule],
   controllers: [ProvidersController],
   providers: [ProvidersService],
   exports: [ProvidersService],

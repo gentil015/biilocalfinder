@@ -42,7 +42,7 @@ Non-goals for MVP: mobile admin console, client↔provider payments (backend doe
 | Login | `/(auth)/login` | Email + password, validation, error states |
 | Register | `/(auth)/register` | CLIENT/PROVIDER role choice, terms acceptance v1.0, optional phone |
 | Password reset | `/(auth)/forgot-password`, `/(auth)/reset-password` | Request code, confirm token + new password |
-| Contact verification | `/(auth)/verify-contact` | Email/phone OTP where required |
+| Email verification | `/verify-email` | Email OTP; a phone number is optional and is not verified |
 | Provider application | `/profile/provider-application` | Submit application when client wants provider role |
 
 ### 4.2 Customer tabs — `app/(customer)/(tabs)/`

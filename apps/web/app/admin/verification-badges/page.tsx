@@ -153,7 +153,7 @@ export default function AdminVerificationBadgesPage() {
       <PageHeader
         eyebrow="Admin · Trust"
         title="Verification management"
-        description="Grant or revoke the admin-granted verification badge for a user or provider. This badge is separate from identity, email, and phone verification — changing it never alters those checks."
+        description="Grant or revoke the admin-granted verification badge for a user or provider. This badge is separate from identity and email verification — changing it never alters those checks."
       />
 
       {error && (

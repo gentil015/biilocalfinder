@@ -68,7 +68,6 @@ async function main() {
             role: UserRole.PROVIDER,
             status: UserStatus.ACTIVE,
             emailVerified: true,
-            phoneVerified: true,
           },
         });
         

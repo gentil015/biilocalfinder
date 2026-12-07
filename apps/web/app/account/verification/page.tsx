@@ -12,8 +12,8 @@ export default function AccountVerificationPage() {
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
         eyebrow="Account"
-        title="Contact verification"
-        description="Prove that the email address and phone number on your account belong to you."
+        title="Email verification"
+        description="Confirm that the email address on your account belongs to you. Your phone number is optional and is never verified."
         actions={
           <Link href="/account" className="btn-secondary btn-sm">
             Back to account
@@ -35,7 +35,7 @@ export default function AccountVerificationPage() {
 
       <div id="contact-verification">
         <ContactVerificationPanel
-          description="We send a one-time code to the address or number on your account. Verification helps protect your account and is required for trust badges."
+          description="We send a one-time code to your email address. Email verification helps protect your account and is used for trust badges. A phone number is optional and does not need to be verified."
           onChanged={() => void refresh()}
         />
       </div>

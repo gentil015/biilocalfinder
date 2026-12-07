@@ -81,7 +81,7 @@ describe('AdminVerificationBadgeService', () => {
     expect(prisma.provider.update).not.toHaveBeenCalled();
   });
 
-  it('grants a provider badge when the owner phone is unverified', async () => {
+  it('grants a provider badge regardless of the owner phone status', async () => {
     prisma.provider.findUnique.mockResolvedValue({
       id: 'provider-1',
       userId: 'user-1',

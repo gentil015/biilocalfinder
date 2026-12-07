@@ -39,6 +39,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
 import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 import { humanize, statusLabel } from '@/src/utils/format';
+import { withoutPhoneVerificationSteps } from '@/src/utils/verification';
 
 function asCount(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -57,7 +58,7 @@ function asNamedCount(value: unknown): { name: string; count: number | null } | 
   return { name: record.serviceName, count: asCount(record.count) };
 }
 
-type PriorityRoute = '/verification' | '/verify-contact' | '/provider/portfolio' | '/provider/requests' | '/provider/profile';
+type PriorityRoute = '/verification' | '/verify-email' | '/provider/portfolio' | '/provider/requests' | '/provider/profile';
 
 function RailAction({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
@@ -81,18 +82,16 @@ export default function ProviderOverviewScreen() {
   const profile = useProviderProfile();
   const refreshing = analytics.isFetching || requests.isFetching || bookings.isFetching || verification.isFetching || profile.isFetching;
 
-  const nextSteps = asStringList(verification.data?.nextSteps);
+  const nextSteps = withoutPhoneVerificationSteps(asStringList(verification.data?.nextSteps));
   const verificationStatus = String(verification.data?.status ?? profile.data?.verificationStatus ?? 'UNVERIFIED');
   const subscriptionStatus = profile.data?.subscriptionStatus ?? null;
   const flags = {
-    phone: verification.data?.hasPhone === true && verification.data?.phoneVerified === true,
     email: verification.data?.emailVerified === true,
     identity: verification.data?.identityVerified === true || verificationStatus === 'VERIFIED',
     review: verificationStatus === 'VERIFIED',
   };
   const completedSteps = Object.values(flags).filter(Boolean).length;
   const steps = [
-    { label: 'Phone', done: flags.phone },
     { label: 'Email', done: flags.email },
     { label: 'Identity', done: flags.identity },
     { label: 'Review', done: flags.review },
@@ -119,12 +118,12 @@ export default function ProviderOverviewScreen() {
   const businessName = profile.data?.businessName ?? (user?.firstName ? `Hello, ${user.firstName}` : 'Your business');
   const subtitle = user?.email ?? 'Manage your business at a glance';
 
-  const contactStep = nextSteps.find((step) => step === 'ADD_PHONE' || step === 'VERIFY_PHONE' || step === 'VERIFY_EMAIL');
+  const contactStep = nextSteps.find((step) => step === 'VERIFY_EMAIL');
   const priority: { title: string; message: string; route: PriorityRoute; icon: ReactNode } | null = nextSteps.length
     ? {
-        title: contactStep ? 'Verify your contact details' : 'Complete your verification',
+        title: contactStep ? 'Verify your email address' : 'Complete your verification',
         message: `Next: ${nextSteps.map(humanize).join(', ')}.`,
-        route: contactStep ? '/verify-contact' : '/verification',
+        route: contactStep ? '/verify-email' : '/verification',
         icon: <ShieldAlert size={20} color={colors.warning} />,
       }
     : profileViews !== null && profileViews > 0 && requestCount === 0

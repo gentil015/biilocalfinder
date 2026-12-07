@@ -15,8 +15,8 @@
  *   Photography get a second provider so the compare/filter flows have more
  *   than one result to work with.
  * - Verification state is written as *records*, not just the denormalized
- *   column: VERIFIED requires a live IDENTITY record plus a verified phone
- *   (see verification/verification-status.ts), and the denormalized
+ *   column: VERIFIED requires a live IDENTITY record (see
+ *   verification/verification-status.ts), and the denormalized
  *   Provider.verificationStatus is set to match what that rule derives.
  * - Provider.rating / reviewCount / verifiedReviewCount are recomputed from
  *   the published reviews at the end, using the same aggregate the reviews
@@ -835,15 +835,11 @@ async function main() {
   for (const [index, spec] of PROVIDERS.entries()) {
     const email = `${slugify(spec.businessName).slice(0, 28)}@demo.biilocalfinder.dev`;
     const phone = `+250788${String(100000 + index * 1111).slice(0, 6)}`;
-    // VERIFIED is derived from a live IDENTITY record + a verified phone, so
-    // verified providers must also have phoneVerified set. A SUSPENDED provider
-    // was verified before being suspended, so the phone is verified there too.
-    const phoneVerified = spec.verification === 'VERIFIED' || spec.verification === 'SUSPENDED';
     const businessVerified = spec.verification === 'VERIFIED' && (spec.type === 'BUSINESS' || spec.type === 'AGENCY');
 
     const user = await prisma.user.upsert({
       where: { email },
-      update: { firstName: spec.owner.firstName, lastName: spec.owner.lastName, phone, phoneVerified },
+      update: { firstName: spec.owner.firstName, lastName: spec.owner.lastName, phone },
       create: {
         email,
         passwordHash: providerPasswordHash,
@@ -853,7 +849,6 @@ async function main() {
         role: 'PROVIDER',
         status: 'ACTIVE',
         emailVerified: true,
-        phoneVerified,
       },
     });
 
@@ -1138,7 +1133,7 @@ async function main() {
     const email = `${slugify(`${client.firstName}.${client.lastName}`)}@client.demo.biilocalfinder.dev`;
     const user = await prisma.user.upsert({
       where: { email },
-      update: { phoneVerified: true },
+      update: {},
       create: {
         email,
         passwordHash: clientPasswordHash,
@@ -1148,7 +1143,6 @@ async function main() {
         role: 'CLIENT',
         status: 'ACTIVE',
         emailVerified: true,
-        phoneVerified: true,
       },
     });
     const profile = await prisma.clientProfile.upsert({

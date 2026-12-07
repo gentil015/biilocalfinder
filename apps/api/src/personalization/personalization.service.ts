@@ -116,7 +116,6 @@ export class PersonalizationService {
     const provider = await this.prisma.provider.findUniqueOrThrow({
       where: { id: resolved.id },
       include: {
-        user: { select: { phoneVerified: true } },
         services: true,
         portfolios: { include: { images: true } },
         availabilities: true,
@@ -149,7 +148,6 @@ export class PersonalizationService {
     const PORTFOLIO_TARGET_IMAGES = 3;
     const checklist = [
       { id: 'DESCRIPTION', label: 'Business description', checked: !!provider.description?.trim() },
-      { id: 'PHONE_VERIFIED', label: 'Phone verification', checked: provider.user.phoneVerified },
       { id: 'LOCATION', label: 'Location', checked: !!provider.locationId },
       { id: 'SERVICES', label: 'Services', checked: provider.services.length > 0 },
       {

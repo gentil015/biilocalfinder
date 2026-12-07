@@ -51,13 +51,14 @@ export const authApi = {
       auth: false,
     }),
 
-  requestContactCode: (channel: 'EMAIL' | 'PHONE') =>
+  // Email is the only contact channel that can be verified now.
+  requestContactCode: (channel: 'EMAIL') =>
     apiRequest<null>('/verification/contact/request', {
       method: 'POST',
       body: JSON.stringify({ channel }),
     }),
 
-  confirmContactCode: (channel: 'EMAIL' | 'PHONE', code: string) =>
+  confirmContactCode: (channel: 'EMAIL', code: string) =>
     apiRequest<null>('/verification/contact/confirm', {
       method: 'POST',
       body: JSON.stringify({ channel, code }),

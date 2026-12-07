@@ -12,7 +12,6 @@ import { AddTeamMemberDto } from './dto/add-team-member.dto';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { coversPoint, haversineKm } from '../common/utils/geo';
 import { Prisma, ProviderOnboardingStep, ProviderType } from '@prisma/client';
-import { VerificationService } from '../verification/verification.service';
 import { BOOKING_CONTACT_VISIBLE_STATUSES } from '../bookings/booking-contact';
 
 // Only TEAM and AGENCY profiles keep a roster (spec: TEAM "allow team
@@ -69,7 +68,6 @@ export class ProvidersService {
     private availability: AvailabilityService,
     private interactions: InteractionService,
     private providerContext: ProviderContextService,
-    private verification: VerificationService,
   ) {}
 
   async getByUserId(userId: string) {
@@ -342,17 +340,9 @@ export class ProvidersService {
     const provider = await this.getByUserId(userId);
     const { phone, ...rest } = dto as any;
     const nextPhone = phone !== undefined ? phone?.trim() || null : undefined;
-    let phoneChanged = false;
 
     const updated = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       if (nextPhone !== undefined) {
-        const current = await tx.user.findUnique({
-          where: { id: userId },
-          select: { phone: true },
-        });
-        if (!current) throw new NotFoundException('User not found');
-
-        phoneChanged = nextPhone !== current.phone;
         if (nextPhone) {
           const existing = await tx.user.findFirst({
             where: { phone: nextPhone, id: { not: userId } },
@@ -363,18 +353,8 @@ export class ProvidersService {
 
         await tx.user.update({
           where: { id: userId },
-          data: {
-            phone: nextPhone,
-            ...(phoneChanged ? { phoneVerified: false } : {}),
-          },
+          data: { phone: nextPhone },
         });
-
-        if (phoneChanged) {
-          await tx.contactVerificationCode.updateMany({
-            where: { userId, channel: 'PHONE', consumedAt: null },
-            data: { consumedAt: new Date() },
-          });
-        }
       }
 
       const updated = await tx.provider.update({
@@ -387,16 +367,8 @@ export class ProvidersService {
         },
       });
 
-      if (phoneChanged) {
-        await this.verification.recomputeProvider(tx, provider.id);
-      }
-
       return updated;
     });
-
-    if (phoneChanged) {
-      await this.verification.recomputeForUser(userId).catch(() => undefined);
-    }
 
     return updated;
   }

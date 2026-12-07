@@ -6,7 +6,6 @@ import { contactVerificationApi, usersApi, ApiError } from '@/lib/api';
 import { Panel } from '@/components/ui/page';
 
 type ContactUser = Awaited<ReturnType<typeof usersApi.me>>;
-type Channel = 'EMAIL' | 'PHONE';
 
 function VerifiedBadge({ label }: { label: string }) {
   return (
@@ -17,15 +16,11 @@ function VerifiedBadge({ label }: { label: string }) {
   );
 }
 
-function VerifyControl({
-  channel,
+function EmailVerifyControl({
   target,
-  label,
   onVerified,
 }: {
-  channel: Channel;
   target: string;
-  label: string;
   onVerified: () => void;
 }) {
   const [stage, setStage] = useState<'idle' | 'sent'>('idle');
@@ -38,7 +33,7 @@ function VerifyControl({
     setBusy(true);
     setError(null);
     try {
-      await contactVerificationApi.request(channel);
+      await contactVerificationApi.request('EMAIL');
       setStage('sent');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not send a code');
@@ -51,7 +46,7 @@ function VerifyControl({
     setBusy(true);
     setError(null);
     try {
-      await contactVerificationApi.confirm(channel, code.trim());
+      await contactVerificationApi.confirm('EMAIL', code.trim());
       setCode('');
       setStage('idle');
       onVerified();
@@ -66,7 +61,7 @@ function VerifyControl({
     <div className="flex flex-col items-start gap-2 sm:items-end">
       {stage === 'idle' ? (
         <button type="button" onClick={() => void send()} disabled={busy} className="btn-secondary btn-sm">
-          {busy ? 'Sending…' : `Verify ${label.toLowerCase()}`}
+          {busy ? 'Sending…' : 'Verify email'}
         </button>
       ) : (
         <>
@@ -75,7 +70,7 @@ function VerifyControl({
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor={inputId} className="sr-only">
-              Verification code for {label}
+              Verification code for email
             </label>
             <input
               id={inputId}
@@ -120,7 +115,7 @@ function VerifyControl({
 
 export function ContactVerificationPanel({
   className = '',
-  description = 'Confirm ownership of the contact details on your account. Phone verification is required for a verified provider badge.',
+  description = 'Confirm the email address on your account. A phone number is optional and does not need to be verified.',
   savePhone,
   onChanged,
 }: {
@@ -171,14 +166,14 @@ export function ContactVerificationPanel({
 
   if (!contact) {
     return (
-      <Panel title="Contact verification" description={description} className={className}>
+      <Panel title="Contact details" description={description} className={className}>
         <p className="text-sm text-ink-500">Loading your contact details…</p>
       </Panel>
     );
   }
 
   return (
-    <Panel title="Contact verification" description={description} className={className}>
+    <Panel title="Contact details" description={description} className={className}>
       <div className="divide-y divide-ink-100">
         <div className="flex flex-col gap-3 py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
@@ -188,10 +183,8 @@ export function ContactVerificationPanel({
           {contact.emailVerified ? (
             <VerifiedBadge label="Email" />
           ) : (
-            <VerifyControl
-              channel="EMAIL"
+            <EmailVerifyControl
               target={contact.email}
-              label="Email"
               onVerified={() => {
                 setContact((current) => (current ? { ...current, emailVerified: true } : current));
                 onChanged?.();
@@ -202,7 +195,7 @@ export function ContactVerificationPanel({
 
         <div className="flex flex-col gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink-900">Phone</p>
+            <p className="text-sm font-semibold text-ink-900">Phone (optional)</p>
             <p className="mt-0.5 text-xs text-ink-500">
               {contact.phone || 'No phone number on your account yet.'}
             </p>
@@ -251,46 +244,23 @@ export function ContactVerificationPanel({
                 </p>
               )}
             </div>
-          ) : contact.phoneVerified ? (
-            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-              <VerifiedBadge label="Phone" />
-              <button
-                type="button"
-                onClick={() => setEditingPhone(true)}
-                className="btn-secondary btn-sm"
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                Change
-              </button>
-            </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-              <VerifyControl
-                channel="PHONE"
-                target={contact.phone}
-                label="Phone"
-                onVerified={() => {
-                  setContact((current) => (current ? { ...current, phoneVerified: true } : current));
-                  onChanged?.();
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setEditingPhone(true)}
-                className="btn-secondary btn-sm"
-              >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                Change
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setEditingPhone(true)}
+              className="btn-secondary btn-sm sm:self-center"
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              Change
+            </button>
           )}
         </div>
       </div>
 
       <p className="mt-5 flex items-start gap-2 rounded-xl bg-ink-50 px-3.5 py-3 text-xs leading-relaxed text-ink-500">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-        Changing your phone number clears its verified status until the new number is confirmed. Codes
-        expire after 10 minutes.
+        Your phone number is optional and is not verified. We only use it to contact you about your
+        account and bookings.
       </p>
     </Panel>
   );

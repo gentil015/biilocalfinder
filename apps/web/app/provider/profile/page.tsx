@@ -405,7 +405,7 @@ export default function ProviderProfilePage() {
             <Link href="/provider/portfolio" className="font-semibold text-brand-700 underline">
               {tr("portfolio photos")}
             </Link>{' '}
-            {tr('and phone verification are managed on their own pages.')}
+            {tr('are managed on their own pages.')}
           </p>
         </Panel>
       </form>

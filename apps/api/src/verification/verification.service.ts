@@ -73,21 +73,21 @@ export class VerificationService {
   // ---------------------------------------------------------------------
 
   // Re-derives Provider.verificationStatus (+ flags/expiry) from the
-  // provider's records and phone status. Every code path that changes a
-  // record, or phone ownership, funnels through here.
+  // provider's records. Every code path that changes a record funnels
+  // through here.
   async recomputeProvider(db: Db, providerId: string, now = new Date()) {
     const provider = await db.provider.findUnique({
       where: { id: providerId },
-      select: { id: true, user: { select: { phoneVerified: true } } },
+      select: { id: true },
     });
     if (!provider) return null;
 
     const records = await db.verificationRecord.findMany({
       where: { providerId, type: { in: PROVIDER_LEVEL_TYPES } },
-      select: { type: true, status: true, expiresAt: true, updatedAt: true, phoneVerificationOverride: true },
+      select: { type: true, status: true, expiresAt: true, updatedAt: true },
     });
 
-    const state = computeProviderVerification(records, { phoneVerified: provider.user.phoneVerified, now });
+    const state = computeProviderVerification(records, { now });
     await db.provider.update({
       where: { id: providerId },
       data: {
@@ -126,7 +126,7 @@ export class VerificationService {
 
     return this.prisma.provider.findUniqueOrThrow({
       where: { id: resolved.id },
-      include: { user: { select: { emailVerified: true, phoneVerified: true, phone: true } } },
+      include: { user: { select: { emailVerified: true, phone: true } } },
     });
   }
 
@@ -269,8 +269,6 @@ export class VerificationService {
 
     const renewalCutoff = addDays(now, RENEWAL_WINDOW_DAYS);
     const nextSteps: string[] = [];
-    if (!provider.user.phone) nextSteps.push('ADD_PHONE');
-    else if (!provider.user.phoneVerified) nextSteps.push('VERIFY_PHONE');
     if (!provider.user.emailVerified) nextSteps.push('VERIFY_EMAIL');
     const forType = (t: VerificationType) => records.filter((r) => r.type === t && r.serviceOfferingId === null);
     const identity = forType('IDENTITY');
@@ -285,7 +283,6 @@ export class VerificationService {
       identityVerified: provider.identityVerified,
       businessVerified: provider.businessVerified,
       expiresAt: provider.verificationExpiresAt,
-      phoneVerified: provider.user.phoneVerified,
       emailVerified: provider.user.emailVerified,
       hasPhone: !!provider.user.phone,
       nextSteps,
@@ -332,7 +329,7 @@ export class VerificationService {
         include: {
           ...RECORD_INCLUDE,
           provider: {
-            select: { id: true, businessName: true, user: { select: { firstName: true, lastName: true, phoneVerified: true, emailVerified: true } } },
+            select: { id: true, businessName: true, user: { select: { firstName: true, lastName: true, emailVerified: true } } },
           },
         },
       }),
@@ -354,7 +351,7 @@ export class VerificationService {
             id: true,
             businessName: true,
             verificationStatus: true,
-            user: { select: { firstName: true, lastName: true, email: true, phone: true, phoneVerified: true, emailVerified: true } },
+            user: { select: { firstName: true, lastName: true, email: true, phone: true, emailVerified: true } },
           },
         },
       },
@@ -410,7 +407,6 @@ export class VerificationService {
     adminId: string,
     dto: ApproveVerificationDto,
     now = new Date(),
-    phoneVerificationOverride = false,
   ) {
     const record = await this.loadForDecision(id);
     this.assertTransition(record.status, 'VERIFIED');
@@ -437,7 +433,6 @@ export class VerificationService {
           reviewedAt: now,
           reviewedById: adminId,
           decisionNote: dto.note ?? null,
-          phoneVerificationOverride,
           expiryReminderSentAt: null,
         },
       });
@@ -571,15 +566,14 @@ export class VerificationService {
   // ---------------------------------------------------------------------
 
   // Grants the provider-level badge without a document submission, for cases
-  // an admin has already checked offline. Phone verification can be explicitly
-  // overridden here; a suspended record must still be reinstated first.
+  // an admin has already checked offline. A suspended record must still be
+  // reinstated first.
   async adminVerifyProvider(adminId: string, providerId: string, note?: string, now = new Date()) {
     const provider = await this.prisma.provider.findUnique({
       where: { id: providerId },
-      select: { id: true, userId: true, user: { select: { phoneVerified: true } } },
+      select: { id: true, userId: true },
     });
     if (!provider) throw new NotFoundException('Provider not found');
-    const phoneVerificationOverride = !provider.user.phoneVerified;
 
     const records = await this.prisma.verificationRecord.findMany({
       where: { providerId, type: { in: PROVIDER_LEVEL_TYPES }, serviceOfferingId: null },
@@ -596,29 +590,10 @@ export class VerificationService {
     // A real submission waiting in the queue should be reviewed through the
     // normal flow so its documents and recorded decision stay consistent.
     if (pendingIdentity) {
-      await this.approve(pendingIdentity.id, adminId, { note }, now, phoneVerificationOverride);
+      await this.approve(pendingIdentity.id, adminId, { note }, now);
       return this.recomputeProvider(this.prisma, providerId, now);
     }
     if (liveIdentity) {
-      if (phoneVerificationOverride && !liveIdentity.phoneVerificationOverride) {
-        await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          await tx.verificationRecord.update({
-            where: { id: liveIdentity.id },
-            data: {
-              phoneVerificationOverride: true,
-              reviewedAt: now,
-              reviewedById: adminId,
-              decisionNote: note ?? null,
-            },
-          });
-          await this.recomputeProvider(tx, providerId, now);
-        });
-        await this.auditLog.log(adminId, 'VERIFICATION_MANUALLY_VERIFIED', 'Provider', providerId, {
-          recordId: liveIdentity.id,
-          phoneVerificationOverride: true,
-          note: note ?? null,
-        });
-      }
       return this.recomputeProvider(this.prisma, providerId, now);
     }
 
@@ -631,7 +606,6 @@ export class VerificationService {
           status: 'VERIFIED',
           submitterNote: 'Manually verified by an administrator',
           decisionNote: note ?? null,
-          phoneVerificationOverride,
           verifiedAt: now,
           expiresAt,
           reviewedAt: now,

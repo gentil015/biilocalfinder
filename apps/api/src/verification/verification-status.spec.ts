@@ -11,18 +11,19 @@ describe('computeProviderVerification', () => {
     updatedAt: now,
   };
 
-  it('keeps ordinary identity verification pending until the phone is verified', () => {
-    const state = computeProviderVerification([identityRecord], { phoneVerified: false, now });
-
-    expect(state.status).toBe(VerificationStatus.PENDING);
-  });
-
-  it('honors an explicit admin phone override for a live identity record', () => {
-    const state = computeProviderVerification(
-      [{ ...identityRecord, phoneVerificationOverride: true }],
-      { phoneVerified: false, now },
-    );
+  it('verifies an identity record without any phone check', () => {
+    const state = computeProviderVerification([identityRecord], { now });
 
     expect(state.status).toBe(VerificationStatus.VERIFIED);
+    expect(state.identityVerified).toBe(true);
+  });
+
+  it('stays pending while identity is awaiting review', () => {
+    const state = computeProviderVerification(
+      [{ ...identityRecord, status: VerificationStatus.PENDING }],
+      { now },
+    );
+
+    expect(state.status).toBe(VerificationStatus.PENDING);
   });
 });

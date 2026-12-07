@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, MailCheck, PhoneCall, Search, Users } from 'lucide-react';
+import { ArrowRight, MailCheck, Search, Users } from 'lucide-react';
 import { adminApi, type AdminUser, type AdminUsersPage } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
@@ -220,9 +220,6 @@ export default function AdminUsersPage() {
                         {user.phone && (
                           <span className="flex items-center gap-1.5 text-xs text-ink-400">
                             {user.phone}
-                            {user.phoneVerified && (
-                              <PhoneCall className="h-3 w-3 text-success-600" aria-label="Phone verified" />
-                            )}
                           </span>
                         )}
                       </td>

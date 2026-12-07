@@ -106,17 +106,17 @@ existing endpoint contracts (only additive fields):
   boolean. `Provider.verificationStatus/identityVerified/businessVerified` are
   *derived* from these records (`src/verification/verification-status.ts`),
   never set directly.
-- "Verified Provider" badge = live identity verification + a phone number
-  confirmed by a one-time code (`ContactVerificationCode` /
-  `ContactVerificationService`). Business verification is a separate,
-  optional badge.
+- "Verified Provider" badge = live identity verification. A phone number is an
+  optional profile detail and is never required or verified. Business
+  verification is a separate, optional badge.
 - Documents are stored **privately** (no public ACL) and only ever handed to
   admins as short-lived signed URLs (`StorageService.getSignedUrl`); every
   view is audit-logged. Uploaded bytes are sniffed
   (`src/verification/file-sniffer.ts`), never trusted by the client's
   declared MIME type.
-- Changing or clearing a phone number revokes its verified flag, consumes any
-  pending PHONE codes, and atomically recomputes every affected provider badge.
+- Email addresses can be confirmed by a one-time code
+  (`ContactVerificationCode` / `ContactVerificationService`). Changing or
+  clearing a phone number is a plain profile edit and never affects a badge.
   Provider-profile phone edits keep the account phone and public business
   phone in sync.
 - A daily BullMQ job (`VerificationSweepProcessor`) expires lapsed approvals
@@ -132,7 +132,7 @@ existing endpoint contracts (only additive fields):
   state, and a provider response thread.
 - **Verified booking** review badge is intentionally a *strong* signal: it
   requires both a COMPLETED platform booking **and** a reviewer with a
-  verified email or phone (`src/reviews/review-integrity.ts`). Softer risk
+  verified email (`src/reviews/review-integrity.ts`). Softer risk
   patterns (brand-new account, unverified contact, unusually fast
   completion) are recorded as admin-only `integrityFlags` — never shown to
   clients, but surfaced in `/admin/reviews/flagged` for moderation.
@@ -223,7 +223,7 @@ two supporting indexes (same pattern as 001/002).
   and independently attempts push/email based on their own toggles — a
   caller still just calls `notifications.notify(...)` once, same as before.
 - Channels follow the same pluggable-sender pattern as
-  `verification/otp-sender.ts`: `channels/push-sender.ts` is wired to a real
+  `channels/email-sender.ts`: `channels/push-sender.ts` is wired to a real
   `web-push`/VAPID implementation (generate keys with
   `npx web-push generate-vapid-keys`, set `VAPID_PUBLIC_KEY` /
   `VAPID_PRIVATE_KEY` / `VAPID_CONTACT_EMAIL`); `channels/email-sender.ts`

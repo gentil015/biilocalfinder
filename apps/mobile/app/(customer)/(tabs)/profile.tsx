@@ -201,7 +201,7 @@ export default function CustomerProfileScreen() {
               <MenuRow icon={<Settings2 size={18} color={iconColor} />} label="Account & preferences" onPress={() => router.push('/account')} />
               <MenuRow icon={<Bell size={18} color={iconColor} />} label="Notification settings" value="Preferences" onPress={() => router.push('/notifications?tab=preferences')} />
               <MenuRow icon={<MapPin size={18} color={iconColor} />} label="Saved location" onPress={() => router.push('/location')} />
-              <MenuRow icon={<ShieldCheck size={18} color={iconColor} />} label="Verify contact details" onPress={() => router.push('/verify-contact')} />
+              <MenuRow icon={<ShieldCheck size={18} color={iconColor} />} label="Verify email" onPress={() => router.push('/verify-email')} />
               {user?.role === 'CLIENT' ? (
                 <MenuRow icon={<UserPlus size={18} color={iconColor} />} label="Become a provider" onPress={() => router.push('/become-provider')} />
               ) : null}

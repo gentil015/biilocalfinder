@@ -23,7 +23,8 @@ apps/mobile/
     _layout.tsx                 Root providers, session bootstrap, error boundary
     index.tsx                   Initial routing gate
     (onboarding)/welcome.tsx
-    (auth)/login.tsx, register.tsx, forgot-password.tsx, reset-password.tsx, verify-contact.tsx
+    (auth)/login.tsx, register.tsx, forgot-password.tsx, reset-password.tsx
+    verify-email.tsx            Email OTP verification (phone is an optional profile field)
     (customer)/_layout.tsx, (tabs)/{index,explore,requests,messages,profile}.tsx, ...
     (provider)/_layout.tsx, (tabs)/{index,services,requests,messages,profile}.tsx, ...
     profile/, notifications/, location/, map/ (shared nested screens)

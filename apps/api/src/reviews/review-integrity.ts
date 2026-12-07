@@ -5,7 +5,7 @@
 // can move their own booking to COMPLETED, "a booking exists" alone is a weak
 // signal — a provider could create a second (client) account and review
 // themselves. So the strong badge additionally needs a reviewer whose email
-// or phone was verified by a one-time code, and a few softer patterns are
+// was verified by a one-time code, and a few softer patterns are
 // recorded as admin-only flags for the moderation queue.
 export type IntegrityFlag = 'NEW_ACCOUNT' | 'UNVERIFIED_CONTACT' | 'FAST_COMPLETION';
 
@@ -17,7 +17,6 @@ export interface ReviewAssessmentInput {
   bookingCompleted: boolean;
   reviewerCreatedAt: Date;
   emailVerified: boolean;
-  phoneVerified: boolean;
   bookingCreatedAt: Date;
   bookingCompletedAt: Date | null;
   now: Date;
@@ -32,7 +31,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export function assessReview(input: ReviewAssessmentInput): ReviewAssessment {
   const flags: IntegrityFlag[] = [];
-  const contactVerified = input.emailVerified || input.phoneVerified;
+  const contactVerified = input.emailVerified;
 
   if (!contactVerified) flags.push('UNVERIFIED_CONTACT');
   if (input.now.getTime() - input.reviewerCreatedAt.getTime() < NEW_ACCOUNT_DAYS * DAY) flags.push('NEW_ACCOUNT');

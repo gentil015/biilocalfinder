@@ -1,11 +1,11 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 
-// Same shape as verification/otp-sender.ts's OtpSender — swapping in a real
-// provider (SES, SendGrid, Postmark…) means one new class + rebinding
-// EMAIL_SENDER, nothing else changes. Deliberately not wired to a real
-// provider here (spec §10: "Don't implement every channel immediately") —
-// this scaffolds the channel so NotificationsProcessor can call it today
-// and a real sender drops in later without touching any caller.
+// A single-method sender interface — swapping in a real provider (SES,
+// SendGrid, Postmark…) means one new class + rebinding EMAIL_SENDER, nothing
+// else changes. Deliberately not wired to a real provider here (spec §10:
+// "Don't implement every channel immediately") — this scaffolds the channel
+// so NotificationsProcessor can call it today and a real sender drops in later
+// without touching any caller.
 export interface EmailMessage {
   to: string;
   subject: string;

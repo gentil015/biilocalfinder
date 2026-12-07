@@ -4,7 +4,6 @@ import { UsersService } from './users.service';
 describe('UsersService phone changes', () => {
   let service: UsersService;
   let prisma: any;
-  let verification: any;
   let audit: any;
   let notifications: { notify: jest.Mock };
 
@@ -18,7 +17,7 @@ describe('UsersService phone changes', () => {
     role: 'PROVIDER',
     status: 'ACTIVE',
     emailVerified: true,
-    phoneVerified: true,
+    phoneVerified: false,
     locale: 'en',
     createdAt: new Date(),
   };
@@ -30,20 +29,14 @@ describe('UsersService phone changes', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockResolvedValue({}),
       },
-      provider: { findMany: jest.fn().mockResolvedValue([{ id: 'provider-1' }, { id: 'provider-2' }]) },
-      contactVerificationCode: { updateMany: jest.fn() },
       $transaction: jest.fn((cb: any) => cb(prisma)),
-    };
-    verification = {
-      recomputeProvider: jest.fn().mockResolvedValue(null),
-      recomputeForUser: jest.fn().mockResolvedValue(undefined),
     };
     audit = { log: jest.fn().mockResolvedValue(undefined) };
     notifications = { notify: jest.fn().mockResolvedValue(undefined) };
-    service = new UsersService(prisma, audit, {} as any, verification, notifications as any);
+    service = new UsersService(prisma, audit, {} as any, notifications as any);
   });
 
-  it('clears verification, consumes pending codes, and recomputes every owned provider when the number changes', async () => {
+  it('saves a new phone number without marking it verified or touching verification state', async () => {
     prisma.user.findUnique
       .mockResolvedValueOnce({ phone: '+250700000000' })
       .mockResolvedValueOnce(currentUser);
@@ -52,28 +45,20 @@ describe('UsersService phone changes', () => {
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      data: { phone: '+250788000000', phoneVerified: false },
+      data: { phone: '+250788000000' },
     });
-    expect(prisma.contactVerificationCode.updateMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1', channel: 'PHONE', consumedAt: null },
-      data: { consumedAt: expect.any(Date) },
-    });
-    expect(verification.recomputeProvider).toHaveBeenCalledTimes(2);
-    expect(verification.recomputeProvider).toHaveBeenNthCalledWith(1, prisma, 'provider-1');
-    expect(verification.recomputeProvider).toHaveBeenNthCalledWith(2, prisma, 'provider-2');
-    expect(verification.recomputeForUser).toHaveBeenCalledWith('user-1');
     expect(audit.log).toHaveBeenCalledWith('user-1', 'USER_PHONE_CHANGED', 'User', 'user-1');
     expect(notifications.notify).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
         type: 'ACCOUNT_UPDATED',
-        data: { changedFields: ['phone', 'phoneVerified'], phoneChanged: true },
+        data: { changedFields: ['phone'], phoneChanged: true },
       }),
     );
     expect(notifications.notify.mock.calls[0][0].dedupeKey).toMatch(/^account-updated:user-1:\d+$/);
   });
 
-  it('keeps verification and pending codes when the same number is saved again', async () => {
+  it('saves the same number again without auditing a change', async () => {
     prisma.user.findUnique
       .mockResolvedValueOnce({ phone: '+250700000000' })
       .mockResolvedValueOnce(currentUser);
@@ -84,9 +69,6 @@ describe('UsersService phone changes', () => {
       where: { id: 'user-1' },
       data: { phone: '+250700000000' },
     });
-    expect(prisma.contactVerificationCode.updateMany).not.toHaveBeenCalled();
-    expect(verification.recomputeProvider).not.toHaveBeenCalled();
-    expect(verification.recomputeForUser).not.toHaveBeenCalled();
     expect(audit.log).not.toHaveBeenCalled();
     expect(notifications.notify).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -97,23 +79,23 @@ describe('UsersService phone changes', () => {
     );
   });
 
-  it('clears verification when the number is removed', async () => {
+  it('allows removing the phone number', async () => {
     prisma.user.findUnique
       .mockResolvedValueOnce({ phone: '+250700000000' })
-      .mockResolvedValueOnce({ ...currentUser, phone: null, phoneVerified: false });
+      .mockResolvedValueOnce({ ...currentUser, phone: null });
 
     await service.updateMe('user-1', { phone: null });
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      data: { phone: null, phoneVerified: false },
+      data: { phone: null },
     });
-    expect(verification.recomputeForUser).toHaveBeenCalledWith('user-1');
+    expect(audit.log).toHaveBeenCalledWith('user-1', 'USER_PHONE_CHANGED', 'User', 'user-1');
     expect(notifications.notify).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user-1',
         type: 'ACCOUNT_UPDATED',
-        data: { changedFields: ['phone', 'phoneVerified'], phoneChanged: true },
+        data: { changedFields: ['phone'], phoneChanged: true },
       }),
     );
   });

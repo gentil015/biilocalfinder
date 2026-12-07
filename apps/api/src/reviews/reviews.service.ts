@@ -46,7 +46,7 @@ export class ReviewsService {
   async create(bookingId: string, clientUserId: string, dto: CreateReviewDto, now = new Date()) {
     const clientProfile = await this.prisma.clientProfile.findUnique({
       where: { userId: clientUserId },
-      include: { user: { select: { createdAt: true, emailVerified: true, phoneVerified: true } } },
+      include: { user: { select: { createdAt: true, emailVerified: true } } },
     });
     if (!clientProfile) throw new ForbiddenException('Only clients can leave reviews');
 
@@ -74,7 +74,6 @@ export class ReviewsService {
       bookingCompleted: true,
       reviewerCreatedAt: clientProfile.user.createdAt,
       emailVerified: clientProfile.user.emailVerified,
-      phoneVerified: clientProfile.user.phoneVerified,
       bookingCreatedAt: booking.createdAt,
       bookingCompletedAt: booking.completedAt,
       now,

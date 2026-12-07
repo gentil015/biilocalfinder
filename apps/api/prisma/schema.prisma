@@ -716,9 +716,9 @@ model Provider {
   representativeName    String?
   // TEAM: optional approximate headcount, informational only.
   teamSize              Int?
-  // Overall badge state, DERIVED from VerificationRecord rows + the user's
-  // phone verification (see verification/verification-status.ts). Never set
-  // directly — it is denormalized so search can filter/rank in plain SQL.
+  // Overall badge state, DERIVED from VerificationRecord rows (see
+  // verification/verification-status.ts). Never set directly — it is
+  // denormalized so search can filter/rank in plain SQL.
   verificationStatus    VerificationStatus     @default(UNVERIFIED)
   identityVerified      Boolean                @default(false)
   businessVerified      Boolean                @default(false)
@@ -1954,7 +1954,6 @@ model VerificationRecord {
   referenceNumber      String? // business reg. no., licence no., etc. (not a government ID number for IDENTITY)
   submitterNote        String?
   decisionNote         String? // rejection / suspension reason, shown to the provider
-  phoneVerificationOverride Boolean @default(false)
   submittedAt          DateTime           @default(now())
   reviewedAt           DateTime?
   reviewedById         String?

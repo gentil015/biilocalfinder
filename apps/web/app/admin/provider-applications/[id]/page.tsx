@@ -103,7 +103,6 @@ export default function AdminProviderApplicationReviewPage() {
               <Row label="Email" value={user.email} />
               <Row label="Phone on account" value={user.phone} />
               <Row label="Email verified" value={user.emailVerified ? 'Yes' : 'No'} />
-              <Row label="Phone verified" value={user.phoneVerified ? 'Yes' : 'No'} />
               <Row label="Account created" value={user.createdAt ? new Date(user.createdAt).toLocaleDateString() : null} />
             </dl>
           </Panel>

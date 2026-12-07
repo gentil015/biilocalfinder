@@ -59,20 +59,10 @@ const QUICK_START_STEPS: QuickStartStep[] = [
     minutes: '1 min',
     icon: Sparkles,
   },
-  {
-    id: 'PHONE_VERIFIED',
-    title: 'Verify your phone',
-    description: 'Earn a trust badge and get message alerts when clients contact you.',
-    href: '/provider/verification',
-    cta: 'Verify phone',
-    minutes: '1 min',
-    icon: Sparkles,
-  },
 ];
 
 export const CHECKLIST_HREF: Record<string, string> = {
   DESCRIPTION: '/provider/profile#description',
-  PHONE_VERIFIED: '/provider/verification',
   LOCATION: '/provider/service-areas',
   SERVICES: '/provider/offerings',
   PORTFOLIO: '/provider/portfolio',
@@ -121,7 +111,7 @@ export function ProviderQuickStart({
             <p className="mt-1.5 max-w-xl text-sm text-ink-600">
               {tr(allDone
                 ? 'Your essential setup is complete. Add a description and pricing to help your profile rank higher.'
-                : 'These five steps are everything a client needs to find you, trust you, and get in touch.')}
+                : 'These steps are everything a client needs to find you, trust you, and get in touch.')}
             </p>
           </div>
           <span

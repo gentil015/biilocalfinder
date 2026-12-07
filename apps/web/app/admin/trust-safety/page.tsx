@@ -263,7 +263,7 @@ export default function TrustSafetyPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <p className="text-sm text-ink-600">{selected.role} · {selected.status}</p>
-              <p className="text-sm text-ink-600">Email verified: {selected.emailVerified ? 'Yes' : 'No'} · Phone verified: {selected.phoneVerified ? 'Yes' : 'No'}</p>
+              <p className="text-sm text-ink-600">Email verified: {selected.emailVerified ? 'Yes' : 'No'}</p>
               <p className="text-sm text-ink-600">Account ID: {selected.id}</p>
               <button type="button" className="btn-secondary btn-sm mt-3" disabled={busy} onClick={() => void reassess(selected.id)}>Reassess signals</button>
               <button type="button" className="btn-secondary btn-sm ml-2 mt-3" disabled={busy} onClick={() => void runProviderScreening(selected.id)}>Run fraud screening</button>

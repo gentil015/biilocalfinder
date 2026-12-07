@@ -12,7 +12,6 @@ import { emailVerificationCodeEmail } from '../auth/auth-email-templates';
 import { EMAIL_SENDER, EmailSender } from '../notifications/channels/email-sender';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { OTP_SENDER, OtpSender } from './otp-sender';
 import { VerificationService } from './verification.service';
 
 export const CODE_TTL_MINUTES = 10;
@@ -25,7 +24,6 @@ export class ContactVerificationService {
   constructor(
     private prisma: PrismaService,
     private verification: VerificationService,
-    @Inject(OTP_SENDER) private sender: OtpSender,
     @Inject(EMAIL_SENDER) private emailSender: EmailSender,
     private notifications: NotificationsService,
   ) {}
@@ -44,14 +42,24 @@ export class ContactVerificationService {
       .digest('hex');
   }
 
+  private assertEmailChannel(channel: ContactChannel) {
+    // A phone number is an optional profile detail now — there is no phone
+    // verification flow. Keep the endpoint email-only so old clients can't
+    // start sending codes to a phone.
+    if (channel !== ContactChannel.EMAIL) {
+      throw new BadRequestException('Phone verification is not available. Add a phone number to your profile instead.');
+    }
+  }
+
   async request(userId: string, channel: ContactChannel, now = new Date()) {
+    this.assertEmailChannel(channel);
+
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
-    const target = channel === 'EMAIL' ? user.email : user.phone;
-    if (!target) throw new BadRequestException('Add a phone number to your account first');
-    if ((channel === 'EMAIL' && user.emailVerified) || (channel === 'PHONE' && user.phoneVerified)) {
-      throw new BadRequestException(`Your ${channel.toLowerCase()} is already verified`);
+    const target = user.email;
+    if (user.emailVerified) {
+      throw new BadRequestException('Your email is already verified');
     }
 
     const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
@@ -84,15 +92,13 @@ export class ContactVerificationService {
       },
     });
 
-    if (channel === 'EMAIL') {
-      await this.emailSender.send(emailVerificationCodeEmail(target, user.firstName || 'there', code));
-    } else {
-      await this.sender.send(channel, target, code);
-    }
+    await this.emailSender.send(emailVerificationCodeEmail(target, user.firstName || 'there', code));
     return { sent: true, expiresInMinutes: CODE_TTL_MINUTES };
   }
 
   async confirm(userId: string, channel: ContactChannel, code: string, now = new Date()) {
+    this.assertEmailChannel(channel);
+
     const record = await this.prisma.contactVerificationCode.findFirst({
       where: { userId, channel, consumedAt: null, expiresAt: { gt: now } },
       orderBy: { createdAt: 'desc' },
@@ -117,8 +123,7 @@ export class ContactVerificationService {
     // The address may have changed since the code was sent — only verify
     // the one the code was actually delivered to.
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    const current = channel === 'EMAIL' ? user.email : user.phone;
-    if (current !== record.target) {
+    if (user.email !== record.target) {
       throw new BadRequestException('Your contact details changed. Request a new code.');
     }
 
@@ -126,28 +131,24 @@ export class ContactVerificationService {
       this.prisma.contactVerificationCode.update({ where: { id: record.id }, data: { consumedAt: now } }),
       this.prisma.user.update({
         where: { id: userId },
-        data: channel === 'EMAIL' ? { emailVerified: true } : { phoneVerified: true },
+        data: { emailVerified: true },
       }),
       this.prisma.securityEvent.create({
         data: {
           userId,
-          eventType:
-            channel === 'EMAIL'
-              ? SecurityEventType.EMAIL_VERIFICATION_COMPLETED
-              : SecurityEventType.PHONE_VERIFICATION_COMPLETED,
-          dedupeKey: `${channel.toLowerCase()}-verified:${record.id}`,
+          eventType: SecurityEventType.EMAIL_VERIFICATION_COMPLETED,
+          dedupeKey: `email-verified:${record.id}`,
         },
       }),
     ]);
 
     await this.verification.recomputeForUser(userId);
 
-    const isEmail = channel === ContactChannel.EMAIL;
     await this.notifications.notify({
       userId,
-      type: isEmail ? 'ACCOUNT_VERIFIED' : 'PHONE_VERIFIED',
-      title: isEmail ? 'Account verified' : 'Phone verified',
-      body: isEmail ? 'Your account has been verified.' : 'Your phone number has been verified.',
+      type: 'ACCOUNT_VERIFIED',
+      title: 'Account verified',
+      body: 'Your account has been verified.',
       data: { channel, verifiedAt: new Date().toISOString() },
       dedupeKey: `contact-verified:${userId}:${channel}`,
     });

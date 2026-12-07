@@ -25,7 +25,6 @@ type Route =
   | '/verification'
   | '/provider/profile'
   | '/provider/insights'
-  | '/verify-contact'
   | '/location';
 
 const ACTION_ROUTES: Record<string, Route> = {
@@ -38,7 +37,6 @@ const ACTION_ROUTES: Record<string, Route> = {
 
 const CHECKLIST_ROUTES: Record<string, Route> = {
   DESCRIPTION: '/provider/profile',
-  PHONE_VERIFIED: '/verify-contact',
   LOCATION: '/location',
   SERVICES: '/provider/services',
   PORTFOLIO: '/provider/portfolio',

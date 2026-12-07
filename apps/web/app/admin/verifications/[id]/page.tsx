@@ -9,7 +9,6 @@ import {
   Flag,
   History,
   MailCheck,
-  PhoneCall,
   ShieldCheck,
 } from 'lucide-react';
 import { adminVerificationApi, ApiError } from '@/lib/api';
@@ -109,7 +108,7 @@ export default function AdminVerificationDetailPage() {
                 <dd className="detail-value tabular">{new Date(record.submittedAt).toLocaleDateString()}</dd>
               </div>
               <div className="detail-row">
-                <dt className="detail-key">Contact verified</dt>
+                <dt className="detail-key">Email verified</dt>
                 <dd className="detail-value">
                   <span className="flex flex-wrap items-center gap-2 sm:justify-end sm:gap-3">
                     <span
@@ -119,14 +118,6 @@ export default function AdminVerificationDetailPage() {
                     >
                       <MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       {record.provider.user.emailVerified ? 'Email' : 'Email unverified'}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-1 text-xs ${
-                        record.provider.user.phoneVerified ? 'text-success-700' : 'text-warning-700'
-                      }`}
-                    >
-                      <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-                      {record.provider.user.phoneVerified ? 'Phone' : 'Phone unverified'}
                     </span>
                   </span>
                 </dd>

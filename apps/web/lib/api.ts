@@ -1680,6 +1680,7 @@ export interface NotificationQuery {
   category?: string;
   unreadOnly?: boolean;
   archived?: boolean;
+  remindersOnly?: boolean;
 }
 
 export const notificationsApi = {
@@ -1689,6 +1690,7 @@ export const notificationsApi = {
     if (query.category) params.set('category', query.category);
     if (query.unreadOnly) params.set('unreadOnly', 'true');
     if (query.archived) params.set('archived', 'true');
+    if (query.remindersOnly) params.set('remindersOnly', 'true');
     return authRequest<any>(`/notifications?${params.toString()}`);
   },
   markRead: (id: string) => authRequest<any>(`/notifications/${id}/read`, { method: 'PATCH' }),

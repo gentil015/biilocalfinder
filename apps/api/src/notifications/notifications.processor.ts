@@ -39,6 +39,11 @@ type NotificationUser = {
   notificationTimezone: string;
 };
 
+export function safePushPreviewBody(type: NotificationJobData['type'], body?: string): string | undefined {
+  if (type === 'NEW_MESSAGE' || type === 'NEW_SERVICE_REQUEST') return undefined;
+  return body;
+}
+
 @Processor(NOTIFICATIONS_QUEUE)
 export class NotificationsProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationsProcessor.name);
@@ -136,18 +141,20 @@ export class NotificationsProcessor extends WorkerHost {
       priority,
     };
     const link = notificationLink(data.type, data.data, user.role);
+    let retryNeeded = false;
 
     if (enabled('push')) {
       if (suppressRemote || viewingConversation) {
         await this.skip(data, 'push_web', 'quiet-hours-or-active-screen');
         await this.skip(data, 'push_expo', 'quiet-hours-or-active-screen');
       } else {
-        await this.attempt(data, 'push_web', 'web-push', () =>
-          this.dispatchWebPush(data, copy.title, copy.body, { ...pushPayload, ...(link ? { url: link.href } : {}) }),
-        );
-        await this.attempt(data, 'push_expo', 'expo', () =>
-          this.dispatchExpoPush(data, copy.title, copy.body, { ...pushPayload, ...(link ? { url: link.href } : {}) }),
-        );
+        const pushBody = safePushPreviewBody(data.type, copy.body);
+        retryNeeded = !(await this.attempt(data, 'push_web', 'web-push', () =>
+          this.dispatchWebPush(data, copy.title, pushBody, { ...pushPayload, ...(link ? { url: link.href } : {}) }),
+        )) || retryNeeded;
+        retryNeeded = !(await this.attempt(data, 'push_expo', 'expo', () =>
+          this.dispatchExpoPush(data, copy.title, pushBody, { ...pushPayload, ...(link ? { url: link.href } : {}) }),
+        )) || retryNeeded;
       }
     }
 
@@ -155,7 +162,7 @@ export class NotificationsProcessor extends WorkerHost {
       if (suppressRemote) {
         await this.skip(data, 'email', 'quiet-hours');
       } else {
-        await this.attempt(data, 'email', 'smtp', () => this.dispatchEmail(data, user, copy.title, copy.body, link));
+        retryNeeded = !(await this.attempt(data, 'email', 'smtp', () => this.dispatchEmail(data, user, copy.title, copy.body, link))) || retryNeeded;
       }
     }
 
@@ -163,7 +170,7 @@ export class NotificationsProcessor extends WorkerHost {
       if (suppressRemote) {
         await this.skip(data, 'sms', 'quiet-hours');
       } else {
-        await this.attempt(data, 'sms', 'twilio', () => this.dispatchSms(data, user, copy.body ?? copy.title));
+        retryNeeded = !(await this.attempt(data, 'sms', 'twilio', () => this.dispatchSms(data, user, copy.body ?? copy.title))) || retryNeeded;
       }
     }
 
@@ -171,12 +178,13 @@ export class NotificationsProcessor extends WorkerHost {
       if (suppressRemote) {
         await this.skip(data, 'whatsapp', 'quiet-hours');
       } else {
-        await this.attempt(data, 'whatsapp', 'whatsapp-cloud', () =>
+        retryNeeded = !(await this.attempt(data, 'whatsapp', 'whatsapp-cloud', () =>
           this.dispatchWhatsApp(data, user, copy.body ?? copy.title),
-        );
+        )) || retryNeeded;
       }
     }
 
+    if (retryNeeded) throw new Error(`Notification delivery failed for event ${data.eventKey ?? data.type}`);
     await this.notifications.completeOutboxEvent(data.eventKey, 'DONE');
     return notification;
   }
@@ -187,6 +195,14 @@ export class NotificationsProcessor extends WorkerHost {
     provider: string,
     send: () => Promise<DeliveryResult>,
   ) {
+    if (data.eventKey) {
+      const previous = await this.prisma.notificationDelivery.findUnique({
+        where: { eventKey_channel: { eventKey: data.eventKey, channel } },
+        select: { status: true },
+      });
+      if (previous && ['ACCEPTED', 'DELIVERED', 'SENT'].includes(previous.status)) return true;
+    }
+
     try {
       const result = await send();
       await this.track(data, channel, { provider, ...result });

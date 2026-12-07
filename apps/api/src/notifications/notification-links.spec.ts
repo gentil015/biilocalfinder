@@ -38,6 +38,14 @@ describe('notificationLink', () => {
     });
   });
 
+  it('links a submitted request confirmation to the customer request page', () => {
+    process.env.WEB_URL = 'https://app.bii.example';
+    expect(notificationLink('SERVICE_REQUEST_SUBMITTED', { requestId: 'r-3' }, UserRole.CLIENT)).toEqual({
+      href: 'https://app.bii.example/requests/r-3',
+      label: 'View request',
+    });
+  });
+
   it('routes QUOTE_UPDATED by role', () => {
     process.env.WEB_URL = 'https://app.bii.example';
     expect(notificationLink('QUOTE_UPDATED', { requestId: 'r-1' }, UserRole.PROVIDER)?.href).toBe(

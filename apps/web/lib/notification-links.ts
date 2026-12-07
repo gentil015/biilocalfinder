@@ -17,6 +17,8 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
   const savedSearchId = stringData(item, 'savedSearchId');
 
   switch (item.type) {
+    case 'SERVICE_REQUEST_SUBMITTED':
+      return requestId ? `/requests/${requestId}` : null;
     case 'NEW_MESSAGE':
     case 'MESSAGE_UNREAD_REMINDER':
     case 'DISPUTE_RESPONSE':

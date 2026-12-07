@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Archive, Bell, Check, CheckCheck, Search, Smartphone, Trash2 } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
@@ -48,7 +48,7 @@ export default function NotificationsScreen() {
   const notifications = useNotifications({
     ...(scope === 'unread' ? { unreadOnly: true } : {}),
     ...(scope === 'archived' ? { archived: true } : {}),
-    ...(category ? { category } : {}),
+    ...(category === 'REMINDERS' ? { remindersOnly: true } : category ? { category } : {}),
   });
   const preferences = useNotificationPreferences();
   const settings = useNotificationSettings();
@@ -194,17 +194,20 @@ export default function NotificationsScreen() {
               style={[typography.small, { color: colors.text, flex: 1 }]}
             />
           </View>
-          <SegmentedControl<string>
-            value={category}
-            onChange={setCategory}
-            options={[
-              { label: t('notifications.all'), value: '' },
-              ...(preferences.data ?? []).map((preference) => ({
-                label: preference.label ?? humanize(preference.category),
-                value: preference.category,
-              })),
-            ]}
-          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
+            <SegmentedControl<string>
+              value={category}
+              onChange={setCategory}
+              options={[
+                { label: t('notifications.all'), value: '' },
+                { label: t('notifications.bookings'), value: 'BOOKINGS' },
+                { label: t('notifications.messages'), value: 'MESSAGES' },
+                { label: t('notifications.reminders'), value: 'REMINDERS' },
+                { label: t('notifications.payments'), value: 'PAYMENTS' },
+                { label: t('notifications.account'), value: 'ACCOUNT' },
+              ]}
+            />
+          </ScrollView>
           {notifications.isError ? (
             <ErrorState message="Notifications could not be loaded." onRetry={() => void notifications.refetch()} />
           ) : notifications.isPending ? (

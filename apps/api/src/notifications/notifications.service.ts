@@ -50,7 +50,21 @@ export interface NotificationListFilter {
   category?: NotificationCategory;
   unreadOnly?: boolean;
   archived?: boolean;
+  remindersOnly?: boolean;
 }
+
+const REMINDER_NOTIFICATION_TYPES: NotificationType[] = [
+  'BOOKING_REMINDER',
+  'BOOKING_PENDING_RESPONSE_REMINDER',
+  'REVIEW_REQUEST',
+  'SUBSCRIPTION_EXPIRING',
+  'SUBSCRIPTION_EXPIRED',
+  'MESSAGE_UNREAD_REMINDER',
+  'SERVICE_REQUEST_PENDING_REMINDER',
+  'PROFILE_INCOMPLETE_REMINDER',
+  'PHONE_VERIFICATION_REMINDER',
+  'VERIFICATION_PENDING_REMINDER',
+];
 
 function defaultEmailForRole(role: UserRole | null | undefined): boolean {
   return role === UserRole.PROVIDER;
@@ -271,11 +285,16 @@ export class NotificationsService implements OnModuleInit {
 
   async findMine(userId: string, page = 1, limit = 20, filters: NotificationListFilter = {}) {
     const safeLimit = Math.min(Math.max(limit, 1), 100);
-    const types = filters.category
+    const categoryTypes = filters.category
       ? (Object.keys(NOTIFICATION_TYPE_CATEGORY) as NotificationType[]).filter(
           (type) => NOTIFICATION_TYPE_CATEGORY[type] === filters.category,
         )
       : undefined;
+    const types = filters.remindersOnly
+      ? categoryTypes
+        ? categoryTypes.filter((type) => REMINDER_NOTIFICATION_TYPES.includes(type))
+        : REMINDER_NOTIFICATION_TYPES
+      : categoryTypes;
     const where = {
       userId,
       archivedAt: filters.archived ? { not: null } : null,

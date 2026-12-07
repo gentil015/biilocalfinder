@@ -1,5 +1,16 @@
-import { NotificationsProcessor } from './notifications.processor';
+import { NotificationsProcessor, safePushPreviewBody } from './notifications.processor';
 import { notificationLink } from './notification-links';
+
+describe('safePushPreviewBody', () => {
+  it('omits private message and request details from push previews', () => {
+    expect(safePushPreviewBody('NEW_MESSAGE', 'Aline: the gate code is 1234')).toBeUndefined();
+    expect(safePushPreviewBody('NEW_SERVICE_REQUEST', 'Aline requested plumbing')).toBeUndefined();
+  });
+
+  it('keeps actionable booking reminder copy', () => {
+    expect(safePushPreviewBody('BOOKING_REMINDER', 'Your booking is tomorrow')).toBe('Your booking is tomorrow');
+  });
+});
 
 describe('NotificationsProcessor.dispatchEmail', () => {
   const originalWebUrl = process.env.WEB_URL;
@@ -27,6 +38,7 @@ describe('NotificationsProcessor.dispatchEmail', () => {
     };
     const prisma: any = {
       notification: { create: jest.fn() },
+      notificationDelivery: { findUnique: jest.fn().mockResolvedValue(null) },
       pushSubscription: { findMany: jest.fn().mockResolvedValue([]) },
       user: { findUnique: jest.fn().mockResolvedValue(user) },
     };
@@ -46,8 +58,19 @@ describe('NotificationsProcessor.dispatchEmail', () => {
       smsSender,
       whatsappSender,
     );
-    return { processor, user };
+    return { processor, user, prisma };
   }
+
+  it('does not resend a channel that already accepted the event', async () => {
+    const { processor, prisma } = build();
+    prisma.notificationDelivery.findUnique.mockResolvedValue({ status: 'ACCEPTED' });
+    const send = jest.fn();
+
+    await expect(
+      (processor as any).attempt({ userId: 'u1', eventKey: 'event-1' }, 'email', 'smtp', send),
+    ).resolves.toBe(true);
+    expect(send).not.toHaveBeenCalled();
+  });
 
   it('sends branded HTML with a booking CTA for a booking-lifecycle type', async () => {
     const { processor, user } = build();

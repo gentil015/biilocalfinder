@@ -73,6 +73,47 @@ describe('NotificationsService dedupe', () => {
   });
 });
 
+describe('NotificationsService reminder filters', () => {
+  it('limits reminder queries to reminder notification types', async () => {
+    const prisma: any = {
+      notification: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
+    };
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+
+    await service.findMine('u1', 1, 20, { remindersOnly: true });
+
+    expect(prisma.notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          type: { in: expect.arrayContaining(['BOOKING_REMINDER', 'REVIEW_REQUEST', 'MESSAGE_UNREAD_REMINDER']) },
+        }),
+      }),
+    );
+  });
+
+  it('intersects reminder types with the selected category', async () => {
+    const prisma: any = {
+      notification: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
+    };
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+
+    await service.findMine('u1', 1, 20, { category: 'BOOKINGS', remindersOnly: true });
+
+    const types = prisma.notification.findMany.mock.calls[0][0].where.type.in as string[];
+    expect(types).toContain('BOOKING_REMINDER');
+    expect(types).toContain('BOOKING_PENDING_RESPONSE_REMINDER');
+    expect(types).not.toContain('NEW_MESSAGE');
+  });
+});
+
 describe('NotificationsService queue failures', () => {
   const data = { userId: 'u1', type: NotificationType.NEW_SERVICE_REQUEST, title: 'New service request' };
 

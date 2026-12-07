@@ -151,6 +151,11 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     rw: { title: 'Icyifuzo kirategereje', body: 'Icyifuzo cya serivisi kiracyategereje igisubizo cyawe.' },
     fr: { title: 'Demande en attente', body: 'Une demande de service attend toujours votre réponse.' },
   },
+  SERVICE_REQUEST_SUBMITTED: {
+    en: { title: 'Your request has been sent!', body: 'Your request for {serviceName} was submitted successfully. We are connecting it with suitable providers. Wait for a response; we will let you know when they reply.' },
+    rw: { title: 'Icyifuzo cyawe cyoherejwe!', body: 'Icyifuzo cyawe cya {serviceName} cyoherejwe neza. Turimo kuguhuza n’abatanga serivisi bakwiye. Tegereza igisubizo; tuzakumenyesha nibagusubiza.' },
+    fr: { title: 'Votre demande a été envoyée !', body: 'Votre demande de {serviceName} a bien été envoyée. Nous la transmettons aux prestataires adaptés. Attendez une réponse ; nous vous informerons dès qu’ils répondront.' },
+  },
   PASSWORD_CHANGED: {
     en: { title: 'Password changed', body: 'Your password was changed. Contact support if this was not you.' },
     rw: { title: 'Ijambobanga ryahinduwe', body: 'Ijambobanga ryawe ryahinduwe. Hamagara ubufasha niba atari wowe.' },

@@ -24,6 +24,9 @@ export function notificationLink(
   const reviewId = str(data, 'reviewId');
   const providerId = str(data, 'providerId');
 
+  if (type === 'SERVICE_REQUEST_SUBMITTED' && requestId) {
+    return { href: `${base}/requests/${requestId}`, label: 'View request' };
+  }
   if (conversationId && (type === 'NEW_MESSAGE' || type === 'DISPUTE_RESPONSE')) {
     return { href: `${base}/messages/${conversationId}`, label: 'View message' };
   }

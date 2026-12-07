@@ -27,6 +27,7 @@ export class NotificationsController {
     @Query('category') category?: string,
     @Query('unreadOnly') unreadOnly?: string,
     @Query('archived') archived?: string,
+    @Query('remindersOnly') remindersOnly?: string,
   ) {
     const parsedCategory = Object.values(NotificationCategory).includes(category as NotificationCategory)
       ? (category as NotificationCategory)
@@ -39,6 +40,7 @@ export class NotificationsController {
         ...(parsedCategory ? { category: parsedCategory } : {}),
         ...(unreadOnly === 'true' ? { unreadOnly: true } : {}),
         ...(archived === 'true' ? { archived: true } : {}),
+        ...(remindersOnly === 'true' ? { remindersOnly: true } : {}),
       },
     );
   }

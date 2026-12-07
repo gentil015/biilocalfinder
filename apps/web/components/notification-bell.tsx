@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bell, BellRing, Settings } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Settings } from 'lucide-react';
 import { notificationsApi } from '@/lib/api';
 import { notificationHref } from '@/lib/notification-links';
 import { getSocket } from '@/lib/socket';
@@ -27,6 +27,7 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const seenIds = useRef(new Set<string>());
 
   useEffect(() => {
     notificationsApi
@@ -34,6 +35,7 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
       .then((res) => {
         setItems(res.items);
         setUnreadCount(res.unreadCount);
+        res.items.forEach((item: NotificationItem) => seenIds.current.add(item.id));
       })
       .catch(() => {
         /* not logged in — bell just stays empty */
@@ -42,8 +44,10 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
     const socket = getSocket();
     if (!socket) return;
     const onNew = (notification: NotificationItem) => {
+      if (seenIds.current.has(notification.id)) return;
+      seenIds.current.add(notification.id);
       setItems((prev) => [notification, ...prev].slice(0, 20));
-      setUnreadCount((c) => c + 1);
+      if (!notification.readAt) setUnreadCount((c) => c + 1);
     };
     socket.on('notification:new', onNew);
     return () => {
@@ -68,16 +72,22 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
     };
   }, [open]);
 
-  async function openPanel() {
-    const opening = !open;
-    setOpen(opening);
-    if (opening && unreadCount > 0) {
-      setUnreadCount(0);
-      const readAt = new Date().toISOString();
-      setItems((prev) => prev.map((item) => (item.readAt ? item : { ...item, readAt })));
-      await notificationsApi.markAllRead().catch(() => {
-        /* keep the badge cleared optimistically; next load re-syncs */
-      });
+  function openPanel() {
+    setOpen((value) => !value);
+  }
+
+  async function markAllRead() {
+    if (unreadCount === 0) return;
+    const previousItems = items;
+    const previousCount = unreadCount;
+    const readAt = new Date().toISOString();
+    setItems((prev) => prev.map((item) => (item.readAt ? item : { ...item, readAt })));
+    setUnreadCount(0);
+    try {
+      await notificationsApi.markAllRead();
+    } catch {
+      setItems(previousItems);
+      setUnreadCount(previousCount);
     }
   }
 
@@ -121,11 +131,18 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
         >
           <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
             <p className="eyebrow-muted">{tr("Notifications")}</p>
-            {items.length > 0 && (
-              <span className="tabular text-2xs font-semibold text-ink-400">
-                {items.length} {tr(items.length === 1 ? 'item' : 'items')}
-              </span>
-            )}
+            <div className="flex items-center gap-3">
+              {items.length > 0 && (
+                <span className="tabular text-2xs font-semibold text-ink-400">
+                  {items.length} {tr(items.length === 1 ? 'item' : 'items')}
+                </span>
+              )}
+              {unreadCount > 0 && (
+                <button type="button" onClick={() => void markAllRead()} className="flex items-center gap-1 text-2xs font-semibold text-brand-700 hover:underline">
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> {tr('Mark all read')}
+                </button>
+              )}
+            </div>
           </div>
 
           {items.length === 0 ? (

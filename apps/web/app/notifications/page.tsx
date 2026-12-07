@@ -22,10 +22,8 @@ interface NotificationItem {
 
 type Scope = 'all' | 'unread' | 'archived';
 
-interface Preference {
-  category: string;
-  label: string;
-}
+const QUICK_FILTERS = ['all', 'BOOKINGS', 'MESSAGES', 'REMINDERS', 'PAYMENTS', 'ACCOUNT'] as const;
+type QuickFilter = (typeof QUICK_FILTERS)[number];
 
 export default function NotificationsPage() {
   const { translateMessage: tr, formats } = useI18n();
@@ -33,9 +31,8 @@ export default function NotificationsPage() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [preferences, setPreferences] = useState<Preference[]>([]);
   const [scope, setScope] = useState<Scope>('all');
-  const [category, setCategory] = useState('');
+  const [filter, setFilter] = useState<QuickFilter>('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -45,25 +42,22 @@ export default function NotificationsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [result, prefs] = await Promise.all([
-        notificationsApi.list(1, {
-          limit: 100,
-          category: category || undefined,
-          unreadOnly: scope === 'unread',
-          archived: scope === 'archived',
-        }),
-        notificationsApi.getPreferences(),
-      ]);
+      const result = await notificationsApi.list(1, {
+        limit: 100,
+        category: filter !== 'all' && filter !== 'REMINDERS' ? filter : undefined,
+        remindersOnly: filter === 'REMINDERS',
+        unreadOnly: scope === 'unread',
+        archived: scope === 'archived',
+      });
       setItems(result.items ?? []);
       setTotal(result.total ?? 0);
       setUnreadCount(result.unreadCount ?? 0);
-      setPreferences(prefs ?? []);
     } catch {
       setError(tr('Could not load notifications.'));
     } finally {
       setLoading(false);
     }
-  }, [category, scope, tr]);
+  }, [filter, scope, tr]);
 
   useEffect(() => {
     void load();
@@ -137,17 +131,21 @@ export default function NotificationsPage() {
               className="h-10 w-full bg-transparent text-sm outline-none"
             />
           </div>
-          <select
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            aria-label={tr('Category')}
-            className="h-10 rounded-xl border border-ink-200 bg-surface px-3 text-sm"
-          >
-            <option value="">{tr('All categories')}</option>
-            {preferences.map((preference) => (
-              <option key={preference.category} value={preference.category}>{preference.label}</option>
+          <div className="flex flex-wrap gap-1" role="group" aria-label={tr('Notification category')}>
+            {QUICK_FILTERS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilter(value)}
+                aria-pressed={filter === value}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  filter === value ? 'bg-brand-700 text-white' : 'bg-ink-50 text-ink-600 hover:bg-ink-100'
+                }`}
+              >
+                {tr(value === 'all' ? 'All' : value === 'REMINDERS' ? 'Reminders' : value[0] + value.slice(1).toLowerCase())}
+              </button>
             ))}
-          </select>
+          </div>
           <div className="flex gap-1 rounded-xl bg-ink-50 p-1">
             {(['all', 'unread', 'archived'] as Scope[]).map((value) => (
               <button

@@ -161,15 +161,27 @@ export class ServiceRequestsService {
 
       const provider = await this.prisma.provider.findUnique({ where: { id: providerId } });
       if (provider) {
-      await this.notifications.notify({
-        userId: provider.userId,
-        type: 'NEW_SERVICE_REQUEST',
-        title: 'New service request',
-        body: title,
-        data: { requestId: request.id },
-      });
+        await this.notifications.notify({
+          userId: provider.userId,
+          type: 'NEW_SERVICE_REQUEST',
+          title: 'New service request',
+          body: title,
+          data: { requestId: request.id },
+          eventKey: `request:${request.id}:new:${provider.userId}`,
+          dedupeKey: `request:${request.id}:new:${provider.userId}`,
+        });
       }
     }
+
+    await this.notifications.notify({
+      userId: clientUserId,
+      type: 'SERVICE_REQUEST_SUBMITTED',
+      title: 'Your request has been sent!',
+      body: 'Your request for {serviceName} has been sent to the provider.',
+      data: { requestId: request.id, serviceName: service.name },
+      eventKey: `request:${request.id}:submitted:${clientUserId}`,
+      dedupeKey: `request:${request.id}:submitted:${clientUserId}`,
+    });
 
     await this.interactions.record(clientUserId, 'CREATE_SERVICE_REQUEST', 'SERVICE_REQUEST', request.id);
 

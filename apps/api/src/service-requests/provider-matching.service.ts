@@ -275,18 +275,20 @@ export class ProviderMatchingService {
   // future surfaces (admin analytics, "why did this provider see this?") can
   // use the same ranking without notifying anyone.
   async findMatches(request: RequestForMatching): Promise<ProviderMatch[]> {
-    const categories = await this.prisma.serviceCategory.findMany({
-      select: { id: true, parentId: true },
-    });
+    const requestText = this.buildRequestText(request);
+    const [categories, semantic, keywordIds] = await Promise.all([
+      this.prisma.serviceCategory.findMany({
+        select: { id: true, parentId: true },
+      }),
+      this.semanticCandidates(requestText),
+      this.keywordCandidates(requestText),
+    ]);
     const categoryDistances = buildCategoryDistances(request.service.categoryId, categories);
     const relatedCategoryIds = [...categoryDistances.entries()]
       .filter(([, distance]) => distance <= RELATED_CATEGORY_DEPTH)
       .map(([id]) => id);
 
-    const requestText = this.buildRequestText(request);
     const requestTokens = tokenize(requestText);
-    const semantic = await this.semanticCandidates(requestText);
-    const keywordIds = await this.keywordCandidates(requestText);
 
     const offerings = await this.loadCandidateOfferings(
       request.serviceId,

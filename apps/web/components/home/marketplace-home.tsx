@@ -118,7 +118,7 @@ export function MarketplaceHome() {
 
       <section className="hidden overflow-hidden bg-home-night md:block">
         <div className="absolute inset-0 h-full w-full opacity-40">
-          <Image src="/images/categories/hero.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
+          <Image src="/images/categories/hero.webp" alt="" fill priority sizes="100vw" className="object-cover" />
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-home-night via-home-night/90 to-home-night/25" />
         <div className="page-shell relative py-14 lg:py-20">
@@ -143,7 +143,7 @@ export function MarketplaceHome() {
               <div className="relative ml-auto w-full max-w-md rounded-[32px] border border-white/10 bg-white/5 p-3 backdrop-blur-md">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[24px]">
                   <Image
-                    src="/images/categories/provider.jpg"
+                    src="/images/categories/provider.webp"
                     alt="Professional service provider at work"
                     fill
                     sizes="(max-width: 1024px) 0px, 420px"
@@ -216,7 +216,7 @@ export function MarketplaceHome() {
       <section className="page-shell py-3 md:py-12" aria-labelledby="promo-heading">
         <div className="relative overflow-hidden rounded-[32px] bg-[#087F5B] text-white">
           <div className="absolute inset-y-0 right-0 hidden w-1/2 md:block">
-            <Image src="/images/categories/provider.jpg" alt="" fill sizes="50vw" className="object-cover opacity-90" />
+            <Image src="/images/categories/provider.webp" alt="" fill sizes="50vw" className="object-cover opacity-90" />
             <div className="absolute inset-0 bg-gradient-to-r from-[#087F5B] via-[#087F5B]/70 to-transparent" />
           </div>
           <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-2 md:items-center md:p-12">

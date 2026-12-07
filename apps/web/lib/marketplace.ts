@@ -6,7 +6,7 @@ export type MarketplaceCategory = {
   query: string;
 };
 
-const CLOUDINARY_BASE = 'https://res.cloudinary.com/hwm4as8a/image/upload';
+const CLOUDINARY_BASE = 'https://res.cloudinary.com/hwm4as8a/image/upload/f_auto,q_auto';
 
 /** Remote category artwork. */
 export const MARKETPLACE_CATEGORY_IMAGES = {
@@ -18,7 +18,7 @@ export const MARKETPLACE_CATEGORY_IMAGES = {
   construction: `${CLOUDINARY_BASE}/v1796424737/construction.png`,
   transport: `${CLOUDINARY_BASE}/v1796425180/transport.png`,
   events: `${CLOUDINARY_BASE}/v1796425129/events.png`,
-  beauty: `${CLOUDINARY_BASE}/f_auto,q_auto/beauty`,
+  beauty: `${CLOUDINARY_BASE}/beauty`,
   technology: `${CLOUDINARY_BASE}/v1796425172/technology.png`,
 } as const;
 
@@ -111,7 +111,7 @@ const IMAGE_KEYWORDS: Array<{ match: string[]; image: string }> = [
 export function categoryImageForText(text?: string | null): string {
   const value = (text ?? '').toLowerCase();
   const match = IMAGE_KEYWORDS.find((entry) => entry.match.some((keyword) => value.includes(keyword)));
-  return match?.image ?? '/images/categories/provider.jpg';
+  return match?.image ?? '/images/categories/provider.webp';
 }
 
 export function formatMoney(value: number | null | undefined, currency?: string | null): string | null {

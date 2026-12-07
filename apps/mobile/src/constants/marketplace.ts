@@ -13,7 +13,7 @@ export type MarketplaceCategory = {
  * single change updates the home rail, the explore rail, and every card that
  * falls back to a category image.
  */
-const CLOUDINARY_BASE = 'https://res.cloudinary.com/hwm4as8a/image/upload';
+const CLOUDINARY_BASE = 'https://res.cloudinary.com/hwm4as8a/image/upload/f_auto,q_auto';
 
 export const MARKETPLACE_CATEGORY_IMAGES = {
   cleaning: `${CLOUDINARY_BASE}/v1796424488/cleaning.png`,
@@ -24,7 +24,7 @@ export const MARKETPLACE_CATEGORY_IMAGES = {
   construction: `${CLOUDINARY_BASE}/v1796424737/construction.png`,
   transport: `${CLOUDINARY_BASE}/v1796425180/transport.png`,
   events: `${CLOUDINARY_BASE}/v1796425129/events.png`,
-  beauty: `${CLOUDINARY_BASE}/f_auto,q_auto/beauty`,
+  beauty: `${CLOUDINARY_BASE}/beauty`,
   technology: `${CLOUDINARY_BASE}/v1796425172/technology.png`,
 } as const;
 

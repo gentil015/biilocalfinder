@@ -6,7 +6,10 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com",
         "EXPO_PUBLIC_SOCKET_URL": "https://api.biilocalfinder.com",
-        "EXPO_PUBLIC_USE_RN_FETCH": "1"
+        "EXPO_PUBLIC_USE_RN_FETCH": "1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1024281435689-p05tlnn06lps8na8fae1o53k3fm6s4kj.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "1024281435689-3dikco93g35atrang4vnttka7j85gqmv.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME": "com.googleusercontent.apps.1024281435689-3dikco93g35atrang4vnttka7j85gqmv"
       }
     },
     "preview": {
@@ -17,14 +20,20 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com",
         "EXPO_PUBLIC_SOCKET_URL": "https://api.biilocalfinder.com",
-        "EXPO_PUBLIC_USE_RN_FETCH": "1"
+        "EXPO_PUBLIC_USE_RN_FETCH": "1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1024281435689-p05tlnn06lps8na8fae1o53k3fm6s4kj.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "1024281435689-3dikco93g35atrang4vnttka7j85gqmv.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME": "com.googleusercontent.apps.1024281435689-3dikco93g35atrang4vnttka7j85gqmv"
       }
     },
     "production": {
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.biilocalfinder.com",
         "EXPO_PUBLIC_SOCKET_URL": "https://api.biilocalfinder.com",
-        "EXPO_PUBLIC_USE_RN_FETCH": "1"
+        "EXPO_PUBLIC_USE_RN_FETCH": "1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1024281435689-p05tlnn06lps8na8fae1o53k3fm6s4kj.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "1024281435689-3dikco93g35atrang4vnttka7j85gqmv.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME": "com.googleusercontent.apps.1024281435689-3dikco93g35atrang4vnttka7j85gqmv"
       }
     }
   },

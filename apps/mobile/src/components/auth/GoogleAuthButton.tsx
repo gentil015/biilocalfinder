@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Button } from '@/src/components/ui/Button';
+import { Input } from '@/src/components/ui/Input';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { isGoogleSignInAvailable, signInWithGoogle } from '@/src/services/auth/google';
 import { toApiError } from '@/src/services/api/errors';
@@ -31,8 +32,17 @@ export function GoogleAuthButton({
   const signIn = useAuthStore((s) => s.signIn);
   const [loading, setLoading] = useState(false);
   const [inFlight, setInFlight] = useState(false);
+  const [pendingLink, setPendingLink] = useState<{ idToken: string; email: string } | null>(null);
+  const [linkPassword, setLinkPassword] = useState('');
 
   if (!isGoogleSignInAvailable()) return null;
+
+  const finishSignIn = async (tokens: { accessToken: string; refreshToken: string; csrfToken?: string }) => {
+    await signIn(tokens);
+    const currentRole = useAuthStore.getState().user?.role;
+    if (currentRole === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
+    router.replace(postAuthMessageRoute(currentRole, mode === 'login' ? messageProviderId : undefined));
+  };
 
   return (
     <View style={{ gap: spacing.sm }}>
@@ -55,8 +65,9 @@ export function GoogleAuthButton({
           }
           setInFlight(true);
           setLoading(true);
+          let idToken: string | null = null;
           try {
-            const idToken = await signInWithGoogle();
+            idToken = await signInWithGoogle();
             if (!idToken) return; // cancelled
             const tokens = await authApi.google({
               idToken,
@@ -64,11 +75,15 @@ export function GoogleAuthButton({
                 ? { role, termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
                 : {}),
             });
-            await signIn(tokens);
-            const currentRole = useAuthStore.getState().user?.role;
-            if (currentRole === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-            router.replace(postAuthMessageRoute(currentRole, mode === 'login' ? messageProviderId : undefined));
-          } catch (error) {
+            await finishSignIn(tokens);
+          } catch (error: any) {
+            const body = error?.body;
+            if (idToken && body?.code === 'GOOGLE_LINK_REQUIRED' && typeof body?.email === 'string') {
+              // Keep the Google ID token only in memory for this explicit confirmation step.
+              setPendingLink({ idToken, email: body.email });
+              onError?.('An account with this email already exists. Enter your password to link Google.');
+              return;
+            }
             const err = toApiError(error);
             const prefix = err.kind === 'network' || err.kind === 'timeout' ? 'Connection problem: ' : err.kind === 'server' ? 'Server problem: ' : '';
             onError?.(`${prefix}${err.message}`);
@@ -78,6 +93,60 @@ export function GoogleAuthButton({
           }
         }}
       />
+
+      {pendingLink ? (
+        <View style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface }}>
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>Link Google to your existing account</Text>
+          <Text style={[typography.small, { color: colors.textMuted }]}>
+            An account for {pendingLink.email} already exists. Enter your BII LocalFinder password to confirm you own this account and link Google. We never link accounts without your confirmation.
+          </Text>
+          <Input
+            label="Password"
+            value={linkPassword}
+            onChangeText={setLinkPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            placeholder="Your account password"
+          />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Confirm and link"
+                loading={loading}
+                disabled={loading || !linkPassword}
+                fullWidth
+                onPress={async () => {
+                  if (!linkPassword) return;
+                  setLoading(true);
+                  try {
+                    const tokens = await authApi.googleLink({ idToken: pendingLink.idToken, password: linkPassword });
+                    setPendingLink(null);
+                    setLinkPassword('');
+                    await finishSignIn(tokens);
+                  } catch (error) {
+                    const err = toApiError(error);
+                    onError?.(err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                label="Cancel"
+                variant="secondary"
+                disabled={loading}
+                fullWidth
+                onPress={() => {
+                  setPendingLink(null);
+                  setLinkPassword('');
+                }}
+              />
+            </View>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }

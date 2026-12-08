@@ -256,6 +256,49 @@ describe('AuthService', () => {
     expect(notifications.notify.mock.calls[0][0].dedupeKey).toMatch(/^new-login:user-1:\d+$/);
   });
 
+  describe('google auth', () => {
+    it('requires explicit linking when email exists with password account', async () => {
+      prisma.user.findUnique
+        .mockResolvedValueOnce(null) // googleSub lookup
+        .mockResolvedValueOnce({ id: 'user-1', email: 'a@example.com', passwordHash: 'hash', googleSub: null, status: 'ACTIVE' }); // email lookup
+
+      await expect(
+        service.authenticateWithGoogle({
+          sub: 'google-sub', email: 'a@example.com', emailVerified: true, firstName: 'A', lastName: 'B',
+        } as any, {} as any),
+      ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'GOOGLE_LINK_REQUIRED' }) });
+    });
+
+    it('links google account only after password confirmation', async () => {
+      const hash = await bcrypt.hash('password123', 4);
+      prisma.user.findUnique
+        .mockResolvedValueOnce({ id: 'user-1', email: 'a@example.com', passwordHash: hash, googleSub: null, status: 'ACTIVE', avatarUrl: null, role: 'CLIENT' }) // link lookup
+        .mockResolvedValueOnce(null) // existingBySub
+        .mockResolvedValueOnce({ id: 'user-1', email: 'a@example.com', role: 'CLIENT' }); // issueTokens -> findUniqueOrThrow? no, issueTokens uses jwt only; refresh token create
+      prisma.accountRestriction.findFirst.mockResolvedValue(null);
+      prisma.user.update = jest.fn().mockResolvedValue({ id: 'user-1', email: 'a@example.com', role: 'CLIENT' });
+      prisma.refreshToken.create = jest.fn().mockResolvedValue({});
+      prisma.user.findUniqueOrThrow = jest.fn().mockResolvedValue({ id: 'user-1', email: 'a@example.com', role: 'CLIENT' });
+
+      const result = await service.linkGoogleToExistingAccount({
+        sub: 'google-sub', email: 'a@example.com', emailVerified: true, firstName: 'A', lastName: 'B',
+      } as any, 'password123');
+
+      expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({
+        where: { id: 'user-1' },
+        data: expect.objectContaining({ googleSub: 'google-sub', googleEmail: 'a@example.com', emailVerified: true }),
+      }));
+      expect(result).toHaveProperty('accessToken');
+      expect(result).toHaveProperty('refreshToken');
+    });
+
+    it('rejects google link with wrong password', async () => {
+      const hash = await bcrypt.hash('password123', 4);
+      prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', email: 'a@example.com', passwordHash: hash, googleSub: null, status: 'ACTIVE' });
+      await expect(service.linkGoogleToExistingAccount({ sub: 'google-sub', email: 'a@example.com', emailVerified: true, firstName: 'A', lastName: 'B' } as any, 'wrong')).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
+
   describe('password reset', () => {
     const user = { id: 'user-1', email: 'a@example.com', firstName: 'A' };
 

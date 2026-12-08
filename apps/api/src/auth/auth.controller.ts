@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
+import { GoogleLinkDto } from './dto/google-link.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -51,6 +52,17 @@ export class AuthController {
   async google(@Body() dto: GoogleAuthDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const identity = await this.googleAuthService.verifyIdToken(dto.idToken);
     const session = await this.authService.authenticateWithGoogle(identity, dto, this.deviceLabel(req));
+    return this.sendSession(req, res, session);
+  }
+
+  // Explicit account linking only: called when /auth/google returns
+  // code=GOOGLE_LINK_REQUIRED for an existing email/password account.
+  // We require the account password to prove ownership before linking.
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('google/link')
+  async googleLink(@Body() dto: GoogleLinkDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const identity = await this.googleAuthService.verifyIdToken(dto.idToken);
+    const session = await this.authService.linkGoogleToExistingAccount(identity, dto.password, this.deviceLabel(req));
     return this.sendSession(req, res, session);
   }
 

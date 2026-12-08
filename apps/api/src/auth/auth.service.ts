@@ -206,28 +206,57 @@ export class AuthService {
 
     const existingByEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
     if (existingByEmail) {
-      if (!existingByEmail.emailVerified) {
-        throw new UnauthorizedException('Verify your email before linking a Google account');
-      }
       if (existingByEmail.googleSub && existingByEmail.googleSub !== identity.sub) {
         throw new ConflictException('This account is linked to a different Google account');
       }
-      await this.assertAccountActive(existingByEmail.id, existingByEmail.status);
-      const linked = await this.prisma.user.update({
-        where: { id: existingByEmail.id },
-        data: {
-          googleSub: identity.sub,
-          googleEmail: identity.email,
-          emailVerified: true,
-          ...(existingByEmail.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
-        },
+      if (!existingByEmail.passwordHash) {
+        throw new ConflictException('This account cannot be linked with a password. Contact support.');
+      }
+      // Security: never silently link a Google identity just because emails match.
+      // The client must explicitly confirm account ownership by calling /auth/google/link
+      // with the account password.
+      throw new ConflictException({
+        message: 'An account with this email already exists. Sign in with your password to link Google.',
+        code: 'GOOGLE_LINK_REQUIRED',
+        email: existingByEmail.email,
       });
-      const session = await this.issueTokens(linked.id, linked.email, linked.role);
-      await this.notifyNewLogin(linked.id, deviceName, 'google');
-      return session;
     }
 
     return this.registerWithGoogle(identity, dto);
+  }
+
+  async linkGoogleToExistingAccount(identity: VerifiedGoogleIdentity, password: string, deviceName = 'a new device') {
+    const user = await this.prisma.user.findUnique({ where: { email: identity.email } });
+    if (!user || !user.passwordHash) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) throw new UnauthorizedException('Invalid credentials');
+
+    if (user.googleSub && user.googleSub !== identity.sub) {
+      throw new ConflictException('This account is linked to a different Google account');
+    }
+    if (!user.googleSub) {
+      const existingBySub = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
+      if (existingBySub && existingBySub.id !== user.id) {
+        throw new ConflictException('This Google account is already linked to another BII LocalFinder account');
+      }
+    }
+
+    await this.assertAccountActive(user.id, user.status);
+    const linked = await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        googleSub: identity.sub,
+        googleEmail: identity.email,
+        emailVerified: true,
+        ...(user.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
+      },
+    });
+    const session = await this.issueTokens(linked.id, linked.email, linked.role);
+    await this.notifyNewLogin(linked.id, deviceName, 'google');
+    return session;
   }
 
   private async registerWithGoogle(identity: VerifiedGoogleIdentity, dto: GoogleAuthDto) {

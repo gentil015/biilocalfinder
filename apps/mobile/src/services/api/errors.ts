@@ -10,6 +10,8 @@ export class ApiError extends Error {
     message: string,
     public readonly details?: string[],
     public readonly requestId?: string,
+    public readonly code?: string,
+    public readonly body?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -17,20 +19,23 @@ export class ApiError extends Error {
   }
 
   static async fromResponse(response: Response): Promise<ApiError> {
-    let body: ApiErrorBody = {};
+    let body: ApiErrorBody & { code?: string; email?: string } = {};
     try {
-      body = (await response.json()) as ApiErrorBody;
+      body = (await response.json()) as ApiErrorBody & { code?: string; email?: string };
     } catch {
       // Non-JSON responses (e.g. proxy errors) still produce a usable error.
     }
     const details = Array.isArray(body.message) ? body.message : undefined;
     const rawMessage = details?.join(', ') || (typeof body.message === 'string' ? body.message : '');
     const requestId = typeof body.requestId === 'string' ? body.requestId : response.headers.get('x-request-id') ?? undefined;
+    const code = typeof (body as any).code === 'string' ? (body as any).code : undefined;
     return new ApiError(
       response.status,
       safeClientMessage(response.status, rawMessage),
       details,
       requestId,
+      code,
+      body,
     );
   }
 }

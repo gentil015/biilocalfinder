@@ -3,6 +3,7 @@
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useState } from 'react';
 import { ApiError, authApi } from '@/lib/api';
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
 
@@ -24,6 +25,9 @@ export function GoogleAuthButton({
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const { login: adoptSession } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [pendingLink, setPendingLink] = useState<{ idToken: string; email: string } | null>(null);
+  const [linkPassword, setLinkPassword] = useState('');
+  const [showLinkPassword, setShowLinkPassword] = useState(false);
 
   if (!clientId) return null;
 
@@ -61,6 +65,12 @@ export function GoogleAuthButton({
                 }
                 window.location.assign(next ?? homeForRole(me.role));
               } catch (err) {
+                if (err instanceof ApiError && err.code === 'GOOGLE_LINK_REQUIRED') {
+                  const email = typeof (err.data as any)?.email === 'string' ? (err.data as any).email : 'this account';
+                  setPendingLink({ idToken, email });
+                  onError?.('An account with this email already exists. Enter your password to link Google.');
+                  return;
+                }
                 onError?.(err instanceof ApiError ? err.message : 'Google sign-in failed. Please try again.');
               } finally {
                 setLoading(false);
@@ -75,6 +85,69 @@ export function GoogleAuthButton({
             text={mode === 'register' ? 'signup_with' : 'signin_with'}
           />
         </div>
+        {pendingLink ? (
+          <div className="mt-4 rounded-2xl border border-ink-200 bg-ink-25/70 p-4">
+            <p className="text-sm font-semibold text-ink-900">Link Google to your existing account</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-600">
+              An account for <span className="font-medium">{pendingLink.email}</span> already exists. Enter your BII LocalFinder password to confirm you own this account and link Google sign-in. We never link accounts without your confirmation.
+            </p>
+            <div className="group relative mt-3">
+              <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400" aria-hidden="true" />
+              <input
+                type={showLinkPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={linkPassword}
+                onChange={(e) => setLinkPassword(e.target.value)}
+                placeholder="Your account password"
+                className="auth-input auth-input-with-toggle"
+                aria-label="Account password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowLinkPassword((v) => !v)}
+                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700"
+                aria-label={showLinkPassword ? 'Hide password' : 'Show password'}
+              >
+                {showLinkPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+              </button>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                disabled={loading || !linkPassword}
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    const tokens = await authApi.googleLink({ idToken: pendingLink.idToken, password: linkPassword });
+                    const me = await adoptSession(tokens).catch(() => null);
+                    if (!me) {
+                      onError?.('Google account linked, but the session could not be established.');
+                      return;
+                    }
+                    setPendingLink(null);
+                    setLinkPassword('');
+                    window.location.assign(next ?? homeForRole(me.role));
+                  } catch (err) {
+                    onError?.(err instanceof ApiError ? err.message : 'Could not link Google account.');
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+              >
+                {loading ? 'Linking...' : 'Confirm and link'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                disabled={loading}
+                onClick={() => { setPendingLink(null); setLinkPassword(''); }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </GoogleOAuthProvider>
   );

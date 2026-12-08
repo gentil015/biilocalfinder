@@ -24,6 +24,11 @@ export interface GoogleAuthDto {
   termsVersion?: string;
 }
 
+export interface GoogleLinkDto {
+  idToken: string;
+  password: string;
+}
+
 export const authApi = {
   register: (dto: RegisterDto) =>
     apiRequest<AuthTokens>('/auth/register', { method: 'POST', body: JSON.stringify(dto), auth: false }),
@@ -33,6 +38,9 @@ export const authApi = {
 
   google: (dto: GoogleAuthDto) =>
     apiRequest<AuthTokens>('/auth/google', { method: 'POST', body: JSON.stringify(dto), auth: false }),
+
+  googleLink: (dto: GoogleLinkDto) =>
+    apiRequest<AuthTokens>('/auth/google/link', { method: 'POST', body: JSON.stringify(dto), auth: false }),
 
   logout: (refreshToken: string) =>
     apiRequest<null>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),

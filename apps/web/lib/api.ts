@@ -14,6 +14,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code?: string,
+    public data?: unknown,
   ) {
     super(message);
   }
@@ -240,14 +242,15 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
     if (res.status === 413) {
       throw new ApiError('That file is too large for the server. Try a smaller file.', 413);
     }
-    const body = await res.json().catch(() => ({}));
+    const body = await res.json().catch(() => ({} as any));
     const message =
       typeof body.message === 'string'
         ? body.message
         : Array.isArray(body.message)
           ? body.message.join(', ')
           : 'Something went wrong';
-    throw new ApiError(message, res.status);
+    const code = typeof body.code === 'string' ? body.code : undefined;
+    throw new ApiError(message, res.status, code, body);
   }
 
   // NestJS serialises a `null` return value (and any `void` handler) as an
@@ -1694,6 +1697,7 @@ export const notificationsApi = {
     return authRequest<any>(`/notifications?${params.toString()}`);
   },
   markRead: (id: string) => authRequest<any>(`/notifications/${id}/read`, { method: 'PATCH' }),
+  trackClick: (id: string) => authRequest<any>(`/notifications/${id}/click`, { method: 'POST' }),
   markAllRead: () => authRequest<any>('/notifications/read-all', { method: 'PATCH' }),
   archive: (id: string) => authRequest<any>(`/notifications/${id}/archive`, { method: 'PATCH' }),
   remove: (id: string) => authRequest<any>(`/notifications/${id}`, { method: 'DELETE' }),
@@ -1705,6 +1709,13 @@ export const notificationsApi = {
     authRequest<any>('/notifications/settings', { method: 'PATCH', body: JSON.stringify(data) }),
   getDeliveries: (userId?: string) =>
     authRequest<any>(`/notifications/admin/deliveries${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`),
+  getEngagementAnalytics: (days = 30) => authRequest<any>(`/notifications/admin/engagement?days=${days}`),
+  getEngagementCampaigns: () => authRequest<any[]>('/notifications/admin/engagement-campaigns'),
+  updateEngagementCampaign: (key: string, data: Record<string, unknown>) =>
+    authRequest<any>(`/notifications/admin/engagement-campaigns/${encodeURIComponent(key)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
   getReminderMonitoring: () => authRequest<any>('/notifications/admin/reminders'),
   broadcast: (data: Record<string, unknown>) =>
     authRequest<any>('/notifications/admin/broadcast', { method: 'POST', body: JSON.stringify(data) }),
@@ -1939,6 +1950,9 @@ export const authApi = {
     termsAccepted?: true;
     termsVersion?: string;
   }) => request<AuthTokens>('/auth/google', { method: 'POST', body: JSON.stringify(data) }),
+
+  googleLink: (data: { idToken: string; password: string }) =>
+    request<AuthTokens>('/auth/google/link', { method: 'POST', body: JSON.stringify(data) }),
 
   // Revokes the refresh token server-side. The API reads it from the HttpOnly
   // cookie; clearing the local session hint is handled by the caller so a

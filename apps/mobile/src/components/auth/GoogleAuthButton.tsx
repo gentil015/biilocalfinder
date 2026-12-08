@@ -59,10 +59,7 @@ export function GoogleAuthButton({
         fullWidth
         onPress={async () => {
           if (inFlight) return;
-          if (mode === 'register' && !termsAccepted) {
-            onError?.('Accept the Terms and Conditions to create an account with Google.');
-            return;
-          }
+          // New Google users can accept terms during onboarding; don't block here.
           setInFlight(true);
           setLoading(true);
           let idToken: string | null = null;
@@ -71,8 +68,9 @@ export function GoogleAuthButton({
             if (!idToken) return; // cancelled
             const result = await authApi.google({
               idToken,
-              ...(mode === 'register'
-                ? { role, termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
+              ...(mode === 'register' ? { role } : {}),
+              ...(mode === 'register' && termsAccepted
+                ? { termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
                 : {}),
             });
             if (result && typeof result === 'object' && 'requiresOnboarding' in result && (result as any).requiresOnboarding) {
@@ -84,6 +82,7 @@ export function GoogleAuthButton({
                   email: pending.email ?? '',
                   firstName: pending.firstName ?? '',
                   lastName: pending.lastName ?? '',
+                  role: mode === 'register' ? role : '',
                   next: mode === 'login' && messageProviderId ? `messageProviderId:${messageProviderId}` : '',
                 },
               } as never);
@@ -98,7 +97,14 @@ export function GoogleAuthButton({
               onError?.('An account with this email already exists. Enter your password to link Google.');
               return;
             }
+            // Compatibility fallback for older deployed API.
             const err = toApiError(error);
+            const msg = (err.message || '').toLowerCase();
+            if (idToken && (msg.includes('select an account type') || msg.includes('terms and conditions'))) {
+              router.replace({ pathname: '/(auth)/complete-google', params: { token: '', email: '', needsGoogleRetry: '1' } } as never);
+              onError?.('Please continue with Google again, then choose your role and accept the Terms.');
+              return;
+            }
             const prefix = err.kind === 'network' || err.kind === 'timeout' ? 'Connection problem: ' : err.kind === 'server' ? 'Server problem: ' : '';
             onError?.(`${prefix}${err.message}`);
           } finally {

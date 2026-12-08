@@ -187,7 +187,7 @@ export default function RegisterScreen() {
             {termsField.field.value ? <Check size={14} color={colors.textOnPrimary} /> : null}
           </View>
           <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-            I agree to the BII LocalFinder <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Terms of Service</Text> (v{CURRENT_TERMS_VERSION}).
+            I agree to the BII LocalFinder <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Terms and Conditions</Text> and <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Privacy Policy</Text> (v{CURRENT_TERMS_VERSION}).
           </Text>
         </Pressable>
         <Notice message={errors.termsAccepted?.message ?? null} tone="warning" />

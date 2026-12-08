@@ -28,6 +28,9 @@ export function GoogleAuthButton({
   const [pendingLink, setPendingLink] = useState<{ idToken: string; email: string } | null>(null);
   const [linkPassword, setLinkPassword] = useState('');
   const [showLinkPassword, setShowLinkPassword] = useState(false);
+  const [pendingOnboarding, setPendingOnboarding] = useState<{ idToken: string; email?: string } | null>(null);
+  const [onboardingRole, setOnboardingRole] = useState<Role>(role);
+  const [onboardingTerms, setOnboardingTerms] = useState(false);
 
   if (!clientId) return null;
 
@@ -46,16 +49,15 @@ export function GoogleAuthButton({
                 onError?.('Google sign-in did not return a credential.');
                 return;
               }
-              if (mode === 'register' && !termsAccepted) {
-                onError?.('Accept the Terms and Conditions to create an account with Google.');
-                return;
-              }
+              // New Google users complete role + terms on the onboarding step.
+              // Do not block here; backend returns onboarding/link requirements.
               setLoading(true);
               try {
                 const result = await authApi.google({
                   idToken,
-                  ...(mode === 'register'
-                    ? { role, termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
+                  ...(mode === 'register' ? { role } : {}),
+                  ...(mode === 'register' && termsAccepted
+                    ? { termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
                     : {}),
                 });
                 if (result && typeof result === 'object' && 'requiresOnboarding' in result && (result as GoogleOnboardingRequired).requiresOnboarding) {
@@ -67,6 +69,7 @@ export function GoogleAuthButton({
                       firstName: pending.firstName,
                       lastName: pending.lastName,
                       next: next ?? null,
+                      role: mode === 'register' ? role : undefined,
                       createdAt: Date.now(),
                     }));
                   } catch {
@@ -75,6 +78,7 @@ export function GoogleAuthButton({
                   const qs = new URLSearchParams();
                   qs.set('token', pending.onboardingToken);
                   if (next) qs.set('next', next);
+                  if (mode === 'register') qs.set('role', role);
                   window.location.assign(`/auth/complete-google?${qs.toString()}`);
                   return;
                 }
@@ -91,6 +95,16 @@ export function GoogleAuthButton({
                   onError?.('An account with this email already exists. Enter your password to link Google.');
                   return;
                 }
+                // Compatibility fallback for older deployed API that doesn't return onboarding token.
+                if (err instanceof ApiError && (err.status === 400 || err.status === 409)) {
+                  const msg = (err.message || '').toLowerCase();
+                  if (msg.includes('select an account type') || msg.includes('terms and conditions')) {
+                    setPendingOnboarding({ idToken });
+                    setOnboardingRole(role);
+                    onError?.('Choose your account type and accept the Terms to finish creating your account.');
+                    return;
+                  }
+                }
                 onError?.(err instanceof ApiError ? err.message : 'Google sign-in failed. Please try again.');
               } finally {
                 setLoading(false);
@@ -105,6 +119,53 @@ export function GoogleAuthButton({
             text={mode === 'register' ? 'signup_with' : 'signin_with'}
           />
         </div>
+        {pendingOnboarding ? (
+          <div className="mt-4 rounded-2xl border border-brand-200 bg-brand-50/40 p-4">
+            <p className="text-sm font-semibold text-ink-900">Finish creating your account</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-600">
+              Your Google account was verified. Choose your role and accept the Terms to continue. No account is created until you confirm.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(['CLIENT','PROVIDER'] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setOnboardingRole(v)} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${onboardingRole===v ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-ink-200 bg-white text-ink-700'}`}>
+                  {v === 'CLIENT' ? 'I need a service' : 'I offer services'}
+                </button>
+              ))}
+            </div>
+            <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-ink-600">
+              <input type="checkbox" checked={onboardingTerms} onChange={(e) => setOnboardingTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600 accent-brand-600" />
+              <span>I agree to the <a href="/terms" target="_blank" className="font-semibold text-brand-700 underline">Terms and Conditions</a> and <a href="/terms#terms-section-12" target="_blank" className="font-semibold text-brand-700 underline">Privacy Policy</a>.</span>
+            </label>
+            <div className="mt-3 flex gap-2">
+              <button type="button" className="btn-primary btn-sm" disabled={loading || !onboardingTerms} onClick={async () => {
+                setLoading(true);
+                onError?.('' as any);
+                try {
+                  const result = await authApi.google({
+                    idToken: pendingOnboarding.idToken,
+                    role: onboardingRole,
+                    termsAccepted: true as const,
+                    termsVersion: CURRENT_TERMS_VERSION,
+                  });
+                  if (result && typeof result === 'object' && 'requiresOnboarding' in result && (result as any).requiresOnboarding) {
+                    // New backend path (should not normally happen here) - redirect to completion page.
+                    const pending = result as GoogleOnboardingRequired;
+                    try { sessionStorage.setItem('bii_google_onboarding', JSON.stringify({ ...pending, next: next ?? null, role: onboardingRole, createdAt: Date.now() })); } catch {}
+                    window.location.assign(`/auth/complete-google?token=${encodeURIComponent(pending.onboardingToken)}${next ? `&next=${encodeURIComponent(next)}` : ''}&role=${onboardingRole}`);
+                    return;
+                  }
+                  const me = await adoptSession(result as any).catch(() => null);
+                  if (!me) { onError?.('Account created, but the session could not be established. Please sign in.'); return; }
+                  setPendingOnboarding(null);
+                  window.location.assign(next ?? (onboardingRole === 'PROVIDER' ? '/provider/onboarding' : homeForRole(me.role)));
+                } catch (err) {
+                  onError?.(err instanceof ApiError ? err.message : 'Could not complete Google registration.');
+                } finally { setLoading(false); }
+              }}>{loading ? 'Creating account...' : 'Create account'}</button>
+              <button type="button" className="btn-secondary btn-sm" disabled={loading} onClick={() => { setPendingOnboarding(null); setOnboardingTerms(false); }}>Cancel</button>
+            </div>
+          </div>
+        ) : null}
         {pendingLink ? (
           <div className="mt-4 rounded-2xl border border-ink-200 bg-ink-25/70 p-4">
             <p className="text-sm font-semibold text-ink-900">Link Google to your existing account</p>

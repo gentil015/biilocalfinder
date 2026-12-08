@@ -63,25 +63,32 @@ function CompleteGoogleForm() {
     }
     const tokenFromUrl = searchParams.get('token');
     const nextFromUrl = searchParams.get('next');
+    const roleFromUrl = searchParams.get('role');
     const stored = readStored();
     const onboardingToken = tokenFromUrl || stored?.onboardingToken || '';
+    const requestedRole = roleFromUrl === 'PROVIDER' || roleFromUrl === 'CLIENT' ? roleFromUrl : (stored as any)?.role;
+    if (requestedRole === 'PROVIDER' || requestedRole === 'CLIENT') setRole(requestedRole);
     if (!onboardingToken) {
       setState(null);
       return;
     }
-    const merged: StoredOnboarding = {
+    const merged: StoredOnboarding & { role?: 'CLIENT' | 'PROVIDER' } = {
       onboardingToken,
       email: stored?.email,
       firstName: stored?.firstName,
       lastName: stored?.lastName,
       next: nextFromUrl ?? stored?.next ?? null,
+      role: requestedRole,
       createdAt: stored?.createdAt ?? Date.now(),
     };
     setState(merged);
     try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch {}
     // Remove token from URL to reduce leakage via history/referrers.
     if (tokenFromUrl) {
-      const clean = nextFromUrl ? `/auth/complete-google?next=${encodeURIComponent(nextFromUrl)}` : '/auth/complete-google';
+      const params = new URLSearchParams();
+      if (nextFromUrl ?? merged.next) params.set('next', (nextFromUrl ?? merged.next)!);
+      if (requestedRole) params.set('role', requestedRole);
+      const clean = params.toString() ? `/auth/complete-google?${params.toString()}` : '/auth/complete-google';
       router.replace(clean);
     }
   }, [searchParams, router, user, sessionLoading]);
@@ -114,7 +121,7 @@ function CompleteGoogleForm() {
       const destination = state.next && state.next.startsWith('/') && !state.next.startsWith('//')
         ? state.next
         : (role === 'PROVIDER' ? '/provider/onboarding' : homeForRole(me.role));
-      router.replace(destination);
+      window.location.assign(destination);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'GOOGLE_LINK_REQUIRED') {
         setError('An account with this email already exists. Go back to sign in and use Google, then confirm your password to link the account.');
@@ -124,6 +131,7 @@ function CompleteGoogleForm() {
       setError(message);
       if (err instanceof ApiError && (err.status === 401 || /expired/i.test(message))) {
         try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
+        setState(null);
       }
     } finally {
       setLoading(false);
@@ -149,10 +157,17 @@ function CompleteGoogleForm() {
             <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
             Google sign-in
           </div>
-          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">Select your role</h2>
+          <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-ink-500">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white">1</span>
+            <span className="text-brand-700">Google verified</span>
+            <span className="h-px flex-1 bg-ink-200" />
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white">2</span>
+            <span className="text-ink-800">Choose role & accept terms</span>
+          </div>
+          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">Finish setting up your account</h2>
           <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">
             {state?.email ? <>Continue as <span className="font-medium text-ink-700">{state.email}</span>. </> : null}
-            This is required before your account is created.
+            Choose your account type and accept the Terms to create your BII LocalFinder account.
           </p>
 
           {!state?.onboardingToken ? (
@@ -209,8 +224,10 @@ function CompleteGoogleForm() {
                   I agree to the{' '}
                   <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
                     Terms and Conditions
-                  </Link>
-                  .
+                  </Link>{' '}and{' '}
+                  <Link href="/terms#terms-section-12" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
+                    Privacy Policy
+                  </Link>.
                 </span>
               </label>
 
@@ -221,8 +238,8 @@ function CompleteGoogleForm() {
                 </div>
               )}
 
-              <button type="submit" disabled={loading} className="auth-submit">
-                {loading ? (<><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Creating your account...</>) : (<>Continue<ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
+              <button type="submit" disabled={loading || !termsAccepted} className="auth-submit">
+                {loading ? (<><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Creating your account...</>) : (<>Create account<ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
               </button>
 
               <p className="flex items-start gap-2 text-xs leading-relaxed text-ink-400">

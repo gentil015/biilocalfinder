@@ -305,8 +305,10 @@ function RegisterForm() {
                 {t('register.termsPrefix')}{' '}
                 <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
                   {t('register.termsLink')}
-                </Link>
-                .
+                </Link>{' '}and{' '}
+                <Link href="/terms#terms-section-12" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
+                  Privacy Policy
+                </Link>.
               </span>
             </label>
 

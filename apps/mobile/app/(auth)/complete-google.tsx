@@ -25,10 +25,11 @@ const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
 
 export default function CompleteGoogleScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ token?: string; email?: string; next?: string }>();
+  const params = useLocalSearchParams<{ token?: string; email?: string; next?: string; role?: string }>();
   const { colors } = useTheme();
   const signIn = useAuthStore((s) => s.signIn);
-  const [role, setRole] = useState<'CLIENT' | 'PROVIDER'>('CLIENT');
+  const initialRole = params.role === 'PROVIDER' ? 'PROVIDER' : 'CLIENT';
+  const [role, setRole] = useState<'CLIENT' | 'PROVIDER'>(initialRole);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,8 +98,8 @@ export default function CompleteGoogleScreen() {
       <Card variant="elevated" style={{ gap: spacing.md }}>
         {!token ? (
           <>
-            <Notice message="Your Google sign-in session is missing or expired. Please continue with Google again." tone="warning" />
-            <Button label="Go to sign in" onPress={() => router.replace('/(auth)/login' as never)} fullWidth />
+            <Notice message="Your Google sign-in session is missing or expired. Please continue with Google again to choose your role and accept the Terms." tone="warning" />
+            <Button label="Continue with Google" onPress={() => router.replace('/(auth)/login' as never)} fullWidth />
           </>
         ) : (
           <>
@@ -113,7 +114,7 @@ export default function CompleteGoogleScreen() {
                 {termsAccepted ? <Check size={14} color={colors.textOnPrimary} /> : null}
               </View>
               <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-                I agree to the BII LocalFinder <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Terms of Service</Text> (v{CURRENT_TERMS_VERSION}).
+                I agree to the BII LocalFinder <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Terms and Conditions</Text> and <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Privacy Policy</Text> (v{CURRENT_TERMS_VERSION}).
               </Text>
             </Pressable>
             <Notice message={error} tone="error" />

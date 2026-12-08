@@ -29,6 +29,22 @@ export interface GoogleLinkDto {
   password: string;
 }
 
+export interface GoogleCompleteDto {
+  onboardingToken: string;
+  role: 'CLIENT' | 'PROVIDER';
+  termsAccepted: true;
+  termsVersion: string;
+}
+
+export type GoogleAuthResult = AuthTokens | {
+  requiresOnboarding: true;
+  code: 'GOOGLE_ONBOARDING_REQUIRED';
+  onboardingToken: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+};
+
 export const authApi = {
   register: (dto: RegisterDto) =>
     apiRequest<AuthTokens>('/auth/register', { method: 'POST', body: JSON.stringify(dto), auth: false }),
@@ -37,10 +53,13 @@ export const authApi = {
     apiRequest<AuthTokens>('/auth/login', { method: 'POST', body: JSON.stringify(dto), auth: false }),
 
   google: (dto: GoogleAuthDto) =>
-    apiRequest<AuthTokens>('/auth/google', { method: 'POST', body: JSON.stringify(dto), auth: false }),
+    apiRequest<GoogleAuthResult>('/auth/google', { method: 'POST', body: JSON.stringify(dto), auth: false }),
 
   googleLink: (dto: GoogleLinkDto) =>
     apiRequest<AuthTokens>('/auth/google/link', { method: 'POST', body: JSON.stringify(dto), auth: false }),
+
+  googleComplete: (dto: GoogleCompleteDto) =>
+    apiRequest<AuthTokens>('/auth/google/complete', { method: 'POST', body: JSON.stringify(dto), auth: false }),
 
   logout: (refreshToken: string) =>
     apiRequest<null>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),

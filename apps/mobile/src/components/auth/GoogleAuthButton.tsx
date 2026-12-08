@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Button } from '@/src/components/ui/Button';
 import { Input } from '@/src/components/ui/Input';
-import { authApi } from '@/src/services/api/endpoints/auth';
+import { authApi, type GoogleAuthResult } from '@/src/services/api/endpoints/auth';
 import { isGoogleSignInAvailable, signInWithGoogle } from '@/src/services/auth/google';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
@@ -69,13 +69,27 @@ export function GoogleAuthButton({
           try {
             idToken = await signInWithGoogle();
             if (!idToken) return; // cancelled
-            const tokens = await authApi.google({
+            const result = await authApi.google({
               idToken,
               ...(mode === 'register'
                 ? { role, termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
                 : {}),
             });
-            await finishSignIn(tokens);
+            if (result && typeof result === 'object' && 'requiresOnboarding' in result && (result as any).requiresOnboarding) {
+              const pending = result as Extract<GoogleAuthResult, { requiresOnboarding: true }>;
+              router.replace({
+                pathname: '/(auth)/complete-google',
+                params: {
+                  token: pending.onboardingToken,
+                  email: pending.email ?? '',
+                  firstName: pending.firstName ?? '',
+                  lastName: pending.lastName ?? '',
+                  next: mode === 'login' && messageProviderId ? `messageProviderId:${messageProviderId}` : '',
+                },
+              } as never);
+              return;
+            }
+            await finishSignIn(result as any);
           } catch (error: any) {
             const body = error?.body;
             if (idToken && body?.code === 'GOOGLE_LINK_REQUIRED' && typeof body?.email === 'string') {

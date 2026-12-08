@@ -1929,6 +1929,15 @@ export const favoritesApi = {
   remove: (providerId: string) => authRequest<any>(`/favorites/${providerId}`, { method: 'DELETE' }),
 };
 
+export type GoogleOnboardingRequired = {
+  requiresOnboarding: true;
+  code: 'GOOGLE_ONBOARDING_REQUIRED';
+  onboardingToken: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+};
+
 export const authApi = {
   register: (data: {
     email: string;
@@ -1949,10 +1958,13 @@ export const authApi = {
     role?: 'CLIENT' | 'PROVIDER';
     termsAccepted?: true;
     termsVersion?: string;
-  }) => request<AuthTokens>('/auth/google', { method: 'POST', body: JSON.stringify(data) }),
+  }) => request<AuthTokens | GoogleOnboardingRequired>('/auth/google', { method: 'POST', body: JSON.stringify(data) }),
 
   googleLink: (data: { idToken: string; password: string }) =>
     request<AuthTokens>('/auth/google/link', { method: 'POST', body: JSON.stringify(data) }),
+
+  googleComplete: (data: { onboardingToken: string; role: 'CLIENT' | 'PROVIDER'; termsAccepted: true; termsVersion: string }) =>
+    request<AuthTokens>('/auth/google/complete', { method: 'POST', body: JSON.stringify(data) }),
 
   // Revokes the refresh token server-side. The API reads it from the HttpOnly
   // cookie; clearing the local session hint is handled by the caller so a

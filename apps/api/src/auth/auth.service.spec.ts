@@ -269,6 +269,62 @@ describe('AuthService', () => {
       ).rejects.toMatchObject({ response: expect.objectContaining({ code: 'GOOGLE_LINK_REQUIRED' }) });
     });
 
+    it('returns onboarding requirement for a new Google user without creating an account', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+
+      const result: any = await service.authenticateWithGoogle({
+        sub: 'google-new', email: 'new@example.com', emailVerified: true, firstName: 'New', lastName: 'User',
+      } as any, {} as any);
+
+      expect(result.requiresOnboarding).toBe(true);
+      expect(result.code).toBe('GOOGLE_ONBOARDING_REQUIRED');
+      expect(typeof result.onboardingToken).toBe('string');
+      expect(prisma.user.create).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
+    it('completes Google registration after explicit role selection', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(null); // authWithGoogle checks
+      const onboarding: any = await service.authenticateWithGoogle({
+        sub: 'google-new', email: 'new@example.com', emailVerified: true, firstName: 'New', lastName: 'User',
+      } as any, {} as any);
+
+      const createdUser = { id: 'user-2', email: 'new@example.com', role: 'CLIENT' };
+      const tx = {
+        user: { create: jest.fn().mockResolvedValue(createdUser) },
+        securityEvent: { create: jest.fn().mockResolvedValue({ id: 'event-1' }) },
+        riskAssessment: { create: jest.fn().mockResolvedValue({ id: 'assessment-1' }) },
+        workspace: { create: jest.fn(), findUnique: jest.fn() },
+        provider: { create: jest.fn() },
+        workspaceMembership: { create: jest.fn(), findUnique: jest.fn() },
+        workspaceInvitation: { findMany: jest.fn().mockResolvedValue([]) },
+        termsAcceptance: { create: jest.fn().mockResolvedValue({}) },
+      };
+      prisma.$transaction = jest.fn(async (cb: any) => cb(tx));
+      prisma.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(null); // completeGoogleRegistration checks
+      prisma.refreshToken.create.mockResolvedValue({});
+
+      const session = await service.completeGoogleRegistration({
+        onboardingToken: onboarding.onboardingToken,
+        role: 'CLIENT',
+        termsAccepted: true,
+        termsVersion: CURRENT_TERMS_VERSION,
+      } as any);
+
+      expect(tx.user.create).toHaveBeenCalled();
+      expect(tx.termsAcceptance.create).toHaveBeenCalled();
+      expect(session).toHaveProperty('accessToken');
+    });
+
+    it('rejects invalid Google onboarding token', async () => {
+      await expect(service.completeGoogleRegistration({
+        onboardingToken: 'bad-token',
+        role: 'CLIENT',
+        termsAccepted: true,
+        termsVersion: CURRENT_TERMS_VERSION,
+      } as any)).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
     it('links google account only after password confirmation', async () => {
       const hash = await bcrypt.hash('password123', 4);
       prisma.user.findUnique

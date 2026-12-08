@@ -7,6 +7,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
 import { GoogleLinkDto } from './dto/google-link.dto';
+import { GoogleCompleteRegistrationDto } from './dto/google-complete-registration.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -51,7 +52,17 @@ export class AuthController {
   @Post('google')
   async google(@Body() dto: GoogleAuthDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const identity = await this.googleAuthService.verifyIdToken(dto.idToken);
-    const session = await this.authService.authenticateWithGoogle(identity, dto, this.deviceLabel(req));
+    const result = await this.authService.authenticateWithGoogle(identity, dto, this.deviceLabel(req));
+    if (result && typeof result === 'object' && 'requiresOnboarding' in result) {
+      return result;
+    }
+    return this.sendSession(req, res, result as any);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('google/complete')
+  async googleComplete(@Body() dto: GoogleCompleteRegistrationDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const session = await this.authService.completeGoogleRegistration(dto, this.deviceLabel(req));
     return this.sendSession(req, res, session);
   }
 

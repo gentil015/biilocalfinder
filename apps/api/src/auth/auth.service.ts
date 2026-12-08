@@ -15,6 +15,7 @@ import { slugify } from '../common/utils/slugify';
 import { RegisterDto, REGISTERABLE_ROLES, type RegisterableRole } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
+import { GoogleCompleteRegistrationDto } from './dto/google-complete-registration.dto';
 import { VerifiedGoogleIdentity } from './google-auth.service';
 import { passwordResetCodeEmail } from './auth-email-templates';
 import { EMAIL_SENDER, EmailSender } from '../notifications/channels/email-sender';
@@ -26,6 +27,7 @@ const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? '30d';
 const REFRESH_EXPIRES_MS = 30 * 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_EXPIRES_MS =
   Number(process.env.PASSWORD_RESET_EXPIRES_MINUTES ?? 10) * 60 * 1000;
+const GOOGLE_ONBOARDING_EXPIRES_IN = process.env.GOOGLE_ONBOARDING_EXPIRES_IN ?? '10m';
 
 // Returned verbatim whether or not the address belongs to an account — see
 // requestPasswordReset for why that uniformity is the whole point.
@@ -222,7 +224,113 @@ export class AuthService {
       });
     }
 
-    return this.registerWithGoogle(identity, dto);
+    if (this.canCompleteGoogleRegistration(dto)) {
+      return this.registerWithGoogle(identity, dto);
+    }
+
+    // New Google user: require explicit role selection before creating an account.
+    // No app session/JWT is issued until onboarding is completed.
+    return {
+      requiresOnboarding: true as const,
+      code: 'GOOGLE_ONBOARDING_REQUIRED' as const,
+      onboardingToken: this.createGoogleOnboardingToken(identity),
+      email: identity.email,
+      firstName: identity.firstName,
+      lastName: identity.lastName,
+    };
+  }
+
+  async completeGoogleRegistration(dto: GoogleCompleteRegistrationDto, deviceName = 'a new device') {
+    const identity = this.verifyGoogleOnboardingToken(dto.onboardingToken);
+
+    const existingBySub = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
+    if (existingBySub) {
+      await this.assertAccountActive(existingBySub.id, existingBySub.status);
+      const session = await this.issueTokens(existingBySub.id, existingBySub.email, existingBySub.role);
+      await this.notifyNewLogin(existingBySub.id, deviceName, 'google');
+      return session;
+    }
+
+    const existingByEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
+    if (existingByEmail) {
+      if (existingByEmail.googleSub && existingByEmail.googleSub !== identity.sub) {
+        throw new ConflictException('This account is linked to a different Google account');
+      }
+      if (!existingByEmail.passwordHash) {
+        throw new ConflictException('This account cannot be linked with a password. Contact support.');
+      }
+      throw new ConflictException({
+        message: 'An account with this email already exists. Sign in with your password to link Google.',
+        code: 'GOOGLE_LINK_REQUIRED',
+        email: existingByEmail.email,
+      });
+    }
+
+    return this.registerWithGoogle(identity, {
+      idToken: '',
+      role: dto.role,
+      termsAccepted: dto.termsAccepted,
+      termsVersion: dto.termsVersion,
+    });
+  }
+
+  private canCompleteGoogleRegistration(dto: GoogleAuthDto): boolean {
+    return Boolean(
+      dto.role &&
+        REGISTERABLE_ROLES.includes(dto.role) &&
+        dto.termsAccepted === true &&
+        dto.termsVersion === CURRENT_TERMS_VERSION,
+    );
+  }
+
+  private createGoogleOnboardingToken(identity: VerifiedGoogleIdentity): string {
+    return this.jwt.sign(
+      {
+        purpose: 'google_onboarding',
+        sub: identity.sub,
+        email: identity.email,
+        emailVerified: identity.emailVerified,
+        firstName: identity.firstName,
+        lastName: identity.lastName,
+        avatarUrl: identity.avatarUrl,
+      },
+      { secret: this.googleOnboardingSecret(), expiresIn: GOOGLE_ONBOARDING_EXPIRES_IN },
+    );
+  }
+
+  private verifyGoogleOnboardingToken(token: string): VerifiedGoogleIdentity {
+    try {
+      const payload = this.jwt.verify(token, { secret: this.googleOnboardingSecret() }) as {
+        purpose?: string;
+        sub?: string;
+        email?: string;
+        emailVerified?: boolean;
+        firstName?: string;
+        lastName?: string;
+        avatarUrl?: string;
+      };
+      if (payload.purpose !== 'google_onboarding' || !payload.sub || !payload.email) {
+        throw new UnauthorizedException('Invalid Google onboarding session');
+      }
+      if (payload.emailVerified !== true) {
+        throw new UnauthorizedException('Google email is not verified');
+      }
+      return {
+        sub: payload.sub,
+        email: payload.email.toLowerCase(),
+        emailVerified: true,
+        firstName: payload.firstName?.trim() || 'BII',
+        lastName: payload.lastName?.trim() || 'User',
+        avatarUrl: payload.avatarUrl,
+      };
+    } catch (err) {
+      if (err instanceof UnauthorizedException) throw err;
+      throw new UnauthorizedException('Google onboarding session expired. Please continue with Google again.');
+    }
+  }
+
+  private googleOnboardingSecret(): string {
+    return process.env.GOOGLE_ONBOARDING_SECRET || process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'dev-secret';
   }
 
   async linkGoogleToExistingAccount(identity: VerifiedGoogleIdentity, password: string, deviceName = 'a new device') {

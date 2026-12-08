@@ -1,0 +1,246 @@
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowRight, Check, LoaderCircle, ShieldCheck, UserRound, Wrench } from 'lucide-react';
+import { ApiError, authApi } from '@/lib/api';
+import { AuthShell, AUTH_POINTS_CLIENT, AUTH_POINTS_PROVIDER } from '@/components/auth-shell';
+import { useAuth, homeForRole } from '@/components/auth-provider';
+import { CURRENT_TERMS_VERSION } from '@/lib/legal';
+
+const STORAGE_KEY = 'bii_google_onboarding';
+
+type StoredOnboarding = {
+  onboardingToken: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  next?: string | null;
+  createdAt?: number;
+};
+
+const ROLES = [
+  {
+    value: 'CLIENT' as const,
+    label: 'I need a service',
+    hint: 'Find and book trusted local professionals.',
+    icon: UserRound,
+  },
+  {
+    value: 'PROVIDER' as const,
+    label: 'I offer services',
+    hint: 'Create a provider profile and receive requests.',
+    icon: Wrench,
+  },
+] as const;
+
+function readStored(): StoredOnboarding | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as StoredOnboarding;
+  } catch {
+    return null;
+  }
+}
+
+function CompleteGoogleForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { login: adoptSession, user, loading: sessionLoading } = useAuth();
+  const [role, setRole] = useState<'CLIENT' | 'PROVIDER'>('CLIENT');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<StoredOnboarding | null>(null);
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (user) {
+      router.replace(homeForRole(user.role));
+      return;
+    }
+    const tokenFromUrl = searchParams.get('token');
+    const nextFromUrl = searchParams.get('next');
+    const stored = readStored();
+    const onboardingToken = tokenFromUrl || stored?.onboardingToken || '';
+    if (!onboardingToken) {
+      setState(null);
+      return;
+    }
+    const merged: StoredOnboarding = {
+      onboardingToken,
+      email: stored?.email,
+      firstName: stored?.firstName,
+      lastName: stored?.lastName,
+      next: nextFromUrl ?? stored?.next ?? null,
+      createdAt: stored?.createdAt ?? Date.now(),
+    };
+    setState(merged);
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch {}
+    // Remove token from URL to reduce leakage via history/referrers.
+    if (tokenFromUrl) {
+      const clean = nextFromUrl ? `/auth/complete-google?next=${encodeURIComponent(nextFromUrl)}` : '/auth/complete-google';
+      router.replace(clean);
+    }
+  }, [searchParams, router, user, sessionLoading]);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!state?.onboardingToken) {
+      setError('Your Google sign-in session expired. Please continue with Google again.');
+      return;
+    }
+    if (!termsAccepted) {
+      setError('Please accept the Terms and Conditions to continue.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const tokens = await authApi.googleComplete({
+        onboardingToken: state.onboardingToken,
+        role,
+        termsAccepted: true,
+        termsVersion: CURRENT_TERMS_VERSION,
+      });
+      const me = await adoptSession(tokens).catch(() => null);
+      if (!me) {
+        setError('Account created, but the session could not be established. Please sign in.');
+        return;
+      }
+      try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
+      const destination = state.next && state.next.startsWith('/') && !state.next.startsWith('//')
+        ? state.next
+        : (role === 'PROVIDER' ? '/provider/onboarding' : homeForRole(me.role));
+      router.replace(destination);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'GOOGLE_LINK_REQUIRED') {
+        setError('An account with this email already exists. Go back to sign in and use Google, then confirm your password to link the account.');
+        return;
+      }
+      const message = err instanceof ApiError ? err.message : 'Could not complete Google registration.';
+      setError(message);
+      if (err instanceof ApiError && (err.status === 401 || /expired/i.test(message))) {
+        try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const isProvider = role === 'PROVIDER';
+
+  return (
+    <AuthShell
+      mode="register"
+      eyebrow="Complete your account"
+      heading="Choose how you want to use BII LocalFinder"
+      description={isProvider ? 'Create your provider account to offer services and receive requests.' : 'Create your customer account to find trusted local professionals.'}
+      footer={<>{'Already have an account? '}<Link href="/login" className="text-link">Sign in</Link></>}
+      asideFooter="Your role determines your starting experience. You can still use the marketplace as a customer."
+      points={isProvider ? AUTH_POINTS_PROVIDER : AUTH_POINTS_CLIENT}
+    >
+      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/80 bg-surface/95 p-6 shadow-[0_24px_80px_-40px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.02] backdrop-blur-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-500/10 blur-3xl" aria-hidden="true" />
+        <div className="relative">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
+            Google sign-in
+          </div>
+          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">Select your role</h2>
+          <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">
+            {state?.email ? <>Continue as <span className="font-medium text-ink-700">{state.email}</span>. </> : null}
+            This is required before your account is created.
+          </p>
+
+          {!state?.onboardingToken ? (
+            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800">
+              <p className="font-semibold">Your Google sign-in session is missing or expired.</p>
+              <p className="mt-1">Please continue with Google again to finish creating your account.</p>
+              <div className="mt-4 flex gap-3">
+                <Link href="/login" className="btn-primary btn-sm">Go to sign in</Link>
+                <Link href="/register" className="btn-secondary btn-sm">Create account</Link>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={onSubmit} className="mt-7 space-y-5">
+              <div>
+                <p className="auth-label">I want to...</p>
+                <div role="radiogroup" aria-label="Account type" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {ROLES.map(({ value, label, hint, icon: Icon }) => {
+                    const active = role === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setRole(value)}
+                        className={`group relative flex items-start gap-3 rounded-2xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15 ${
+                          active ? 'border-brand-600 bg-brand-50/70 shadow-[0_0_0_1px_rgba(8,127,91,0.2)]' : 'border-ink-200 bg-surface/60 hover:border-ink-300 hover:bg-ink-25'
+                        }`}
+                      >
+                        <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${active ? 'bg-brand-700 text-white shadow-sm' : 'bg-ink-100 text-ink-600 group-hover:text-ink-800'}`}>
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold text-ink-950">{label}</span>
+                          <span className="mt-1 block text-xs leading-relaxed text-ink-500">{hint}</span>
+                        </span>
+                        <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${active ? 'border-brand-700 bg-brand-700 text-white' : 'border-ink-300 bg-surface'}`}>
+                          {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-ink-600">
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => setTermsAccepted(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 accent-brand-600 focus:ring-brand-500/20"
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
+                    Terms and Conditions
+                  </Link>
+                  .
+                </span>
+              </label>
+
+              {error && (
+                <div className="flex items-start gap-3 rounded-2xl border border-danger-200/80 bg-danger-50/90 px-4 py-3 text-sm text-danger-700" role="alert" aria-live="polite">
+                  <span className="mt-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button type="submit" disabled={loading} className="auth-submit">
+                {loading ? (<><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Creating your account...</>) : (<>Continue<ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
+              </button>
+
+              <p className="flex items-start gap-2 text-xs leading-relaxed text-ink-400">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600/80" aria-hidden="true" />
+                <span>Your Google account was verified. Choose a role to finish setup. No duplicate account will be created.</span>
+              </p>
+            </form>
+          )}
+        </div>
+      </div>
+    </AuthShell>
+  );
+}
+
+export default function CompleteGooglePage() {
+  return (
+    <Suspense fallback={null}>
+      <CompleteGoogleForm />
+    </Suspense>
+  );
+}

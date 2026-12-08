@@ -2,7 +2,7 @@
 
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useState } from 'react';
-import { ApiError, authApi } from '@/lib/api';
+import { ApiError, authApi, type GoogleOnboardingRequired } from '@/lib/api';
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
@@ -52,13 +52,33 @@ export function GoogleAuthButton({
               }
               setLoading(true);
               try {
-                const tokens = await authApi.google({
+                const result = await authApi.google({
                   idToken,
                   ...(mode === 'register'
                     ? { role, termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
                     : {}),
                 });
-                const me = await adoptSession(tokens).catch(() => null);
+                if (result && typeof result === 'object' && 'requiresOnboarding' in result && (result as GoogleOnboardingRequired).requiresOnboarding) {
+                  const pending = result as GoogleOnboardingRequired;
+                  try {
+                    sessionStorage.setItem('bii_google_onboarding', JSON.stringify({
+                      onboardingToken: pending.onboardingToken,
+                      email: pending.email,
+                      firstName: pending.firstName,
+                      lastName: pending.lastName,
+                      next: next ?? null,
+                      createdAt: Date.now(),
+                    }));
+                  } catch {
+                    // sessionStorage may be unavailable; URL-less fallback below still uses in-memory navigation state via query.
+                  }
+                  const qs = new URLSearchParams();
+                  qs.set('token', pending.onboardingToken);
+                  if (next) qs.set('next', next);
+                  window.location.assign(`/auth/complete-google?${qs.toString()}`);
+                  return;
+                }
+                const me = await adoptSession(result as any).catch(() => null);
                 if (!me) {
                   onError?.('Google sign-in succeeded, but the session could not be established.');
                   return;

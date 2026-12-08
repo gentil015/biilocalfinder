@@ -6,13 +6,14 @@ const isProd = process.env.NODE_ENV === 'production';
 // needed by the dev server.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' https://accounts.google.com${isProd ? '' : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com",
   "img-src 'self' data: blob: https: http://localhost:*",
   "font-src 'self' data:",
   "connect-src 'self' https: http://localhost:* ws: wss:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
+  "frame-src 'self' https://accounts.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

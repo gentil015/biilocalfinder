@@ -79,6 +79,7 @@ export const metadata: Metadata = {
   },
   other: {
     'mobile-web-app-capable': 'yes',
+    'business-profile-verification': 'AGIsJ8SWIQ9fDlLzr-TlPqKbj8epXg1d-l0Hu_Vguxs',
   },
   keywords: DEFAULT_KEYWORDS,
   authors: [{ name: SITE_NAME, url: SITE_URL }],

@@ -137,7 +137,7 @@ export function HomeSearch({
               type="submit"
               className={`inline-flex h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 text-[15px] font-bold transition md:h-full md:min-h-[52px] ${
                 dark
-                  ? 'bg-home-mint text-home-night hover:bg-[#a7f3c2]'
+                  ? 'bg-home-mint text-home-night hover:bg-brand-100'
                   : 'bg-brand-700 text-white shadow-sm hover:bg-brand-800 active:bg-brand-900 dark:text-home-night dark:hover:bg-brand-800 dark:active:bg-brand-600'
               }`}
             >

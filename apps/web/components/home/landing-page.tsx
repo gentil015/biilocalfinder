@@ -339,20 +339,20 @@ function HeroVisual({
           />
 
           {/* Coverage ring */}
-          <circle cx="222" cy="300" r="94" fill="#166534" opacity="0.05" />
-          <circle cx="222" cy="300" r="94" stroke="#166534" strokeOpacity="0.14" strokeDasharray="4 8" />
+          <circle cx="222" cy="300" r="94" fill="#14513C" opacity="0.05" />
+          <circle cx="222" cy="300" r="94" stroke="#14513C" strokeOpacity="0.14" strokeDasharray="4 8" />
 
           {/* Pins (service types, not data) */}
           <g transform="translate(124 198)">
-            <circle r="26" fill="#166534" opacity="0.10" />
+            <circle r="26" fill="#14513C" opacity="0.10" />
             <path
               d="M0 20s13-9.7 13-20a13 13 0 1 0-26 0C-13 10.3 0 20 0 20Z"
-              fill="#166534"
+              fill="#14513C"
             />
             <circle cy="-9" r="4.6" fill="#FFFFFF" />
           </g>
           <g transform="translate(296 246)">
-            <circle r="22" fill="#166534" opacity="0.08" />
+            <circle r="22" fill="#14513C" opacity="0.08" />
             <path
               d="M0 17s11-8.2 11-17a11 11 0 1 0-22 0C-11 8.8 0 17 0 17Z"
               fill="#22C55E"
@@ -360,7 +360,7 @@ function HeroVisual({
             <circle cy="-7.6" r="3.9" fill="#FFFFFF" />
           </g>
           <g transform="translate(196 398)">
-            <circle r="20" fill="#86EFAC" opacity="0.22" />
+            <circle r="20" fill="#86DCAC" opacity="0.22" />
             <path
               d="M0 15s10-7.5 10-15.4A10 10 0 1 0-10-.4C-10 7.5 0 15 0 15Z"
               fill="#4ADE80"

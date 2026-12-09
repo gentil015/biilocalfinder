@@ -767,7 +767,7 @@ const styles = StyleSheet.create({
   heroBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   backButton: { width: hit.min, height: hit.min, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
-  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B8893B' },
   heroPill: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   heroIcon: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

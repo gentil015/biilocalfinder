@@ -435,7 +435,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
         <span aria-hidden="true" className="text-ink-300">/</span>
         <span className="truncate font-semibold text-ink-800" title={displayBusinessName}>{displayBusinessName}</span>
       </nav>
-      <header id="overview" className="relative scroll-mt-24 overflow-hidden rounded-3xl bg-home-night text-white shadow-xl animate-fade-up">
+      <header id="overview" className="relative scroll-mt-24 overflow-hidden rounded-[28px] bg-home-night text-white shadow-xl animate-fade-up">
         <div className="pointer-events-none absolute inset-0 bg-home-aurora" aria-hidden="true" />
         <div className="home-grain pointer-events-none absolute inset-0" aria-hidden="true" />
         <div
@@ -582,7 +582,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
 
       <nav
         aria-label="Profile sections"
-        className="sticky top-16 z-20 -mx-1 mb-6 mt-4 flex gap-1 overflow-x-auto rounded-2xl border border-ink-200 bg-surface/90 p-1.5 shadow-xs backdrop-blur md:mx-0 md:w-fit"
+        className="sticky top-16 z-20 -mx-1 mb-6 mt-4 flex gap-1 overflow-x-auto rounded-[20px] border border-ink-200 bg-surface/90 p-1.5 shadow-xs backdrop-blur md:mx-0 md:w-fit"
       >
         {[
           ['overview', 'Overview'],
@@ -679,7 +679,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                 {provider.educations.map((item: any) => {
                   const range = educationRange(item);
                   return (
-                    <li key={item.id} className="rounded-2xl border border-ink-200 bg-surface p-4">
+                    <li key={item.id} className="rounded-[20px] border border-ink-200 bg-surface p-4">
                       <div className="flex items-start gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
                           <GraduationCap className="h-4 w-4" aria-hidden="true" />
@@ -728,7 +728,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
             />
 
             {hasSummary && (
-              <div className="mb-6 overflow-hidden rounded-2xl border border-ink-200 bg-gradient-to-br from-ink-50 to-white p-5">
+              <div className="mb-6 overflow-hidden rounded-[20px] border border-ink-200 bg-gradient-to-br from-ink-50 to-white p-5">
                 <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
                   <div className="flex items-center gap-4 sm:flex-col sm:items-start sm:gap-2 sm:pr-6 sm:[border-right:1px_solid] sm:border-ink-100">
                     <span className="font-display text-4xl font-extrabold tabular leading-none tracking-tight text-ink-950">
@@ -777,7 +777,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                   );
                   const reviewerInitial = formatInitials(name);
                   return (
-                    <li key={r.id} className="rounded-2xl border border-ink-200 bg-surface p-4 transition hover:border-ink-300">
+                    <li key={r.id} className="rounded-[20px] border border-ink-200 bg-surface p-4 transition hover:border-ink-300">
                       <div className="flex items-start gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-800 font-display text-sm font-extrabold text-white dark:text-home-night">
                           {reviewerInitial}
@@ -916,7 +916,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                 </>
               )}
 
-              <div className="rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
+              <div className="rounded-[20px] border border-brand-100 bg-brand-50/60 p-4">
                 <h3 className="card-title">How booking works</h3>
                 <ol className="mt-3 space-y-3">
                   {[

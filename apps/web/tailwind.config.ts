@@ -27,9 +27,9 @@ import type { Config } from 'tailwindcss';
  *
  *   home/night  #0B1712   every static dark band: footer, dark shells, hero
  *   home/forest #0F2E28   deepest forest — layered dark surfaces
- *   brand-700   #087F5B   THE primary forest green (light mode action fill)
- *   home/mist   #E6F1EC   secondary page band (`home-mist`)
- *   canvas      #F7F8F3   page background — warm ivory
+ *   brand-700   #0F3D2E   THE primary forest green (light mode action fill)
+ *   home/mist   #E3EDE6   secondary page band (`home-mist`)
+ *   canvas      #FAF6EC   page background — warm ivory
  *
  * Semantic status colours (success/warning/danger/info) stay recognisable on
  * purpose: they carry status meaning, not surface meaning, and a "red" that
@@ -41,7 +41,7 @@ import type { Config } from 'tailwindcss';
  * themes: `text-ink-900` is deep-forest on light ivory and soft ivory on deep
  * forest, `bg-surface` is white in light and #122019 in dark. The dark theme
  * is forest green at night — deep green-tinted surfaces, ivory text, and a
- * *lighter* green accent (brand-700 #86EFAC) for actions. Marketing bands
+ * *lighter* green accent (brand-700 #86DCAC) for actions. Marketing bands
  * (hero, footer, dark sections) are the static deep forest #0B1712 in both
  * themes and gain warmth from softened aurora washes under .dark.
  *
@@ -52,9 +52,9 @@ import type { Config } from 'tailwindcss';
  *   - `white` itself — `text-white` on brand fills must stay white. Card
  *     surfaces use the separate `surface` token instead.
  *
- * PRIMARY BUTTON polarity flips in dark mode: light = brand-700 (#087F5B
- * forest) fill + white text; dark = brand-700 (light green #86EFAC) fill +
- * deep-forest text, hovering to brand-800 (#BBF7D0). That keeps the primary
+ * PRIMARY BUTTON polarity flips in dark mode: light = brand-700 (#0F3D2E
+ * forest) fill + white text; dark = brand-700 (light green #86DCAC) fill +
+ * deep-forest text, hovering to brand-800 (#B4ECCF). That keeps the primary
  * action the most present element on a deep-forest screen.
  *
  * Contrast is pinned, not assumed: `ink-500` is the muted-text token and clears
@@ -86,8 +86,8 @@ const config: Config = {
           night: '#0B1712', // deep forest — every static dark band
           mist: 'rgb(var(--home-mist) / <alpha-value>)',
           sand: 'rgb(var(--home-sand) / <alpha-value>)',
-          gold: '#087F5B', // legacy alias retired to forest
-          mint: '#86EFAC', // light green highlight on dark bands
+          gold: '#0F3D2E', // legacy alias retired to forest
+          mint: '#86DCAC', // light green highlight on dark bands
           forest: '#0F2E28', // deepest forest, for layered dark surfaces
         },
 
@@ -134,13 +134,13 @@ const config: Config = {
         // only ever sits on the static dark forest bands (auth aside eyebrow,
         // selected provider-type chip), so it is a light green rather than the
         // neon mint it once was — the same family as the dark-mode brand accent
-        // (#86EFAC). Light green on white is unreadable by design, so it is
+        // (#86DCAC). Light green on white is unreadable by design, so it is
         // never a light-mode text colour.
         accent: {
           50: '#E8FCEF',
           100: '#D1FADF',
           200: '#A7F3C2',
-          300: '#86EFAC',
+          300: '#86DCAC',
           400: '#6EE7A0',
           500: '#4ADE80',
           600: '#22C55E',
@@ -156,7 +156,7 @@ const config: Config = {
           50: 'rgb(var(--success-50) / <alpha-value>)',
           100: 'rgb(var(--success-100) / <alpha-value>)',
           200: 'rgb(var(--success-200) / <alpha-value>)',
-          300: '#86EFAC',
+          300: '#86DCAC',
           400: '#4ADE80',
           500: 'rgb(var(--success-500) / <alpha-value>)',
           600: 'rgb(var(--success-600) / <alpha-value>)',
@@ -215,10 +215,9 @@ const config: Config = {
         // Inter for everything that is read: at 13–15px across dozens of
         // badges and prices, its x-height and open apertures win.
         sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        // Manrope for headings and the wordmark. Geometric, slightly wider than
-        // Inter, so display type reads as deliberate rather than as UI text
-        // that got bigger.
-        display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+        // Display serif for hero titles and premium headings. Falls back to a
+        // refined serif stack so the premium feel holds even if the font fails.
+        display: ['var(--font-display)', 'Georgia', 'Times New Roman', 'serif'],
         // Prices, ratings, counts and any column of figures that has to line up.
         numeric: ['var(--font-sans)', 'system-ui', 'sans-serif'],
       },
@@ -238,27 +237,20 @@ const config: Config = {
       },
 
       boxShadow: {
-        // Deliberately shallow. `xs`/`sm` are the everyday card elevations and
-        // should be felt more than seen; `lg`/`xl` are reserved for overlays.
-        // Shadows are tinted with the deep-forest night ink rather than pure
-        // black, so a shadow reads as depth instead of dirt. In dark mode the
-        // borders do the separating and the (barely visible) shadows just
-        // deepen the page.
-        xs: '0 1px 2px 0 rgb(11 23 18 / 0.04)',
-        sm: '0 1px 2px 0 rgb(11 23 18 / 0.05), 0 1px 3px 0 rgb(11 23 18 / 0.04)',
-        md: '0 2px 4px -1px rgb(11 23 18 / 0.05), 0 4px 12px -2px rgb(11 23 18 / 0.06)',
-        lg: '0 4px 8px -2px rgb(11 23 18 / 0.06), 0 12px 28px -6px rgb(11 23 18 / 0.09)',
-        xl: '0 8px 16px -4px rgb(11 23 18 / 0.08), 0 24px 56px -12px rgb(11 23 18 / 0.13)',
-        // The standard resting elevation for a card — barely there.
-        card: '0 1px 2px 0 rgb(11 23 18 / 0.04), 0 2px 8px -4px rgb(11 23 18 / 0.06)',
-        // Focus affordance, matched to the brand forest.
-        ring: '0 0 0 3px rgb(var(--ring) / 0.16)',
-        // Legacy aliases kept so components written before the redesign
-        // (glow / lift / nav) still resolve to sensible elevations. Shadows are
-        // tinted with the deep-forest night ink rather than pure black.
-        glow: '0 0 0 1px rgb(22 101 52 / 0.10), 0 16px 40px -16px rgb(11 23 18 / 0.20)',
-        lift: '0 1px 2px 0 rgb(11 23 18 / 0.04), 0 10px 28px -12px rgb(11 23 18 / 0.12)',
-        nav: '0 1px 0 0 rgb(11 23 18 / 0.06), 0 8px 24px -14px rgb(11 23 18 / 0.14)',
+        // Premium green-tinted shadows: soft, layered, never harsh black.
+        xs: '0 1px 2px 0 rgb(15 61 46 / 0.04)',
+        sm: '0 1px 2px 0 rgb(15 61 46 / 0.05), 0 2px 6px -2px rgb(15 61 46 / 0.04)',
+        md: '0 4px 10px -2px rgb(15 61 46 / 0.06), 0 8px 20px -6px rgb(15 61 46 / 0.06)',
+        lg: '0 8px 24px -6px rgb(15 61 46 / 0.10), 0 18px 40px -10px rgb(15 61 46 / 0.08)',
+        xl: '0 12px 30px -8px rgb(15 61 46 / 0.12), 0 28px 60px -16px rgb(15 61 46 / 0.14)',
+        // The standard resting elevation for a card.
+        card: '0 2px 6px -2px rgb(15 61 46 / 0.05), 0 8px 24px -10px rgb(15 61 46 / 0.08)',
+        // Focus affordance, matched to emerald accent.
+        ring: '0 0 0 3px rgb(var(--ring) / 0.18)',
+        // Legacy aliases.
+        glow: '0 0 0 1px rgb(31 138 91 / 0.12), 0 16px 40px -16px rgb(15 61 46 / 0.20)',
+        lift: '0 4px 12px -4px rgb(15 61 46 / 0.08), 0 16px 36px -14px rgb(15 61 46 / 0.12)',
+        nav: '0 1px 0 0 rgb(15 61 46 / 0.06), 0 8px 24px -14px rgb(15 61 46 / 0.10)',
       },
 
       // Unprefixed ring-* resolves to the brand forest instead of Tailwind's
@@ -280,7 +272,7 @@ const config: Config = {
           'radial-gradient(ellipse 80% 70% at 8% -20%, rgb(134 239 172 / 0.20), transparent 52%), radial-gradient(ellipse 55% 50% at 100% 0%, rgb(228 181 106 / 0.18), transparent 48%), radial-gradient(ellipse 70% 55% at 70% 110%, rgb(11 23 18 / 0.95), transparent 58%)',
         'home-aurora':
           'radial-gradient(ellipse 80% 70% at 8% -20%, rgb(134 239 172 / 0.22), transparent 52%), radial-gradient(ellipse 55% 50% at 100% 0%, rgb(228 181 106 / 0.20), transparent 48%), radial-gradient(ellipse 70% 55% at 70% 110%, rgb(11 23 18 / 0.95), transparent 58%)',
-        'brand-gradient': 'linear-gradient(135deg, #15803D 0%, #087F5B 55%, #0B1712 100%)',
+        'brand-gradient': 'linear-gradient(135deg, #15803D 0%, #0F3D2E 55%, #0B1712 100%)',
         hairline: 'linear-gradient(to right, transparent, rgb(11 23 18 / 0.08), transparent)',
       },
 

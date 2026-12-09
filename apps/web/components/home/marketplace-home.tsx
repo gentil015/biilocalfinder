@@ -116,16 +116,16 @@ export function MarketplaceHome() {
     <main className="overflow-hidden bg-canvas pb-6 text-ink-900">
       <MobileHomeHeader user={user} firstName={firstName} />
 
-      <section className="hidden overflow-hidden bg-home-night md:block">
-        <div className="absolute inset-0 h-full w-full opacity-40">
-          <Image src="/images/categories/hero.webp" alt="" fill priority sizes="100vw" className="object-cover" />
+      <section className="relative hidden overflow-hidden bg-home-night md:block">
+        <div className="absolute inset-0">
+          <Image src="/images/categories/hero.webp" alt="" fill priority sizes="100vw" className="object-cover opacity-35" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-home-night via-home-night/90 to-home-night/25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-700/96 via-brand-600/88 to-brand-700/35" />
         <div className="page-shell relative py-14 lg:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-home-mint">
-                <span className="h-1.5 w-1.5 rounded-full bg-home-mint" />
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-brand-50">
+                <span className="h-1.5 w-1.5 rounded-full bg-rating-400" />
                 Rwanda&apos;s trusted local marketplace
               </p>
               <h2 className="mt-5 max-w-2xl font-display text-[clamp(2.25rem,4vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.035em] text-white">
@@ -214,10 +214,10 @@ export function MarketplaceHome() {
       </section>
 
       <section className="page-shell py-3 md:py-12" aria-labelledby="promo-heading">
-        <div className="relative overflow-hidden rounded-[32px] bg-[#087F5B] text-white">
+        <div className="bg-hero-premium relative overflow-hidden rounded-[32px] text-white shadow-lg">
           <div className="absolute inset-y-0 right-0 hidden w-1/2 md:block">
             <Image src="/images/categories/provider.webp" alt="" fill sizes="50vw" className="object-cover opacity-90" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#087F5B] via-[#087F5B]/70 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-700 via-brand-700/72 to-transparent" />
           </div>
           <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-2 md:items-center md:p-12">
             <div>

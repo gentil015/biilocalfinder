@@ -281,7 +281,7 @@ export function HeroSearch({ compact = false }: { compact?: boolean }) {
               />
             </div>
 
-            <button type="submit" className="btn-primary mt-4 w-full rounded-2xl">
+            <button type="submit" className="btn-primary mt-4 w-full rounded-[14px]">
               Apply filters <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

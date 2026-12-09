@@ -38,7 +38,7 @@ export function MarketplaceCategoryCard({
       <View style={[styles.scrim, selected && styles.selectedScrim]} />
       <View style={styles.content}>
         <View style={styles.text}>
-          <Text style={[typography.bodyStrong, styles.title]} numberOfLines={1}>
+          <Text style={[typography.bodyStrong, styles.title, { color: colors.white }]} numberOfLines={1}>
             {category.name}
           </Text>
           <Text style={[typography.caption, styles.hint]} numberOfLines={1}>
@@ -58,12 +58,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  selected: { borderWidth: 2, borderColor: '#D8A64E' },
+  selected: { borderWidth: 2 },
   pressed: { opacity: 0.88 },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(6, 35, 27, 0.42)' },
   selectedScrim: { backgroundColor: 'rgba(6, 35, 27, 0.24)' },
   content: { padding: spacing.md },
   text: { gap: 2 },
-  title: { color: '#FFFFFF' },
+  title: {},
   hint: { color: 'rgba(255,255,255,0.78)' },
 });

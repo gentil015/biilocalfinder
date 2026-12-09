@@ -22,7 +22,7 @@ export function MobileTabBar() {
       aria-label="Primary"
       className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md md:hidden"
     >
-      <div className="flex items-stretch gap-0.5 rounded-[28px] border border-ink-200/70 bg-surface/95 p-1.5 shadow-[0_16px_40px_-16px_rgba(6,78,59,0.38)] backdrop-blur-xl">
+      <div className="flex items-stretch gap-0.5 rounded-[28px] border border-ink-200/70 bg-surface/96 p-1.5 shadow-[0_16px_40px_-16px_rgba(15,61,46,0.30)] backdrop-blur-xl">
         {TABS.map((tab) => {
           const href = tab.authHref && user ? tab.authHref : tab.href;
           const active =
@@ -36,12 +36,13 @@ export function MobileTabBar() {
               key={tab.label}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] px-1 py-2 text-[10px] font-bold transition ${
-                active ? 'bg-brand-50 text-brand-700' : 'text-ink-400 hover:text-ink-800'
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] px-1 py-2.5 text-[10px] font-bold transition-all duration-200 ${
+                active ? 'bg-brand-50 text-brand-700' : 'text-ink-400 hover:text-ink-800 active:scale-[0.98]'
               }`}
             >
-              <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              <Icon className="h-[20px] w-[20px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
               <span className="truncate">{tab.label}</span>
+              {active && <span className="absolute bottom-1.5 h-1 w-1 rounded-full bg-brand-700" aria-hidden="true" />}
             </Link>
           );
         })}

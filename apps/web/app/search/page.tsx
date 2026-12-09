@@ -768,9 +768,9 @@ function SearchPageFallback() {
       </div>
       <div className="skeleton h-12 w-full rounded-xl" />
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="skeleton h-56 rounded-2xl" />
-        <div className="skeleton h-56 rounded-2xl" />
-        <div className="skeleton h-56 rounded-2xl" />
+        <div className="skeleton h-56 rounded-[20px]" />
+        <div className="skeleton h-56 rounded-[20px]" />
+        <div className="skeleton h-56 rounded-[20px]" />
       </div>
     </main>
   );

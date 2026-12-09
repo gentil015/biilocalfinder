@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   heroContent: { gap: spacing.lg },
   heroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B8893B' },
   newRequest: {
     flexDirection: 'row',
     alignItems: 'center',

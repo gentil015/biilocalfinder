@@ -1,71 +1,71 @@
-const forest = '#087F5B';
-const forestDark = '#056B4F';
-const forestSoft = '#E6F1EC';
-const ivory = '#F7F8F3';
+const forest = '#0F3D2E';
+const forestRich = '#14513C';
+const forestSoft = '#E3EDE6';
+const ivory = '#FAF6EC';
 const surface = '#FFFFFF';
-const gold = '#D8A64E';
-const ink = '#17231F';
-const inkSecondary = '#4F5E56';
-const inkMuted = '#78847F';
-const line = '#E8EDE9';
+const gold = '#B8893B';
+const ink = '#12231B';
+const inkSecondary = '#3C4A42';
+const inkMuted = '#6F7B74';
+const line = '#E6DFCC';
 
 export const lightColors = {
   primary: forest,
-  primaryDark: forestDark,
+  primaryDark: forestRich,
   primarySoft: forestSoft,
   background: ivory,
   surface,
-  surfaceAlt: '#F0F4EF',
+  surfaceAlt: '#F2EBDA',
   surfaceElevated: '#FFFFFF',
-  surfaceMuted: '#E8EDE9',
+  surfaceMuted: '#EFE8D8',
   text: ink,
   textSecondary: inkSecondary,
   textMuted: inkMuted,
   textOnPrimary: '#FFFFFF',
   border: line,
-  borderStrong: '#D3DDD5',
+  borderStrong: '#D5CCB6',
   gold,
-  goldSoft: '#F7EDD7',
-  success: '#0F7A4F',
-  successSoft: '#E6F1EC',
-  warning: '#8A5A10',
-  warningSoft: '#FBF0DA',
-  danger: '#B3352B',
-  dangerSoft: '#FBE6E4',
-  info: '#2B6D9C',
-  infoSoft: '#E7F0F7',
-  overlay: 'rgba(16, 58, 43, 0.45)',
-  skeleton: '#E8EDE9',
+  goldSoft: '#F5ECD8',
+  success: '#1F8A5B',
+  successSoft: '#EAF4EF',
+  warning: '#C77D0A',
+  warningSoft: '#FBF3DD',
+  danger: '#B3261E',
+  dangerSoft: '#FBEAE8',
+  info: '#2563A8',
+  infoSoft: '#EAF2FA',
+  overlay: 'rgba(15, 61, 46, 0.42)',
+  skeleton: '#EBE4D2',
   white: '#FFFFFF',
 };
 
 export const darkColors: typeof lightColors = {
-  primary: '#86EFAC',
-  primaryDark: '#BBF7D0',
-  primarySoft: '#173B2B',
-  background: '#0B1712',
-  surface: '#122019',
-  surfaceAlt: '#182A21',
-  surfaceElevated: '#1C2E24',
-  surfaceMuted: '#223229',
-  text: '#F6F1E7',
-  textSecondary: '#C9D6CD',
-  textMuted: '#AFBFB4',
-  textOnPrimary: '#0B1712',
-  border: '#2A3D31',
-  borderStrong: '#3D5345',
-  gold,
-  goldSoft: '#3B2F18',
+  primary: '#86DCAC',
+  primaryDark: '#B4ECCF',
+  primarySoft: '#183027',
+  background: '#0B1612',
+  surface: '#12231B',
+  surfaceAlt: '#162C23',
+  surfaceElevated: '#183027',
+  surfaceMuted: '#1D352C',
+  text: '#F4EFE2',
+  textSecondary: '#D2DDD4',
+  textMuted: '#AABAB0',
+  textOnPrimary: '#0B1612',
+  border: '#2E483C',
+  borderStrong: '#446052',
+  gold: '#D2A85A',
+  goldSoft: '#3A2F18',
   success: '#7DD3A0',
-  successSoft: '#173B2B',
-  warning: '#F0B862',
-  warningSoft: '#3B2E17',
+  successSoft: '#163A2A',
+  warning: '#F0C06A',
+  warningSoft: '#3B2F14',
   danger: '#F08A80',
   dangerSoft: '#3C211E',
   info: '#8CC6EF',
   infoSoft: '#1B3040',
   overlay: 'rgba(0, 0, 0, 0.6)',
-  skeleton: '#223229',
+  skeleton: '#1D352C',
   white: '#FFFFFF',
 };
 

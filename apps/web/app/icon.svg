@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Bii Localfinder">
   <style>
-    .tile { fill: #166534; }
+    .tile { fill: #0F3D2E; }
     .pin { fill: #FFFFFF; }
-    .hole { fill: #166534; }
+    .hole { fill: #0F3D2E; }
     @media (prefers-color-scheme: dark) {
       .tile { fill: #86EFAC; }
       .pin { fill: #0B1712; }

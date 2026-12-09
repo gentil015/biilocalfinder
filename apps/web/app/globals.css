@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Tokens
+   Tokens — Premium Forest Green + Warm Ivory
    Mirrors tailwind.config.ts. Anything that needs a raw CSS value (gradients,
    focus rings, scrollbar tinting, Leaflet chrome) reads from here rather
    than hardcoding hex.
@@ -12,247 +12,241 @@
    an alpha channel: `rgb(var(--ink-200) / 0.5)`.
 
    LIGHT is `:root`; DARK is `.dark` on <html>, applied before first paint by
-   the inline bootstrap script in app/layout.tsx. The dark ramp is a tuned
-   *flip* of the light one — light steps (50-200, used for surfaces/borders)
-   become dark fills, dark steps (700-950, used for text) become light text —
-   because the codebase uses the ramp in exactly that split everywhere.
+   the inline bootstrap script in app/layout.tsx.
    ========================================================================== */
 :root {
   color-scheme: light;
 
-  /* Warm ivory page, deep-forest text. The whole light theme is a forest-green
-     + warm-ivory identity: ivory backgrounds, white cards, one confident
-     forest green (brand-700 #087F5B) doing every primary action. */
-  --background: 250 248 242;
-  --foreground: 28 41 34;
+  /* Premium light: warm ivory canvas, deep forest text, brass as rare accent. */
+  --background: 250 246 236;
+  --foreground: 18 35 27;
 
   /* Page canvas and raised surfaces. Ivory canvas so white cards read as
      *surfaces* rather than melting into the page. */
-  --canvas: 247 248 243; /* #F7F8F3 warm ivory */
-  --surface: 255 255 255; /* #FFFFFF */
+  --canvas: 250 246 236; /* #FAF6EC Warm Ivory */
+  --surface: 255 255 255; /* #FFFFFF Pure surface */
 
-  /* Marketing page bands (home-mist / home-sand), green-tinted. */
-  --home-mist: 230 241 236; /* #E6F1EC light sage */
-  --home-sand: 233 239 227; /* #E9EFE3 */
+  /* Marketing page bands, sage-tinted ivory. */
+  --home-mist: 227 237 230; /* #E3EDE6 Sage Mist */
+  --home-sand: 242 235 218; /* #F2EBDA Ivory Deep */
 
-  /* The neutral ramp — warm, green-leaning greys (not cool blue-grey), so
-     every neutral stays inside the forest/ivory family. Gapped at 400/500 so
-     secondary text carries real contrast. */
-  --ink-25: 252 251 247;
-  --ink-50: 247 246 241;
-  --ink-100: 240 240 234;
-  --ink-200: 221 229 218; /* #DDE5DA border */
-  --ink-300: 199 210 195;
-  --ink-400: 95 107 96; /* #5F6B60 — muted/label text, clears AA on white+ivory */
-  --ink-500: 82 98 88; /* #526258 secondary text */
-  --ink-600: 62 76 67;
-  --ink-700: 46 58 50;
-  --ink-800: 34 46 38;
-  --ink-900: 28 41 34; /* #1C2922 primary text */
-  --ink-950: 20 32 25;
+  /* The neutral ramp — warm, green-leaning. Gapped at 400/500 for AA contrast. */
+  --ink-25: 252 250 244;
+  --ink-50: 247 244 236;
+  --ink-100: 240 236 226;
+  --ink-200: 230 223 204; /* #E6DFCC Hairline border */
+  --ink-300: 208 200 181;
+  --ink-400: 111 123 116; /* #6F7B74 Muted text */
+  --ink-500: 92 106 97; /* secondary, AA on ivory */
+  --ink-600: 60 74 66; /* #3C4A42 Body text */
+  --ink-700: 44 58 50;
+  --ink-800: 30 44 37;
+  --ink-900: 24 38 31; /* near-ink body */
+  --ink-950: 18 35 27; /* #12231B Ink headings */
 
-  /* Brand, anchored on primary forest #087F5B. 500 is the interactive step
-     (focus, links), 600/700 the action fills (700 = #087F5B primary), 800/900
-     the hover/pressed depths (#056B4F strong forest). */
-  --brand-50: 220 252 231; /* #DCFCE7 soft brand */
-  --brand-100: 200 245 214;
-  --brand-200: 165 232 187;
-  --brand-300: 122 211 154;
-  --brand-400: 74 180 116;
-  --brand-500: 34 143 76;
-  --brand-600: 21 128 61; /* #15803D supporting green */
-  --brand-700: 8 127 91; /* #087F5B PRIMARY forest */
-  --brand-800: 5 107 79; /* #056B4F strong / hover */
-  --brand-900: 6 78 59; /* #064E3B pressed */
+  /* Brand, anchored on Forest Deep #0F3D2E. 700 = Forest Deep (primary),
+     800 = deeper hover, 500 = Emerald Accent for links/focus. */
+  --brand-50: 227 237 230; /* #E3EDE6 Sage Mist */
+  --brand-100: 210 228 216;
+  --brand-200: 178 210 191;
+  --brand-300: 130 183 154;
+  --brand-400: 75 150 113;
+  --brand-500: 31 138 91; /* #1F8A5B Emerald Accent */
+  --brand-600: 20 81 60; /* #14513C Forest Rich */
+  --brand-700: 15 61 46; /* #0F3D2E Forest Deep (primary) */
+  --brand-800: 12 50 38; /* hover depth */
+  --brand-900: 9 38 29; /* pressed */
 
-  /* Status ramps. Soft 50-200 = badge/alert backgrounds; 500-800 = dots,
-     icons and label text. Success aligns to the brand green family. */
-  --success-50: 240 253 244;
-  --success-100: 220 252 231;
-  --success-200: 187 247 208;
-  --success-500: 34 197 94;
-  --success-600: 22 163 74;
-  --success-700: 21 128 61; /* #15803D */
-  --success-800: 22 101 52;
+  /* Status ramps. Soft 50-200 = badge/alert backgrounds; 500-800 = text/icons. */
+  --success-50: 236 247 242;
+  --success-100: 217 238 228;
+  --success-200: 184 220 201;
+  --success-500: 31 138 91;
+  --success-600: 24 112 74;
+  --success-700: 20 92 61;
+  --success-800: 15 72 48;
 
-  --warning-50: 255 251 235;
-  --warning-100: 254 243 199;
-  --warning-200: 253 230 138;
-  --warning-500: 245 158 11;
-  --warning-600: 217 119 6;
-  --warning-700: 180 83 9; /* #B45309 */
-  --warning-800: 146 64 14;
+  --warning-50: 255 248 232;
+  --warning-100: 254 240 200;
+  --warning-200: 252 225 140;
+  --warning-500: 227 160 30;
+  --warning-600: 199 125 10; /* #C77D0A */
+  --warning-700: 160 96 8;
+  --warning-800: 120 72 10;
 
-  --danger-50: 254 242 242;
-  --danger-100: 254 226 226;
-  --danger-200: 254 202 202;
-  --danger-500: 239 68 68;
-  --danger-600: 220 38 38;
-  --danger-700: 185 28 28; /* #B91C1C */
-  --danger-800: 153 27 27;
+  --danger-50: 253 242 241;
+  --danger-100: 251 228 226;
+  --danger-200: 246 200 197;
+  --danger-500: 214 72 62;
+  --danger-600: 190 48 38;
+  --danger-700: 179 38 30; /* #B3261E */
+  --danger-800: 140 28 24;
 
-  --info-50: 239 246 255;
-  --info-100: 219 234 254;
-  --info-200: 191 219 254;
-  --info-500: 59 130 246;
-  --info-600: 37 99 235;
-  --info-700: 29 78 216; /* #1D4ED8 */
-  --info-800: 30 64 175;
+  --info-50: 239 246 252;
+  --info-100: 219 234 248;
+  --info-200: 190 216 240;
+  --info-500: 68 130 190;
+  --info-600: 46 108 170;
+  --info-700: 37 99 168; /* #2563A8 */
+  --info-800: 30 78 135;
 
-  /* Ratings keep their gold — warm, and the one non-green accent. Text uses
-     600, which clears 4.5:1 on white; 400/500 are star fills. */
-  --rating-400: 228 181 106;
-  --rating-500: 201 150 63;
-  --rating-600: 166 120 43;
+  /* Brass gold — rare premium accent (<5% of screen): verified, Pro, stars. */
+  --rating-400: 211 175 108;
+  --rating-500: 184 137 59; /* #B8893B */
+  --rating-600: 148 106 38;
 
-  --brand: 8 127 91;
-  --brand-strong: 5 107 79;
+  --brand: 15 61 46;
+  --brand-strong: 12 50 38;
 
-  --ring: 8 127 91; /* #087F5B focus */
+  --ring: 31 138 91; /* #1F8A5B Emerald Accent focus */
   --ring-offset: 255 255 255;
   --radius: 0.875rem;
 
   --header-height: 4rem;
 
-  /* The pin-counter hole in the BrandMark tile (the glyph is currentColor;
-     the hole must match the tile's own fill: bg-brand-700 per theme). */
-  --mark-hole: #087f5b;
+  /* The pin-counter hole in the BrandMark tile. */
+  --mark-hole: #0f3d2e;
 
   /* Select chevron, tinted to the muted-text token. */
-  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%23526258'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
+  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%236f7b74'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
+
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-med: 250ms;
+  --dur-slow: 400ms;
 }
 
 /* --------------------------------------------------------------------------
-   Dark theme — deep forest + light green.
-
-   The dark theme is forest green at night: deep, green-tinted surfaces (never
-   pure black), soft ivory text, and a *lighter* green (brand-700 #86EFAC) for
-   primary actions and interactive states. The same green identity as light,
-   just inverted in value.
-
-     canvas   #0B1712  page background — deep forest, never pure black
-     surface  #122019  cards, menus, inputs — one clear step above the page
-     ink-100  #192A20  elevated surfaces (panels, popovers, map chrome)
-     ink-200  #2B4031  default hairline borders (the separators that lead)
-     ink-300  #3A5341  strong borders, hover borders, disabled chrome
-
-   Type is soft ivory, never pure white: ink-950 #F7F8F1 headings,
-   ink-900 #F4F5ED body, ink-500 #A6B6A7 muted (7.9:1 on card),
-   ink-400 #7F9084 placeholder.
-
-   The accent is light green: brand-700 #86EFAC is the one accent — links,
-   primary buttons (with deep-forest text), selection. brand-800 #BBF7D0 is
-   its hover. Everything else stays neutral.
+   Dark theme — deep forest-black base with ivory text and emerald/brass accents.
+   Surfaces are raised in steps; text is warm ivory (never pure white).
    -------------------------------------------------------------------------- */
 .dark {
   color-scheme: dark;
 
-  --background: 11 23 18;
-  --foreground: 244 245 237;
+  --background: 11 22 18;
+  --foreground: 244 239 226;
 
-  --canvas: 11 23 18; /* #0B1712 deep forest */
-  --surface: 18 32 25; /* #122019 card surface */
+  --canvas: 11 22 18; /* #0B1612 deep forest-black base */
+  --surface: 18 35 27; /* #12231B raised surface */
 
-  --home-mist: 22 38 29; /* #16261D */
-  --home-sand: 15 27 21; /* #0F1B15 */
+  --home-mist: 20 40 31; /* #14281F */
+  --home-sand: 14 28 22; /* #0E1C16 */
 
-  /* Warm-green neutral ramp. Same roles as light (surfaces below, text above),
-     re-tuned so every step stays inside the deep-forest / light-green family. */
-  --ink-25: 20 34 26; /* #14221A */
-  --ink-50: 22 38 29; /* #16261D */
-  --ink-100: 25 42 32; /* #192A20 elevated surface */
-  --ink-200: 43 64 49; /* #2B4031 border */
-  --ink-300: 58 83 65; /* #3A5341 strong border */
-  --ink-400: 127 144 132; /* #7F9084 placeholder */
-  --ink-500: 166 182 167; /* #A6B6A7 muted (the muted-text token) */
-  --ink-600: 192 206 192; /* #C0CEC0 secondary text */
-  --ink-700: 212 222 211;
-  --ink-800: 228 234 226;
-  --ink-900: 244 245 237; /* #F4F5ED body */
-  --ink-950: 247 248 241; /* #F7F8F1 headings */
+  /* Neutral ramp flipped for dark: light steps = fills, dark steps = text. */
+  --ink-25: 16 30 24;
+  --ink-50: 20 38 30;
+  --ink-100: 24 48 39; /* #183027 elevated */
+  --ink-200: 46 72 60; /* border */
+  --ink-300: 68 96 82; /* strong border */
+  --ink-400: 140 156 146; /* placeholder / large muted */
+  --ink-500: 170 186 176; /* muted text (AA on dark surfaces) */
+  --ink-600: 200 212 204; /* secondary text */
+  --ink-700: 218 228 220;
+  --ink-800: 232 238 232;
+  --ink-900: 242 238 228; /* body ivory */
+  --ink-950: 244 239 226; /* #F4EFE2 headings ivory */
 
-  /* Light-green accent ramp. 50-400 are deep green tints (chip and badge
-     fills, hover borders); 500-900 brighten toward the one accent
-     (700 #86EFAC) and its hover (800 #BBF7D0). brand-600/700 sit close
-     together on purpose: 600 is the pressed/selected depth under a 700 fill. */
-  --brand-50: 24 58 39; /* #183A27 soft brand */
-  --brand-100: 30 70 47;
-  --brand-200: 42 92 61;
-  --brand-300: 58 120 80;
-  --brand-400: 88 160 108;
-  --brand-500: 110 200 138;
-  --brand-600: 134 239 172; /* pressed depth */
-  --brand-700: 134 239 172; /* #86EFAC — THE accent */
-  --brand-800: 187 247 208; /* #BBF7D0 — hover accent */
-  --brand-900: 209 250 229;
+  /* Emerald accent brightened for dark contrast. 700 is the action fill and
+     pairs with dark text (home-night) for buttons. */
+  --brand-50: 20 48 38;
+  --brand-100: 26 60 47;
+  --brand-200: 38 88 68;
+  --brand-300: 56 126 96;
+  --brand-400: 82 170 130;
+  --brand-500: 120 210 165;
+  --brand-600: 150 225 185;
+  --brand-700: 134 220 172; /* emerald accent on dark */
+  --brand-800: 180 236 204; /* hover */
+  --brand-900: 210 246 228;
 
-  /* Status ramps, tuned to the dark forest. 50-200 are badge/alert fills;
-     500-800 are dots, icons and label text (each clears AA on its own 50). */
-  --success-50: 22 46 30;
-  --success-100: 27 60 39;
-  --success-200: 36 80 52;
-  --success-500: 74 222 128; /* #4ADE80 */
-  --success-600: 110 231 155;
-  --success-700: 134 239 172;
-  --success-800: 167 243 200;
+  /* Status ramps tuned for dark surfaces. */
+  --success-50: 18 44 32;
+  --success-100: 24 58 42;
+  --success-200: 36 84 60;
+  --success-500: 88 200 140;
+  --success-600: 120 216 164;
+  --success-700: 150 228 184;
+  --success-800: 184 240 210;
 
-  --warning-50: 45 34 15;
-  --warning-100: 60 46 18;
-  --warning-200: 84 64 24;
-  --warning-500: 251 191 36; /* #FBBF24 */
-  --warning-600: 252 206 84;
-  --warning-700: 253 224 138;
-  --warning-800: 254 240 190;
+  --warning-50: 44 36 16;
+  --warning-100: 60 48 20;
+  --warning-200: 86 68 28;
+  --warning-500: 240 186 70;
+  --warning-600: 246 204 110;
+  --warning-700: 250 222 150;
+  --warning-800: 252 238 190;
 
-  --danger-50: 46 22 22;
-  --danger-100: 62 28 28;
-  --danger-200: 88 40 40;
-  --danger-500: 248 113 113; /* #F87171 */
-  --danger-600: 250 143 143;
-  --danger-700: 252 172 172;
-  --danger-800: 253 200 200;
+  --danger-50: 48 24 24;
+  --danger-100: 64 30 30;
+  --danger-200: 92 42 42;
+  --danger-500: 240 120 112;
+  --danger-600: 246 150 144;
+  --danger-700: 250 180 176;
+  --danger-800: 252 210 208;
 
-  --info-50: 20 34 56;
-  --info-100: 25 44 74;
-  --info-200: 33 60 100;
-  --info-500: 96 165 250; /* #60A5FA */
-  --info-600: 130 183 251;
-  --info-700: 163 201 252;
-  --info-800: 195 221 253;
+  --info-50: 20 36 58;
+  --info-100: 26 46 76;
+  --info-200: 36 64 104;
+  --info-500: 110 165 235;
+  --info-600: 140 188 244;
+  --info-700: 170 206 250;
+  --info-800: 200 224 252;
 
-  /* Rating gold stays the warm accent — it is warm already, so only the text
-     steps lift slightly to keep AA on deep forest. */
-  --rating-400: 228 181 106;
-  --rating-500: 232 192 122;
-  --rating-600: 240 205 140;
+  /* Brass gold stays warm; lifted slightly for dark contrast. */
+  --rating-400: 225 186 120;
+  --rating-500: 210 168 90;
+  --rating-600: 235 200 130;
 
-  --brand: 134 239 172;
-  --brand-strong: 187 247 208;
+  --brand: 134 220 172;
+  --brand-strong: 180 236 204;
 
-  --ring: 134 239 172; /* #86EFAC focus */
-  --ring-offset: 18 32 25;
+  --ring: 120 210 165; /* emerald focus */
+  --ring-offset: 18 35 27;
 
-  --mark-hole: #86efac;
+  --mark-hole: #86dcac;
 
-  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%237f9084'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
+  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%238c9c92'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
 }
 
 /* Aurora washes, re-lit for charcoal. The light-mode mesh leans on bright
    mint over near-white; on warm charcoal the same shape is dialled down and
    warmed so the band glows instead of beaming. Same geometry, same identity,
    lower volume. */
+.dark /* Premium ambient gradients (used by home/hero bands, card media, soft CTA
+   surrounds). Radial layers keep it airy; forest green + warm ivory only.
+   The single allowed premium linear gradient (Forest Deep -> Forest Rich) is
+   applied via .bg-hero-premium / primary CTA, not here. */
+.bg-mesh {
+  background-image:
+    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(227 237 230 / 0.90), transparent 52%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(242 235 218 / 0.95), transparent 48%),
+    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(227 237 230 / 0.85), transparent 58%);
+}
+
+.bg-home-aurora {
+  background-image:
+    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(227 237 230 / 0.92), transparent 52%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(242 235 218 / 0.98), transparent 48%),
+    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(227 237 230 / 0.88), transparent 58%);
+}
+
+.bg-hero-premium {
+  background-image: linear-gradient(135deg, #0F3D2E 0%, #14513C 100%);
+}
+
 .dark .bg-mesh {
   background-image:
-    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(134 239 172 / 0.14), transparent 52%),
-    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(228 181 106 / 0.14), transparent 48%),
-    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(18 32 25 / 0.85), transparent 58%);
+    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(120 210 165 / 0.14), transparent 52%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(184 137 59 / 0.12), transparent 48%),
+    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(18 35 27 / 0.88), transparent 58%);
 }
 
 .dark .bg-home-aurora {
   background-image:
-    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(134 239 172 / 0.16), transparent 52%),
-    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(228 181 106 / 0.18), transparent 48%),
-    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(11 23 18 / 0.9), transparent 58%);
+    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(120 210 165 / 0.16), transparent 52%),
+    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(184 137 59 / 0.14), transparent 48%),
+    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(11 22 18 / 0.92), transparent 58%);
 }
 
 @layer base {
@@ -421,13 +415,13 @@
      over the surface colour, with the shallow `card` elevation.
      ========================================================================== */
   .surface-card {
-    @apply rounded-2xl border border-ink-200 bg-surface shadow-card;
+    @apply rounded-[20px] border border-ink-200 bg-surface shadow-card;
   }
 
   /* Interactive card. Pair with a single <a>/<button> inside, or make the
      whole thing a link — never nest an anchor inside an anchor. */
   .surface-card-interactive {
-    @apply surface-card transition duration-200 ease-out hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/10;
+    @apply surface-card transition duration-200 ease-out hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/10;
   }
 
   .surface-panel {
@@ -450,10 +444,10 @@
      One base + variants + sizes. Every button in the product is one of these
      so height, radius and focus behaviour never drift between screens.
 
-     `.btn-primary` is solid forest green (#087F5B) with white text in light
+     `.btn-primary` is solid forest green (#0F3D2E) with white text in light
      mode; in dark mode the fill flips to the light-green accent (brand-700
-     #86EFAC) with deep-forest text, hovering to the brighter accent
-     (brand-800 #BBF7D0) — the polarity inversion described in
+     #86DCAC) with deep-forest text, hovering to the brighter accent
+     (brand-800 #BCEBCF) — the polarity inversion described in
      tailwind.config.ts keeps the primary action the most present element on
      a deep-forest screen. `.btn-on-dark` is the light-green button for the
      static deep-forest marketing bands.
@@ -481,6 +475,7 @@
     @apply btn btn-md bg-brand-700 text-white shadow-sm
       hover:bg-brand-800 active:bg-brand-900
       dark:bg-brand-700 dark:text-home-night dark:hover:bg-brand-800 dark:active:bg-brand-600;
+    background-image: linear-gradient(180deg, rgb(20 81 60 / 0.18), rgb(15 61 46 / 0));
   }
 
   .btn-secondary {

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 50,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

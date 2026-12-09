@@ -38,7 +38,7 @@ export function ProviderHero({
       <View style={styles.content}>
         <View style={styles.top}>
           <View style={styles.brandRow}>
-            <View style={styles.brandDot} />
+            <View style={[styles.brandDot, { backgroundColor: colors.gold }]} />
             <Text style={[typography.eyebrow, { color: colors.white }]}>{eyebrow}</Text>
           </View>
           {action ? <View style={styles.action}>{action}</View> : null}
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   content: { gap: spacing.lg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  brandDot: { width: 7, height: 7, borderRadius: 4 },
   action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   copy: { gap: spacing.sm },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

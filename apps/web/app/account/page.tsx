@@ -41,7 +41,7 @@ const ROLE_LABEL: Record<string, MessageKey> = {
 };
 
 const ROLE_TONE: Record<string, string> = {
-  CLIENT: 'from-[#15803D] to-[#166534]',
+  CLIENT: 'from-[#1F8A5B] to-[#14513C]',
   PROVIDER: 'from-home-forest to-[#0B1712]',
   ADMIN: 'from-[#B45309] to-[#92400E]',
 };

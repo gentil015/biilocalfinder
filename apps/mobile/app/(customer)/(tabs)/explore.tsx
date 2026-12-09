@@ -1031,7 +1031,7 @@ const styles = StyleSheet.create({
   },
   heroContent: { gap: spacing.lg },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B8893B' },
   heroCopy: { gap: spacing.xs },
   heroSubtitle: { color: 'rgba(255,255,255,0.82)', maxWidth: 320 },
   location: {
@@ -1046,7 +1046,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: radius.md,
-    backgroundColor: '#E6F1EC',
+    backgroundColor: '#E3EDE6',
     alignItems: 'center',
     justifyContent: 'center',
   },

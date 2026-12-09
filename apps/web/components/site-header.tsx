@@ -37,6 +37,7 @@ export function SiteHeader() {
   const { isProvider, isAdmin } = useSession();
   const { translateMessage: tr } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const canGoBack = useCanGoBack();
 
   const links = navLinks(!!user);
@@ -55,6 +56,13 @@ export function SiteHeader() {
     setMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const isCurrent = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
@@ -62,7 +70,13 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-ink-200/60 bg-surface/90 backdrop-blur-xl supports-[backdrop-filter]:bg-surface/75">
+      <header
+        className={`sticky top-0 z-40 border-b transition-[background-color,box-shadow,border-color] duration-200 ${
+          scrolled
+            ? 'border-ink-200/70 bg-surface/92 shadow-[0_4px_24px_-12px_rgba(15,61,46,0.12)] backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80'
+            : 'border-transparent bg-canvas/95'
+        }`}
+      >
         <div className="page-shell flex h-14 items-center gap-2 sm:h-16 sm:gap-3 lg:h-[4.5rem]">
           {canGoBack && (
             <>

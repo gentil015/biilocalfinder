@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   heroContent: { gap: spacing.lg },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D8A64E' },
+  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B8893B' },
   heroAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1 },
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatarWrap: {

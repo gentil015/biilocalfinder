@@ -140,16 +140,16 @@ export function AuthShell({
                   <svg viewBox="0 0 260 220" className="relative h-full w-full" aria-hidden="true">
                     <defs>
                       <linearGradient id="authLine" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#86EFAC" stopOpacity="0.9" />
+                        <stop offset="0%" stopColor="#86DCAC" stopOpacity="0.9" />
                         <stop offset="100%" stopColor="#C9963F" stopOpacity="0.8" />
                       </linearGradient>
                     </defs>
                     <path d="M40 150 C70 120, 95 130, 125 95 S185 45, 220 58" fill="none" stroke="url(#authLine)" strokeWidth="2.5" strokeLinecap="round" />
                     <path d="M55 165 L125 95 L190 150" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" strokeDasharray="5 5" />
                     {[
-                      { cx: 40, cy: 150, c: '#86EFAC' },
+                      { cx: 40, cy: 150, c: '#86DCAC' },
                       { cx: 125, cy: 95, c: '#E7C98A' },
-                      { cx: 220, cy: 58, c: '#86EFAC' },
+                      { cx: 220, cy: 58, c: '#86DCAC' },
                       { cx: 190, cy: 150, c: '#A7F3D0' },
                       { cx: 55, cy: 165, c: '#A7F3D0' },
                     ].map((n, i) => (
@@ -160,9 +160,9 @@ export function AuthShell({
                       </g>
                     ))}
                     <g transform="translate(107 58)">
-                      <path d="M18 48s18-13.8 18-28A18 18 0 1 0 0 20c0 14.2 18 28 18 28Z" fill="#087F5B" />
+                      <path d="M18 48s18-13.8 18-28A18 18 0 1 0 0 20c0 14.2 18 28 18 28Z" fill="#0F3D2E" />
                       <circle cx="18" cy="20" r="7" fill="#ECFDF5" />
-                      <circle cx="18" cy="20" r="3" fill="#087F5B" />
+                      <circle cx="18" cy="20" r="3" fill="#0F3D2E" />
                     </g>
                   </svg>
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded-xl border border-white/10 bg-[#0b1712]/70 px-3 py-2 backdrop-blur-sm">

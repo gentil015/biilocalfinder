@@ -27,9 +27,10 @@ import './globals.css';
  * ratings, names, form labels — because at 12–15px across hundreds of
  * comparisons its legibility is hard to beat.
  *
- * Manrope is reserved for headings and the wordmark. It is slightly wider and
- * more geometric than Inter, so a page title reads as a deliberate heading
- * rather than as body copy that got scaled up.
+ * Fraunces (serif, variable, Latin-subset, self-hosted) is reserved for
+ * premium display moments: hero titles, provider names, and section headings.
+ * It gives the marketplace an editorial, trustworthy feel while Inter keeps
+ * the UI crisp. Kinyarwanda diacritics render under the Latin subset.
  *
  * Both are variable fonts, self-hosted rather than pulled from Google at build
  * time. `next/font/google` fetches on every build, which makes the build
@@ -46,12 +47,12 @@ const sans = localFont({
 });
 
 const display = localFont({
-  src: './fonts/Manrope-Variable.woff2',
-  weight: '200 800',
+  src: './fonts/Fraunces-Variable.woff2',
+  weight: '100 900',
   style: 'normal',
   variable: '--font-display',
   display: 'swap',
-  fallback: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+  fallback: ['Georgia', 'Times New Roman', 'serif'],
 });
 
 const siteVerification: Metadata['verification'] = {

@@ -73,22 +73,29 @@ function LoginForm() {
       asideFooter={t('login.asideCities')}
       points={AUTH_POINTS_CLIENT}
     >
-      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/80 bg-surface/95 p-6 shadow-[0_24px_80px_-40px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.02] backdrop-blur-sm sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-500/10 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-[#c9963f]/10 blur-3xl" aria-hidden="true" />
+      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/70 bg-surface/96 p-6 shadow-[0_28px_90px_-44px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.03] backdrop-blur-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-brand-500/[0.08] blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-16 -left-12 h-44 w-44 rounded-full bg-[#c9963f]/[0.07] blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/25 to-transparent" aria-hidden="true" />
 
         <div className="relative">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
-            {t('login.eyebrow')}
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-500 shadow-[0_0_0_4px_rgba(34,197,94,0.10)]" aria-hidden="true" />
+                {t('login.eyebrow')}
+              </p>
+              <h2 className="mt-3 font-display text-[1.9rem] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink-950 sm:text-[2.1rem]">
+                {t('login.title')}
+              </h2>
+              <p className="mt-2.5 max-w-[30rem] text-[15px] leading-7 text-ink-500">{t('login.description')}</p>
+            </div>
+            <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand-200/70 bg-brand-50/80 text-brand-700 shadow-sm sm:flex">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
           </div>
 
-          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">
-            {t('login.title')}
-          </h2>
-          <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">{t('login.description')}</p>
-
-          <form onSubmit={onSubmit} className="mt-8 space-y-5">
+          <form onSubmit={onSubmit} className="mt-7 space-y-5">
             {justReset && (
               <div
                 className="flex items-start gap-3 rounded-2xl border border-success-200/80 bg-success-50/90 px-4 py-3 text-sm text-success-800"
@@ -157,17 +164,20 @@ function LoginForm() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4">
-              <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm text-ink-600">
+            <div className="flex items-center justify-between gap-4 pt-0.5">
+              <label className="group inline-flex cursor-pointer items-center gap-2.5 text-[13px] text-ink-600">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-ink-300 text-brand-600 accent-brand-600 focus:ring-brand-500/20"
+                  className="h-4 w-4 rounded-[5px] border-ink-300 text-brand-600 accent-brand-600 ring-offset-surface focus:ring-2 focus:ring-brand-500/20"
                 />
-                <span>{t('auth.rememberMe')}</span>
+                <span className="transition-colors group-hover:text-ink-800">{t('auth.rememberMe')}</span>
               </label>
-              <span className="hidden text-xs text-ink-400 sm:inline">{t('auth.secureSignIn')}</span>
+              <span className="hidden items-center gap-1.5 text-[12px] text-ink-400 sm:inline-flex">
+                <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('auth.secureSignIn')}
+              </span>
             </div>
 
             {error && (
@@ -177,7 +187,7 @@ function LoginForm() {
               </div>
             )}
 
-            <button type="submit" disabled={loading} className="auth-submit">
+            <button type="submit" disabled={loading} className="auth-submit group">
               {loading ? (
                 <>
                   <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -185,19 +195,21 @@ function LoginForm() {
                 </>
               ) : (
                 <>
-                  {t('login.submit')}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  <span>{t('login.submit')}</span>
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                 </>
               )}
             </button>
           </form>
 
-          <GoogleAuthButton mode="login" next={next} onError={setError} />
+          <div className="mt-1">
+            <GoogleAuthButton mode="login" next={next} onError={setError} />
+          </div>
 
-          <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-ink-400">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600/80" aria-hidden="true" />
+          <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-ink-100 bg-ink-25/70 px-3.5 py-3 text-[12px] leading-relaxed text-ink-500">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600/80" aria-hidden="true" />
             <span>{t('auth.securityNote')}</span>
-          </p>
+          </div>
         </div>
       </div>
     </AuthShell>

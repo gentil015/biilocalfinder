@@ -36,10 +36,12 @@ export function GoogleAuthButton({
 
   return (
     <GoogleOAuthProvider clientId={clientId}>
-      <div className="mt-5">
-        <div className="relative mb-4">
-          <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-ink-200" /></div>
-          <div className="relative flex justify-center text-xs"><span className="bg-surface px-3 text-ink-500">or continue with</span></div>
+      <div className="mt-6">
+        <div className="relative mb-5">
+          <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-ink-200/80" /></div>
+          <div className="relative flex justify-center">
+            <span className="bg-surface px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">or continue with</span>
+          </div>
         </div>
         <div className={loading ? 'pointer-events-none opacity-70' : ''}>
           <GoogleLogin

@@ -65,8 +65,8 @@ export function AuthShell({
         <div className="absolute bottom-[-8%] left-[35%] h-72 w-72 rounded-full bg-[#c9963f]/10 blur-3xl" />
       </div>
 
-      {/* LEFT / TOP: brand experience */}
-      <section className="relative flex flex-col border-white/10 px-5 pb-6 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 lg:h-full lg:overflow-y-auto lg:border-r lg:px-10 lg:py-8 xl:px-14">
+      {/* LEFT / TOP: brand experience (desktop). On mobile we keep a compact header and show the form first. */}
+      <section className="relative flex flex-col border-white/10 px-5 pb-3 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-8 lg:h-full lg:overflow-y-auto lg:border-r lg:px-10 lg:pb-8 lg:pt-8 xl:px-14">
         <div className="relative z-10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {canGoBack ? <BackButton variant="icon" label="Back" fallbackHref="/" className="text-white/80 hover:bg-white/10 hover:text-white lg:hidden" /> : null}
@@ -77,7 +77,7 @@ export function AuthShell({
           </div>
         </div>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col justify-center py-8 lg:mx-0 lg:max-w-lg lg:py-8">
+        <div className="relative z-10 mx-auto hidden w-full max-w-xl flex-1 flex-col justify-center py-8 lg:mx-0 lg:flex lg:max-w-lg lg:py-8">
           <p className="inline-flex w-fit items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200/90 shadow-[0_0_0_1px_rgba(255,255,255,0.02)] backdrop-blur-sm">
             <Sparkles className="h-3.5 w-3.5 text-[#e7c98a]" aria-hidden="true" />
             {eyebrow}
@@ -193,7 +193,7 @@ export function AuthShell({
           </ul>
         </div>
 
-        <div className="relative z-10 mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/10 pt-5 text-xs text-white/55">
+        <div className="relative z-10 mt-6 hidden flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/10 pt-5 text-xs text-white/55 lg:flex">
           {trustStats.map(({ icon: Icon, label }) => (
             <span key={label} className="inline-flex items-center gap-2">
               <Icon className="h-3.5 w-3.5 text-emerald-200/80" aria-hidden="true" />
@@ -205,14 +205,14 @@ export function AuthShell({
       </section>
 
       {/* RIGHT / BOTTOM: form */}
-      <section className="relative flex min-h-[60dvh] flex-col bg-canvas px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 text-ink-900 sm:px-8 lg:h-full lg:min-h-0 lg:justify-center lg:overflow-y-auto lg:px-10 lg:py-8 xl:px-14">
+      <section className="relative flex min-h-[calc(100dvh-4.5rem)] flex-col bg-canvas px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 text-ink-900 sm:px-8 lg:h-full lg:min-h-0 lg:justify-center lg:overflow-y-auto lg:px-10 lg:py-8 xl:px-14">
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
           <div className="absolute -top-24 right-[-5%] h-72 w-72 rounded-full bg-brand-500/10 blur-3xl" />
           <div className="absolute bottom-0 left-[-10%] h-72 w-72 rounded-full bg-[#c9963f]/10 blur-3xl" />
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/20 to-transparent lg:hidden" />
         </div>
 
-        <div className="relative mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-2">
+        <div className="relative mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-start pt-1 sm:justify-center lg:py-2">
           <div className="mb-5 hidden items-center justify-between gap-4 lg:flex">
             <div>
               {canGoBack ? <BackButton variant="link" label="Back" fallbackHref="/" /> : <span className="block h-5" />}
@@ -240,7 +240,7 @@ export function AuthShell({
           </div>
         </div>
 
-        <p className="relative mt-6 text-center text-[11px] text-ink-400 lg:hidden">{asideFooter}</p>
+        <p className="relative mt-5 text-center text-[11px] text-ink-400 lg:hidden">{asideFooter}</p>
       </section>
     </main>
   );

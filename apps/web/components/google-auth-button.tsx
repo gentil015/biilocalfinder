@@ -1,7 +1,7 @@
 'use client';
 
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, authApi, type GoogleOnboardingRequired } from '@/lib/api';
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useAuth, homeForRole } from '@/components/auth-provider';
@@ -25,6 +25,25 @@ export function GoogleAuthButton({
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const { login: adoptSession } = useAuth();
   const [loading, setLoading] = useState(false);
+  const googleWrapRef = useRef<HTMLDivElement>(null);
+  const [googleWidth, setGoogleWidth] = useState(360);
+
+  useEffect(() => {
+    const el = googleWrapRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = Math.floor(el.getBoundingClientRect().width);
+      if (w > 0) setGoogleWidth(Math.min(w, 400));
+    };
+    update();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
   const [pendingLink, setPendingLink] = useState<{ idToken: string; email: string } | null>(null);
   const [linkPassword, setLinkPassword] = useState('');
   const [showLinkPassword, setShowLinkPassword] = useState(false);
@@ -43,7 +62,7 @@ export function GoogleAuthButton({
             <span className="bg-surface px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">or continue with</span>
           </div>
         </div>
-        <div className={loading ? 'pointer-events-none opacity-70' : ''}>
+        <div ref={googleWrapRef} className={`flex min-h-[44px] w-full justify-center ${loading ? 'pointer-events-none opacity-70' : ''}`}>
           <GoogleLogin
             onSuccess={async (credentialResponse) => {
               const idToken = credentialResponse.credential;
@@ -115,10 +134,11 @@ export function GoogleAuthButton({
             onError={() => onError?.('Google sign-in was cancelled or failed.')}
             useOneTap={mode === 'login'}
             theme="outline"
-            shape="rectangular"
+            shape="pill"
             size="large"
-            width="100%"
-            text={mode === 'register' ? 'signup_with' : 'signin_with'}
+            width={googleWidth}
+            text={mode === 'register' ? 'signup_with' : 'continue_with'}
+            logo_alignment="left"
           />
         </div>
         {pendingOnboarding ? (

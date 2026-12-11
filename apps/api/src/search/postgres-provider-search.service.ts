@@ -1,6 +1,9 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEFAULT_COUNTRY_CODE, normalizeCountryCode } from '../common/country';
+import { isFeatureEnabled } from '../common/feature-flags';
+import { getLaunchRegion, isLiveRegion } from '../common/launch-regions';
 import { SearchProvidersDto } from './dto/search-providers.dto';
 import {
   ProviderSearchResult,
@@ -194,14 +197,24 @@ export class PostgresProviderSearchService implements ProviderSearchService {
     const page = params.page ?? 1;
     const limit = params.limit ?? 20;
     const offset = (page - 1) * limit;
+    const nearbyEnabled = isFeatureEnabled('NEARBY_DISCOVERY');
+    const requestedRadius = params.radiusKm ?? (nearbyEnabled ? 25 : 15);
+    const countryCode = normalizeCountryCode((params as any).countryCode ?? DEFAULT_COUNTRY_CODE);
+    // Only live regions return providers; waitlist/off return empty (handled by caller/UI).
+    const regionLive = isLiveRegion(countryCode);
     // Coordinates only take effect if the database can actually do radius
     // search. Probed once per process; when unsupported they are treated as
     // absent so the query below never references PostGIS columns or functions.
     const geoSupported = params.lat != null && params.lng != null && (await this.hasGeoSupport());
     const hasGeo = geoSupported;
+    // Nearest-first discovery when enabled and location is known (safe fallback to recommended otherwise).
+    if (nearbyEnabled && hasGeo && !params.sort) {
+      (params as any).sort = 'nearest';
+    }
 
     const conditions: Prisma.Sql[] = [
       Prisma.sql`p."verificationStatus" != 'SUSPENDED'`,
+      Prisma.sql`p."countryCode" = ${countryCode}`,
       Prisma.sql`NOT EXISTS (
         SELECT 1
         FROM account_restrictions ar
@@ -317,7 +330,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
       // still show up even if the blanket radius filter wouldn't catch them.
       conditions.push(
         Prisma.sql`(
-          (l.geom IS NOT NULL AND ST_DWithin(l.geom, ST_SetSRID(ST_MakePoint(${params.lng}, ${params.lat}), 4326)::geography, ${(params.radiusKm ?? 15) * 1000}))
+          (l.geom IS NOT NULL AND ST_DWithin(l.geom, ST_SetSRID(ST_MakePoint(${params.lng}, ${params.lat}), 4326)::geography, ${requestedRadius * 1000}))
           OR EXISTS (
             SELECT 1 FROM service_areas sa_q
             WHERE sa_q."providerId" = p.id
@@ -377,6 +390,9 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         )`
       : Prisma.sql`NULL`;
 
+    if (!regionLive) {
+      return { items: [], total: 0, page, limit, meta: { countryCode, regionStatus: getLaunchRegion(countryCode).status } } as any;
+    }
     const rows = await this.prisma.$queryRaw<Row[]>`
       SELECT
         p.id,

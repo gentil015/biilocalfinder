@@ -17,6 +17,7 @@ import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import { formatMoney, humanize } from '@/src/utils/format';
+import { DEFAULT_CURRENCY } from '@/src/constants/config';
 
 type CompareAvailability = NonNullable<CompareProvider['availability']> & { todayHours?: string | null };
 
@@ -90,7 +91,7 @@ const ROWS: CompareRow[] = [
   {
     key: 'price',
     label: 'Starting price',
-    render: (provider) => <CellText>{formatMoney(provider.startingPrice, provider.currency ?? 'RWF')}</CellText>,
+    render: (provider) => <CellText>{formatMoney(provider.startingPrice, provider.currency ?? DEFAULT_CURRENCY)}</CellText>,
   },
   {
     key: 'availability',

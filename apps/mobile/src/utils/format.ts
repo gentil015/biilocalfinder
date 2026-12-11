@@ -39,11 +39,23 @@ function safeTimeFormat(date: Date, locales: string[], options: Intl.DateTimeFor
   return date.toISOString().slice(11, 16);
 }
 
+const CURRENCY_LOCALE: Record<string, string> = {
+  RWF: 'en-RW', KES: 'en-KE', UGX: 'en-UG', TZS: 'en-TZ', BIF: 'fr-BI', CDF: 'fr-CD',
+  NGN: 'en-NG', GHS: 'en-GH', ZAR: 'en-ZA', USD: 'en-US', GBP: 'en-GB', CAD: 'en-CA',
+  EUR: 'en-IE', INR: 'en-IN', JPY: 'ja-JP', AUD: 'en-AU',
+};
+
 export function formatMoney(amount?: number | string | null, currency = DEFAULT_CURRENCY): string {
   if (amount === null || amount === undefined || amount === '') return 'Price on request';
   const value = typeof amount === 'number' ? amount : Number(amount);
   if (!Number.isFinite(value)) return 'Price on request';
-  return `${currency} ${safeLocaleString(Math.round(value), ['en-RW', 'en-US'])}`;
+  const code = (currency || DEFAULT_CURRENCY).toUpperCase();
+  const locale = CURRENCY_LOCALE[code] || 'en-US';
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: code, maximumFractionDigits: 0 }).format(Math.round(value));
+  } catch {
+    return `${code} ${safeLocaleString(Math.round(value), [locale, 'en-US'])}`;
+  }
 }
 
 export function formatDate(value?: string | null): string {

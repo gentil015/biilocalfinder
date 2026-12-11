@@ -59,6 +59,7 @@ export default function CompleteGoogleScreen() {
         role,
         termsAccepted: true,
         termsVersion: CURRENT_TERMS_VERSION,
+        countryCode: 'RW',
       });
       await signIn(tokens);
       const currentRole = useAuthStore.getState().user?.role;

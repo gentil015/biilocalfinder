@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, CreditCard, RefreshCcw, ArrowUpRight } from 'lucide-react';
 import { subscriptionsApi } from '@/lib/api';
 import { LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
+import { formatCurrency } from '@/lib/format';
 
 export default function BillingPage({ params }: { params: { workspaceId: string } }) {
   void params;
@@ -65,7 +66,7 @@ export default function BillingPage({ params }: { params: { workspaceId: string 
               <p className="text-xs font-bold uppercase tracking-wide text-ink-500">Plan</p>
               <p className="mt-1 font-display text-2xl font-extrabold text-brand-700">{currentPlan?.name}</p>
               <p className="mt-1 text-sm text-ink-600">
-                {currentPlan?.currency ?? 'RWF'} {Number(currentPlan?.price ?? 0).toLocaleString()}/month
+                {formatCurrency(Number(currentPlan?.price ?? 0), currentPlan?.currency ?? 'RWF', undefined, { maximumFractionDigits: 0 })}/month
               </p>
             </div>
             <div>

@@ -1,3 +1,4 @@
+import { formatCurrency } from './format';
 export type MarketplaceCategory = {
   slug: string;
   name: string;
@@ -114,14 +115,13 @@ export function categoryImageForText(text?: string | null): string {
   return match?.image ?? '/images/categories/provider.webp';
 }
 
-export function formatMoney(value: number | null | undefined, currency?: string | null): string | null {
+export function formatMoney(value: number | null | undefined, currency?: string | null, locale?: string): string | null {
   if (value == null || !Number.isFinite(Number(value))) return null;
-  const code = currency || 'RWF';
-  return `${code} ${Number(value).toLocaleString('en-US')}`;
+  return formatCurrency(value, currency || 'RWF', locale);
 }
 
-export function startingPriceLabel(value: number | null | undefined, currency?: string | null): string {
-  const money = formatMoney(value, currency);
+export function startingPriceLabel(value: number | null | undefined, currency?: string | null, locale?: string): string {
+  const money = formatMoney(value, currency, locale);
   return money ? `From ${money}` : 'Contact for pricing';
 }
 

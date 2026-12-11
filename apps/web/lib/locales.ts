@@ -859,9 +859,9 @@ const EN = {
     'Providers use this to check availability. You can agree on a different day in chat.',
   'requests.new.dateRequired': 'Choose the date you need the work done.',
   'requests.new.datePast': 'Choose today or a later date.',
-  'requests.new.budget': 'Budget (RWF)',
-  'requests.new.budgetMinAria': 'Minimum budget in RWF',
-  'requests.new.budgetMaxAria': 'Maximum budget in RWF',
+  'requests.new.budget': 'Budget',
+  'requests.new.budgetMinAria': 'Minimum budget',
+  'requests.new.budgetMaxAria': 'Maximum budget',
   'requests.new.minimum': 'Minimum',
   'requests.new.maximum': 'Maximum',
   'requests.new.budgetInverted': 'The maximum needs to be at least the minimum.',
@@ -901,9 +901,9 @@ const EN = {
     'Providers who match this request will be notified. You are never charged at this step.',
   'requests.new.errorService': 'Please choose a service.',
   'requests.new.errorCreate': 'Could not create request',
-  'requests.new.budgetRange': '{min} – {max} RWF',
-  'requests.new.budgetUpTo': 'Up to {max} RWF',
-  'requests.new.budgetFrom': 'From {min} RWF',
+  'requests.new.budgetRange': '{min} – {max}',
+  'requests.new.budgetUpTo': 'Up to {max}',
+  'requests.new.budgetFrom': 'From {min}',
   'requests.new.budgetUnspecified': 'Not specified',
   'requests.new.yes': 'Yes',
   'requests.new.no': 'No',
@@ -1745,7 +1745,7 @@ const RW: Record<MessageKey, string> = {
     'Abatanga serivisi bakoresha iyi tariki kureba niba bahari. Ushobora kumvikana ku indi tariki mu kiganiro.',
   'requests.new.dateRequired': 'Hitamo itariki ukenera ako kazi.',
   'requests.new.datePast': 'Hitamo uyu munsi cyangwa itariki iri imbere.',
-  'requests.new.budget': 'Ingengo (RWF)',
+  'requests.new.budget': 'Ingengo',
   'requests.new.budgetMinAria': 'Ntoya',
   'requests.new.budgetMaxAria': 'Nini',
   'requests.new.minimum': 'Ntoya',
@@ -1781,9 +1781,9 @@ const RW: Record<MessageKey, string> = {
   'requests.new.footerOpen': 'Bamenyeshwa',
   'requests.new.errorService': 'Hitamo serivisi',
   'requests.new.errorCreate': 'Ntibyagenze neza',
-  'requests.new.budgetRange': '{min} – {max} RWF',
-  'requests.new.budgetUpTo': 'Kugeza {max} RWF',
-  'requests.new.budgetFrom': 'Kuva {min} RWF',
+  'requests.new.budgetRange': '{min} – {max}',
+  'requests.new.budgetUpTo': 'Kugeza {max}',
+  'requests.new.budgetFrom': 'Kuva {min}',
   'requests.new.budgetUnspecified': 'Nta makuru yatanzwe',
   'requests.new.yes': 'Yego',
   'requests.new.no': 'Oya',
@@ -2165,7 +2165,7 @@ const PROVIDER_COPY_RW: Record<string, string> = {
   'Availability status': 'Uko uhagaze ku bijyanye no kubona akazi',
   'Available': 'Ndaboneka',
   'Back to marketplace': 'Subira ku rubuga rwo gushaka serivisi',
-  'Base price (RWF)': 'Igiciro fatizo (RWF)',
+  'Base price (RWF)': 'Igiciro fatizo',
   'Basics': 'Amakuru y’ibanze',
   'Block': 'Funga',
   "Block a specific date (already booked) or open up a day you're normally off — this overrides your weekly hours for that date only.": 'Funga itariki ufitiye akazi cyangwa ufungure umunsi wari warafunze. Ibi bihindura amasaha y’uwo munsi gusa.',
@@ -2458,7 +2458,7 @@ const PROVIDER_COPY_RW_EXTRA: Record<string, string> = {
   'Send a quote': 'Tanga igiciro',
   'Dates are optional — leave them blank if you want the client to decide.':
     'Amatariki si ngombwa — ushobora kuyarekera ubusa kugira ngo umukiriya abe ari we uyahitamo.',
-  'Price (RWF)': 'Igiciro (RWF)',
+  'Price (RWF)': 'Igiciro',
   'Estimated duration': 'Igihe giteganyijwe',
   'e.g. 2 days': 'Urugero: iminsi 2',
   'Proposed date': 'Itariki uteganya',
@@ -2494,7 +2494,7 @@ const PROVIDER_COPY_RW_EXTRA: Record<string, string> = {
   'Decline': 'Anga',
   'Accept counter': 'Emera igiciro gishya',
   'Propose a different price': 'Tanga ikindi giciro',
-  'Counter price in RWF': 'Igiciro gishya muri RWF',
+  'Counter price in RWF': 'Igiciro gishya',
   'Message': 'Ubutumwa',
   'Message (optional)': 'Ubutumwa (si ngombwa)',
   'Propose': 'Tanga',
@@ -2795,10 +2795,10 @@ export function translateMessage(locale: LocaleCode, message: string): string {
   if (bookingReminderClient) return `Gahunda yawe ya ${bookingReminderClient[1]} na ${bookingReminderClient[2]} iri hafi, ku wa ${bookingReminderClient[3]}.`;
   const bookingReminderProvider = message.match(/^You have a (.+) booking scheduled for (.+)\.$/);
   if (bookingReminderProvider) return `Ufite gahunda ya ${bookingReminderProvider[1]} iteganyijwe ku wa ${bookingReminderProvider[2]}.`;
-  const priceProposal = message.match(/^A new price of (.+) RWF was proposed$/);
-  if (priceProposal) return `Hatanzwe igiciro gishya cya ${priceProposal[1]} RWF`;
-  const acceptedPrice = message.match(/^(.+) RWF was accepted$/);
-  if (acceptedPrice) return `Igiciro cya ${acceptedPrice[1]} RWF cyemewe`;
+  const priceProposal = message.match(/^A new price of (.+?)(?:\s+[A-Z]{3})? was proposed$/);
+  if (priceProposal) return `Hatanzwe igiciro gishya cya ${priceProposal[1]}`;
+  const acceptedPrice = message.match(/^(.+?)(?:\s+[A-Z]{3})? was accepted$/);
+  if (acceptedPrice) return `Igiciro cya ${acceptedPrice[1]} cyemewe`;
   const messageName = message.match(/^New message on your dispute$/);
   if (messageName) return 'Ubutumwa bushya ku kibazo watanze';
   return message;

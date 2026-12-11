@@ -56,7 +56,7 @@ export class SearchProvidersDto {
   @IsLongitude()
   lng?: number;
 
-  @ApiPropertyOptional({ default: 15 })
+  @ApiPropertyOptional({ default: 15, description: 'Radius in km. Existing default 15; global nearest-first mode uses 25 when enabled client-side.' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -133,4 +133,9 @@ export class SearchProvidersDto {
   @Min(1)
   @Max(50)
   limit?: number = 20;
+
+  @ApiPropertyOptional({ description: 'Optional ISO country code guardrail (e.g. RW). When omitted, defaults to RW for backward compatibility.' })
+  @IsOptional()
+  @IsString()
+  countryCode?: string;
 }

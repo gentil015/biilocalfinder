@@ -17,6 +17,8 @@ type StoredOnboarding = {
   firstName?: string;
   lastName?: string;
   next?: string | null;
+  role?: 'CLIENT' | 'PROVIDER';
+  countryCode?: string;
   createdAt?: number;
 };
 
@@ -54,6 +56,7 @@ function CompleteGoogleForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<StoredOnboarding | null>(null);
+  const [countryCode, setCountryCode] = useState('RW');
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -72,15 +75,17 @@ function CompleteGoogleForm() {
       setState(null);
       return;
     }
-    const merged: StoredOnboarding & { role?: 'CLIENT' | 'PROVIDER' } = {
+    const merged: StoredOnboarding = {
       onboardingToken,
       email: stored?.email,
       firstName: stored?.firstName,
       lastName: stored?.lastName,
       next: nextFromUrl ?? stored?.next ?? null,
       role: requestedRole,
+      countryCode: stored?.countryCode || 'RW',
       createdAt: stored?.createdAt ?? Date.now(),
     };
+    setCountryCode(merged.countryCode || 'RW');
     setState(merged);
     try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch {}
     // Remove token from URL to reduce leakage via history/referrers.
@@ -111,6 +116,7 @@ function CompleteGoogleForm() {
         role,
         termsAccepted: true,
         termsVersion: CURRENT_TERMS_VERSION,
+        countryCode,
       });
       const me = await adoptSession(tokens).catch(() => null);
       if (!me) {
@@ -156,6 +162,13 @@ function CompleteGoogleForm() {
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
             <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
             Google sign-in
+          </div>
+
+          <div className="mt-4">
+            <label className="auth-label" htmlFor="google-country">Country</label>
+            <select id="google-country" className="auth-input" value={countryCode} onChange={(e)=>setCountryCode(e.target.value)}>
+              {['RW','KE','UG','TZ','BI','CD','NG','GH','ZA','US','GB','CA','FR','DE','IN'].map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
           </div>
           <div className="mb-4 flex items-center gap-2 text-xs font-semibold text-ink-500">
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white">1</span>

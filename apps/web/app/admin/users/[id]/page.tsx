@@ -31,9 +31,12 @@ import { EmptyState, LoadingBlock, PageHeader, Panel, StatCard } from '@/compone
 
 const PROVIDER_TYPES = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
 
+import { formatCurrency } from '@/lib/format';
 function formatMoney(value: string | number | null | undefined, currency = 'RWF') {
-  if (value == null) return '—';
-  return `${Number(value).toLocaleString()} ${currency}`;
+  if (value == null || value === '') return '—';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return formatCurrency(n, currency, undefined, { maximumFractionDigits: 0 });
 }
 
 function formatDate(value: string | null | undefined) {

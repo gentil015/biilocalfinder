@@ -15,12 +15,14 @@ export function GoogleAuthButton({
   termsAccepted = false,
   next,
   onError,
+  countryCode,
 }: {
   mode: 'login' | 'register';
   role?: Role;
   termsAccepted?: boolean;
   next?: string | null;
   onError?: (message: string) => void;
+  countryCode?: string;
 }) {
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const { login: adoptSession } = useAuth();
@@ -80,6 +82,7 @@ export function GoogleAuthButton({
                   ...(mode === 'register' && termsAccepted
                     ? { termsAccepted: true as const, termsVersion: CURRENT_TERMS_VERSION }
                     : {}),
+                  ...(countryCode ? { countryCode } : {}),
                 });
                 if (result && typeof result === 'object' && 'requiresOnboarding' in result && (result as GoogleOnboardingRequired).requiresOnboarding) {
                   const pending = result as GoogleOnboardingRequired;

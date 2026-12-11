@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { Equals, IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import { Equals, IsEmail, IsIn, IsOptional, IsString, Matches, MinLength } from 'class-validator';
 import { CURRENT_TERMS_VERSION } from '../../legal/terms.constants';
 
 // Only these two roles can ever self-register. ADMIN accounts are
@@ -47,6 +47,13 @@ export class RegisterDto {
   @ApiProperty()
   @IsString()
   lastName: string;
+
+  @ApiPropertyOptional({ description: 'ISO 3166-1 alpha-2 country code. Defaults to RW on the server when omitted.', example: 'RW', default: 'RW' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @Matches(/^[A-Z]{2}$/)
+  countryCode?: string;
 
   @ApiProperty({ enum: REGISTERABLE_ROLES })
   @IsIn(REGISTERABLE_ROLES)

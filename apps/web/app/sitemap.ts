@@ -20,6 +20,12 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
     priority: 0.9,
   },
   {
+    url: absoluteUrl('/global'),
+    lastModified: LAST_MODIFIED,
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  },
+  {
     url: absoluteUrl('/become-a-provider'),
     lastModified: LAST_MODIFIED,
     changeFrequency: 'weekly',

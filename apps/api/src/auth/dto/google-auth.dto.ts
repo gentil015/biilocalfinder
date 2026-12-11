@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Equals, IsIn, IsOptional, IsString } from 'class-validator';
+import { Equals, IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { CURRENT_TERMS_VERSION } from '../../legal/terms.constants';
 import { REGISTERABLE_ROLES, type RegisterableRole } from './register.dto';
 
@@ -23,4 +24,11 @@ export class GoogleAuthDto {
   @IsString()
   @Equals(CURRENT_TERMS_VERSION)
   termsVersion?: string;
+
+  @ApiPropertyOptional({ example: 'RW', description: 'Optional country code for new account; defaults to RW server-side.' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @Matches(/^[A-Z]{2}$/)
+  countryCode?: string;
 }

@@ -33,9 +33,10 @@ import { SaveSearchButton } from '@/components/save-search-button';
 import { CompareTray, useCompareSelection } from '@/components/compare-tray';
 import { SearchResultsMap } from '@/components/search-results-map';
 import { useI18n } from '@/components/locale-provider';
+import { formatCurrency, DEFAULT_CURRENCY } from '@/lib/format';
 import type { MessageKey } from '@/lib/locales';
 
-const RADIUS_OPTIONS_KM = [5, 10, 25, 50];
+const RADIUS_OPTIONS_KM = [25, 50, 100];
 
 type SortOption =
   | 'recommended'
@@ -145,7 +146,7 @@ function SearchResults() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [radiusKm, setRadiusKm] = useState<number | undefined>();
+  const [radiusKm, setRadiusKm] = useState<number | undefined>(25);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -450,7 +451,7 @@ function SearchResults() {
               aria-pressed={maxPrice === price}
               className={`chip-interactive ${maxPrice === price ? 'chip-active' : ''}`}
             >
-              Under RWF {price.toLocaleString()}
+              {`Under ${formatCurrency(price, DEFAULT_CURRENCY)}`}
             </button>
           ))}
         </div>
@@ -651,13 +652,13 @@ function SearchResults() {
               </div>
               <p className="mt-4 text-sm font-bold text-ink-900">{translateMessage('No providers match these filters')}</p>
               <p className="mt-1.5 max-w-xs text-sm text-ink-500">
-                {translateMessage('Try a broader search term, or clear a filter or two to widen the results.')}
+                {translateMessage('Try widening your radius, or clear a filter. If no provider is nearby yet, invite one or join the waitlist.')}
               </p>
-              {(activeFilterCount > 0 || query || aiState !== 'off') && (
-                <button onClick={clearAll} className="btn-secondary btn-sm mt-5">
-                  {translateMessage('Clear filters')}
-                </button>
-              )}
+              <div className="mt-5 flex flex-wrap gap-2 justify-center">
+                {(activeFilterCount > 0 || query || aiState !== 'off') && <button onClick={clearAll} className="btn-secondary btn-sm">{translateMessage('Clear filters')}</button>}
+                <a href="/global" className="btn-secondary btn-sm">Invite a provider</a>
+                <a href="/global#waitlist" className="btn-primary btn-sm">Notify me</a>
+              </div>
             </div>
           )}
 

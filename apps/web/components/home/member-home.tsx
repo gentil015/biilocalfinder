@@ -307,7 +307,7 @@ export function MemberHome() {
                 yearsOfExperience: p.yearsOfExperience,
                 distanceKm: null,
                 startingPrice: null,
-                currency: 'RWF',
+                currency: (p as any).currency || 'RWF',
                 latitude: p.location?.latitude ?? null,
                 longitude: p.location?.longitude ?? null,
               }}

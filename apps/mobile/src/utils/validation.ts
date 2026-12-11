@@ -15,6 +15,7 @@ export const registerSchema = z
     lastName: z.string().trim().min(2, 'Enter your last name'),
     email: emailSchema,
     phone: z.string().trim().optional(),
+    countryCode: z.string().trim().length(2).optional().default('RW'),
     password: passwordSchema,
     role: z.enum(['CLIENT', 'PROVIDER']),
     termsAccepted: z.literal(true),

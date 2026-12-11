@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth, useSession } from '@/components/auth-provider';
+import { ConnectedAccounts } from '@/components/connected-accounts';
 import { LoadingBlock } from '@/components/ui/page';
 import { usersApi } from '@/lib/api';
 import { localeMeta } from '@/lib/locales';
@@ -373,6 +374,8 @@ export default function AccountPage() {
               ))}
             </ul>
           </section>
+
+          <ConnectedAccounts />
         </div>
 
         {/* Right: workspace + session, aligned to the left column height */}
@@ -435,6 +438,27 @@ export default function AccountPage() {
             </div>
           </section>
 
+
+          <section className="surface-card">
+            <div className="flex items-center gap-2.5 border-b border-ink-900/10 px-5 py-4">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h2 className="card-title">Display currency</h2>
+            </div>
+            <div className="p-5 sm:p-6">
+              <p className="text-sm leading-relaxed text-ink-600">Choose how prices are displayed. This does not change actual payment or transaction currency.</p>
+              <div className="mt-4 flex gap-3">
+                <select id="displayCurrency" defaultValue={(user as any)?.displayCurrency || ''} className="auth-input max-w-xs" onChange={async (e)=>{
+                  const value = e.target.value || null;
+                  try { await usersApi.updateMe({ displayCurrency: value }); window.location.reload(); } catch {}
+                }}>
+                  <option value="">Default for country</option>
+                  {['RWF','USD','EUR','GBP','KES','UGX','TZS','NGN','GHS','ZAR','CAD','AUD','JPY','INR','BIF','CDF'].map(c=><option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
+          </section>
           <section className="surface-card flex flex-1 flex-col">
             <div className="flex items-center gap-2.5 border-b border-ink-900/10 px-5 py-4">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-100 text-ink-600">

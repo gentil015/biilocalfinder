@@ -10,6 +10,7 @@ export interface RegisterDto {
   termsAccepted: true;
   termsVersion: string;
   phone?: string;
+  countryCode?: string;
 }
 
 export interface LoginDto {
@@ -22,6 +23,7 @@ export interface GoogleAuthDto {
   role?: 'CLIENT' | 'PROVIDER';
   termsAccepted?: true;
   termsVersion?: string;
+  countryCode?: string;
 }
 
 export interface GoogleLinkDto {
@@ -34,6 +36,17 @@ export interface GoogleCompleteDto {
   role: 'CLIENT' | 'PROVIDER';
   termsAccepted: true;
   termsVersion: string;
+  countryCode?: string;
+}
+
+export interface GoogleDisconnectDto {
+  password?: string;
+}
+
+export interface GoogleLinkStatus {
+  linked: boolean;
+  googleEmail: string | null;
+  hasPassword: boolean;
 }
 
 export type GoogleAuthResult = AuthTokens | {
@@ -60,6 +73,14 @@ export const authApi = {
 
   googleComplete: (dto: GoogleCompleteDto) =>
     apiRequest<AuthTokens>('/auth/google/complete', { method: 'POST', body: JSON.stringify(dto), auth: false }),
+
+  googleStatus: () => apiRequest<GoogleLinkStatus>('/auth/google/status'),
+
+  googleConnect: (dto: { idToken: string }) =>
+    apiRequest<GoogleLinkStatus>('/auth/google/connect', { method: 'POST', body: JSON.stringify(dto) }),
+
+  googleDisconnect: (dto: GoogleDisconnectDto = {}) =>
+    apiRequest<GoogleLinkStatus>('/auth/google/disconnect', { method: 'POST', body: JSON.stringify(dto) }),
 
   logout: (refreshToken: string) =>
     apiRequest<null>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),

@@ -22,10 +22,12 @@ import {
 import { subscriptionsApi, type SubscriptionPlan } from '@/src/services/api/endpoints/subscriptions';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { formatMoney } from '@/src/utils/format';
+import { DEFAULT_CURRENCY } from '@/src/constants/config';
 
 function planPrice(plan: SubscriptionPlan) {
   const amount = Number(plan.price);
-  return `${plan.currency} ${Number.isFinite(amount) ? amount.toLocaleString() : plan.price}/month`;
+  return `${formatMoney(Number.isFinite(amount) ? amount : plan.price, plan.currency)}/month`;
 }
 
 function formatDate(value: string | null) {
@@ -183,7 +185,7 @@ export default function SubscriptionScreen() {
             <View style={{ flex: 1 }}>
               <Text style={[typography.h2, { color: colors.text }]}>{currentPlan?.name ?? 'Free'}</Text>
               <Text style={[typography.small, { color: colors.textMuted }]}>
-                {currentPlan ? planPrice(currentPlan) : 'RWF 0/month'}
+                {currentPlan ? planPrice(currentPlan) : formatMoney(0, DEFAULT_CURRENCY)}
               </Text>
             </View>
           </View>

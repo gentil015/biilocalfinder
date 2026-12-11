@@ -15,6 +15,7 @@ import {
 import { MarketplaceProfessionalCard } from '@/components/marketplace/marketplace-professional-card';
 import { offeringsApi, searchApi, type ProviderSearchItem } from '@/lib/api';
 import { MARKETPLACE_CATEGORIES, isVerified } from '@/lib/marketplace';
+import { formatCurrency, DEFAULT_CURRENCY } from '@/lib/format';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type FilterValue = 'all' | 'top' | 'under30' | 'nearby';
@@ -166,7 +167,7 @@ export default function CategoryPage() {
             {[
               { value: 'all', label: 'All' },
               { value: 'top', label: 'Top Rated' },
-              { value: 'under30', label: 'Under RWF 30,000' },
+              { value: 'under30', label: `Under ${formatCurrency(30000, DEFAULT_CURRENCY)}` },
               { value: 'nearby', label: 'Nearby' },
             ].map((item) => {
               const active = filter === item.value;

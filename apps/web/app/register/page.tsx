@@ -22,6 +22,7 @@ import { GoogleAuthButton } from '@/components/google-auth-button';
 import { useI18n } from '@/components/locale-provider';
 import type { MessageKey } from '@/lib/locales';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
+import { COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';
 
 const ROLES = [
   {
@@ -38,6 +39,9 @@ const ROLES = [
   },
 ];
 
+function countryByCodeSafe(code:string){return (COUNTRIES.find(c=>c.code===code)?.dialCode)||'+250';}
+function toE164(dial:string, phone:string){ const p=phone.trim(); if(!p) return undefined; if(p.startsWith('+')) return p.replace(/\\s+/g,''); const digits=p.replace(/\D/g,'').replace(/^0+/,''); return dial + digits; }
+
 function RegisterForm() {
   const { t } = useI18n();
   const router = useRouter();
@@ -50,6 +54,8 @@ function RegisterForm() {
     firstName: '',
     lastName: '',
     email: '',
+    phone: '',
+    countryCode: DEFAULT_COUNTRY,
     password: '',
     confirmPassword: '',
   });
@@ -84,10 +90,16 @@ function RegisterForm() {
 
     setLoading(true);
     try {
+      const ref = new URLSearchParams(window.location.search).get('ref');
+      const dial = countryByCodeSafe(form.countryCode || DEFAULT_COUNTRY);
+      const phone = toE164(dial, form.phone);
+      if (phone && !/^\\+[1-9]\\d{7,14}$/.test(phone)) { setError('Enter a valid phone number for the selected country.'); return; }
       const tokens = await authApi.register({
         firstName: form.firstName,
         lastName: form.lastName,
         email: form.email,
+        phone,
+        countryCode: form.countryCode || DEFAULT_COUNTRY,
         password: form.password,
         role,
         termsAccepted: true,
@@ -95,6 +107,8 @@ function RegisterForm() {
       });
       justRegistered.current = true;
       const me = await adoptSession(tokens);
+      if (ref && me?.id) { fetch((process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000') + '/api/referrals/track', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({code: ref, refereeUserId: me.id})}).catch(()=>{}); }
+      fetch((process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000') + '/api/analytics-events', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: role==='PROVIDER'?'provider_registered':'customer_registered', userId: me?.id, countryCode: form.countryCode || DEFAULT_COUNTRY, refCode: ref || undefined})}).catch(()=>{});
       const requestedNext = new URLSearchParams(window.location.search).get('next');
       const next =
         requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//')
@@ -235,6 +249,19 @@ function RegisterForm() {
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   className="auth-input"
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="countryCode" className="auth-label">Country</label>
+                <select id="countryCode" value={form.countryCode} onChange={(e)=>setForm({...form,countryCode:e.target.value})} className="auth-input">
+                  {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name} ({c.code})</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="phone" className="auth-label">Phone (optional)</label>
+                <div className="flex gap-2"><span className="inline-flex items-center rounded-xl border border-ink-200 bg-ink-25 px-3 text-sm text-ink-700">{countryByCodeSafe(form.countryCode)}</span><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="7xxxxxxxx" value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} className="auth-input" /></div>
               </div>
             </div>
 

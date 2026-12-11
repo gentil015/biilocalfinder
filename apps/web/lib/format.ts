@@ -146,3 +146,83 @@ export function formatDateLabel(
     return new Intl.DateTimeFormat('en-RW', options).format(date);
   }
 }
+
+// ---- Currency/number formatting (global expansion) ----
+
+export type CurrencyCode = string;
+
+export const DEFAULT_LOCALE = 'en-RW';
+export const DEFAULT_CURRENCY = 'RWF';
+
+export function defaultLocaleForCurrency(currencyCode?: string | null): string {
+  const c = (currencyCode || DEFAULT_CURRENCY).toUpperCase();
+  const map: Record<string, string> = {
+    RWF: 'en-RW', KES: 'en-KE', UGX: 'en-UG', TZS: 'en-TZ', BIF: 'fr-BI', CDF: 'fr-CD',
+    NGN: 'en-NG', GHS: 'en-GH', ZAR: 'en-ZA', USD: 'en-US', GBP: 'en-GB', CAD: 'en-CA',
+    EUR: 'en-IE', INR: 'en-IN', JPY: 'ja-JP', AUD: 'en-AU',
+  };
+  return map[c] || 'en-US';
+}
+
+export function localeForCountry(countryCode?: string | null, fallback = 'en-US') {
+  const c = (countryCode || '').toUpperCase();
+  const map: Record<string, string> = {
+    RW: 'en-RW', KE: 'en-KE', UG: 'en-UG', TZ: 'en-TZ', BI: 'fr-BI', CD: 'fr-CD',
+    NG: 'en-NG', GH: 'en-GH', ZA: 'en-ZA', US: 'en-US', GB: 'en-GB', CA: 'en-CA',
+    FR: 'fr-FR', DE: 'de-DE', IN: 'en-IN', JP: 'ja-JP',
+  };
+  return map[c] || fallback;
+}
+
+export function currencyForCountry(countryCode?: string | null): string {
+  const c = (countryCode || '').toUpperCase();
+  const map: Record<string, string> = {
+    RW: 'RWF', KE: 'KES', UG: 'UGX', TZ: 'TZS', BI: 'BIF', CD: 'CDF', NG: 'NGN',
+    GH: 'GHS', ZA: 'ZAR', US: 'USD', GB: 'GBP', CA: 'CAD', FR: 'EUR', DE: 'EUR',
+    IN: 'INR', JP: 'JPY', AU: 'AUD',
+  };
+  return map[c] || DEFAULT_CURRENCY;
+}
+
+function safeNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const n = typeof value === 'number' ? value : Number(String(value).replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+export function formatNumber(value: unknown, locale = DEFAULT_LOCALE, options?: Intl.NumberFormatOptions): string {
+  const n = safeNumber(value);
+  if (n == null) return '';
+  return new Intl.NumberFormat(locale, options).format(n);
+}
+
+export function formatDecimal(value: unknown, locale = DEFAULT_LOCALE, fractionDigits = 2): string {
+  return formatNumber(value, locale, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits });
+}
+
+export function formatPercent(value: unknown, locale = DEFAULT_LOCALE, fractionDigits = 0): string {
+  const n = safeNumber(value);
+  if (n == null) return '';
+  return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(n);
+}
+
+export function formatCompactNumber(value: unknown, locale = DEFAULT_LOCALE): string {
+  return formatNumber(value, locale, { notation: 'compact', maximumFractionDigits: 1 });
+}
+
+export function formatCurrency(
+  amount: unknown,
+  currencyCode?: string | null,
+  locale?: string,
+  options?: Intl.NumberFormatOptions,
+): string {
+  const n = safeNumber(amount);
+  if (n == null) return '';
+  const currency = (currencyCode || DEFAULT_CURRENCY).toUpperCase();
+  const loc = locale || defaultLocaleForCurrency(currency);
+  try {
+    return new Intl.NumberFormat(loc, { style: 'currency', currency, currencyDisplay: 'symbol', ...options }).format(n);
+  } catch {
+    return `${currency} ${formatNumber(n, loc, { maximumFractionDigits: 2 })}`;
+  }
+}

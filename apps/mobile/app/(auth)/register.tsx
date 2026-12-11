@@ -55,6 +55,7 @@ export default function RegisterScreen() {
       lastName: '',
       email: '',
       phone: '',
+      countryCode: 'RW',
       password: '',
       role: 'CLIENT',
       termsAccepted: false,
@@ -69,6 +70,7 @@ export default function RegisterScreen() {
       const tokens = await authApi.register({
         ...values,
         phone: values.phone || undefined,
+        countryCode: (values.countryCode || 'RW').toUpperCase(),
         termsAccepted: true,
         termsVersion: CURRENT_TERMS_VERSION,
       });
@@ -148,6 +150,15 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           keyboardType="email-address"
           placeholder="you@example.com"
+        />
+        <FormInput
+          label="Country code (ISO-2)"
+          control={control}
+          name="countryCode"
+          error={(errors as any).countryCode?.message}
+          autoCapitalize="characters"
+          placeholder="RW"
+          optional
         />
         <FormInput
           label="Phone"

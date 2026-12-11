@@ -9,6 +9,7 @@ import {
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { normalizePhone } from '../common/phone';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { STORAGE_SERVICE, StorageService } from '../files/storage.interface';
@@ -39,31 +40,51 @@ export class UsersService {
         emailVerified: true,
         phoneVerified: true,
         locale: true,
+        countryCode: true,
+        displayCurrency: true,
         createdAt: true,
-        // passwordHash intentionally excluded — never returned to clients
+        // Sign-in method state. The raw hash/sub are never returned; only
+        // booleans the account screen needs to render the security card.
+        googleSub: true,
+        googleEmail: true,
+        passwordHash: true,
       },
     });
     if (!user) throw new NotFoundException('User not found');
-    return user;
+    const { passwordHash, googleSub, googleEmail, ...publicUser } = user;
+    return {
+      ...publicUser,
+      googleLinked: Boolean(googleSub),
+      googleEmail: googleSub ? googleEmail : null,
+      hasPassword: Boolean(passwordHash),
+    };
   }
 
   async updateMe(
     id: string,
-    data: { phone?: string | null; firstName?: string; lastName?: string; avatarUrl?: string },
+    data: { phone?: string | null; firstName?: string; lastName?: string; avatarUrl?: string; displayCurrency?: string | null },
   ) {
     const current = await this.prisma.user.findUnique({
       where: { id },
-      select: { phone: true },
+      select: { phone: true, countryCode: true },
     });
     if (!current) throw new NotFoundException('User not found');
 
-    const nextPhone = data.phone !== undefined ? data.phone?.trim() || null : undefined;
+    const nextPhone = data.phone !== undefined
+      ? ((data.phone?.trim() ? (normalizePhone(data.phone, (current as any).countryCode ?? 'RW') ?? null) : null))
+      : undefined;
     const phoneChanged = nextPhone !== undefined && nextPhone !== current.phone;
     const update: any = {};
     if (nextPhone !== undefined) update.phone = nextPhone;
     if (data.firstName !== undefined) update.firstName = data.firstName;
     if (data.lastName !== undefined) update.lastName = data.lastName;
     if (data.avatarUrl !== undefined) update.avatarUrl = data.avatarUrl;
+
+    if (data.displayCurrency !== undefined) {
+      const cur = data.displayCurrency?.trim().toUpperCase() || null;
+      if (cur && !/^[A-Z]{3}$/.test(cur)) throw new BadRequestException('Invalid currency code');
+      (update as any).displayCurrency = cur;
+    }
     const changedFields = Object.keys(update);
     if (changedFields.length === 0) return this.findById(id);
 
@@ -129,6 +150,8 @@ export class UsersService {
         emailVerified: true,
         phoneVerified: true,
         locale: true,
+        countryCode: true,
+        displayCurrency: true,
         createdAt: true,
         updatedAt: true,
         clientProfile: {

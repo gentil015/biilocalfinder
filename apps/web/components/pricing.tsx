@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useI18n } from '@/components/locale-provider';
+import { formatCurrency, formatNumber } from '@/lib/format';
 
 export type SimplePricingMode = 'FIXED' | 'STARTING_FROM' | 'DISCUSS';
 
@@ -15,12 +16,11 @@ export function resolvePricingMode(offering: any): SimplePricingMode {
 }
 
 export function useMoneyLabel() {
-  const { t, formats } = useI18n();
-  return (amount: unknown, currency?: string | null) =>
-    t('pricing.amount', {
-      amount: formats.number(Number(amount), { maximumFractionDigits: 0 }),
-      currency: currency ?? '',
-    }).trim();
+  const { t } = useI18n();
+  return (amount: unknown, currency?: string | null, locale?: string) => {
+    const code = (currency || 'RWF').toUpperCase();
+    return formatCurrency(amount, code, locale, { maximumFractionDigits: 0 });
+  };
 }
 
 export function MoneyLabel({ amount, currency }: { amount: unknown; currency?: string | null }) {

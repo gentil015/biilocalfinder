@@ -151,8 +151,13 @@ enum NotificationType {
   REVIEW_RESPONSE
   // A favorited provider's manual status just flipped to AVAILABLE.
   FAVORITE_PROVIDER_AVAILABLE
+  FAVORITE_PROVIDER_UPDATE
   // A newly matching provider appeared for one of the client's saved searches.
   NEW_PROVIDER_MATCH
+  SERVICE_DISCOVERY_SUMMARY
+  PROVIDER_PERFORMANCE_SUMMARY
+  ENGAGEMENT_REENGAGEMENT
+  SERVICE_INFORMATION_REMINDER
   // Dispute lifecycle — spec §14. Grouped under the BOOKINGS category
   // (every dispute is tied to a booking) rather than a new settings row.
   DISPUTE_OPENED
@@ -473,6 +478,8 @@ model User {
   // language should not need a migration. Constrained to SUPPORTED_LOCALES in
   // apps/api/src/common/locales.ts by UpdateLocaleDto.
   locale               String     @default("en")
+  countryCode          String     @default("RW")
+  displayCurrency      String?
   quietHoursEnabled    Boolean    @default(false)
   quietHoursStart      String     @default("22:00")
   quietHoursEnd        String     @default("07:00")
@@ -531,9 +538,14 @@ model User {
   adminBadgesGranted           AdminVerificationBadge[]  @relation("AdminBadgeGrantedBy")
   adminBadgesRevoked           AdminVerificationBadge[]  @relation("AdminBadgeRevokedBy")
 
+  referralCode                 ReferralCode?
+  referralsMade                Referral[]                @relation("ReferrerUser")
+  referralsReceived            Referral[]                @relation("RefereeUser")
+
   @@index([email])
   @@index([phone])
   @@index([role])
+  @@index([countryCode])
   @@index([googleEmail])
   @@map("users")
 }
@@ -694,6 +706,7 @@ model Provider {
   description           String?
   bio                   String?
   phone                 String?
+  countryCode           String                 @default("RW")
   locationId            String?
   serviceRadiusKm       Float                  @default(10)
   yearsOfExperience     Int                    @default(0)
@@ -1792,23 +1805,45 @@ model SavedSearch {
 }
 
 model Notification {
-  id         String           @id @default(uuid())
-  userId     String
-  eventKey   String?
-  type       NotificationType
-  title      String
-  body       String?
-  data       Json?
-  readAt     DateTime?
-  archivedAt DateTime?
-  createdAt  DateTime         @default(now())
+  id                 String           @id @default(uuid())
+  userId             String
+  eventKey           String?
+  campaignKey        String?
+  type               NotificationType
+  title              String
+  body               String?
+  data               Json?
+  readAt             DateTime?
+  openedAt           DateTime?
+  clickedAt          DateTime?
+  returnedAt         DateTime?
+  attributedBookings Int              @default(0)
+  archivedAt         DateTime?
+  createdAt          DateTime         @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, eventKey])
   @@index([userId])
   @@index([type])
+  @@index([userId, campaignKey, createdAt])
   @@map("notifications")
+}
+
+model EngagementCampaign {
+  key             String   @id
+  name            String
+  enabled         Boolean  @default(true)
+  frequencyDays   Int      @default(7)
+  scheduleHour    Int      @default(6)
+  titleTemplate   Json
+  bodyTemplate    Json
+  targetingRules Json
+  lastRunAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("engagement_campaigns")
 }
 
 model NotificationOutbox {
@@ -2458,4 +2493,61 @@ model RankingConfig {
   updatedAt DateTime @updatedAt
 
   @@map("ranking_config")
+}
+
+model ReferralCode {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  code      String   @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referrals Referral[] @relation("ReferralCodeReferrals")
+  @@map("referral_codes")
+}
+
+model Referral {
+  id             String   @id @default(uuid())
+  referrerUserId String
+  refereeUserId  String   @unique
+  referralCodeId String?
+  status         String   @default("SIGNED_UP")
+  createdAt      DateTime @default(now())
+  referrer       User     @relation("ReferrerUser", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referee        User     @relation("RefereeUser", fields: [refereeUserId], references: [id], onDelete: Cascade)
+  referralCode   ReferralCode? @relation("ReferralCodeReferrals", fields: [referralCodeId], references: [id], onDelete: SetNull)
+  @@index([referrerUserId, createdAt])
+  @@map("referrals")
+}
+
+model WaitlistEntry {
+  id          String   @id @default(uuid())
+  email       String?
+  userId      String?
+  countryCode String
+  city        String
+  role        String
+  createdAt   DateTime @default(now())
+  @@index([countryCode, city])
+  @@index([email])
+  @@map("waitlist_entries")
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  name      String
+  userId    String?
+  countryCode String?
+  sessionId String?
+  refCode   String?
+  utmSource String?
+  utmMedium String?
+  utmCampaign String?
+  utmContent String?
+  utmTerm   String?
+  landingPage String?
+  meta      Json?
+  createdAt DateTime @default(now())
+  @@index([name, createdAt])
+  @@index([countryCode, createdAt])
+  @@map("analytics_events")
 }

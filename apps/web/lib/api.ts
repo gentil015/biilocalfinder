@@ -326,6 +326,7 @@ export const searchApi = {
   // attributes[slug]=value (see below); everything else is flat.
   providers: (params: Record<string, string | number | boolean | Record<string, string> | undefined>) => {
     const qs = new URLSearchParams();
+    if (!params.countryCode) params.countryCode = 'RW';
     Object.entries(params).forEach(([k, v]) => {
       // Nested attribute filters → attributes[slug]=value, the shape
       // SearchProvidersDto validates (Nest parses it back into an object).
@@ -964,12 +965,18 @@ export const usersApi = {
       emailVerified: boolean;
       phoneVerified: boolean;
       locale: string;
+      countryCode?: string;
+      displayCurrency?: string | null;
+      googleLinked: boolean;
+      googleEmail: string | null;
+      hasPassword: boolean;
     }>('/users/me'),
   updateMe: (data: {
     phone?: string | null;
     firstName?: string;
     lastName?: string;
     avatarUrl?: string;
+    displayCurrency?: string | null;
   }) =>
     authRequest<any>('/users/me', { method: 'PATCH', body: JSON.stringify(data) }),
   // Returns the updated user, same shape as `me`, so the caller can update its
@@ -1938,6 +1945,12 @@ export type GoogleOnboardingRequired = {
   lastName?: string;
 };
 
+export type GoogleLinkStatus = {
+  linked: boolean;
+  googleEmail: string | null;
+  hasPassword: boolean;
+};
+
 export const authApi = {
   register: (data: {
     email: string;
@@ -1948,6 +1961,7 @@ export const authApi = {
     termsAccepted: true;
     termsVersion: string;
     phone?: string;
+    countryCode?: string;
   }) => request<AuthTokens>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
   login: (data: { email: string; password: string }) =>
@@ -1958,12 +1972,27 @@ export const authApi = {
     role?: 'CLIENT' | 'PROVIDER';
     termsAccepted?: true;
     termsVersion?: string;
+    countryCode?: string;
   }) => request<AuthTokens | GoogleOnboardingRequired>('/auth/google', { method: 'POST', body: JSON.stringify(data) }),
 
   googleLink: (data: { idToken: string; password: string }) =>
     request<AuthTokens>('/auth/google/link', { method: 'POST', body: JSON.stringify(data) }),
 
-  googleComplete: (data: { onboardingToken: string; role: 'CLIENT' | 'PROVIDER'; termsAccepted: true; termsVersion: string }) =>
+  googleStatus: () => authRequest<GoogleLinkStatus>('/auth/google/status'),
+
+  googleConnect: (data: { idToken: string }) =>
+    authRequest<GoogleLinkStatus>('/auth/google/connect', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  googleDisconnect: (data: { password?: string }) =>
+    authRequest<GoogleLinkStatus>('/auth/google/disconnect', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  googleComplete: (data: { onboardingToken: string; role: 'CLIENT' | 'PROVIDER'; termsAccepted: true; termsVersion: string; countryCode?: string }) =>
     request<AuthTokens>('/auth/google/complete', { method: 'POST', body: JSON.stringify(data) }),
 
   // Revokes the refresh token server-side. The API reads it from the HttpOnly
@@ -1990,4 +2019,13 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ token, newPassword }),
     }),
+};
+
+export const growthApi = {
+  launchRegions: () => request<any>('/launch-regions'),
+  joinWaitlist: (data: { email?: string; countryCode: string; city: string; role: 'customer' | 'provider' }) =>
+    request<any>('/waitlist', { method: 'POST', body: JSON.stringify(data) }),
+  track: (data: any) => request<any>('/analytics-events', { method: 'POST', body: JSON.stringify(data) }).catch(()=>null),
+  referralCode: () => authRequest<any>('/referrals/me/code', { method: 'POST' }),
+  referralStats: () => authRequest<any>('/referrals/me/stats'),
 };

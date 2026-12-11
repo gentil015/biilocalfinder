@@ -272,6 +272,7 @@ function HeroVisual({
 }: {
   providers: ProviderSearchItem[] | null;
 }) {
+  const { formats } = useI18n();
   const spotlight = providers && providers.length > 0 ? providers[0] : null;
   const loading = providers === null;
 
@@ -445,7 +446,7 @@ function HeroVisual({
                   {spotlight.startingPrice != null ? (
                     <>
                       <span className="text-xs font-medium text-ink-400">from </span>
-                      {spotlight.startingPrice.toLocaleString()}{' '}
+                      {formats.number(spotlight.startingPrice)}{' '}
                       <span className="text-xs font-semibold text-ink-500">{spotlight.currency}</span>
                     </>
                   ) : (

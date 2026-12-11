@@ -1,6 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderContextService } from '../providers/provider-context.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { CreatePortfolioDto } from './dto/create-portfolio.dto';
 import { UpdatePortfolioDto } from './dto/update-portfolio.dto';
 import { AddPortfolioImageDto } from './dto/add-portfolio-image.dto';
@@ -15,6 +17,7 @@ export class PortfolioService {
   constructor(
     private prisma: PrismaService,
     private providerContext: ProviderContextService,
+    private subscriptions: SubscriptionsService,
   ) {}
 
   async create(userId: string, dto: CreatePortfolioDto) {
@@ -77,18 +80,29 @@ export class PortfolioService {
       throw new BadRequestException('beforeAfterRole and beforeAfterGroup must be set together');
     }
 
-    const position = await this.prisma.portfolioImage.count({ where: { portfolioId } });
-    return this.prisma.portfolioImage.create({
-      data: {
-        portfolioId,
-        url: dto.url,
-        storageKey: dto.storageKey,
-        mediaType: dto.mediaType ?? 'IMAGE',
-        beforeAfterRole: dto.beforeAfterRole,
-        beforeAfterGroup: dto.beforeAfterGroup,
-        position,
+    const mediaType = dto.mediaType ?? 'IMAGE';
+    // A BEFORE upload starts a two-photo pair, so reserve both slots now
+    // rather than accepting the first photo and rejecting its AFTER.
+    const slots = dto.beforeAfterGroup && dto.beforeAfterRole === 'BEFORE' ? 2 : 1;
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.subscriptions.assertCanAddPortfolioMedia(provider.id, mediaType, slots, tx);
+        const position = await tx.portfolioImage.count({ where: { portfolioId } });
+        return tx.portfolioImage.create({
+          data: {
+            portfolioId,
+            url: dto.url,
+            storageKey: dto.storageKey,
+            mediaType,
+            beforeAfterRole: dto.beforeAfterRole,
+            beforeAfterGroup: dto.beforeAfterGroup,
+            position,
+          },
+        });
       },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   async removeImage(userId: string, imageId: string) {

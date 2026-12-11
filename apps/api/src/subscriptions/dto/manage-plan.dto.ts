@@ -45,6 +45,18 @@ export class ManagePlanDto {
   @Min(0)
   displayOrder?: number;
 
+  @ApiProperty({ required: false, description: 'Max photos across the whole portfolio' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  maxPortfolioImages?: number;
+
+  @ApiProperty({ required: false, description: 'Max videos across the whole portfolio' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  maxPortfolioVideos?: number;
+
   @ApiProperty({ required: false })
   @IsOptional()
   @IsInt()

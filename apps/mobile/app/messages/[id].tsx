@@ -516,7 +516,7 @@ export default function ChatScreen() {
               const canAct = !mine && (pendingRevision ? pendingRevision.proposedBy !== user?.role : user?.role === 'CLIENT');
               const canOfferAction = canAct && offerPending;
               const bookingConfirmed =
-                message.kind === 'BOOKING_CONFIRMED' || negotiation.data?.booking?.status === 'CONFIRMED';
+                message.kind === t("ui.booking-confirmed") || negotiation.data?.booking?.status === 'CONFIRMED';
               const canConfirmBooking =
                 !bookingConfirmed &&
                 Boolean(negotiation.data?.booking?.id) &&
@@ -528,7 +528,7 @@ export default function ChatScreen() {
                       <Text style={[typography.caption, { color: colors.textMuted }]}>{separator}</Text>
                     </View>
                   ) : null}
-                  {message.kind === 'PRICE_OFFER' ? (
+                  {message.kind === t("ui.price-offer") ? (
                     <PriceOfferCard
                       message={message}
                       mine={mine}
@@ -539,7 +539,7 @@ export default function ChatScreen() {
                       onSuggest={(price, conditions) => suggestPrice.mutate({ message, price, conditions })}
                     />
                   ) : null}
-                  {message.kind === 'PRICE_AGREEMENT' || message.kind === 'BOOKING_CONFIRMED' ? (
+                  {message.kind === t("ui.price-agreement") || message.kind === t("ui.booking-confirmed-2") ? (
                     <PriceAgreementCard
                       message={message}
                       agreement={negotiation.data?.agreement ?? message.agreement}

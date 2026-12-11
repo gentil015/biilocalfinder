@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from '@/src/components/icons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -22,6 +23,7 @@ import { resetPasswordSchema } from '@/src/utils/validation';
 type Values = z.infer<typeof resetPasswordSchema>;
 
 export default function ResetPasswordScreen() {
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ token?: string; code?: string; email?: string }>();
   const router = useRouter();
   const theme = useTheme();
@@ -50,20 +52,20 @@ export default function ResetPasswordScreen() {
   return (
     <Screen contentStyle={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.xxl }}>
       <AppScreenHeader
-        eyebrow="Account recovery"
-        title="Choose a new password"
+        eyebrow={t("ui.account-recovery")}
+        title={t("ui.choose-a-new-password")}
         subtitle={
           params.email
             ? `Enter the 6-digit code sent to ${params.email}.`
-            : 'Enter the 6-digit code from your reset email.'
+            : t("ui.enter-the-6-digit-code-from-your-reset-email")
         }
       />
 
       {done ? (
         <Card variant="elevated">
-          <Notice message="Password updated. You can sign in now." tone="success" />
+          <Notice message={t("ui.password-updated-you-can-sign")} tone="success" />
           <Button
-            label="Go to sign in"
+            label={t("ui.go-to-sign-in")}
             onPress={() => router.replace('/login?reset=1')}
             fullWidth
           />
@@ -72,7 +74,7 @@ export default function ResetPasswordScreen() {
         <Card variant="elevated">
           <View style={{ gap: theme.spacing.md }}>
             <FormInput
-              label="Reset code"
+              label={t("ui.reset-code")}
               control={control}
               name="code"
               error={errors.code?.message}
@@ -81,24 +83,24 @@ export default function ResetPasswordScreen() {
               maxLength={6}
               textContentType="oneTimeCode"
               placeholder="123456"
-              hint="Use the 6-digit code from your email"
+              hint={t("ui.use-the-6-digit-code")}
             />
             <PasswordField
-              label="New password"
+              label={t("ui.new-password")}
               control={control}
               name="newPassword"
               error={errors.newPassword?.message}
-              hint="At least 8 characters"
+              hint={t("ui.at-least-8-characters")}
             />
             <PasswordField
-              label="Confirm password"
+              label={t("ui.confirm-password")}
               control={control}
               name="confirmPassword"
               error={errors.confirmPassword?.message}
             />
             <Notice message={error} tone="error" />
             <Button
-              label="Update password"
+              label={t("ui.update-password")}
               onPress={handleSubmit(onSubmit)}
               loading={isSubmitting}
               disabled={isSubmitting}
@@ -108,7 +110,7 @@ export default function ResetPasswordScreen() {
               href="/forgot-password"
               style={[typography.small, { color: theme.colors.primaryDark, textAlign: 'center' }]}
             >
-              Request a new code
+              {t("ui.request-a-new-code")}
             </Link>
           </View>
         </Card>
@@ -132,6 +134,7 @@ function PasswordField<T extends FieldValues>({
   placeholder?: string;
   hint?: string;
 }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const theme = useTheme();
   const { field } = useController<T>({ control, name });
@@ -151,7 +154,7 @@ function PasswordField<T extends FieldValues>({
       <View style={styles.toggle}>
         <IconButton
           icon={visible ? <EyeOff size={18} /> : <Eye size={18} />}
-          label={visible ? 'Hide password' : 'Show password'}
+          label={visible ? t("ui.hide-password-3") : t("ui.show-password-3")}
           variant="ghost"
           size={theme.hit.compact}
           onPress={() => setVisible((current) => !current)}

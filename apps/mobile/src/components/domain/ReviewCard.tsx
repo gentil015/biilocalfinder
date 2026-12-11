@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { BadgeCheck, Star } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -21,6 +22,7 @@ function Subrating({ label, value }: { label: string; value?: number | null }) {
 }
 
 export function ReviewCard({ review }: { review: ReviewItem }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const reviewerName = formatDisplayName(review.reviewer?.name ?? 'Client');
   const photos = review.photos?.map((p) => p.url ?? p.storageKey).filter((u): u is string => Boolean(u)) ?? [];
@@ -38,7 +40,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
             {review.isVerified ? (
               <View style={[styles.verified, { backgroundColor: colors.successSoft }]}>
                 <BadgeCheck size={12} color={colors.success} />
-                <Text style={[typography.caption, { color: colors.success, fontWeight: '600' }]}>Verified</Text>
+                <Text style={[typography.caption, { color: colors.success, fontWeight: '600' }]}>{t("messaging.verified")}</Text>
               </View>
             ) : null}
           </View>
@@ -53,7 +55,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
                 />
               ))
             ) : (
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Not enough data yet</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("providerCard.noRating")}</Text>
             )}
             <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(review.createdAt)}</Text>
           </View>
@@ -61,10 +63,10 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
       </View>
       {review.comment ? <Text style={[typography.small, { color: colors.textSecondary }]}>{review.comment}</Text> : null}
       <View style={styles.subratings}>
-        <Subrating label="Quality" value={review.qualityRating} />
-        <Subrating label="Communication" value={review.communicationRating} />
-        <Subrating label="Professionalism" value={review.professionalismRating} />
-        <Subrating label="Value" value={review.valueRating} />
+        <Subrating label={t("booking.review.quality")} value={review.qualityRating} />
+        <Subrating label={t("booking.review.communication")} value={review.communicationRating} />
+        <Subrating label={t("booking.review.professionalism")} value={review.professionalismRating} />
+        <Subrating label={t("booking.review.value")} value={review.valueRating} />
       </View>
       {photos.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
@@ -76,7 +78,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
       {response?.text ? (
         <View style={[styles.response, { borderLeftColor: colors.primary, backgroundColor: colors.surface }]}>
           <View style={styles.responseHead}>
-            <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '600' }]}>Provider response</Text>
+            <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '600' }]}>{t("ui.provider-response")}</Text>
             {response.createdAt ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(response.createdAt)}</Text>
             ) : null}

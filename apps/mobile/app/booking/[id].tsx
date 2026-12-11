@@ -441,12 +441,12 @@ export default function BookingDetailScreen() {
         </View>
       </Card>
 
-      {isProvider && ['CONFIRMED', 'IN_PROGRESS'].includes(data.status) ? (
+      {isProvider && ['CONFIRMED', t("ui.in-progress")].includes(data.status) ? (
         <Card>
           <SectionHeader title={t('booking.status.title')} subtitle={t('booking.status.subtitle')} />
           <View style={styles.statusActions}>
             {data.status === 'CONFIRMED' ? <Button label={t('booking.status.start')} size="sm" onPress={() => statusMutation.mutate('IN_PROGRESS')} loading={statusMutation.isPending} /> : null}
-            {data.status === 'IN_PROGRESS' ? <Button label={t('booking.status.complete')} size="sm" onPress={() => statusMutation.mutate('COMPLETED')} loading={statusMutation.isPending} /> : null}
+            {data.status === t("ui.in-progress-2") ? <Button label={t('booking.status.complete')} size="sm" onPress={() => statusMutation.mutate('COMPLETED')} loading={statusMutation.isPending} /> : null}
             <Button label={t('booking.status.cancel')} size="sm" variant="danger" onPress={() => statusMutation.mutate('CANCELLED')} loading={statusMutation.isPending} />
           </View>
         </Card>

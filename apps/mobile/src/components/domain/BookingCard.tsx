@@ -1,3 +1,5 @@
+import { useStatusLabels } from '@/src/i18n/status';
+import { useI18n } from '@/src/i18n';
 import { CalendarDays, CreditCard } from '@/src/components/icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -6,25 +8,27 @@ import { Card } from '@/src/components/ui/Card';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import type { BookingItem } from '@/src/types/api';
-import { formatBusinessName, formatDate, formatDisplayName, formatMoney, formatServiceTitle, statusLabel } from '@/src/utils/format';
+import { formatBusinessName, formatDate, formatDisplayName, formatMoney, formatServiceTitle, } from '@/src/utils/format';
 
 export function BookingCard({ booking, onPress }: { booking: BookingItem; onPress?: () => void }) {
+  const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const { colors } = useTheme();
   const content = (
     <>
       <View style={styles.header}>
         <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
-          {formatServiceTitle(booking.request?.title ?? 'Service booking')}
+          {formatServiceTitle(booking.request?.title ?? t("booking.fallbackTitle"))}
         </Text>
         <Badge
-          label={statusLabel.booking(booking.status)}
+          label={statusLabels.booking(booking.status)}
           tone={booking.status === 'COMPLETED' ? 'success' : booking.status === 'CANCELLED' ? 'danger' : 'accent'}
         />
       </View>
       <Text style={[typography.small, { color: colors.textMuted }]}>
         {booking.provider?.businessName
           ? formatBusinessName(booking.provider.businessName)
-          : formatDisplayName(booking.client?.firstName ?? 'Professional')}
+          : formatDisplayName(booking.client?.firstName ?? t("customer.requests.professionalFallback"))}
       </Text>
       <View style={styles.meta}>
         <View style={styles.metaItem}>

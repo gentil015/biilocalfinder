@@ -197,7 +197,10 @@ function SearchResults() {
     searchAssistApi
       .parse({
         message: sentence,
-        language: locale,
+        // Search Assist is still served in the three original languages; the
+        // rest of the interface can be Swahili or Spanish, so fall back to
+        // English for this request rather than sending an unsupported tag.
+        language: locale === 'rw' || locale === 'fr' ? locale : 'en',
         lat: userLocation?.lat,
         lng: userLocation?.lng,
         radiusKm,

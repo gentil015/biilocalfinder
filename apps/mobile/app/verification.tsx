@@ -1,3 +1,5 @@
+import { useStatusLabels } from '@/src/i18n/status';
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -38,33 +40,30 @@ import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, humanize, statusLabel } from '@/src/utils/format';
+import { formatDate, humanize, } from '@/src/utils/format';
 import { withoutPhoneVerificationSteps } from '@/src/utils/verification';
 
 const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
 
 const TYPES = [
-  { label: 'Identity', value: 'IDENTITY', doc: 'NATIONAL_ID' },
-  { label: 'Business', value: 'BUSINESS', doc: 'BUSINESS_REGISTRATION' },
-  { label: 'Service', value: 'SERVICE', doc: 'CERTIFICATE' },
+  { labelKey: 'verification.type.identity', value: 'IDENTITY', doc: 'NATIONAL_ID' },
+  { labelKey: 'verification.type.business', value: 'BUSINESS', doc: 'BUSINESS_REGISTRATION' },
+  { labelKey: 'verification.type.service', value: 'SERVICE', doc: 'CERTIFICATE' },
 ] as const;
 
 type VerificationType = (typeof TYPES)[number]['value'];
 type CheckState = 'verified' | 'missing' | 'unavailable';
 
-const TYPE_OPTIONS: SegmentOption<VerificationType>[] = TYPES.map((item) => ({
-  label: item.label,
-  value: item.value,
-}));
+
 
 const NEXT_STEP_ROUTES: Record<string, string> = {
   VERIFY_EMAIL: '/verify-email',
 };
 
-const NEXT_STEP_COPY: Record<string, string> = {
-  VERIFY_EMAIL: 'Verify your email address to complete your profile.',
-  SUBMIT_IDENTITY: 'Submit an identity document in the form below.',
-  RENEW_IDENTITY: 'Renew your identity document in the form below.',
+const NEXT_STEP_COPY: Record<string, TranslationKey> = {
+  VERIFY_EMAIL: 'verification.next.verifyEmail',
+  SUBMIT_IDENTITY: 'verification.next.submitIdentity',
+  RENEW_IDENTITY: 'verification.next.renewIdentity',
 };
 
 interface VerificationRecordView {
@@ -139,7 +138,7 @@ function CheckRow({
   label,
   state,
   icon,
-  missingLabel = 'Not verified',
+  missingLabel,
 }: {
   label: string;
   state: CheckState;
@@ -147,8 +146,14 @@ function CheckRow({
   missingLabel?: string;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const Icon = state === 'verified' ? CircleCheck : state === 'missing' ? CircleX : Clock;
-  const value = state === 'verified' ? 'Verified' : state === 'missing' ? missingLabel : 'Not available';
+  const value =
+    state === 'verified'
+      ? t('verification.verified')
+      : state === 'missing'
+        ? (missingLabel ?? t('verification.notVerified'))
+        : t('verification.notAvailable');
   const valueColor = state === 'verified' ? colors.success : state === 'missing' ? colors.danger : colors.textMuted;
   return (
     <View style={styles.checkRow}>
@@ -171,6 +176,8 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 export default function VerificationScreen() {
+  const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const { ready } = useRoleGuard(['PROVIDER']);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -227,7 +234,7 @@ export default function VerificationScreen() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.verification });
       setDocument(null);
-      setNotice({ message: 'Verification record submitted for review.', tone: 'success' });
+      setNotice({ message: t("ui.verification-record-submitted-for-review"), tone: 'success' });
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -240,12 +247,12 @@ export default function VerificationScreen() {
       const asset = result.assets?.[0];
       if (result.canceled || !asset) return;
       if (typeof asset.fileSize === 'number' && asset.fileSize > MAX_DOCUMENT_BYTES) {
-        setNotice({ message: 'File is too large (max 8 MB)', tone: 'error' });
+        setNotice({ message: t("ui.file-is-too-large-max-8-mb"), tone: 'error' });
         return;
       }
       const mime = asset.mimeType?.toLowerCase() ?? '';
       if (mime && !['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(mime)) {
-        setNotice({ message: 'Only JPEG, PNG, WEBP images or PDF files are allowed', tone: 'error' });
+        setNotice({ message: t("ui.only-jpeg-png-webp-images"), tone: 'error' });
         return;
       }
       const name = asset.fileName?.trim() || asset.uri.split('/').pop() || 'document';
@@ -259,7 +266,7 @@ export default function VerificationScreen() {
         name: uploaded.originalName || name,
         sizeBytes: uploaded.sizeBytes,
       });
-      setNotice({ message: 'Document uploaded. Submit it for review.', tone: 'success' });
+      setNotice({ message: t("ui.document-uploaded-submit-it-for"), tone: 'success' });
     } catch (error) {
       setNotice({ message: toApiError(error).message, tone: 'error' });
     } finally {
@@ -293,7 +300,7 @@ export default function VerificationScreen() {
       ]);
       setEmailCode('');
       setEmailCodeSent(false);
-      setNotice({ message: 'Email address verified.', tone: 'success' });
+      setNotice({ message: t("ui.email-address-verified"), tone: 'success' });
     } catch (error) {
       setEmailNotice({ message: toApiError(error).message, tone: 'error' });
     } finally {
@@ -330,16 +337,16 @@ export default function VerificationScreen() {
     (type !== 'SERVICE' || Boolean(serviceOfferingId));
   const statusNotice: { message: string; tone: NoticeTone } =
     status === 'VERIFIED'
-      ? { message: 'Your provider verification is verified. Clients can see your trust badge.', tone: 'success' }
+      ? { message: t("ui.your-provider-verification-is-verified-clien"), tone: 'success' }
       : status === 'PENDING'
-        ? { message: 'Your submission is awaiting review. We will notify you when it is decided.', tone: 'warning' }
+        ? { message: t("ui.your-submission-is-awaiting-review-we-will-n"), tone: 'warning' }
         : status === 'REJECTED' || status === 'SUSPENDED'
-          ? { message: 'Check the review note on your record for details, then submit a new document.', tone: 'error' }
+          ? { message: t("ui.check-the-review-note-on-your-record-for-det"), tone: 'error' }
           : status === 'EXPIRED'
-            ? { message: 'Your verification expired. Submit a new document to renew it.', tone: 'warning' }
-            : { message: 'Submit an identity document to begin verification.', tone: 'info' };
+            ? { message: t("ui.your-verification-expired-submit-a-new-docum"), tone: 'warning' }
+            : { message: t("ui.submit-an-identity-document-to-begin-verific"), tone: 'info' };
 
-  if (!ready) return <RoleGuardLoading label="Loading verification…" />;
+  if (!ready) return <RoleGuardLoading label={t("ui.loading-verification")} />;
 
   return (
     <Screen padded={false} edges={['top', 'bottom']}>
@@ -347,7 +354,7 @@ export default function VerificationScreen() {
             <View style={styles.heroBar}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Go back"
+                accessibilityLabel={t("requests.simple.goBack")}
                 onPress={() => router.back()}
                 style={({ pressed }) => [
                   styles.backButton,
@@ -358,7 +365,7 @@ export default function VerificationScreen() {
                 <ArrowLeft size={18} color={colors.primaryDark} />
               </Pressable>
               <View style={[styles.heroPill, { borderColor: colors.goldSoft }]}>
-                <Text style={[typography.caption, { color: colors.textOnPrimary }]}>TRUST & SAFETY</Text>
+                <Text style={[typography.caption, { color: colors.textOnPrimary }]}>{t("ui.trust-safety")}</Text>
               </View>
             </View>
             <View style={styles.heroTop}>
@@ -366,29 +373,29 @@ export default function VerificationScreen() {
                 <BadgeCheck size={24} color={colors.primaryDark} />
               </View>
               <View style={styles.heroText}>
-                <Text style={[typography.eyebrow, { color: colors.gold }]}>PROVIDER VERIFICATION</Text>
-                <Text style={[typography.h1, { color: colors.textOnPrimary }]}>Build trust, get discovered</Text>
+                <Text style={[typography.eyebrow, { color: colors.gold }]}>{t("ui.provider-verification")}</Text>
+                <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t("ui.build-trust-get-discovered")}</Text>
                 <Text style={[typography.body, { color: colors.textOnPrimary, opacity: 0.88 }]}>
-                  Verify your identity and business details so clients know they are hiring a trusted professional.
+                  {t("ui.verify-your-identity-and-business")}
                 </Text>
               </View>
             </View>
             <View style={styles.heroMeta}>
               <View style={[styles.heroMetaItem, { backgroundColor: colors.goldSoft }]}>
-                <Badge label={statusLabel.verification(status)} tone={recordTone(status)} />
+                <Badge label={statusLabels.verification(status)} tone={recordTone(status)} />
               </View>
               {expiresAt ? (
                 <View style={[styles.heroMetaItem, { borderColor: colors.goldSoft }]}>
                   <Clock size={14} color={colors.gold} />
                   <Text style={[typography.caption, { color: colors.textOnPrimary }]}>
-                    Expires {formatDate(expiresAt)}
+                    {t("ui.expires")} {formatDate(expiresAt)}
                   </Text>
                 </View>
               ) : null}
               <View style={[styles.heroMetaItem, { borderColor: colors.goldSoft }]}>
                 <CircleCheck size={14} color={colors.gold} />
                 <Text style={[typography.caption, { color: colors.textOnPrimary }]}>
-                  {completedChecks} of {checks.length} checks verified
+                  {completedChecks} of {checks.length} {t("ui.checks-verified")}
                 </Text>
               </View>
             </View>
@@ -397,21 +404,21 @@ export default function VerificationScreen() {
           <View style={styles.content}>
             <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'info'} />
 
-            {verification.isPending ? <LoadingState label="Loading verification status…" /> : null}
+            {verification.isPending ? <LoadingState label={t("ui.loading-verification-status")} /> : null}
             {verification.isError ? (
-              <ErrorState message="Verification status could not be loaded." onRetry={() => void verification.refetch()} />
+              <ErrorState message={t("ui.verification-status-could-not-be")} onRetry={() => void verification.refetch()} />
             ) : null}
 
             {verification.isSuccess ? (
               <SectionBlock
                 eyebrow="OVERVIEW"
-                title="Verification status"
-                subtitle="Your current standing across trust checks"
+                title={t("ui.verification-status")}
+                subtitle={t("ui.your-current-standing-across-trust")}
                 icon={<BadgeCheck size={18} color={colors.primaryDark} />}
               >
                 <View style={styles.statusHead}>
-                  <Text style={[typography.h2, { color: colors.text, flex: 1 }]}>{statusLabel.verification(status)}</Text>
-                  <Badge label={statusLabel.verification(status)} tone={recordTone(status)} />
+                  <Text style={[typography.h2, { color: colors.text, flex: 1 }]}>{statusLabels.verification(status)}</Text>
+                  <Badge label={statusLabels.verification(status)} tone={recordTone(status)} />
                 </View>
                 <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
                   <View
@@ -424,24 +431,24 @@ export default function VerificationScreen() {
                 <Notice message={statusNotice.message} tone={statusNotice.tone} />
 
                 <View style={styles.checkList}>
-                  <CheckRow label="Identity document" state={checkState(identityVerified)} icon={<FileText size={16} color={colors.primaryDark} />} />
-                  <CheckRow label="Business details" state={checkState(businessVerified)} icon={<Wrench size={16} color={colors.primaryDark} />} />
-                  <CheckRow label="Email address" state={checkState(emailVerified)} icon={<Mail size={16} color={colors.primaryDark} />} />
+                  <CheckRow label={t("ui.identity-document")} state={checkState(identityVerified)} icon={<FileText size={16} color={colors.primaryDark} />} />
+                  <CheckRow label={t("ui.business-details")} state={checkState(businessVerified)} icon={<Wrench size={16} color={colors.primaryDark} />} />
+                  <CheckRow label={t("ui.email-address")} state={checkState(emailVerified)} icon={<Mail size={16} color={colors.primaryDark} />} />
                 </View>
 
                 {hasStatusDetails ? (
                   <View style={styles.detailsBlock}>
-                    <Text style={[typography.eyebrow, { color: colors.primary }]}>STATUS DETAILS</Text>
-                    {expiresAt ? <DetailRow label="Verification expires" value={formatDate(expiresAt)} /> : null}
-                    {hasPhone !== null ? <DetailRow label="Phone on file" value={hasPhone ? 'Yes' : 'No'} /> : null}
+                    <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.status-details")}</Text>
+                    {expiresAt ? <DetailRow label={t("ui.verification-expires")} value={formatDate(expiresAt)} /> : null}
+                    {hasPhone !== null ? <DetailRow label={t("ui.phone-on-file")} value={hasPhone ? t("catalog.yes") : t('common.no')} /> : null}
                     {verifiedOfferings.length ? (
                       <View style={styles.detailsBlock}>
                         <Text style={[typography.caption, { color: colors.textMuted }]}>
-                          Offerings available for verification
+                          {t("ui.offerings-available-for-verification")}
                         </Text>
                         <View style={styles.pillRow}>
                           {verifiedOfferings.map((offering, index) => (
-                            <Badge key={offering.id ?? index} label={asText(offering.name) ?? 'Offering'} tone="accent" />
+                            <Badge key={offering.id ?? index} label={asText(offering.name) ?? t("ui.offering")} tone="accent" />
                           ))}
                         </View>
                       </View>
@@ -453,13 +460,13 @@ export default function VerificationScreen() {
 
             {verification.isSuccess && emailVerified === false ? (
               <SectionBlock
-                eyebrow="EMAIL VERIFICATION"
-                title="Verify your email"
-                subtitle="Confirm the one-time code sent to your inbox to complete email verification."
+                eyebrow={t("ui.email-verification")}
+                title={t("ui.verify-your-email")}
+                subtitle={t("ui.confirm-the-one-time-code")}
                 icon={<Mail size={18} color={colors.primaryDark} />}
               >
                 <View style={{ gap: theme.spacing.md }}>
-                  <Text style={[typography.body, { color: colors.text }]}>{user?.email ?? 'Email on file'}</Text>
+                  <Text style={[typography.body, { color: colors.text }]}>{user?.email ?? t("ui.email-on-file")}</Text>
                   <Input
                     label="6-digit email code"
                     value={emailCode}
@@ -470,7 +477,7 @@ export default function VerificationScreen() {
                   />
                   {emailNotice ? <Notice message={emailNotice.message} tone={emailNotice.tone} /> : null}
                   <Button
-                    label={emailCodeSent ? 'Resend code' : 'Send code'}
+                    label={emailCodeSent ? t("ui.resend-code") : t("ui.send-code")}
                     variant="secondary"
                     onPress={() => void sendEmailCode()}
                     loading={emailBusy}
@@ -478,7 +485,7 @@ export default function VerificationScreen() {
                     fullWidth
                   />
                   <Button
-                    label="Verify email"
+                    label={t("ui.verify-email")}
                     onPress={() => void confirmEmailCode()}
                     loading={emailBusy}
                     disabled={emailBusy || emailCode.length !== 6}
@@ -490,9 +497,9 @@ export default function VerificationScreen() {
 
             {verification.isSuccess && nextSteps.length ? (
               <SectionBlock
-                eyebrow="ACTION REQUIRED"
-                title="Next steps"
-                subtitle="Finish these to strengthen your profile"
+                eyebrow={t("ui.action-required")}
+                title={t("ui.next-steps")}
+                subtitle={t("ui.finish-these-to-strengthen-your")}
                 icon={<TriangleAlert size={18} color={colors.warning} />}
               >
                 <View style={styles.checkList}>
@@ -504,7 +511,7 @@ export default function VerificationScreen() {
                           <TriangleAlert size={16} color={colors.warning} />
                         </View>
                         <Text style={[typography.body, { color: colors.text, flex: 1 }]}>
-                          {NEXT_STEP_COPY[step] ?? humanize(step)}
+                          {NEXT_STEP_COPY[step] ? t(NEXT_STEP_COPY[step]) : humanize(step)}
                         </Text>
                         {route ? <ChevronRight size={16} color={colors.primaryDark} /> : null}
                       </>
@@ -513,7 +520,7 @@ export default function VerificationScreen() {
                       <Pressable
                         key={step}
                         accessibilityRole="button"
-                        accessibilityLabel={NEXT_STEP_COPY[step] ?? humanize(step)}
+                        accessibilityLabel={NEXT_STEP_COPY[step] ? t(NEXT_STEP_COPY[step]) : humanize(step)}
                         onPress={() => router.push(route as never)}
                         style={({ pressed }) => [styles.checkRow, styles.pressableRow, pressed && styles.pressed]}
                       >
@@ -531,12 +538,14 @@ export default function VerificationScreen() {
 
             <SectionBlock
               eyebrow="SUBMISSION"
-              title="Submit a document"
-              subtitle="JPEG, PNG or WEBP · up to 8 MB"
+              title={t("ui.submit-a-document")}
+              subtitle={t("ui.jpeg-png-or-webp-up")}
               icon={<Upload size={18} color={colors.primaryDark} />}
             >
               <SegmentedControl
-                options={serviceTypeDisabled ? TYPE_OPTIONS.filter((option) => option.value !== 'SERVICE') : TYPE_OPTIONS}
+                options={(serviceTypeDisabled ? TYPES.filter((option) => option.value !== 'SERVICE') : TYPES).map(
+                  (option) => ({ label: t(option.labelKey), value: option.value }),
+                )}
                 value={type}
                 onChange={(next) => {
                   setType(next);
@@ -545,53 +554,53 @@ export default function VerificationScreen() {
               />
               <Text style={[typography.caption, { color: colors.textMuted }]}>
                 {type === 'IDENTITY'
-                  ? 'Use a national ID, passport, or driving licence.'
+                  ? t("ui.use-a-national-id-passport-or-driving-licenc")
                   : type === 'BUSINESS'
-                    ? 'Use your business registration certificate.'
-                    : 'Use a certificate for the selected service offering.'}
+                    ? t("ui.use-your-business-registration-certificate")
+                    : t("ui.use-a-certificate-for-the-selected-service-o")}
               </Text>
 
               <View style={styles.fieldRow}>
                 <View style={styles.field}>
                   <Input
-                    label="Legal name"
+                    label={t("ui.legal-name")}
                     value={legalName}
                     onChangeText={setLegalName}
-                    placeholder="Name exactly as on the document"
+                    placeholder={t("ui.name-exactly-as-on-the")}
                   />
                 </View>
                 <View style={styles.field}>
                   <Input
-                    label="Reference number"
+                    label={t("ui.reference-number")}
                     value={referenceNumber}
                     onChangeText={setReferenceNumber}
-                    placeholder="Registration or licence number"
+                    placeholder={t("ui.registration-or-licence-number")}
                   />
                 </View>
               </View>
               <Input
-                label="Note for reviewer"
+                label={t("ui.note-for-reviewer")}
                 value={note}
                 onChangeText={setNote}
-                placeholder="Anything the reviewer should know"
+                placeholder={t("ui.anything-the-reviewer-should-know")}
                 multiline
                 numberOfLines={3}
               />
 
               {serviceTypeDisabled ? (
                 <Notice
-                  message="Service verification needs an active service offering. Add one in Services, or submit identity or business verification now."
+                  message={t("ui.service-verification-needs-an-active")}
                   tone="info"
                 />
               ) : null}
               {type === 'SERVICE' ? (
                 serviceOfferings.length ? (
                   <View style={styles.checkList}>
-                    <Text style={[typography.bodyStrong, { color: colors.text }]}>Service offering</Text>
+                    <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("provider.services.offeringFallback")}</Text>
                     <SearchBar
                       value={offeringQuery}
                       onChangeText={setOfferingQuery}
-                      placeholder="Search service offerings"
+                      placeholder={t("ui.search-service-offerings")}
                       onClear={() => setOfferingQuery('')}
                     />
                     {filteredServiceOfferings.map((offering) => {
@@ -600,7 +609,7 @@ export default function VerificationScreen() {
                         <Pressable
                           key={offering.id}
                           accessibilityRole="button"
-                          accessibilityLabel={offering.title ?? offering.service?.name ?? 'Service offering'}
+                          accessibilityLabel={offering.title ?? offering.service?.name ?? t("provider.services.offeringFallback")}
                           accessibilityState={{ selected }}
                           onPress={() => setServiceOfferingId(offering.id)}
                           style={({ pressed }) => [
@@ -614,33 +623,33 @@ export default function VerificationScreen() {
                         >
                           <View style={{ flex: 1, gap: 2 }}>
                             <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                              {offering.title ?? offering.service?.name ?? 'Service offering'}
+                              {offering.title ?? offering.service?.name ?? t("provider.services.offeringFallback")}
                             </Text>
                             {offering.service?.name ? (
                               <Text style={[typography.caption, { color: colors.textMuted }]}>{offering.service.name}</Text>
                             ) : null}
                           </View>
-                          {selected ? <Badge label="Selected" tone="accent" /> : null}
+                          {selected ? <Badge label={t("catalog.selected")} tone="accent" /> : null}
                         </Pressable>
                       );
                     })}
                     {!filteredServiceOfferings.length ? (
                       <Text style={[typography.caption, { color: colors.textMuted }]}>
-                        No service offerings match your search.
+                        {t("ui.no-service-offerings-match-your")}
                       </Text>
                     ) : null}
                   </View>
                 ) : (
                   <View style={{ gap: spacing.sm }}>
-                    <Notice message="No active service offering is available for service verification." tone="warning" />
-                    <Button label="Go to Services" variant="secondary" onPress={() => router.push('/provider/services')} />
+                    <Notice message={t("ui.no-active-service-offering-is")} tone="warning" />
+                    <Button label={t("ui.go-to-services")} variant="secondary" onPress={() => router.push('/provider/services')} />
                   </View>
                 )
               ) : null}
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={document ? 'Choose another document' : 'Choose document'}
+                accessibilityLabel={document ? t("ui.choose-another-document") : t("ui.choose-document")}
                 disabled={picking}
                 onPress={() => void pick()}
                 style={({ pressed }) => [
@@ -654,9 +663,9 @@ export default function VerificationScreen() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                    {document ? 'Choose another document' : 'Choose a document'}
+                    {document ? t("ui.choose-another-document-2") : t("ui.choose-a-document")}
                   </Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>Tap to open your photo library</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.tap-to-open-your-photo")}</Text>
                 </View>
               </Pressable>
 
@@ -670,10 +679,10 @@ export default function VerificationScreen() {
                       {document.name}
                     </Text>
                     <Text style={[typography.caption, { color: colors.textMuted }]}>
-                      {formatBytes(document.sizeBytes) ?? 'Size not provided'}
+                      {formatBytes(document.sizeBytes) ?? t("ui.size-not-provided")}
                     </Text>
                   </View>
-                  <Badge label="Ready" tone="success" />
+                  <Badge label={t("ui.ready")} tone="success" />
                 </View>
               ) : null}
             </SectionBlock>
@@ -684,9 +693,9 @@ export default function VerificationScreen() {
                   <FileText size={18} color={colors.primaryDark} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[typography.eyebrow, { color: colors.primary }]}>HISTORY</Text>
-                  <Text style={[typography.h3, { color: colors.text }]}>Submitted records</Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>Every submission and review decision</Text>
+                  <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.history')}</Text>
+                  <Text style={[typography.h3, { color: colors.text }]}>{t("ui.submitted-records")}</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.every-submission-and-review-decision")}</Text>
                 </View>
               </View>
 
@@ -713,25 +722,25 @@ export default function VerificationScreen() {
                           <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>
                             {humanize(asText(record.type) ?? 'RECORD')}
                           </Text>
-                          <Badge label={statusLabel.verification(recordStatus)} tone={recordTone(recordStatus)} />
+                          <Badge label={statusLabels.verification(recordStatus)} tone={recordTone(recordStatus)} />
                         </View>
-                        {asText(record.legalName) ? <DetailRow label="Legal name" value={asText(record.legalName)!} /> : null}
+                        {asText(record.legalName) ? <DetailRow label={t("ui.legal-name")} value={asText(record.legalName)!} /> : null}
                         {asText(record.referenceNumber) ? (
-                          <DetailRow label="Reference number" value={asText(record.referenceNumber)!} />
+                          <DetailRow label={t("ui.reference-number")} value={asText(record.referenceNumber)!} />
                         ) : null}
                         {asText(record.offering?.name) ? (
-                          <DetailRow label="Linked offering" value={asText(record.offering?.name)!} />
+                          <DetailRow label={t("ui.linked-offering")} value={asText(record.offering?.name)!} />
                         ) : null}
                         {asText(record.submittedAt) ? (
-                          <DetailRow label="Submitted" value={formatDate(asText(record.submittedAt))} />
+                          <DetailRow label={t("ui.submitted")} value={formatDate(asText(record.submittedAt))} />
                         ) : null}
                         {asText(record.verifiedAt) ? (
-                          <DetailRow label="Verified" value={formatDate(asText(record.verifiedAt))} />
+                          <DetailRow label={t("messaging.verified")} value={formatDate(asText(record.verifiedAt))} />
                         ) : null}
                         {asText(record.expiresAt) ? (
-                          <DetailRow label="Expires" value={formatDate(asText(record.expiresAt))} />
+                          <DetailRow label={t("ui.expires")} value={formatDate(asText(record.expiresAt))} />
                         ) : null}
-                        {record.expiringSoon === true ? <Badge label="Expiring soon" tone="warning" /> : null}
+                        {record.expiringSoon === true ? <Badge label={t("ui.expiring-soon")} tone="warning" /> : null}
                         {record.documents?.length ? (
                           <View style={styles.checkList}>
                             {record.documents.map((doc, docIndex) => (
@@ -761,7 +770,7 @@ export default function VerificationScreen() {
                 </View>
               ) : verification.isSuccess ? (
                 <Card style={styles.sectionCard}>
-                  <EmptyState title="No records yet" message="Submit a document to start verification." />
+                  <EmptyState title={t("ui.no-records-yet")} message={t("ui.submit-a-document-to-start")} />
                 </Card>
               ) : null}
             </View>
@@ -769,15 +778,15 @@ export default function VerificationScreen() {
             <Card style={[styles.submitCard, elevation.subtle]}>
               <View style={styles.footerRow}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[typography.eyebrow, { color: colors.primary }]}>READY TO SUBMIT</Text>
+                  <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.ready-to-submit")}</Text>
                   <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
                     {document
-                      ? `${document.name} · ${formatBytes(document.sizeBytes) ?? 'Size not provided'}`
+                      ? `${document.name} · ${formatBytes(document.sizeBytes) ?? t("ui.size-not-provided-2")}`
                       : `Choose a ${humanize(type.toLowerCase())} document to continue`}
                   </Text>
                 </View>
                 <Button
-                  label="Submit for review"
+                  label={t("ui.submit-for-review")}
                   onPress={() => submit.mutate()}
                   loading={submit.isPending}
                   disabled={!canSubmit}

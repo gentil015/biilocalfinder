@@ -1,3 +1,5 @@
+import { useStatusLabels } from '@/src/i18n/status';
+import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
@@ -24,7 +26,7 @@ import { filesApi } from '@/src/services/api/endpoints/files';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { humanize, statusLabel } from '@/src/utils/format';
+import { humanize, } from '@/src/utils/format';
 import { providerOnboardingFormSchema } from '@/src/utils/validation';
 
 type Values = z.infer<typeof providerOnboardingFormSchema>;
@@ -33,6 +35,8 @@ type NoticeState = { message: string; tone: NoticeTone } | null;
 const providerTypes: Values['providerType'][] = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
 
 export default function ProviderOnboardingScreen() {
+  const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, spacing, radius, typography, borderWidth, elevation, hit, layout } = useTheme();
@@ -91,7 +95,7 @@ export default function ProviderOnboardingScreen() {
         type: asset.mimeType ?? 'image/jpeg',
       });
       setLogoUrl(uploaded.url);
-      setNotice({ message: 'Logo uploaded. Save your details to apply it.', tone: 'success' });
+      setNotice({ message: t("ui.logo-uploaded-save-your-details"), tone: 'success' });
     } catch (error) {
       setNotice({ message: toApiError(error).message, tone: 'error' });
     } finally {
@@ -107,11 +111,11 @@ export default function ProviderOnboardingScreen() {
   const showRepresentative = providerType === 'TEAM' || providerType === 'BUSINESS' || providerType === 'AGENCY';
   const showTeamSize = providerType === 'TEAM' || providerType === 'BUSINESS' || providerType === 'AGENCY';
   const checklist = [
-    { label: 'Provider type', done: Boolean(data?.providerType) },
-    { label: 'Business details', done: Boolean(data?.businessName && (data?.providerType === 'INDIVIDUAL' || data?.representativeName)) },
-    { label: 'Service offering', done: hasOffering, onPress: () => router.push('/provider/services') },
-    { label: 'Location', done: Boolean(data?.location), onPress: () => router.push('/location') },
-    { label: 'Verification', done: verificationStatus === 'VERIFIED', onPress: () => router.push('/verification') },
+    { label: t('provider.check.providerType'), done: Boolean(data?.providerType) },
+    { label: t('provider.check.businessDetails'), done: Boolean(data?.businessName && (data?.providerType === 'INDIVIDUAL' || data?.representativeName)) },
+    { label: t('provider.check.serviceOffering'), done: hasOffering, onPress: () => router.push('/provider/services') },
+    { label: t('provider.check.location'), done: Boolean(data?.location), onPress: () => router.push('/location') },
+    { label: t('provider.check.verification'), done: verificationStatus === 'VERIFIED', onPress: () => router.push('/verification') },
   ];
   const doneCount = checklist.filter((item) => item.done).length;
   const progressPercent = Math.round((doneCount / checklist.length) * 100);
@@ -144,7 +148,7 @@ export default function ProviderOnboardingScreen() {
     },
     onSuccess: async () => {
       await invalidate();
-      setNotice({ message: 'Onboarding details saved.', tone: 'success' });
+      setNotice({ message: t("ui.onboarding-details-saved"), tone: 'success' });
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -153,7 +157,7 @@ export default function ProviderOnboardingScreen() {
     mutationFn: () => providerApi.completeOnboarding(),
     onSuccess: async () => {
       await invalidate();
-      setNotice({ message: 'Onboarding complete.', tone: 'success' });
+      setNotice({ message: t("ui.onboarding-complete"), tone: 'success' });
       router.back();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -163,7 +167,7 @@ export default function ProviderOnboardingScreen() {
     if (serviceRadiusKm.trim()) {
       const radius = Number(serviceRadiusKm);
       if (!Number.isFinite(radius) || radius < 1 || radius > 200) {
-        setNotice({ message: 'Service radius must be between 1 and 200 km.', tone: 'error' });
+        setNotice({ message: t("ui.service-radius-must-be-between"), tone: 'error' });
         return;
       }
     }
@@ -173,15 +177,15 @@ export default function ProviderOnboardingScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}>
       <AppScreenHeader
-        eyebrow="Getting started"
-        title="Provider onboarding"
-        subtitle={`Step: ${humanize(data?.onboardingStep ?? 'TYPE_SELECTION')}`}
-        action={data?.onboardingStep === 'COMPLETED' ? <Badge label="Complete" tone="success" /> : undefined}
+        eyebrow={t("ui.getting-started")}
+        title={t("ui.provider-onboarding")}
+        subtitle={`Step: ${humanize(data?.onboardingStep ?? t("ui.type-selection"))}`}
+        action={data?.onboardingStep === 'COMPLETED' ? <Badge label={t("booking.status.complete")} tone="success" /> : undefined}
       />
 
       {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
-      {onboarding.isError ? <ErrorState message="Onboarding state could not be loaded." onRetry={() => void onboarding.refetch()} /> : null}
-      {offerings.isError ? <Notice message="Service offerings could not be loaded." tone="error" /> : null}
+      {onboarding.isError ? <ErrorState message={t("ui.onboarding-state-could-not-be")} onRetry={() => void onboarding.refetch()} /> : null}
+      {offerings.isError ? <Notice message={t("ui.service-offerings-could-not-be")} tone="error" /> : null}
 
       {onboarding.isLoading ? (
         <Card style={cardStyle}>
@@ -194,8 +198,8 @@ export default function ProviderOnboardingScreen() {
           <View style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
               <View style={{ gap: 2 }}>
-                <Text style={[typography.h3, { color: colors.text }]}>Setup progress</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>{doneCount} of {checklist.length} checks complete</Text>
+                <Text style={[typography.h3, { color: colors.text }]}>{t("ui.setup-progress")}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{doneCount} of {checklist.length} {t("ui.checks-complete")}</Text>
               </View>
               <Text style={[typography.h2, { color: colors.primaryDark }]}>{progressPercent}%</Text>
             </View>
@@ -209,15 +213,15 @@ export default function ProviderOnboardingScreen() {
                   label={item.label}
                   done={item.done}
                   onPress={item.onPress}
-                  caption={item.label === 'Verification' && !verification.isLoading ? statusLabel.verification(verificationStatus) : undefined}
+                  caption={item.label === t("ui.verification") && !verification.isLoading ? statusLabels.verification(verificationStatus) : undefined}
                 />
               ))}
             </View>
             {verification.isLoading ? <Skeleton width="60%" height={12} /> : null}
-            {verification.isError ? <Notice message="Verification status could not be loaded." tone="error" /> : null}
+            {verification.isError ? <Notice message={t("ui.verification-status-could-not-be")} tone="error" /> : null}
             {!verification.isLoading && !verification.isError && verificationStatus !== 'VERIFIED' ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>
-                Verification is reviewed separately. Current status: {statusLabel.verification(verificationStatus)}.
+                {t("ui.verification-is-reviewed-separately-current")} {statusLabels.verification(verificationStatus)}.
               </Text>
             ) : null}
           </View>
@@ -225,14 +229,14 @@ export default function ProviderOnboardingScreen() {
       )}
 
       <Card style={cardStyle}>
-        <SectionHeader title="Provider type & details" subtitle="Tell clients who you are" />
+        <SectionHeader title={t("ui.provider-type-details")} subtitle={t("ui.tell-clients-who-you-are")} />
         <View style={{ gap: spacing.md }}>
           <Controller
             control={control}
             name="providerType"
             render={({ field }) => (
               <View style={{ gap: spacing.sm }}>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>Provider type</Text>
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.provider-type")}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                   {providerTypes.map((type) => (
                     <Chip
@@ -248,19 +252,19 @@ export default function ProviderOnboardingScreen() {
             )}
           />
           <View style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Logo</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.logo")}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               <Avatar
                 uri={logoUrl || data?.accountAvatarUrl}
-                name={data?.businessName ?? 'Provider'}
+                name={data?.businessName ?? t("provider.requests.eyebrow")}
                 size={48}
               />
               <View style={{ flex: 1, gap: spacing.xs }}>
                 <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  {logoUrl ? 'A new logo is ready to save.' : 'Upload a logo for your business profile.'}
+                  {logoUrl ? t("ui.a-new-logo-is-ready-to-save-2") : t("ui.upload-a-logo-for-your-business-profile")}
                 </Text>
                 <Button
-                  label="Choose logo"
+                  label={t("ui.choose-logo")}
                   variant="secondary"
                   size="sm"
                   loading={pickingLogo}
@@ -270,32 +274,32 @@ export default function ProviderOnboardingScreen() {
             </View>
           </View>
           <Input
-            label="Service radius (km)"
+            label={t("ui.service-radius-km-2")}
             value={serviceRadiusKm}
             onChangeText={setServiceRadiusKm}
-            placeholder="e.g. 25"
+            placeholder={t("ui.e-g-25")}
             keyboardType="numeric"
-            hint="Optional · distance you serve clients"
+            hint={t("ui.optional-distance-you-serve-clients")}
           />
-          <FormInput label="Business or professional name" control={control} name="businessName" />
-          <FormInput label="Bio" control={control} name="bio" multiline numberOfLines={4} />
-          <FormInput label="Phone" control={control} name="phone" keyboardType="phone-pad" />
-          {showLegal ? <FormInput label="Registration number" control={control} name="registrationNumber" /> : null}
-          {showRepresentative ? <FormInput label="Representative name" control={control} name="representativeName" /> : null}
-          {showTeamSize ? <FormInput label="Team size" control={control} name="teamSize" keyboardType="numeric" /> : null}
-          <Button label="Save details" onPress={submitDetails} loading={save.isPending} />
+          <FormInput label={t("ui.business-or-professional-name")} control={control} name="businessName" />
+          <FormInput label={t("ui.bio")} control={control} name="bio" multiline numberOfLines={4} />
+          <FormInput label={t("ui.phone")} control={control} name="phone" keyboardType="phone-pad" />
+          {showLegal ? <FormInput label={t("ui.registration-number")} control={control} name="registrationNumber" /> : null}
+          {showRepresentative ? <FormInput label={t("ui.representative-name")} control={control} name="representativeName" /> : null}
+          {showTeamSize ? <FormInput label={t("ui.team-size")} control={control} name="teamSize" keyboardType="numeric" /> : null}
+          <Button label={t("ui.save-details")} onPress={submitDetails} loading={save.isPending} />
         </View>
       </Card>
 
       <Button
-        label="Complete onboarding"
+        label={t("ui.complete-onboarding")}
         onPress={() => complete.mutate()}
         loading={complete.isPending}
         disabled={!canComplete || data?.onboardingStep === 'COMPLETED'}
       />
       {!canComplete ? (
         <Notice
-          message="Add at least one active service offering and set your location before completing onboarding."
+          message={t("ui.add-at-least-one-active")}
           tone="info"
         />
       ) : null}
@@ -304,6 +308,7 @@ export default function ProviderOnboardingScreen() {
 }
 
 function ChecklistRow({ label, done, onPress, caption }: { label: string; done: boolean; onPress?: () => void; caption?: string }) {
+  const { t } = useI18n();
   const { colors, spacing, radius, typography, borderWidth, hit } = useTheme();
   const content: ReactNode = (
     <>
@@ -312,7 +317,7 @@ function ChecklistRow({ label, done, onPress, caption }: { label: string; done: 
         <Text style={[typography.body, { color: done ? colors.textSecondary : colors.text, flex: 1 }]}>{label}</Text>
         {caption ? <Text style={[typography.caption, { color: colors.textMuted }]}>{caption}</Text> : null}
       </View>
-      {onPress && !done ? <Text style={[typography.caption, { color: colors.primaryDark }]}>Open</Text> : null}
+      {onPress && !done ? <Text style={[typography.caption, { color: colors.primaryDark }]}>{t("ui.open")}</Text> : null}
     </>
   );
   const style = [

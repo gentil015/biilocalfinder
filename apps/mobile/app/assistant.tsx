@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation } from '@tanstack/react-query';
 import { Send, Sparkles } from '@/src/components/icons';
 import { type Href, useRouter } from 'expo-router';
@@ -113,6 +114,7 @@ function TurnSuggestions({
   onService: (id: string) => void;
   onProvider: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const routes = result.actions
     .map((action, index) => ({ action, index, route: toRoute(action, result.role) }))
@@ -128,7 +130,7 @@ function TurnSuggestions({
     <View style={[styles.suggestions, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
       {result.questions.length ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Ask next</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.ask-next")}</Text>
           <View style={styles.chips}>
             {result.questions.map((question) => (
               <Chip key={question} label={question} tone="neutral" onPress={() => onQuestion(question)} />
@@ -138,7 +140,7 @@ function TurnSuggestions({
       ) : null}
       {routes.length ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Quick actions</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("booking.quickActions.title")}</Text>
           <View style={styles.chips}>
             {routes.map(({ action, index, route }) => (
               <Chip
@@ -153,7 +155,7 @@ function TurnSuggestions({
       ) : null}
       {result.suggestions.services.length ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Services</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("provider.services.title")}</Text>
           {result.suggestions.services.map((service) => (
             <Card key={service.id} variant="muted" onPress={() => onService(service.id)}>
               <View style={styles.row}>
@@ -166,16 +168,16 @@ function TurnSuggestions({
       ) : null}
       {result.suggestions.providers.length ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Providers</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.providers")}</Text>
           {result.suggestions.providers.map((provider) => (
             <Card key={provider.id} variant="muted" onPress={() => onProvider(provider.id)}>
               <View style={styles.row}>
                 <Avatar uri={provider.avatarUrl} name={provider.businessName} size={36} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[typography.small, { color: colors.text }]}>{provider.businessName}</Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>{provider.city ?? 'Location not set'}</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{provider.city ?? t("requests.simple.locationNotSet")}</Text>
                 </View>
-                  <Badge label={typeof provider.rating === 'number' && Number.isFinite(provider.rating) ? `${provider.rating.toFixed(1)} rating` : 'Not enough data yet'} />
+                  <Badge label={typeof provider.rating === 'number' && Number.isFinite(provider.rating) ? t('assistant.rating', { rating: provider.rating.toFixed(1) }) : t("providerCard.noRating")} />
               </View>
             </Card>
           ))}
@@ -186,6 +188,7 @@ function TurnSuggestions({
 }
 
 export default function AssistantScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const router = useRouter();
   const { colors } = useTheme();
@@ -214,7 +217,7 @@ export default function AssistantScreen() {
     const message = text.trim();
     if (!message || chat.isPending) return;
     if (!consent) {
-      setNotice({ message: 'Turn on AI processing consent before sending a message.', tone: 'warning' });
+      setNotice({ message: t("ui.turn-on-ai-processing-consent"), tone: 'warning' });
       return;
     }
     const history: AssistTurn[] = turns.map((turn) => ({ role: turn.role, text: turn.text })).slice(-8);
@@ -235,26 +238,26 @@ export default function AssistantScreen() {
     <KeyboardAvoidingView style={styles.keyboard} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen scroll={false} padded={false} edges={['top', 'bottom']} contentStyle={styles.root}>
         <AppScreenHeader
-          title="BII Assistant"
-          eyebrow="Guided help"
-          subtitle="English · Kinyarwanda · Français"
+          title={t("ui.bii-assistant")}
+          eyebrow={t("ui.guided-help")}
+          subtitle={t("ui.english-kinyarwanda-fran-ais")}
           action={<Sparkles size={20} color={colors.primaryDark} />}
         />
 
         <Card>
           <View style={styles.consentRow}>
             <View style={{ flex: 1, gap: spacing.xs }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>AI processing consent</Text>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.ai-processing-consent")}</Text>
               <Text style={[typography.caption, { color: colors.textMuted }]}>
-                Messages and relevant account context are sent to an AI provider. Do not share passwords or payment details.
+                {t("ui.messages-and-relevant-account-context")}
               </Text>
             </View>
             <Switch
               value={consent}
-              accessibilityLabel="AI processing consent"
+              accessibilityLabel={t("ui.ai-processing-consent")}
               onValueChange={(value) => {
                 setConsent(value);
-                if (!value) setNotice({ message: 'Consent is off. Turn it on to ask the assistant.', tone: 'info' });
+                if (!value) setNotice({ message: t("ui.consent-is-off-turn-it"), tone: 'info' });
               }}
             />
           </View>
@@ -263,7 +266,7 @@ export default function AssistantScreen() {
         <Notice message={notice?.message ?? null} tone={notice?.tone} />
         {failedPrompt ? (
           <Button
-            label="Retry last question"
+            label={t("ui.retry-last-question")}
             size="sm"
             variant="secondary"
             onPress={() => send(failedPrompt, true)}
@@ -278,8 +281,8 @@ export default function AssistantScreen() {
           {turns.length === 0 ? (
             <EmptyState
               icon={<Sparkles size={24} color={colors.primaryDark} />}
-              title="Ask a question"
-              message="Ask about services, your requests, bookings, disputes, or where to go next."
+              title={t("ui.ask-a-question")}
+              message={t("ui.ask-about-services-your-requests")}
             />
           ) : (
             turns.map((turn, index) => (
@@ -313,7 +316,7 @@ export default function AssistantScreen() {
           {chat.isPending ? (
             <View style={styles.pending}>
               <ActivityIndicator color={colors.primaryDark} size="small" />
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Assistant is thinking…</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.assistant-is-thinking")}</Text>
             </View>
           ) : null}
         </ScrollView>
@@ -322,13 +325,13 @@ export default function AssistantScreen() {
           <Input
             value={input}
             onChangeText={setInput}
-            placeholder="Ask in English or Kinyarwanda…"
+            placeholder={t("ui.ask-in-english-or-kinyarwanda")}
             editable={consent && !chat.isPending}
             multiline
             numberOfLines={2}
           />
           <Button
-            label="Ask"
+            label={t("ui.ask")}
             icon={<Send size={16} color={colors.textOnPrimary} />}
             disabled={!consent || !input.trim()}
             loading={chat.isPending}
@@ -338,11 +341,11 @@ export default function AssistantScreen() {
         </View>
         <ConfirmDialog
           visible={Boolean(pendingAction)}
-          title="Confirm this action?"
+          title={t("ui.confirm-this-action")}
           message={pendingAction?.action.summary
             ? `${pendingAction.action.label}: ${pendingAction.action.summary}`
-            : `${pendingAction?.action.label ?? 'Action'} will be prepared for review.`}
-          confirmLabel="Continue"
+            : `${pendingAction?.action.label ?? t("ui.action")} will be prepared for review.`}
+          confirmLabel={t("language.continue")}
           onConfirm={() => {
             if (!pendingAction) return;
             const route = pendingAction.route;

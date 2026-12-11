@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageSquareReply, Star } from '@/src/components/icons';
 import { useState } from 'react';
@@ -22,6 +23,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/metrics';
 
 export default function ReviewsScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['PROVIDER']);
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -39,8 +41,8 @@ export default function ReviewsScreen() {
         delete next[variables.id];
         return next;
       });
-      setNotice({ message: 'Response published.', tone: 'success' });
-      showToast('Response published.', 'success');
+      setNotice({ message: t("ui.response-published"), tone: 'success' });
+      showToast(t("ui.response-published"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -50,9 +52,9 @@ export default function ReviewsScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Reviews"
-        eyebrow="Reputation"
-        subtitle={reviews.data?.unanswered ? `${reviews.data.unanswered} waiting for a response` : 'Client feedback on completed bookings'}
+        title={t("ui.reviews")}
+        eyebrow={t("ui.reputation")}
+        subtitle={reviews.data?.unanswered ? `${reviews.data.unanswered} waiting for a response` : t("ui.client-feedback-on-completed-bookings")}
         action={
           reviews.data?.unanswered ? (
             <Badge label={`${reviews.data.unanswered} to answer`} tone="warning" />
@@ -61,7 +63,7 @@ export default function ReviewsScreen() {
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
       {reviews.isError ? (
-        <ErrorState message="Reviews could not be loaded." onRetry={() => void reviews.refetch()} />
+        <ErrorState message={t("ui.reviews-could-not-be-loaded")} onRetry={() => void reviews.refetch()} />
       ) : reviews.isPending ? (
         <View style={{ gap: spacing.md }}>
           <Skeleton height={160} />
@@ -69,22 +71,22 @@ export default function ReviewsScreen() {
         </View>
       ) : reviews.data?.items.length ? (
         <View style={{ gap: spacing.lg }}>
-          <SectionHeader title="Latest reviews" subtitle="Public responses appear under the client review." />
+          <SectionHeader title={t("ui.latest-reviews")} subtitle={t("ui.public-responses-appear-under-the")} />
           {reviews.data.items.map((review) => (
             <View key={review.id} style={{ gap: spacing.sm }}>
               <ReviewCard review={review} />
               {!review.response ? (
                 <Card>
                   <Input
-                    label="Public response"
+                    label={t("ui.public-response")}
                     value={responses[review.id] ?? ''}
                     onChangeText={(text) => setResponses((current) => ({ ...current, [review.id]: text }))}
-                    placeholder="Thank the client and add context"
+                    placeholder={t("ui.thank-the-client-and-add")}
                     multiline
                     numberOfLines={3}
                   />
                   <Button
-                    label="Publish response"
+                    label={t("ui.publish-response")}
                     size="sm"
                     icon={<MessageSquareReply size={14} color={colors.textOnPrimary} />}
                     loading={respond.isPending && respond.variables?.id === review.id}
@@ -104,8 +106,8 @@ export default function ReviewsScreen() {
       ) : (
         <EmptyState
           icon={<Star size={24} color={colors.primary} />}
-          title="No reviews yet"
-          message="Completed bookings can be reviewed by clients."
+          title={t("ui.no-reviews-yet")}
+          message={t("ui.completed-bookings-can-be-reviewed")}
         />
       )}
     </Screen>

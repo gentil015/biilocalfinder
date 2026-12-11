@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Trash2 } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -41,6 +42,7 @@ function flattenCategories(categories: Array<CategoryOption & { children?: Categ
 }
 
 export default function SavedSearchesScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const params = useLocalSearchParams<{
     name?: string;
@@ -92,8 +94,8 @@ export default function SavedSearchesScreen() {
       setCity('');
       setVerifiedOnly(false);
       setMaxPrice('');
-      setNotice({ message: 'Search saved.', tone: 'success' });
-      showToast('Search saved.', 'success');
+      setNotice({ message: t("ui.search-saved"), tone: 'success' });
+      showToast(t("ui.search-saved"), 'success');
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -103,7 +105,7 @@ export default function SavedSearchesScreen() {
     mutationFn: (id: string) => parityCustomerApi.deleteSavedSearch(id),
     onSuccess: async () => {
       setPendingDelete(null);
-      showToast('Saved search removed.', 'success');
+      showToast(t("ui.saved-search-removed"), 'success');
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -111,11 +113,11 @@ export default function SavedSearchesScreen() {
 
   const submit = () => {
     if (name.trim().length < 2) {
-      setNotice({ message: 'Give this search a name.', tone: 'error' });
+      setNotice({ message: t("ui.give-this-search-a-name"), tone: 'error' });
       return;
     }
     if (!categoryId && !serviceId && !city.trim()) {
-      setNotice({ message: 'Add at least a category, service, or city.', tone: 'error' });
+      setNotice({ message: t("ui.add-at-least-a-category"), tone: 'error' });
       return;
     }
     setNotice(null);
@@ -143,72 +145,72 @@ export default function SavedSearchesScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Saved searches"
-        eyebrow="Explore shortcuts"
-        subtitle="Prefilled from the filters you were using"
+        title={t("ui.saved-searches")}
+        eyebrow={t("ui.explore-shortcuts")}
+        subtitle={t("ui.prefilled-from-the-filters-you")}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       <Card>
-        <SectionHeader title="Save a search" subtitle="Get notified when a new provider matches." />
-        <Input label="Name" value={name} onChangeText={setName} placeholder="e.g. Plumbers in Kigali" />
+        <SectionHeader title={t("ui.save-a-search")} subtitle={t("ui.get-notified-when-a-new")} />
+        <Input label={t("ui.name")} value={name} onChangeText={setName} placeholder={t("ui.e-g-plumbers-in-kigali")} />
         {categories.isError ? (
-          <ErrorState message="Categories could not be loaded." onRetry={() => void categories.refetch()} />
+          <ErrorState message={t("ui.categories-could-not-be-loaded")} onRetry={() => void categories.refetch()} />
         ) : categories.isPending ? (
           <Skeleton height={40} />
         ) : categoryOptions.length ? (
           <View style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Category</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.category")}</Text>
             <SearchableChips
               options={categoryOptions.map((category) => ({ id: category.id, label: category.name }))}
               selectedIds={categoryId ? [categoryId] : []}
               onSelect={(id) => { setCategoryId(id); setServiceId(''); }}
               onClear={() => { setCategoryId(''); setServiceId(''); }}
-              clearLabel="Any"
-              placeholder="Search categories"
-              emptyLabel="No categories match your search."
+              clearLabel={t("ui.any")}
+              placeholder={t("requests.simple.searchCategories")}
+              emptyLabel={t("requests.simple.noCategories")}
             />
           </View>
         ) : null}
         {categoryId ? (
           services.isError ? (
-            <ErrorState message="Services could not be loaded." onRetry={() => void services.refetch()} />
+            <ErrorState message={t("provider.services.loadServicesError")} onRetry={() => void services.refetch()} />
           ) : services.isPending ? (
             <Skeleton height={40} />
           ) : services.data?.length ? (
             <View style={{ gap: spacing.sm }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>Service</Text>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("catalog.service")}</Text>
               <SearchableChips
                 options={services.data.map((service) => ({ id: service.id, label: service.name }))}
                 selectedIds={serviceId ? [serviceId] : []}
                 onSelect={setServiceId}
                 onClear={() => setServiceId('')}
-                clearLabel="Any"
-                placeholder="Search services"
-                emptyLabel="No services match your search."
+                clearLabel={t("ui.any")}
+                placeholder={t("provider.services.searchPlaceholder")}
+                emptyLabel={t("provider.services.emptySearch")}
               />
             </View>
           ) : (
-            <Notice message="No services for this category." tone="info" />
+            <Notice message={t("ui.no-services-for-this-category")} tone="info" />
           )
         ) : null}
-        <Input label="City (optional)" value={city} onChangeText={setCity} placeholder="Kigali" />
-        <Input label="Max price (optional)" value={maxPrice} onChangeText={setMaxPrice} keyboardType="numeric" placeholder="Any price" />
+        <Input label={t("ui.city-optional")} value={city} onChangeText={setCity} placeholder={t("ui.kigali")} />
+        <Input label={t("ui.max-price-optional")} value={maxPrice} onChangeText={setMaxPrice} keyboardType="numeric" placeholder={t("ui.any-price")} />
         <View style={styles.switchRow}>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>Verified providers only</Text>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.verified-providers-only")}</Text>
           <Switch
             value={verifiedOnly}
-            accessibilityLabel="Verified providers only"
+            accessibilityLabel={t("ui.verified-providers-only")}
             onValueChange={setVerifiedOnly}
           />
         </View>
-        <Button label="Save search" onPress={submit} loading={create.isPending} fullWidth />
+        <Button label={t("ui.save-search")} onPress={submit} loading={create.isPending} fullWidth />
       </Card>
 
       <View style={{ gap: spacing.sm }}>
-        <SectionHeader title="Your saved searches" subtitle="Re-run a search or remove it when it is no longer useful." />
+        <SectionHeader title={t("ui.your-saved-searches")} subtitle={t("ui.re-run-a-search-or")} />
         {saved.isError ? (
-          <ErrorState message="Saved searches could not be loaded." onRetry={() => void saved.refetch()} />
+          <ErrorState message={t("ui.saved-searches-could-not-be")} onRetry={() => void saved.refetch()} />
         ) : saved.isPending ? (
           <View style={{ gap: spacing.sm }}>
             <Skeleton height={72} />
@@ -216,18 +218,18 @@ export default function SavedSearchesScreen() {
           </View>
         ) : saved.data?.length ? (
           saved.data.map((search) => {
-            const facets = [search.category?.name, search.service?.name, search.city, search.verifiedOnly ? 'Verified only' : null].filter(Boolean);
+            const facets = [search.category?.name, search.service?.name, search.city, search.verifiedOnly ? t("ui.verified-only") : null].filter(Boolean);
             const deleting = remove.isPending && remove.variables === search.id;
             return (
               <Card key={search.id} variant="elevated">
                 <Text style={[typography.bodyStrong, { color: colors.text }]}>{search.name}</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>{facets.join(' · ') || 'All providers'}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{facets.join(' · ') || t("ui.all-providers")}</Text>
                 <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(search.createdAt)}</Text>
                 <View style={styles.actions}>
-                  <Badge label={search.maxPrice ? `Up to ${search.maxPrice}` : 'Any price'} />
-                  <Button label="Re-run" variant="secondary" size="sm" onPress={() => rerun(search)} />
+                  <Badge label={search.maxPrice ? `Up to ${search.maxPrice}` : t("ui.any-price")} />
+                  <Button label={t("ui.re-run")} variant="secondary" size="sm" onPress={() => rerun(search)} />
                   <Button
-                    label="Delete"
+                    label={t("provider.services.delete")}
                     variant="danger"
                     size="sm"
                     icon={<Trash2 size={14} color={colors.white} />}
@@ -241,9 +243,9 @@ export default function SavedSearchesScreen() {
         ) : (
           <EmptyState
             icon={<Bookmark size={24} color={colors.primary} />}
-            title="No saved searches yet"
-            message="Save a search above and it will appear here for quick re-runs."
-            actionLabel="Browse providers"
+            title={t("ui.no-saved-searches-yet")}
+            message={t("ui.save-a-search-above-and")}
+            actionLabel={t("messaging.browseProviders")}
             onAction={() => router.push(browseRoute)}
           />
         )}
@@ -251,9 +253,9 @@ export default function SavedSearchesScreen() {
 
       <ConfirmDialog
         visible={Boolean(pendingDelete)}
-        title="Delete saved search?"
+        title={t("ui.delete-saved-search")}
         message={`"${pendingDelete?.name ?? ''}" will be removed from your saved searches.`}
-        confirmLabel="Delete"
+        confirmLabel={t("provider.services.delete")}
         destructive
         loading={remove.isPending}
         onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)}

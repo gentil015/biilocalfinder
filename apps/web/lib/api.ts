@@ -1278,6 +1278,7 @@ export interface SubscriptionPlan {
   billingInterval: 'MONTHLY' | 'YEARLY';
   maxServices: number | null;
   maxPortfolioImages: number | null;
+  maxPortfolioVideos: number | null;
   maxMonthlyRequests: number | null;
   maxTeamMembers: number | null;
   maxManagedProviders: number | null;

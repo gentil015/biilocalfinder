@@ -395,7 +395,7 @@ export default function NewServiceRequestScreen() {
             </Pressable>
             <View style={styles.brandRow}>
               <View style={styles.brandDot} />
-              <Text style={[typography.eyebrow, { color: colors.white }]} numberOfLines={1}>BII LOCALFINDER</Text>
+              <Text style={[typography.eyebrow, { color: colors.white }]} numberOfLines={1}>{t("welcome.brand")}</Text>
             </View>
             <View style={[styles.heroPill, { borderColor: colors.goldSoft }]}>
               <Text style={[typography.caption, { color: colors.textOnPrimary }]} numberOfLines={1}>

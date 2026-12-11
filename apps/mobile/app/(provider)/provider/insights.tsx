@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Circle, ListChecks, RefreshCw, TrendingUp } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
@@ -45,6 +46,7 @@ const CHECKLIST_ROUTES: Record<string, Route> = {
 };
 
 export default function ProviderInsightsScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, spacing, radius, typography, borderWidth, elevation, hit, motion, layout } = useTheme();
@@ -92,12 +94,12 @@ export default function ProviderInsightsScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}>
       <AppScreenHeader
-        eyebrow="Growth"
-        title="Insights"
-        subtitle="Recommendations based on marketplace activity"
+        eyebrow={t("ui.growth")}
+        title={t("ui.insights")}
+        subtitle={t("ui.recommendations-based-on-marketplace-activity")}
         action={
           <Button
-            label="Refresh"
+            label={t("ui.refresh")}
             size="sm"
             variant="secondary"
             icon={<RefreshCw size={15} color={colors.primaryDark} />}
@@ -122,7 +124,7 @@ export default function ProviderInsightsScreen() {
 
       {insights.isError ? (
         <ErrorState
-          title="Insights unavailable"
+          title={t("ui.insights-unavailable")}
           message={toApiError(insights.error).message}
           onRetry={() => void insights.refetch()}
         />
@@ -130,9 +132,9 @@ export default function ProviderInsightsScreen() {
 
       {insights.isSuccess && isEmpty ? (
         <EmptyState
-          title="No insights yet"
-          message="Insights appear once your profile has some activity. Refresh to check again."
-          actionLabel="Refresh insights"
+          title={t("ui.no-insights-yet")}
+          message={t("ui.insights-appear-once-your-profile")}
+          actionLabel={t("ui.refresh-insights")}
           onAction={() => void insights.refetch()}
         />
       ) : null}
@@ -142,9 +144,9 @@ export default function ProviderInsightsScreen() {
           <View style={{ gap: spacing.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md }}>
               <View style={{ flex: 1, gap: spacing.xs }}>
-                <Text style={[typography.eyebrow, { color: colors.primary }]}>Profile strength</Text>
-                <Text style={[typography.h3, { color: colors.text }]}>{completed.length} of {checklist.length} checks complete</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>Based on the details currently on your profile</Text>
+                <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.profile-strength")}</Text>
+                <Text style={[typography.h3, { color: colors.text }]}>{completed.length} of {checklist.length} {t("ui.checks-complete")}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.based-on-the-details-currently")}</Text>
               </View>
               <Text style={[typography.display, { color: colors.primaryDark }]}>{percent}%</Text>
             </View>
@@ -152,12 +154,12 @@ export default function ProviderInsightsScreen() {
               <Animated.View style={{ height: 12, borderRadius: radius.pill, backgroundColor: colors.primary, width: progressWidth }} />
             </View>
             <View style={{ gap: spacing.xs }}>
-              {remaining.length ? <Text style={[typography.caption, { color: colors.warning }]}>Still to complete</Text> : null}
+              {remaining.length ? <Text style={[typography.caption, { color: colors.warning }]}>{t("ui.still-to-complete")}</Text> : null}
               {remaining.map((item) => {
                 const route = checklistRoute(item.id);
                 return <ChecklistRow key={item.id} item={item} onPress={route ? () => router.push(route) : undefined} />;
               })}
-              {completed.length ? <Text style={[typography.caption, { color: colors.success }]}>Complete</Text> : null}
+              {completed.length ? <Text style={[typography.caption, { color: colors.success }]}>{t("booking.status.complete")}</Text> : null}
               {completed.map((item) => {
                 const route = checklistRoute(item.id);
                 return <ChecklistRow key={item.id} item={item} onPress={route ? () => router.push(route) : undefined} />;
@@ -169,7 +171,7 @@ export default function ProviderInsightsScreen() {
 
       {data && actions.length ? (
         <View style={{ gap: spacing.sm }}>
-          <SectionHeader title="Recommended actions" subtitle="In the order suggested by your profile data" />
+          <SectionHeader title={t("ui.recommended-actions")} subtitle={t("ui.in-the-order-suggested-by")} />
           {actions.map((action, index) => {
             const route = ACTION_ROUTES[action.action];
             return (
@@ -199,10 +201,10 @@ export default function ProviderInsightsScreen() {
       {data && opportunities.length ? (
         <View style={{ gap: spacing.sm }}>
           <SectionHeader
-            title="Opportunities"
-            subtitle="Based on interest shown in services you do not currently offer"
+            title={t("ui.opportunities")}
+            subtitle={t("ui.based-on-interest-shown-in")}
           />
-          <Notice message="These are interest counts from marketplace activity, not a promise of bookings." tone="info" />
+          <Notice message={t("ui.these-are-interest-counts-from")} tone="info" />
           {opportunities.map((opportunity) => (
             <Card key={opportunity.serviceId} style={cardStyle}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>

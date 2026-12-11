@@ -1,3 +1,4 @@
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, CircleX, Clock, ShieldCheck } from '@/src/components/icons';
 import { usePathname, useRouter } from 'expo-router';
@@ -32,7 +33,7 @@ import { formatDate, humanize } from '@/src/utils/format';
 
 const APPLICATIONS_KEY = ['provider-applications', 'mine'] as const;
 const PROVIDER_TYPES: ParityProviderType[] = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
-const STEPS = ['About you', 'Contact and experience', 'Services'];
+const STEPS: TranslationKey[] = ['become.step.about', 'become.step.contact', 'become.step.services'];
 
 interface ApplicationForm {
   providerType: ParityProviderType;
@@ -67,7 +68,7 @@ function leafCategories(nodes: Category[], parentName?: string): LeafCategory[] 
   for (const node of nodes) {
     const children = node.children ?? [];
     if (children.length === 0) {
-      if (node.slug) result.push({ slug: node.slug, name: node.name, group: parentName ?? 'Other' });
+      if (node.slug) result.push({ slug: node.slug, name: node.name, group: parentName ?? '' });
     } else {
       result.push(...leafCategories(children, node.name));
     }
@@ -76,6 +77,7 @@ function leafCategories(nodes: Category[], parentName?: string): LeafCategory[] 
 }
 
 export default function BecomeProviderScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const router = useRouter();
   const pathname = usePathname();
@@ -127,7 +129,7 @@ export default function BecomeProviderScreen() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: APPLICATIONS_KEY });
       setNotice(null);
-      showToast('Application submitted.', 'success');
+      showToast(t("ui.application-submitted"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -149,11 +151,11 @@ export default function BecomeProviderScreen() {
 
   const continueToNext = () => {
     if (step === 0 && form.businessName.trim().length < 2) {
-      setNotice({ message: 'Enter the name clients will see.', tone: 'warning' });
+      setNotice({ message: t("ui.enter-the-name-clients-will"), tone: 'warning' });
       return;
     }
     if (step === 1 && !yearsValid()) {
-      setNotice({ message: 'Years of experience must be between 0 and 60.', tone: 'warning' });
+      setNotice({ message: t("ui.years-of-experience-must-be"), tone: 'warning' });
       return;
     }
     setNotice(null);
@@ -162,12 +164,12 @@ export default function BecomeProviderScreen() {
 
   const onSubmit = () => {
     if (form.businessName.trim().length < 2) {
-      setNotice({ message: 'Enter the name clients will see.', tone: 'warning' });
+      setNotice({ message: t("ui.enter-the-name-clients-will"), tone: 'warning' });
       setStep(0);
       return;
     }
     if (!yearsValid()) {
-      setNotice({ message: 'Years of experience must be between 0 and 60.', tone: 'warning' });
+      setNotice({ message: t("ui.years-of-experience-must-be"), tone: 'warning' });
       setStep(1);
       return;
     }
@@ -205,12 +207,12 @@ export default function BecomeProviderScreen() {
   if (status === 'anonymous' || user?.role !== 'CLIENT') {
     return (
       <Screen contentStyle={{ gap: spacing.lg }}>
-        <EmptyState title="Checking your account" message="Redirecting you to the right place…" />
+        <EmptyState title={t("ui.checking-your-account")} message={t("ui.redirecting-you-to-the-right")} />
       </Screen>
     );
   }
 
-  if (!ready) return <RoleGuardLoading label="Loading provider application…" />;
+  if (!ready) return <RoleGuardLoading label={t("ui.loading-provider-application")} />;
 
   return (
     <Screen
@@ -222,9 +224,9 @@ export default function BecomeProviderScreen() {
       <AppScreenHeader
         back={false}
         large
-        eyebrow="Provider application"
-        title="Become a provider"
-        subtitle="Tell us what you do. An admin reviews every application before your account is upgraded."
+        eyebrow={t("ui.provider-application")}
+        title={t("ui.become-a-provider")}
+        subtitle={t("ui.tell-us-what-you-do")}
       />
 
       {applications.isPending ? (
@@ -235,7 +237,7 @@ export default function BecomeProviderScreen() {
       ) : null}
       {applications.isError ? (
         <ErrorState
-          title="Applications unavailable"
+          title={t("ui.applications-unavailable")}
           message={toApiError(applications.error).message}
           onRetry={() => void applications.refetch()}
         />
@@ -243,8 +245,8 @@ export default function BecomeProviderScreen() {
       {applications.isSuccess && applications.data.length === 0 ? (
         <EmptyState
           icon={<ShieldCheck size={24} color={colors.primaryDark} />}
-          title="No applications yet"
-          message="Complete the form below to apply. You keep your login and request history."
+          title={t("ui.no-applications-yet")}
+          message={t("ui.complete-the-form-below-to")}
         />
       ) : null}
 
@@ -254,23 +256,23 @@ export default function BecomeProviderScreen() {
             <Clock size={20} color={colors.primaryDark} />
             <View style={{ flex: 1, gap: theme.spacing.xs }}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                {pending.businessName} — under review
+                {pending.businessName} {t("ui.under-review")}
               </Text>
               <Text style={[typography.caption, { color: colors.textMuted }]}>
-                Applied as {humanize(pending.providerType)} · {formatDate(pending.createdAt)}
+                {t("ui.applied-as")} {humanize(pending.providerType)} · {formatDate(pending.createdAt)}
               </Text>
               {pending.decisionNote ? (
-                <Text style={[typography.small, { color: colors.textSecondary }]}>Note: {pending.decisionNote}</Text>
+                <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.note")} {pending.decisionNote}</Text>
               ) : null}
             </View>
-            <Badge label="Pending" tone="warning" />
+            <Badge label={t("ui.pending")} tone="warning" />
           </View>
         </Card>
       ) : null}
 
       {decided.length ? (
         <View style={{ gap: theme.spacing.sm }}>
-          <SectionHeader title="Previous applications" />
+          <SectionHeader title={t("ui.previous-applications")} />
           {decided.map((application) => (
             <Card key={application.id} variant="default">
               <View style={styles.row}>
@@ -304,8 +306,8 @@ export default function BecomeProviderScreen() {
         <>
           <View style={{ gap: theme.spacing.sm }}>
             <View style={styles.progressText}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>STEP {step + 1} OF {STEPS.length}</Text>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{STEPS[step]}</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('become.stepCounter', { step: step + 1, total: STEPS.length })}</Text>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t(STEPS[step])}</Text>
             </View>
             <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
               <View
@@ -316,10 +318,10 @@ export default function BecomeProviderScreen() {
               />
             </View>
             <View style={styles.chips}>
-              {STEPS.map((label, index) => (
+              {STEPS.map((labelKey, index) => (
                 <Chip
-                  key={label}
-                  label={`${index + 1}. ${label}`}
+                  key={labelKey}
+                  label={`${index + 1}. ${t(labelKey)}`}
                   tone="neutral"
                   selected={step === index}
                   disabled={index > step}
@@ -334,9 +336,9 @@ export default function BecomeProviderScreen() {
           {step === 0 ? (
             <Card variant="elevated">
               <View style={{ gap: theme.spacing.md }}>
-                <Text style={[typography.h3, { color: colors.text }]}>About you</Text>
+                <Text style={[typography.h3, { color: colors.text }]}>{t("ui.about-you")}</Text>
                 <View style={{ gap: theme.spacing.sm }}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>What kind of provider are you?</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.what-kind-of-provider-are")}</Text>
                   <View style={styles.chips}>
                     {PROVIDER_TYPES.map((providerType) => (
                       <Chip
@@ -349,15 +351,15 @@ export default function BecomeProviderScreen() {
                   </View>
                 </View>
                 <Input
-                  label={form.providerType === 'INDIVIDUAL' ? 'Your name as clients see it' : 'Business name'}
+                  label={form.providerType === 'INDIVIDUAL' ? t("ui.your-name-as-clients-see-it") : t("ui.business-name")}
                   value={form.businessName}
                   onChangeText={(value) => update('businessName', value)}
                 />
                 <Input
-                  label="What do you offer?"
+                  label={t("ui.what-do-you-offer")}
                   value={form.description}
                   onChangeText={(value) => update('description', value)}
-                  placeholder="The work you take on and who you are best for"
+                  placeholder={t("ui.the-work-you-take-on")}
                   multiline
                   numberOfLines={3}
                 />
@@ -368,36 +370,36 @@ export default function BecomeProviderScreen() {
           {step === 1 ? (
             <Card variant="elevated">
               <View style={{ gap: theme.spacing.md }}>
-                <Text style={[typography.h3, { color: colors.text }]}>Contact and experience</Text>
+                <Text style={[typography.h3, { color: colors.text }]}>{t("ui.contact-and-experience")}</Text>
                 <Input
-                  label="Phone"
+                  label={t("ui.phone")}
                   value={form.phone}
                   onChangeText={(value) => update('phone', value)}
                   keyboardType="phone-pad"
-                  hint="Optional"
+                  hint={t("common.optional")}
                 />
                 <Input
-                  label="Years of experience"
+                  label={t("ui.years-of-experience")}
                   value={form.yearsOfExperience}
                   onChangeText={(value) => update('yearsOfExperience', value)}
                   keyboardType="numeric"
                   placeholder="0 to 60"
                 />
                 <Input
-                  label="Website or social page"
+                  label={t("ui.website-or-social-page")}
                   value={form.websiteUrl}
                   onChangeText={(value) => update('websiteUrl', value)}
-                  hint="Optional"
+                  hint={t("common.optional")}
                 />
                 <Input
-                  label="National ID number"
+                  label={t("ui.national-id-number")}
                   value={form.idNumber}
                   onChangeText={(value) => update('idNumber', value)}
-                  hint="Optional, not shown publicly"
+                  hint={t("ui.optional-not-shown-publicly")}
                 />
                 {needsLegal ? (
                   <Input
-                    label="Business registration number"
+                    label={t("ui.business-registration-number")}
                     value={form.registrationNumber}
                     onChangeText={(value) => update('registrationNumber', value)}
                   />
@@ -409,16 +411,16 @@ export default function BecomeProviderScreen() {
           {step === 2 ? (
             <Card variant="elevated">
               <View style={{ gap: theme.spacing.md }}>
-                <Text style={[typography.h3, { color: colors.text }]}>Services you want to offer</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>Pick up to 12. You can change these later.</Text>
+                <Text style={[typography.h3, { color: colors.text }]}>{t("ui.services-you-want-to-offer")}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.pick-up-to-12-you")}</Text>
                 <SearchBar
                   value={categoryQuery}
                   onChangeText={setCategoryQuery}
-                  placeholder="Search services"
+                  placeholder={t("provider.services.searchPlaceholder")}
                 />
                 {categories.isError ? (
                   <ErrorState
-                    title="Services unavailable"
+                    title={t("ui.services-unavailable")}
                     message={toApiError(categories.error).message}
                     onRetry={() => void categories.refetch()}
                   />
@@ -431,15 +433,15 @@ export default function BecomeProviderScreen() {
                 ) : null}
                 {categories.isSuccess && leaves.length === 0 ? (
                   <EmptyState
-                    title="No service categories"
-                    message="Categories are not available right now. You can still apply."
-                    actionLabel="Retry"
+                    title={t("ui.no-service-categories")}
+                    message={t("ui.categories-are-not-available-right")}
+                    actionLabel={t("messaging.retry")}
                     onAction={() => void categories.refetch()}
                   />
                 ) : null}
                 {grouped.map(([group, items]) => (
                   <View key={group} style={{ gap: theme.spacing.sm }}>
-                    <Text style={[typography.caption, { color: colors.textMuted }]}>{group}</Text>
+                    <Text style={[typography.caption, { color: colors.textMuted }]}>{group || t('common.other')}</Text>
                     <View style={styles.chips}>
                       {items.map((category) => {
                         const active = selectedCategories.includes(category.slug);
@@ -457,10 +459,10 @@ export default function BecomeProviderScreen() {
                   </View>
                 ))}
                 {grouped.length === 0 && categories.isSuccess && leaves.length > 0 ? (
-                  <EmptyState title="No matching services" message={`Nothing matches “${categoryQuery.trim()}”.`} />
+                  <EmptyState title={t("catalog.emptySearch")} message={`Nothing matches “${categoryQuery.trim()}”.`} />
                 ) : null}
                 <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  {selectedCategories.length} of 12 selected
+                  {selectedCategories.length} {t("ui.of-12-selected")}
                 </Text>
               </View>
             </Card>
@@ -468,7 +470,7 @@ export default function BecomeProviderScreen() {
 
           {submit.isError ? (
             <ErrorState
-              title="Could not submit application"
+              title={t("ui.could-not-submit-application")}
               message={toApiError(submit.error).message}
               onRetry={onSubmit}
             />
@@ -476,13 +478,13 @@ export default function BecomeProviderScreen() {
 
           <View style={styles.actions}>
             {step > 0 ? (
-              <Button label="Back" variant="secondary" onPress={() => { setNotice(null); setStep(step - 1); }} />
+              <Button label={t("common.back")} variant="secondary" onPress={() => { setNotice(null); setStep(step - 1); }} />
             ) : null}
             {step < STEPS.length - 1 ? (
-              <Button label="Continue" onPress={continueToNext} />
+              <Button label={t("language.continue")} onPress={continueToNext} />
             ) : (
               <Button
-                label="Submit application"
+                label={t("ui.submit-application")}
                 onPress={onSubmit}
                 loading={submit.isPending}
                 disabled={submit.isPending}
@@ -493,10 +495,10 @@ export default function BecomeProviderScreen() {
 
           <Card variant="muted">
             <View style={{ gap: theme.spacing.sm }}>
-              <Text style={[typography.h3, { color: colors.text }]}>What happens next</Text>
-              <Text style={[typography.small, { color: colors.textSecondary }]}>An admin checks your details before upgrading your account.</Text>
-              <Text style={[typography.small, { color: colors.textSecondary }]}>On approval, your existing login and request history stay with you.</Text>
-              <Text style={[typography.small, { color: colors.textSecondary }]}>You then add services, coverage areas and your availability.</Text>
+              <Text style={[typography.h3, { color: colors.text }]}>{t("ui.what-happens-next")}</Text>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.an-admin-checks-your-details")}</Text>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.on-approval-your-existing-login")}</Text>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.you-then-add-services-coverage")}</Text>
             </View>
           </Card>
         </>

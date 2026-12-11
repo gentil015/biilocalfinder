@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays } from '@/src/components/icons';
 import { useEffect, useRef, useState } from 'react';
@@ -76,6 +77,7 @@ function hydrateSlots(data: Record<string, unknown> | undefined): Slot[] {
 const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export default function AvailabilityScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['PROVIDER']);
   const queryClient = useQueryClient();
   const { colors } = useTheme();
@@ -105,7 +107,7 @@ export default function AvailabilityScreen() {
   const statusMutation = useMutation({
     mutationFn: (next: Status) => providerApi.setAvailabilityStatus(next),
     onSuccess: async () => {
-      setNotice({ message: 'Status updated.', tone: 'success' });
+      setNotice({ message: t("ui.status-updated"), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -115,7 +117,7 @@ export default function AvailabilityScreen() {
     onSuccess: async () => {
       hydratedRef.current = false;
       setWeeklyDirty(false);
-      setNotice({ message: 'Weekly hours saved.', tone: 'success' });
+      setNotice({ message: t("ui.weekly-hours-saved"), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -132,7 +134,7 @@ export default function AvailabilityScreen() {
       setExceptionDate('');
       setExceptionNote('');
       setExceptionAvailable(false);
-      setNotice({ message: 'Date exception saved.', tone: 'success' });
+      setNotice({ message: t("ui.date-exception-saved"), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -141,7 +143,7 @@ export default function AvailabilityScreen() {
     mutationFn: (id: string) => providerApi.deleteAvailabilityException(id),
     onSuccess: async () => {
       setPendingDelete(null);
-      setNotice({ message: 'Date exception removed.', tone: 'success' });
+      setNotice({ message: t("ui.date-exception-removed"), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -159,20 +161,20 @@ export default function AvailabilityScreen() {
         !VALID_TIME.test(slot.startTime) || !VALID_TIME.test(slot.endTime) || slot.startTime >= slot.endTime,
     );
     if (invalid) {
-      setNotice({ message: 'Use HH:MM times with an end time after the start time.', tone: 'error' });
+      setNotice({ message: t("ui.use-hh-mm-times-with"), tone: 'error' });
       return;
     }
     setNotice(null);
     weeklyMutation.mutate(activeSlots);
   };
 
-  if (!ready) return <RoleGuardLoading label="Loading availability…" />;
+  if (!ready) return <RoleGuardLoading label={t("ui.loading-availability")} />;
 
   if (availability.isError) {
     return (
       <Screen contentStyle={{ gap: spacing.lg }}>
-        <AppScreenHeader title="Availability" eyebrow="Provider settings" subtitle="Your hours and open status" />
-        <ErrorState message="Availability could not be loaded." onRetry={() => void availability.refetch()} />
+        <AppScreenHeader title={t("ui.availability")} eyebrow={t("ui.provider-settings")} subtitle={t("ui.your-hours-and-open-status")} />
+        <ErrorState message={t("ui.availability-could-not-be-loaded")} onRetry={() => void availability.refetch()} />
       </Screen>
     );
   }
@@ -180,9 +182,9 @@ export default function AvailabilityScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl }}>
       <AppScreenHeader
-        title="Availability"
-        eyebrow="Provider settings"
-        subtitle="Clients see this on your profile"
+        title={t("ui.availability")}
+        eyebrow={t("ui.provider-settings")}
+        subtitle={t("ui.clients-see-this-on-your")}
         action={<Badge label={humanize(status)} tone={status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral'} />}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
@@ -196,7 +198,7 @@ export default function AvailabilityScreen() {
       ) : (
         <>
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title="Current status" subtitle="Clients see this on your profile" />
+            <SectionHeader title={t("ui.current-status")} subtitle={t("ui.clients-see-this-on-your")} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               {(['AVAILABLE', 'BUSY', 'UNAVAILABLE'] as Status[]).map((option) => (
                 <Chip
@@ -211,7 +213,7 @@ export default function AvailabilityScreen() {
           </View>
 
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title="Weekly hours" subtitle="Saved times load first; changes stay local until you save." />
+            <SectionHeader title={t("ui.weekly-hours")} subtitle={t("ui.saved-times-load-first-changes")} />
             {slots.map((slot) => (
               <Card key={slot.dayOfWeek}>
                 <View style={styles.dayRow}>
@@ -224,39 +226,39 @@ export default function AvailabilityScreen() {
                 </View>
                 {slot.isActive ? (
                   <View style={styles.times}>
-                    <Input label="From" value={slot.startTime} onChangeText={(startTime) => updateSlot(slot.dayOfWeek, { startTime })} placeholder="09:00" />
-                    <Input label="To" value={slot.endTime} onChangeText={(endTime) => updateSlot(slot.dayOfWeek, { endTime })} placeholder="17:00" />
+                    <Input label={t("ui.from")} value={slot.startTime} onChangeText={(startTime) => updateSlot(slot.dayOfWeek, { startTime })} placeholder="09:00" />
+                    <Input label={t('availability.to')} value={slot.endTime} onChangeText={(endTime) => updateSlot(slot.dayOfWeek, { endTime })} placeholder="17:00" />
                   </View>
                 ) : (
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>Unavailable</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.unavailable")}</Text>
                 )}
               </Card>
             ))}
-            <Button label="Save weekly hours" onPress={saveWeekly} loading={weeklyMutation.isPending} fullWidth />
+            <Button label={t("ui.save-weekly-hours")} onPress={saveWeekly} loading={weeklyMutation.isPending} fullWidth />
           </View>
 
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title="Date exceptions" subtitle="Open or block a specific date." />
+            <SectionHeader title={t("ui.date-exceptions")} subtitle={t("ui.open-or-block-a-specific")} />
             <Card>
               <View style={{ gap: spacing.sm }}>
                 <Input
-                  label="Date (YYYY-MM-DD)"
+                  label={t("requests.simple.dateFormat")}
                   value={exceptionDate}
                   onChangeText={setExceptionDate}
                   placeholder="2026-12-25"
-                  hint="Exception dates override your weekly hours."
+                  hint={t("ui.exception-dates-override-your-weekly")}
                 />
                 <View style={styles.dayRow}>
-                  <Text style={[typography.body, { color: colors.text, flex: 1 }]}>Available on this date</Text>
+                  <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{t("ui.available-on-this-date")}</Text>
                   <Switch
                     value={exceptionAvailable}
-                    accessibilityLabel="Available on this date"
+                    accessibilityLabel={t("ui.available-on-this-date")}
                     onValueChange={setExceptionAvailable}
                   />
                 </View>
-                <Input label="Note" value={exceptionNote} onChangeText={setExceptionNote} placeholder="Holiday or special hours" />
+                <Input label={t("booking.agreement.note")} value={exceptionNote} onChangeText={setExceptionNote} placeholder={t("ui.holiday-or-special-hours")} />
                 <Button
-                  label="Add exception"
+                  label={t("ui.add-exception")}
                   size="sm"
                   disabled={!/^\d{4}-\d{2}-\d{2}$/.test(exceptionDate)}
                   loading={exceptionMutation.isPending}
@@ -272,12 +274,12 @@ export default function AvailabilityScreen() {
                       <View style={{ flex: 1, gap: 3 }}>
                         <Text style={[typography.bodyStrong, { color: colors.text }]}>{exception.date.slice(0, 10)}</Text>
                         <Text style={[typography.caption, { color: colors.textMuted }]}>
-                          {exception.isAvailable ? 'Available' : 'Blocked'}
+                          {exception.isAvailable ? t("ui.available") : t("ui.blocked")}
                           {exception.note ? ` · ${exception.note}` : ''}
                         </Text>
                       </View>
                       <Button
-                        label="Remove"
+                        label={t("ui.remove")}
                         variant="danger"
                         size="sm"
                         onPress={() => setPendingDelete(exception.id)}
@@ -289,8 +291,8 @@ export default function AvailabilityScreen() {
             ) : (
               <EmptyState
                 icon={<CalendarDays size={24} color={colors.primary} />}
-                title="No date exceptions"
-                message="Add a date when you need different hours."
+                title={t("ui.no-date-exceptions")}
+                message={t("ui.add-a-date-when-you")}
               />
             )}
           </View>
@@ -299,9 +301,9 @@ export default function AvailabilityScreen() {
 
       <ConfirmDialog
         visible={Boolean(pendingDelete)}
-        title="Remove date exception?"
-        message="This date will go back to your weekly hours."
-        confirmLabel="Remove"
+        title={t("ui.remove-date-exception")}
+        message={t("ui.this-date-will-go-back")}
+        confirmLabel={t("ui.remove")}
         destructive
         loading={deleteException.isPending}
         onConfirm={() => pendingDelete && deleteException.mutate(pendingDelete)}

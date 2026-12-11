@@ -124,15 +124,15 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <AppErrorBoundary>
-        <ToastProvider>
-          <QueryClientProvider client={queryClient}>
-            <I18nProvider>
+      <I18nProvider>
+        <AppErrorBoundary>
+          <ToastProvider>
+            <QueryClientProvider client={queryClient}>
               <ThemedStack />
-            </I18nProvider>
-          </QueryClientProvider>
-        </ToastProvider>
-      </AppErrorBoundary>
+            </QueryClientProvider>
+          </ToastProvider>
+        </AppErrorBoundary>
+      </I18nProvider>
     </ThemeProvider>
   );
 }

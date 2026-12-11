@@ -40,7 +40,7 @@ import {
  * bookings, and the personalised rails from `GET /personalization/home`.
  */
 export function MemberHome() {
-  const { t } = useI18n();
+  const { t, formats } = useI18n();
   const { user } = useAuth();
   const { isClient, isProvider, isAdmin } = useSession();
   const [home, setHome] = useState<any>(null);
@@ -235,7 +235,7 @@ export function MemberHome() {
                           {b.serviceRequest?.title ?? b.serviceRequest?.service?.name}
                         </p>
                         <p className="mt-0.5 text-xs font-bold tabular text-ink-700">
-                          {Number(b.agreedPrice).toLocaleString()}{' '}
+                          {formats.number(Number(b.agreedPrice))}{' '}
                           <span className="font-semibold text-ink-400">{b.currency}</span>
                         </p>
                       </div>

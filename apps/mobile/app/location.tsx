@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { LocateFixed, MapPin, Navigation } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ import { spacing, typography } from '@/src/theme/metrics';
 type LocationChoice = Pick<GeocodeResult, 'label' | 'latitude' | 'longitude' | 'city'>;
 
 export default function LocationScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const { colors } = useTheme();
   const selected = useAppStore((state) => state.selectedLocation);
@@ -70,7 +72,7 @@ export default function LocationScreen() {
 
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
-      <AppScreenHeader title="Choose location" eyebrow="Search area" subtitle="Nearby results follow your selected place" />
+      <AppScreenHeader title={t("ui.choose-location")} eyebrow={t("ui.search-area")} subtitle={t("ui.nearby-results-follow-your-selected")} />
       <Notice message={error} tone="error" />
       <Notice message={notice} tone="error" />
 
@@ -79,25 +81,25 @@ export default function LocationScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <MapPin size={16} color={colors.primaryDark} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Selected location</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.selected-location")}</Text>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>{selected.label}</Text>
             </View>
-            <Badge label="Active" tone="success" />
+            <Badge label={t("provider.services.active")} tone="success" />
           </View>
         </Card>
       ) : null}
 
       <Card>
-        <SectionHeader title="Search a place" subtitle="Type at least three characters to see matches." />
+        <SectionHeader title={t("ui.search-a-place")} subtitle={t("ui.type-at-least-three-characters")} />
         <Input
-          placeholder="City or address"
+          placeholder={t("ui.city-or-address")}
           value={query}
           onChangeText={setQuery}
           autoCapitalize="words"
-          hint="Kigali, Rubavu, Kamuhoza…"
+          hint={t("ui.kigali-rubavu-kamuhoza")}
         />
         <Button
-          label={loading ? 'Getting location…' : 'Use my current location'}
+          label={loading ? t("ui.getting-location") : t("ui.use-my-current-location")}
           variant="secondary"
           icon={<LocateFixed size={16} color={colors.primaryDark} />}
           loading={loading}
@@ -110,16 +112,16 @@ export default function LocationScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <Navigation size={16} color={colors.primaryDark} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Detected location</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.detected-location")}</Text>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>{location.label}</Text>
             </View>
-            <Badge label="Use" tone="accent" />
+            <Badge label={t("ui.use")} tone="accent" />
           </View>
         </Card>
       ) : null}
 
       <View style={{ gap: spacing.sm }}>
-        <SectionHeader title="Matches" subtitle={results.length ? `${results.length} places found` : 'Search results appear here'} />
+        <SectionHeader title={t("ui.matches")} subtitle={results.length ? `${results.length} places found` : t("ui.search-results-appear-here")} />
         {searching ? (
           <View style={{ gap: spacing.sm }}>
             <Skeleton height={64} />
@@ -131,14 +133,14 @@ export default function LocationScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                 <MapPin size={16} color={colors.primary} />
                 <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{result.label}</Text>
-                <Badge label="Select" tone="neutral" />
+                <Badge label={t("ui.select")} tone="neutral" />
               </View>
             </Card>
           ))
         ) : query.trim().length >= 3 ? (
-          <EmptyState title="No matching locations" message="Try a different city or address." />
+          <EmptyState title={t("ui.no-matching-locations")} message={t("ui.try-a-different-city-or")} />
         ) : (
-          <EmptyState title="Find your area" message="Search for a city or address to see providers near you." />
+          <EmptyState title={t("ui.find-your-area")} message={t("ui.search-for-a-city-or")} />
         )}
       </View>
     </Screen>

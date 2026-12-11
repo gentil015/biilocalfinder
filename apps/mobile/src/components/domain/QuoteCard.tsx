@@ -1,10 +1,12 @@
+import { useStatusLabels } from '@/src/i18n/status';
+import { useI18n } from '@/src/i18n';
 import { Calendar, Check, Clock, X } from '@/src/components/icons';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
-import { formatBusinessName, formatDate, formatMoney, statusLabel } from '@/src/utils/format';
+import { formatBusinessName, formatDate, formatMoney, } from '@/src/utils/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { QuoteItem } from '@/src/types/api';
@@ -26,6 +28,8 @@ export function QuoteCard({
   onReject?: () => void;
   selected?: boolean;
 }) {
+  const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const { colors } = useTheme();
   const name = formatBusinessName(quote.provider?.businessName ?? 'Professional');
   const tone = quote.status === 'ACCEPTED' ? 'success' : quote.status === 'PENDING' ? 'accent' : quote.status === 'REJECTED' ? 'danger' : 'neutral';
@@ -36,14 +40,14 @@ export function QuoteCard({
         <View style={styles.identity}>
           <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{name}</Text>
           <Text style={[typography.caption, { color: colors.textMuted }]}>
-            {quote.provider?.rating ? `★ ${Number(quote.provider.rating).toFixed(1)} · ${quote.provider.reviewCount ?? 0} reviews` : 'New provider'}
+            {quote.provider?.rating ? `★ ${Number(quote.provider.rating).toFixed(1)} · ${quote.provider.reviewCount ?? 0} reviews` : t("ui.new-provider")}
           </Text>
         </View>
-        <Badge label={statusLabel.quote(quote.status)} tone={tone} />
+        <Badge label={statusLabels.quote(quote.status)} tone={tone} />
       </View>
       <View style={[styles.priceRow, { backgroundColor: colors.surfaceAlt }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Quoted price</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.quoted-price")}</Text>
           <Text style={[typography.h2, { color: colors.primaryDark }]}>{formatMoney(quote.price, quote.currency)}</Text>
         </View>
         {quote.proposedDate ? (
@@ -62,11 +66,11 @@ export function QuoteCard({
       {quote.description ? <Text style={[typography.small, { color: colors.textSecondary }]}>{quote.description}</Text> : null}
       {quote.materials ? (
         <View style={styles.items}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Materials</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.materials")}</Text>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{quote.materials}</Text>
         </View>
       ) : null}
-      {quote.expiresAt ? <Text style={[typography.caption, { color: colors.textMuted }]}>Valid until {formatDate(quote.expiresAt)}</Text> : null}
+      {quote.expiresAt ? <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.valid-until")} {formatDate(quote.expiresAt)}</Text> : null}
       {quote.includedItems?.length ? (
         <View style={styles.items}>
           {quote.includedItems.slice(0, 3).map((item, i) => (
@@ -78,7 +82,7 @@ export function QuoteCard({
       ) : null}
       {quote.excludedItems?.length ? (
         <View style={styles.items}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Not included</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.not-included")}</Text>
           <View style={styles.items}>
             {quote.excludedItems.slice(0, 3).map((item, i) => (
               <View key={`${item}-${i}`} style={[styles.itemPill, { backgroundColor: colors.dangerSoft }]}>
@@ -90,7 +94,7 @@ export function QuoteCard({
       ) : null}
       {quote.attachments?.length ? (
         <View style={styles.items}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>Attachments</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.attachments")}</Text>
           {quote.attachments.map((attachment, index) => {
             const name = attachment.fileName ?? attachment.storageKey;
             return attachment.url ? (
@@ -111,7 +115,7 @@ export function QuoteCard({
       {showActions && quote.status === 'PENDING' && onAccept && onReject ? (
         <View style={styles.actions}>
           <Button
-            label="Accept"
+            label={t("pricing.accept")}
             size="sm"
             icon={<Check size={15} />}
             loading={accepting}
@@ -119,7 +123,7 @@ export function QuoteCard({
             onPress={onAccept}
           />
           <Button
-            label="Decline"
+            label={t("pricing.reject")}
             size="sm"
             variant="secondary"
             icon={<X size={15} />}

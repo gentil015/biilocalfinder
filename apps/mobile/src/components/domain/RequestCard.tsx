@@ -5,11 +5,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { categoryImageForText } from '@/src/constants/marketplace';
+import { useStatusLabels } from '@/src/i18n/status';
 import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem, ServiceRequestStatus } from '@/src/types/api';
-import { formatAddress, formatDate, formatDisplayName, formatServiceTitle, statusLabel, truncate } from '@/src/utils/format';
+import { formatAddress, formatDate, formatDisplayName, formatServiceTitle, truncate } from '@/src/utils/format';
 
 type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 
@@ -36,6 +37,7 @@ export function RequestCard({
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const serviceName = formatServiceTitle(request.service?.name ?? request.serviceOffering?.title ?? t('request.noService'));
   const description = request.description?.trim() || request.additionalNotes?.trim() || t('request.noDescription');
   const location = formatAddress(request.location?.label ?? request.location?.city ?? request.locationNote ?? t('request.noLocation'));
@@ -68,7 +70,7 @@ export function RequestCard({
             <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
               {serviceName}
             </Text>
-            <Badge label={statusLabel.request(request.status)} tone={requestTone(request.status)} />
+            <Badge label={statusLabels.request(request.status)} tone={requestTone(request.status)} />
           </View>
           <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
             {truncate(description, 110)}

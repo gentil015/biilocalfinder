@@ -32,7 +32,6 @@ export declare class VerificationService {
         identityVerified: any;
         businessVerified: any;
         expiresAt: any;
-        phoneVerified: any;
         emailVerified: any;
         hasPhone: boolean;
         nextSteps: string[];

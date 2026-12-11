@@ -18,16 +18,15 @@ const common_1 = require("@nestjs/common");
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const prisma_service_1 = require("../prisma/prisma.service");
+const phone_1 = require("../common/phone");
 const notifications_service_1 = require("../notifications/notifications.service");
 const audit_log_service_1 = require("../common/services/audit-log.service");
 const storage_interface_1 = require("../files/storage.interface");
-const verification_service_1 = require("../verification/verification.service");
 let UsersService = UsersService_1 = class UsersService {
-    constructor(prisma, audit, storage, verification, notifications) {
+    constructor(prisma, audit, storage, notifications) {
         this.prisma = prisma;
         this.audit = audit;
         this.storage = storage;
-        this.verification = verification;
         this.notifications = notifications;
         this.logger = new common_1.Logger(UsersService_1.name);
     }
@@ -46,34 +45,50 @@ let UsersService = UsersService_1 = class UsersService {
                 emailVerified: true,
                 phoneVerified: true,
                 locale: true,
+                countryCode: true,
+                displayCurrency: true,
                 createdAt: true,
+                googleSub: true,
+                googleEmail: true,
+                passwordHash: true,
             },
         });
         if (!user)
             throw new common_1.NotFoundException('User not found');
-        return user;
+        const { passwordHash, googleSub, googleEmail, ...publicUser } = user;
+        return {
+            ...publicUser,
+            googleLinked: Boolean(googleSub),
+            googleEmail: googleSub ? googleEmail : null,
+            hasPassword: Boolean(passwordHash),
+        };
     }
     async updateMe(id, data) {
         const current = await this.prisma.user.findUnique({
             where: { id },
-            select: { phone: true },
+            select: { phone: true, countryCode: true },
         });
         if (!current)
             throw new common_1.NotFoundException('User not found');
-        const nextPhone = data.phone !== undefined ? data.phone?.trim() || null : undefined;
+        const nextPhone = data.phone !== undefined
+            ? ((data.phone?.trim() ? ((0, phone_1.normalizePhone)(data.phone, current.countryCode ?? 'RW') ?? null) : null))
+            : undefined;
         const phoneChanged = nextPhone !== undefined && nextPhone !== current.phone;
         const update = {};
-        if (nextPhone !== undefined) {
+        if (nextPhone !== undefined)
             update.phone = nextPhone;
-            if (phoneChanged)
-                update.phoneVerified = false;
-        }
         if (data.firstName !== undefined)
             update.firstName = data.firstName;
         if (data.lastName !== undefined)
             update.lastName = data.lastName;
         if (data.avatarUrl !== undefined)
             update.avatarUrl = data.avatarUrl;
+        if (data.displayCurrency !== undefined) {
+            const cur = data.displayCurrency?.trim().toUpperCase() || null;
+            if (cur && !/^[A-Z]{3}$/.test(cur))
+                throw new common_1.BadRequestException('Invalid currency code');
+            update.displayCurrency = cur;
+        }
         const changedFields = Object.keys(update);
         if (changedFields.length === 0)
             return this.findById(id);
@@ -85,28 +100,10 @@ let UsersService = UsersService_1 = class UsersService {
             if (existing)
                 throw new common_1.BadRequestException('Phone number already in use');
         }
-        const ownedProviderIds = phoneChanged
-            ? (await this.prisma.provider.findMany({
-                where: { userId: id },
-                select: { id: true },
-            })).map((provider) => provider.id)
-            : [];
         await this.prisma.$transaction(async (tx) => {
             await tx.user.update({ where: { id }, data: update });
-            if (phoneChanged) {
-                await tx.contactVerificationCode.updateMany({
-                    where: { userId: id, channel: 'PHONE', consumedAt: null },
-                    data: { consumedAt: new Date() },
-                });
-                for (const providerId of ownedProviderIds) {
-                    await this.verification.recomputeProvider(tx, providerId);
-                }
-            }
         });
         if (phoneChanged) {
-            await this.verification.recomputeForUser(id).catch((err) => {
-                this.logger.warn(`Could not recompute provider verification for ${id}: ${err.message}`);
-            });
             await this.audit.log(id, 'USER_PHONE_CHANGED', 'User', id).catch((err) => {
                 this.logger.warn(`Could not audit phone change for ${id}: ${err.message}`);
             });
@@ -140,6 +137,8 @@ let UsersService = UsersService_1 = class UsersService {
                 emailVerified: true,
                 phoneVerified: true,
                 locale: true,
+                countryCode: true,
+                displayCurrency: true,
                 createdAt: true,
                 updatedAt: true,
                 clientProfile: {
@@ -383,7 +382,6 @@ exports.UsersService = UsersService = UsersService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(2, (0, common_1.Inject)(storage_interface_1.STORAGE_SERVICE)),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        audit_log_service_1.AuditLogService, Object, verification_service_1.VerificationService,
-        notifications_service_1.NotificationsService])
+        audit_log_service_1.AuditLogService, Object, notifications_service_1.NotificationsService])
 ], UsersService);
 //# sourceMappingURL=users.service.js.map

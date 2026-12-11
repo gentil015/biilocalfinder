@@ -26,10 +26,13 @@ const auth_email_templates_1 = require("./auth-email-templates");
 const email_sender_1 = require("../notifications/channels/email-sender");
 const notifications_service_1 = require("../notifications/notifications.service");
 const terms_constants_1 = require("../legal/terms.constants");
+const country_1 = require("../common/country");
+const phone_1 = require("../common/phone");
 const ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN ?? '15m';
 const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? '30d';
 const REFRESH_EXPIRES_MS = 30 * 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_EXPIRES_MS = Number(process.env.PASSWORD_RESET_EXPIRES_MINUTES ?? 10) * 60 * 1000;
+const GOOGLE_ONBOARDING_EXPIRES_IN = process.env.GOOGLE_ONBOARDING_EXPIRES_IN ?? '10m';
 const RESET_REQUEST_RESPONSE = {
     success: true,
     message: 'If that email exists, a reset code has been sent.',
@@ -50,8 +53,10 @@ let AuthService = AuthService_1 = class AuthService {
         if (dto.termsAccepted !== true || dto.termsVersion !== terms_constants_1.CURRENT_TERMS_VERSION) {
             throw new common_1.BadRequestException('You must accept the current Terms and Conditions to register');
         }
+        const countryCode = (0, country_1.normalizeCountryCode)(dto.countryCode ?? country_1.DEFAULT_COUNTRY_CODE);
+        const phone = (0, phone_1.normalizePhone)(dto.phone, countryCode);
         const existing = await this.prisma.user.findFirst({
-            where: { OR: [{ email: dto.email }, ...(dto.phone ? [{ phone: dto.phone }] : [])] },
+            where: { OR: [{ email: dto.email }, ...(phone ? [{ phone }] : [])] },
         });
         if (existing) {
             throw new common_1.ConflictException('Email or phone already registered');
@@ -63,12 +68,13 @@ let AuthService = AuthService_1 = class AuthService {
                 const created = await tx.user.create({
                     data: {
                         email: dto.email,
-                        phone: dto.phone,
+                        phone,
                         passwordHash,
                         firstName: dto.firstName,
                         lastName: dto.lastName,
                         role: dto.role,
-                        ...(dto.role === 'CLIENT' ? { clientProfile: { create: {} } } : {}),
+                        countryCode,
+                        clientProfile: { create: {} },
                     },
                 });
                 await tx.termsAcceptance.create({
@@ -98,7 +104,7 @@ let AuthService = AuthService_1 = class AuthService {
                 });
                 await this.acceptPendingInvites(tx, created.id, created.email);
                 if (dto.role === 'PROVIDER')
-                    await this.createProviderWorkspace(tx, created.id, `${dto.firstName} ${dto.lastName}`.trim());
+                    await this.createProviderWorkspace(tx, created.id, `${dto.firstName} ${dto.lastName}`.trim(), countryCode);
                 return created;
             });
         }
@@ -159,11 +165,12 @@ let AuthService = AuthService_1 = class AuthService {
         const existingBySub = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
         if (existingBySub) {
             await this.assertAccountActive(existingBySub.id, existingBySub.status);
+            const emailsMatch = existingBySub.email.toLowerCase() === identity.email.toLowerCase();
             const updated = await this.prisma.user.update({
                 where: { id: existingBySub.id },
                 data: {
                     googleEmail: identity.email,
-                    emailVerified: true,
+                    ...(emailsMatch ? { emailVerified: true } : {}),
                     ...(existingBySub.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
                 },
             });
@@ -173,27 +180,223 @@ let AuthService = AuthService_1 = class AuthService {
         }
         const existingByEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
         if (existingByEmail) {
-            if (!existingByEmail.emailVerified) {
-                throw new common_1.UnauthorizedException('Verify your email before linking a Google account');
-            }
             if (existingByEmail.googleSub && existingByEmail.googleSub !== identity.sub) {
                 throw new common_1.ConflictException('This account is linked to a different Google account');
             }
-            await this.assertAccountActive(existingByEmail.id, existingByEmail.status);
-            const linked = await this.prisma.user.update({
-                where: { id: existingByEmail.id },
-                data: {
-                    googleSub: identity.sub,
-                    googleEmail: identity.email,
-                    emailVerified: true,
-                    ...(existingByEmail.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
-                },
+            if (!existingByEmail.passwordHash) {
+                throw new common_1.ConflictException('This account cannot be linked with a password. Contact support.');
+            }
+            throw new common_1.ConflictException({
+                message: 'An account with this email already exists. Sign in with your password to link Google.',
+                code: 'GOOGLE_LINK_REQUIRED',
+                email: existingByEmail.email,
             });
-            const session = await this.issueTokens(linked.id, linked.email, linked.role);
-            await this.notifyNewLogin(linked.id, deviceName, 'google');
+        }
+        if (this.canCompleteGoogleRegistration(dto)) {
+            return this.registerWithGoogle(identity, dto);
+        }
+        return {
+            requiresOnboarding: true,
+            code: 'GOOGLE_ONBOARDING_REQUIRED',
+            onboardingToken: this.createGoogleOnboardingToken(identity),
+            email: identity.email,
+            firstName: identity.firstName,
+            lastName: identity.lastName,
+        };
+    }
+    async completeGoogleRegistration(dto, deviceName = 'a new device') {
+        const identity = this.verifyGoogleOnboardingToken(dto.onboardingToken);
+        const existingBySub = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
+        if (existingBySub) {
+            await this.assertAccountActive(existingBySub.id, existingBySub.status);
+            const session = await this.issueTokens(existingBySub.id, existingBySub.email, existingBySub.role);
+            await this.notifyNewLogin(existingBySub.id, deviceName, 'google');
             return session;
         }
-        return this.registerWithGoogle(identity, dto);
+        const existingByEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
+        if (existingByEmail) {
+            if (existingByEmail.googleSub && existingByEmail.googleSub !== identity.sub) {
+                throw new common_1.ConflictException('This account is linked to a different Google account');
+            }
+            if (!existingByEmail.passwordHash) {
+                throw new common_1.ConflictException('This account cannot be linked with a password. Contact support.');
+            }
+            throw new common_1.ConflictException({
+                message: 'An account with this email already exists. Sign in with your password to link Google.',
+                code: 'GOOGLE_LINK_REQUIRED',
+                email: existingByEmail.email,
+            });
+        }
+        return this.registerWithGoogle(identity, {
+            idToken: '',
+            role: dto.role,
+            termsAccepted: dto.termsAccepted,
+            termsVersion: dto.termsVersion,
+        });
+    }
+    canCompleteGoogleRegistration(dto) {
+        return Boolean(dto.role &&
+            register_dto_1.REGISTERABLE_ROLES.includes(dto.role) &&
+            dto.termsAccepted === true &&
+            dto.termsVersion === terms_constants_1.CURRENT_TERMS_VERSION);
+    }
+    createGoogleOnboardingToken(identity) {
+        return this.jwt.sign({
+            purpose: 'google_onboarding',
+            sub: identity.sub,
+            email: identity.email,
+            emailVerified: identity.emailVerified,
+            firstName: identity.firstName,
+            lastName: identity.lastName,
+            avatarUrl: identity.avatarUrl,
+        }, { secret: this.googleOnboardingSecret(), expiresIn: GOOGLE_ONBOARDING_EXPIRES_IN });
+    }
+    verifyGoogleOnboardingToken(token) {
+        try {
+            const payload = this.jwt.verify(token, { secret: this.googleOnboardingSecret() });
+            if (payload.purpose !== 'google_onboarding' || !payload.sub || !payload.email) {
+                throw new common_1.UnauthorizedException('Invalid Google onboarding session');
+            }
+            if (payload.emailVerified !== true) {
+                throw new common_1.UnauthorizedException('Google email is not verified');
+            }
+            return {
+                sub: payload.sub,
+                email: payload.email.toLowerCase(),
+                emailVerified: true,
+                firstName: payload.firstName?.trim() || 'BII',
+                lastName: payload.lastName?.trim() || 'User',
+                avatarUrl: payload.avatarUrl,
+            };
+        }
+        catch (err) {
+            if (err instanceof common_1.UnauthorizedException)
+                throw err;
+            throw new common_1.UnauthorizedException('Google onboarding session expired. Please continue with Google again.');
+        }
+    }
+    googleOnboardingSecret() {
+        return process.env.GOOGLE_ONBOARDING_SECRET || process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'dev-secret';
+    }
+    async linkGoogleToExistingAccount(identity, password, deviceName = 'a new device') {
+        const user = await this.prisma.user.findUnique({ where: { email: identity.email } });
+        if (!user || !user.passwordHash) {
+            throw new common_1.UnauthorizedException('Invalid credentials');
+        }
+        const valid = await bcrypt.compare(password, user.passwordHash);
+        if (!valid)
+            throw new common_1.UnauthorizedException('Invalid credentials');
+        if (user.googleSub && user.googleSub !== identity.sub) {
+            throw new common_1.ConflictException('This account is linked to a different Google account');
+        }
+        if (!user.googleSub) {
+            const existingBySub = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
+            if (existingBySub && existingBySub.id !== user.id) {
+                throw new common_1.ConflictException('This Google account is already linked to another BII LocalFinder account');
+            }
+        }
+        await this.assertAccountActive(user.id, user.status);
+        const linked = await this.prisma.user.update({
+            where: { id: user.id },
+            data: {
+                googleSub: identity.sub,
+                googleEmail: identity.email,
+                emailVerified: true,
+                ...(user.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
+            },
+        });
+        const session = await this.issueTokens(linked.id, linked.email, linked.role);
+        await this.notifyNewLogin(linked.id, deviceName, 'google');
+        return session;
+    }
+    async getGoogleLinkStatus(userId) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { googleSub: true, googleEmail: true, passwordHash: true },
+        });
+        if (!user)
+            throw new common_1.UnauthorizedException('Invalid session');
+        return {
+            linked: Boolean(user.googleSub),
+            googleEmail: user.googleSub ? user.googleEmail : null,
+            hasPassword: Boolean(user.passwordHash),
+        };
+    }
+    async connectGoogleToAccount(userId, identity) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+                id: true,
+                email: true,
+                status: true,
+                googleSub: true,
+                avatarUrl: true,
+            },
+        });
+        if (!user)
+            throw new common_1.UnauthorizedException('Invalid session');
+        await this.assertAccountActive(user.id, user.status);
+        if (user.googleSub === identity.sub)
+            return this.getGoogleLinkStatus(userId);
+        if (user.googleSub) {
+            throw new common_1.ConflictException('This account is already linked to a different Google account');
+        }
+        const [existingBySub, existingByEmail] = await Promise.all([
+            this.prisma.user.findUnique({ where: { googleSub: identity.sub }, select: { id: true } }),
+            this.prisma.user.findUnique({ where: { email: identity.email }, select: { id: true } }),
+        ]);
+        if (existingBySub && existingBySub.id !== user.id) {
+            throw new common_1.ConflictException('This Google account is already linked to another BII LocalFinder account');
+        }
+        if (existingByEmail && existingByEmail.id !== user.id) {
+            throw new common_1.ConflictException('This Google account belongs to a different BII LocalFinder account. Sign in to that account to link Google.');
+        }
+        const emailsMatch = user.email.toLowerCase() === identity.email.toLowerCase();
+        await this.prisma.user.update({
+            where: { id: user.id },
+            data: {
+                googleSub: identity.sub,
+                googleEmail: identity.email,
+                ...(emailsMatch ? { emailVerified: true } : {}),
+                ...(user.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
+            },
+        });
+        await this.notifySecurityChange(user.id, `Google sign-in was linked to ${identity.email}.`, 'google-linked');
+        return this.getGoogleLinkStatus(userId);
+    }
+    async disconnectGoogleFromAccount(userId, password) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { id: true, googleSub: true, googleEmail: true, passwordHash: true },
+        });
+        if (!user)
+            throw new common_1.UnauthorizedException('Invalid session');
+        if (!user.googleSub)
+            return this.getGoogleLinkStatus(userId);
+        if (!user.passwordHash) {
+            throw new common_1.BadRequestException('Set a password before disconnecting Google so you can still sign in.');
+        }
+        if (!password)
+            throw new common_1.BadRequestException('Enter your password to disconnect Google.');
+        const valid = await bcrypt.compare(password, user.passwordHash);
+        if (!valid)
+            throw new common_1.UnauthorizedException('Invalid password');
+        await this.prisma.user.update({
+            where: { id: user.id },
+            data: { googleSub: null, googleEmail: null },
+        });
+        await this.notifySecurityChange(user.id, `Google sign-in was disconnected from ${user.googleEmail ?? 'this account'}.`, 'google-unlinked');
+        return this.getGoogleLinkStatus(userId);
+    }
+    async notifySecurityChange(userId, reason, dedupePrefix) {
+        await this.notifications.notify({
+            userId,
+            type: 'SECURITY_ALERT',
+            title: 'Security alert',
+            body: reason,
+            data: { reason },
+            dedupeKey: `${dedupePrefix}:${userId}:${Date.now()}`,
+        });
     }
     async registerWithGoogle(identity, dto) {
         const role = dto.role;
@@ -203,6 +406,7 @@ let AuthService = AuthService_1 = class AuthService {
         if (dto.termsAccepted !== true || dto.termsVersion !== terms_constants_1.CURRENT_TERMS_VERSION) {
             throw new common_1.BadRequestException('You must accept the current Terms and Conditions to register');
         }
+        const countryCode = (0, country_1.normalizeCountryCode)(dto.countryCode ?? country_1.DEFAULT_COUNTRY_CODE);
         let user;
         try {
             user = await this.prisma.$transaction(async (tx) => {
@@ -217,7 +421,8 @@ let AuthService = AuthService_1 = class AuthService {
                         avatarUrl: identity.avatarUrl,
                         role,
                         emailVerified: true,
-                        ...(role === 'CLIENT' ? { clientProfile: { create: {} } } : {}),
+                        countryCode,
+                        clientProfile: { create: {} },
                     },
                 });
                 await tx.termsAcceptance.create({
@@ -247,7 +452,7 @@ let AuthService = AuthService_1 = class AuthService {
                 });
                 await this.acceptPendingInvites(tx, created.id, created.email);
                 if (role === 'PROVIDER')
-                    await this.createProviderWorkspace(tx, created.id, `${created.firstName} ${created.lastName}`.trim());
+                    await this.createProviderWorkspace(tx, created.id, `${created.firstName} ${created.lastName}`.trim(), countryCode);
                 return created;
             });
         }
@@ -303,11 +508,11 @@ let AuthService = AuthService_1 = class AuthService {
             }
         }
     }
-    async createProviderWorkspace(tx, userId, businessName) {
+    async createProviderWorkspace(tx, userId, businessName, countryCode = country_1.DEFAULT_COUNTRY_CODE) {
         const workspace = await tx.workspace.create({
             data: { name: businessName, slug: await this.uniqueWorkspaceSlug(tx, businessName), type: 'INDIVIDUAL', ownerId: userId },
         });
-        await tx.provider.create({ data: { userId, workspaceId: workspace.id, businessName } });
+        await tx.provider.create({ data: { userId, workspaceId: workspace.id, businessName, countryCode } });
         await tx.workspaceMembership.create({
             data: { workspaceId: workspace.id, userId, role: 'OWNER', status: 'ACTIVE', joinedAt: new Date() },
         });

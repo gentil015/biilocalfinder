@@ -1,43 +1,49 @@
-import { ArrowRight, BadgeCheck, MessageCircle, Search, ShieldCheck, Sparkles, Wallet } from '@/src/components/icons';
+import { ArrowRight, BadgeCheck, ChevronRight, Languages, MessageCircle, Search, ShieldCheck, Sparkles, Wallet } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Screen } from '@/src/components/ui/Screen';
 import { MARKETPLACE_HERO_IMAGE } from '@/src/constants/marketplace';
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import { elevation } from '@/src/theme/elevation';
 
-const steps = [
+type Step = { icon: typeof Search; titleKey: TranslationKey; bodyKey: TranslationKey };
+
+// The copy lives in the shared catalog; the module-level list only references
+// keys so the steps re-render in the active language.
+const steps: Step[] = [
   {
     icon: Search,
-    title: 'Find the right professional',
-    body: 'Search trusted local providers by service, category and location.',
+    titleKey: 'welcome.step1.title',
+    bodyKey: 'welcome.step1.body',
   },
   {
     icon: MessageCircle,
-    title: 'Request and compare quotes',
-    body: 'Describe the job, receive offers and chat before you commit.',
+    titleKey: 'welcome.step2.title',
+    bodyKey: 'welcome.step2.body',
   },
   {
     icon: BadgeCheck,
-    title: 'Hire with confidence',
-    body: 'Track the work, review completed jobs and build lasting trust.',
+    titleKey: 'welcome.step3.title',
+    bodyKey: 'welcome.step3.body',
   },
 ];
 
-const trustPoints = [
-  { icon: ShieldCheck, label: 'Verified providers' },
-  { icon: Wallet, label: 'Direct payment' },
-  { icon: BadgeCheck, label: 'Real reviews' },
+const trustPoints: { icon: typeof ShieldCheck; labelKey: TranslationKey }[] = [
+  { icon: ShieldCheck, labelKey: 'welcome.trust.verified' },
+  { icon: Wallet, labelKey: 'welcome.trust.payment' },
+  { icon: BadgeCheck, labelKey: 'welcome.trust.reviews' },
 ];
 
 export default function WelcomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t, localeName } = useI18n();
 
   const goTo = async (route: '/register' | '/login') => {
     await useAppStore.getState().completeOnboarding();
@@ -56,24 +62,26 @@ export default function WelcomeScreen() {
               <Sparkles size={14} color={colors.gold} />
             </View>
             <Text style={[typography.eyebrow, styles.brandText, { color: colors.white }]}>
-              BII LOCALFINDER
+              {t('welcome.brand')}
             </Text>
           </View>
 
           <View style={styles.heroCopy}>
             <Text style={[typography.display, styles.heroTitle, { color: colors.white }]}>
-              Trusted local services,{'\n'}right where you are.
+              {t('welcome.heroTitle')}
             </Text>
             <Text style={[typography.body, styles.heroBody, { color: 'rgba(255,255,255,0.84)' }]}>
-              Find reliable professionals, compare quotes, and get the job done with confidence.
+              {t('welcome.heroBody')}
             </Text>
           </View>
 
           <View style={styles.trustRow}>
             {trustPoints.map((point) => (
-              <View key={point.label} style={styles.trustPill}>
+              <View key={point.labelKey} style={styles.trustPill}>
                 <point.icon size={13} color={colors.gold} />
-                <Text style={[typography.caption, { color: 'rgba(255,255,255,0.9)' }]}>{point.label}</Text>
+                <Text style={[typography.caption, { color: 'rgba(255,255,255,0.9)' }]}>
+                  {t(point.labelKey)}
+                </Text>
               </View>
             ))}
           </View>
@@ -81,18 +89,48 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={styles.body}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('language.title')}
+          onPress={() => router.push('/settings/language')}
+          style={[styles.languageCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
+        >
+          <View style={[styles.languageIcon, { backgroundColor: colors.primarySoft }]}>
+            <Languages size={18} color={colors.primaryDark} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>
+              {t('language.title')}: {localeName}
+            </Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('language.firstUseBody')}</Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </Pressable>
+
         <View style={styles.sectionIntro}>
-          <Text style={[typography.eyebrow, { color: colors.primaryDark }]}>HOW IT WORKS</Text>
-          <Text style={[typography.h2, { color: colors.text }]}>Get help in three simple steps</Text>
+          <Text style={[typography.eyebrow, { color: colors.primaryDark }]}>
+            {t('welcome.howItWorks')}
+          </Text>
+          <Text style={[typography.h2, { color: colors.text }]}>{t('welcome.stepsTitle')}</Text>
           <Text style={[typography.small, { color: colors.textSecondary }]}>
-            A simple way to connect with the right professional for any job.
+            {t('welcome.stepsSubtitle')}
           </Text>
         </View>
 
         <Card variant="elevated" style={styles.stepsCard}>
           <View style={styles.steps}>
             {steps.map((step, index) => (
-              <View key={step.title} style={[styles.step, index < steps.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: spacing.md }]}>
+              <View
+                key={step.titleKey}
+                style={[
+                  styles.step,
+                  index < steps.length - 1 && {
+                    borderBottomWidth: 1,
+                    borderBottomColor: colors.border,
+                    paddingBottom: spacing.md,
+                  },
+                ]}
+              >
                 <View style={styles.stepLeft}>
                   <View style={[styles.stepNumber, { backgroundColor: colors.primarySoft }]}>
                     <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{index + 1}</Text>
@@ -102,8 +140,12 @@ export default function WelcomeScreen() {
                   </View>
                 </View>
                 <View style={styles.stepText}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{step.title}</Text>
-                  <Text style={[typography.small, { color: colors.textSecondary }]}>{step.body}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                    {t(step.titleKey)}
+                  </Text>
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>
+                    {t(step.bodyKey)}
+                  </Text>
                 </View>
               </View>
             ))}
@@ -113,20 +155,20 @@ export default function WelcomeScreen() {
         <View style={[styles.promise, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
           <ShieldCheck size={18} color={colors.primaryDark} />
           <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-            Built for customers and providers worldwide.
+            {t('welcome.promise')}
           </Text>
         </View>
 
         <View style={styles.actions}>
           <Button
-            label="Create an account"
+            label={t('welcome.createAccount')}
             onPress={() => goTo('/register')}
             icon={<ArrowRight size={18} color={colors.textOnPrimary} />}
             fullWidth
           />
-          <Button label="Sign in" variant="secondary" onPress={() => goTo('/login')} fullWidth />
+          <Button label={t('welcome.signIn')} variant="secondary" onPress={() => goTo('/login')} fullWidth />
           <Text style={[typography.caption, { color: colors.textMuted, textAlign: 'center' }]}>
-            By continuing, you join a trusted local services marketplace.
+            {t('welcome.termsNote')}
           </Text>
         </View>
       </View>
@@ -173,6 +215,21 @@ const styles = StyleSheet.create({
   trustRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   trustPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   body: { padding: spacing.xl, gap: spacing.lg },
+  languageCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  languageIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionIntro: { gap: spacing.xs },
   stepsCard: { paddingVertical: spacing.md },
   steps: { gap: spacing.md },

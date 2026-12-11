@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -31,12 +32,14 @@ export function EmptyState({
   );
 }
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({ label }: { label?: string }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
+  const text = label ?? t('common.loading');
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={[styles.loading, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={text} style={[styles.loading, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <ActivityIndicator color={colors.primary} />
-      <Text style={[typography.small, { color: colors.textSecondary }]}>{label}</Text>
+      <Text style={[typography.small, { color: colors.textSecondary }]}>{text}</Text>
     </View>
   );
 }
@@ -44,18 +47,20 @@ export function LoadingState({ label = 'Loading…' }: { label?: string }) {
 export function ErrorState({
   message,
   onRetry,
-  title = 'Something went wrong',
+  title,
 }: {
   message: string;
   onRetry?: () => void;
   title?: string;
 }) {
+  const { t } = useI18n();
+  const heading = title ?? t('errors.somethingWentWrong');
   const { colors } = useTheme();
   return (
-    <View accessible accessibilityRole="alert" accessibilityLabel={`${title}. ${message}`} style={[styles.container, { borderColor: colors.border }]}>
-      <Text style={[typography.h3, { color: colors.danger, textAlign: 'center' }]}>{title}</Text>
+    <View accessible accessibilityRole="alert" accessibilityLabel={`${heading}. ${message}`} style={[styles.container, { borderColor: colors.border }]}>
+      <Text style={[typography.h3, { color: colors.danger, textAlign: 'center' }]}>{heading}</Text>
       <Text style={[typography.small, { color: colors.textMuted, textAlign: 'center' }]}>{message}</Text>
-      {onRetry ? <Button label="Try again" onPress={onRetry} variant="secondary" /> : null}
+      {onRetry ? <Button label={t("common.retry")} onPress={onRetry} variant="secondary" /> : null}
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BriefcaseBusiness, CalendarDays, GraduationCap, Images, MapPin, Pencil, Trash2, TrendingUp } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
@@ -82,6 +83,7 @@ function dateLabel(item: ExperienceItem): string {
 }
 
 export default function ProviderExperienceScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const theme = useTheme();
@@ -106,7 +108,7 @@ export default function ProviderExperienceScreen() {
       setEditingId(null);
       setForm(EMPTY_FORM);
       setNotice(null);
-      showToast('Experience saved.', 'success');
+      showToast(t("ui.experience-saved"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -116,7 +118,7 @@ export default function ProviderExperienceScreen() {
     onSuccess: async () => {
       await invalidate();
       setNotice(null);
-      showToast('Experience removed.', 'success');
+      showToast(t("ui.experience-removed"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -160,21 +162,21 @@ export default function ProviderExperienceScreen() {
     const endDate = form.endDate.trim();
     const position = form.position === '' ? items.length : Number(form.position);
     const nextErrors: ExperienceErrors = {};
-    if (!title) nextErrors.title = 'Add a job title.';
-    if (!organization) nextErrors.organization = 'Add an organization.';
-    if (!startDate) nextErrors.startDate = 'Add a start date.';
-    else if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) nextErrors.startDate = 'Use YYYY-MM-DD for dates.';
+    if (!title) nextErrors.title = t('provider.error.titleRequired');
+    if (!organization) nextErrors.organization = t('provider.error.organizationRequired');
+    if (!startDate) nextErrors.startDate = t('provider.error.startDateRequired');
+    else if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) nextErrors.startDate = t('provider.error.dateFormat');
     if (!form.isCurrent && endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
-      nextErrors.endDate = 'Use YYYY-MM-DD for dates.';
+      nextErrors.endDate = t('provider.error.dateFormat');
     } else if (!form.isCurrent && endDate && endDate < startDate) {
-      nextErrors.endDate = 'The end date cannot be before the start date.';
+      nextErrors.endDate = t('provider.error.dateOrder');
     }
     if (!Number.isInteger(position) || position < 0) {
-      nextErrors.position = 'Position must be a whole number of 0 or more.';
+      nextErrors.position = t('provider.error.positionInteger');
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      setNotice({ message: 'Check the highlighted fields before saving.', tone: 'warning' });
+      setNotice({ message: t("ui.check-the-highlighted-fields-before"), tone: 'warning' });
       return;
     }
     save.mutate({
@@ -207,14 +209,14 @@ export default function ProviderExperienceScreen() {
       }
     >
       <AppScreenHeader
-        eyebrow="Provider tools"
-        title="Experience"
-        subtitle="Work history shown on your profile"
-        action={<Button label="Add" size="sm" onPress={openAdd} />}
+        eyebrow={t("ui.provider-tools")}
+        title={t("ui.experience")}
+        subtitle={t("ui.work-history-shown-on-your")}
+        action={<Button label={t("ui.add")} size="sm" onPress={openAdd} />}
       />
 
       <View style={{ gap: theme.spacing.sm }}>
-        <SectionHeader title="Your experience" subtitle={`${items.length} entries`} />
+        <SectionHeader title={t("ui.your-experience")} subtitle={`${items.length} entries`} />
         {experiences.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -228,14 +230,14 @@ export default function ProviderExperienceScreen() {
           </View>
         ) : null}
         {experiences.isError ? (
-          <ErrorState message="Your experience could not be loaded." onRetry={() => void experiences.refetch()} />
+          <ErrorState message={t("ui.your-experience-could-not-be")} onRetry={() => void experiences.refetch()} />
         ) : null}
         {experiences.isSuccess && items.length === 0 && !editorOpen ? (
           <EmptyState
             icon={<BriefcaseBusiness size={24} color={colors.primaryDark} />}
-            title="No experience added yet"
-            message="Add your roles so clients can see what you have done before."
-            actionLabel="Add your first role"
+            title={t("ui.no-experience-added-yet")}
+            message={t("ui.add-your-roles-so-clients")}
+            actionLabel={t("ui.add-your-first-role")}
             onAction={openAdd}
           />
         ) : null}
@@ -261,7 +263,7 @@ export default function ProviderExperienceScreen() {
                       <Text style={[typography.bodyStrong, { color: colors.text }]}>{item.title}</Text>
                       <Text style={[typography.small, { color: colors.textSecondary }]}>{item.organization}</Text>
                     </View>
-                    {item.isCurrent ? <Badge label="Current" tone="success" /> : null}
+                    {item.isCurrent ? <Badge label={t("ui.current")} tone="success" /> : null}
                   </View>
                   <View style={styles.metaRow}>
                     <CalendarDays size={14} color={colors.textMuted} />
@@ -278,14 +280,14 @@ export default function ProviderExperienceScreen() {
                   ) : null}
                   <View style={styles.actions}>
                     <Button
-                      label="Edit"
+                      label={t("provider.services.edit")}
                       size="sm"
                       variant="secondary"
                       icon={<Pencil size={14} />}
                       onPress={() => openEdit(item)}
                     />
                     <Button
-                      label="Delete"
+                      label={t("provider.services.delete")}
                       size="sm"
                       variant="danger"
                       icon={<Trash2 size={14} />}
@@ -302,7 +304,7 @@ export default function ProviderExperienceScreen() {
 
       {remove.isError ? (
         <ErrorState
-          title="Could not delete experience"
+          title={t("ui.could-not-delete-experience")}
           message={toApiError(remove.error).message}
           onRetry={() => {
             if (remove.variables) remove.mutate(remove.variables);
@@ -311,38 +313,38 @@ export default function ProviderExperienceScreen() {
       ) : null}
 
       <Card variant="muted">
-        <SectionHeader title="More provider tools" />
+        <SectionHeader title={t("ui.more-provider-tools")} />
         <MenuRow
           icon={<GraduationCap size={18} color={colors.primaryDark} />}
-          label="Education"
+          label={t("ui.education")}
           onPress={() => router.push('/provider/education')}
         />
         <MenuRow
           icon={<Images size={18} color={colors.primaryDark} />}
-          label="Portfolio"
+          label={t("ui.portfolio")}
           onPress={() => router.push('/provider/portfolio')}
         />
         <MenuRow
           icon={<MapPin size={18} color={colors.primaryDark} />}
-          label="Service areas"
+          label={t("ui.service-areas")}
           onPress={() => router.push('/provider/service-areas')}
         />
         <MenuRow
           icon={<TrendingUp size={18} color={colors.primaryDark} />}
-          label="Insights"
+          label={t("ui.insights")}
           onPress={() => router.push('/provider/insights')}
         />
       </Card>
 
       <BottomSheet
         visible={editorOpen}
-        title={editingId ? 'Edit experience' : 'Add experience'}
+        title={editingId ? t("ui.edit-experience") : t("ui.add-experience")}
         onClose={closeEditor}
         footer={
           <View style={styles.actions}>
-            <Button label="Cancel" variant="ghost" onPress={closeEditor} disabled={save.isPending} />
+            <Button label={t("messaging.cancel")} variant="ghost" onPress={closeEditor} disabled={save.isPending} />
             <Button
-              label={editingId ? 'Save changes' : 'Add experience'}
+              label={editingId ? t("provider.services.saveChanges") : t("ui.add-experience-2")}
               onPress={submit}
               loading={save.isPending}
             />
@@ -352,40 +354,40 @@ export default function ProviderExperienceScreen() {
         <View style={{ gap: theme.spacing.md }}>
           <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'error'} />
           {save.isError ? (
-            <ErrorState title="Could not save experience" message={toApiError(save.error).message} onRetry={submit} />
+            <ErrorState title={t("ui.could-not-save-experience")} message={toApiError(save.error).message} onRetry={submit} />
           ) : null}
           <Card variant="muted">
             <View style={{ gap: theme.spacing.md }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>ROLE</Text>
-              <Input label="Title" value={form.title} onChangeText={(value) => update('title', value)} placeholder="e.g. Electrician" error={errors.title} />
-              <Input label="Organization" value={form.organization} onChangeText={(value) => update('organization', value)} error={errors.organization} />
-              <Input label="Location" value={form.location} onChangeText={(value) => update('location', value)} hint="Optional" />
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.role')}</Text>
+              <Input label={t("provider.services.titleLabel")} value={form.title} onChangeText={(value) => update('title', value)} placeholder={t("ui.e-g-electrician")} error={errors.title} />
+              <Input label={t("ui.organization")} value={form.organization} onChangeText={(value) => update('organization', value)} error={errors.organization} />
+              <Input label={t("ui.location")} value={form.location} onChangeText={(value) => update('location', value)} hint={t("common.optional")} />
             </View>
           </Card>
           <Card variant="muted">
             <View style={{ gap: theme.spacing.md }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>DATES</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.dates')}</Text>
               <Input
-                label="Start date"
+                label={t("ui.start-date")}
                 value={form.startDate}
                 onChangeText={(value) => update('startDate', value)}
                 placeholder="YYYY-MM-DD"
-                hint="Use YYYY-MM-DD"
+                hint={t("ui.use-yyyy-mm-dd")}
                 error={errors.startDate}
               />
               <Input
-                label="End date"
+                label={t("ui.end-date")}
                 value={form.endDate}
                 onChangeText={(value) => update('endDate', value)}
                 placeholder="YYYY-MM-DD"
                 editable={!form.isCurrent}
-                hint={form.isCurrent ? 'Left open while this is your current role' : 'Optional · YYYY-MM-DD'}
+                hint={form.isCurrent ? t("ui.left-open-while-this-is-your-current-role") : t("ui.optional-yyyy-mm-dd")}
                 error={errors.endDate}
               />
               <View style={styles.switchRow}>
-                <Text style={[typography.body, { color: colors.text, flex: 1 }]}>I currently work here</Text>
+                <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{t("ui.i-currently-work-here")}</Text>
                 <Switch
-                  accessibilityLabel="I currently work here"
+                  accessibilityLabel={t("ui.i-currently-work-here")}
                   value={form.isCurrent}
                   onValueChange={(value) => update('isCurrent', value)}
                 />
@@ -394,21 +396,21 @@ export default function ProviderExperienceScreen() {
           </Card>
           <Card variant="muted">
             <View style={{ gap: theme.spacing.md }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>DETAILS AND ORDER</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.details-and-order-2")}</Text>
               <Input
-                label="Description"
+                label={t("provider.services.descriptionLabel")}
                 value={form.description}
                 onChangeText={(value) => update('description', value)}
-                placeholder="What you did and what you were responsible for"
+                placeholder={t("ui.what-you-did-and-what")}
                 multiline
                 numberOfLines={3}
               />
               <Input
-                label="Position"
+                label={t("ui.position")}
                 value={form.position}
                 onChangeText={(value) => update('position', value)}
                 keyboardType="numeric"
-                hint="Lower numbers appear first"
+                hint={t("ui.lower-numbers-appear-first")}
                 error={errors.position}
               />
             </View>
@@ -418,9 +420,9 @@ export default function ProviderExperienceScreen() {
 
       <ConfirmDialog
         visible={Boolean(pendingDelete)}
-        title="Delete this experience?"
-        message={`${pendingDelete?.title ?? 'This role'} will be removed from your work history.`}
-        confirmLabel="Delete"
+        title={t("ui.delete-this-experience")}
+        message={`${pendingDelete?.title ?? t("ui.this-role")} will be removed from your work history.`}
+        confirmLabel={t("provider.services.delete")}
         destructive
         loading={remove.isPending}
         onConfirm={confirmDelete}

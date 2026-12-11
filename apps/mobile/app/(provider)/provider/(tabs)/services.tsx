@@ -271,7 +271,7 @@ export default function ProviderServicesScreen() {
             optional={!attribute.isRequired}
           />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {attribute.type === 'MULTI_SELECT' ? (
+            {attribute.type === t("ui.multi-select") ? (
               <Chip
                   label={t('provider.services.notSet')}
                 tone="neutral"
@@ -406,7 +406,7 @@ export default function ProviderServicesScreen() {
 
                   <View style={[styles.offeringPrice, { backgroundColor: colors.surfaceAlt }]}>
                     <View style={{ flex: 1, gap: 1 }}>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>Price</Text>
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>{t("pricing.price")}</Text>
                       <Text style={[typography.bodyStrong, { color: colors.primaryDark }]} numberOfLines={1}>
                         {pricingLabel(offering)}
                       </Text>

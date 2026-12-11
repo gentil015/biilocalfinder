@@ -195,7 +195,7 @@ export default function CustomerRequestsScreen() {
           <View style={styles.heroHeader}>
             <View style={styles.brandRow}>
               <View style={styles.brandDot} />
-              <Text style={[typography.eyebrow, { color: colors.white }]}>BII LOCALFINDER</Text>
+              <Text style={[typography.eyebrow, { color: colors.white }]}>{t("welcome.brand")}</Text>
             </View>
             <Pressable
               accessibilityRole="button"

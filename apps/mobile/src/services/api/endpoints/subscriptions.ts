@@ -20,6 +20,8 @@ export interface SubscriptionPlan {
   isDefault: boolean;
   displayOrder: number;
   maxServices: number | null;
+  maxPortfolioImages?: number | null;
+  maxPortfolioVideos?: number | null;
   entitlements: SubscriptionEntitlement[];
 }
 
@@ -37,6 +39,12 @@ export interface SubscriptionUsage {
   publishedServices: number;
   remainingServiceSlots: number | null;
   maxActiveServices: number | null;
+  portfolioImages: number;
+  maxPortfolioImages: number | null;
+  remainingPortfolioImageSlots: number | null;
+  portfolioVideos: number;
+  maxPortfolioVideos: number | null;
+  remainingPortfolioVideoSlots: number | null;
 }
 
 export interface SubscriptionHistoryItem {

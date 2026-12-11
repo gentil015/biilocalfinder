@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileWarning } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -29,6 +30,7 @@ import { spacing } from '@/src/theme/metrics';
 import { humanize } from '@/src/utils/format';
 
 export default function NewDisputeScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const params = useLocalSearchParams<{ bookingId?: string }>();
   const router = useRouter();
@@ -52,7 +54,7 @@ export default function NewDisputeScreen() {
       }),
     onSuccess: async (dispute) => {
       await queryClient.invalidateQueries({ queryKey: ['disputes'] });
-      showToast('Dispute opened.', 'success');
+      showToast(t("ui.dispute-opened"), 'success');
       router.push({ pathname: '/disputes/[id]', params: { id: dispute.id } });
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -60,11 +62,11 @@ export default function NewDisputeScreen() {
 
   const submit = () => {
     if (!bookingId.trim()) {
-      setNotice({ message: 'Choose the booking this dispute is about.', tone: 'error' });
+      setNotice({ message: t("ui.choose-the-booking-this-dispute"), tone: 'error' });
       return;
     }
     if (reason.trim().length < 5 || reason.trim().length > 200) {
-      setNotice({ message: 'The reason must be between 5 and 200 characters.', tone: 'error' });
+      setNotice({ message: t("ui.the-reason-must-be-between"), tone: 'error' });
       return;
     }
     setNotice(null);
@@ -75,13 +77,13 @@ export default function NewDisputeScreen() {
 
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
-      <AppScreenHeader title="Report a problem" eyebrow="New dispute" subtitle="We will connect both sides in one thread" />
+      <AppScreenHeader title={t("ui.report-a-problem")} eyebrow={t("ui.new-dispute")} subtitle={t("ui.we-will-connect-both-sides")} />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       <Card>
-        <SectionHeader title="Booking" subtitle="Select one of your bookings or paste its ID." />
+        <SectionHeader title={t("booking.title")} subtitle={t("ui.select-one-of-your-bookings")} />
         {bookings.isError ? (
-          <ErrorState message="Bookings could not be loaded." onRetry={() => void bookings.refetch()} />
+          <ErrorState message={t("ui.bookings-could-not-be-loaded")} onRetry={() => void bookings.refetch()} />
         ) : bookings.isPending ? (
           <Skeleton height={40} />
         ) : bookings.data?.length ? (
@@ -96,13 +98,13 @@ export default function NewDisputeScreen() {
             ))}
           </ScrollView>
         ) : (
-          <EmptyState title="No bookings found" message="Enter the booking ID from your booking details below." />
+          <EmptyState title={t("ui.no-bookings-found")} message={t("ui.enter-the-booking-id-from")} />
         )}
-        <Input label="Booking ID" value={bookingId} onChangeText={setBookingId} placeholder="Booking UUID" autoCapitalize="none" />
+        <Input label={t("booking.agreement.id")} value={bookingId} onChangeText={setBookingId} placeholder={t("ui.booking-uuid")} autoCapitalize="none" />
       </Card>
 
       <Card>
-        <SectionHeader title="Category" subtitle="Pick the closest match so the right reviewer sees it." />
+        <SectionHeader title={t("ui.category")} subtitle={t("ui.pick-the-closest-match-so")} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           {DISPUTE_CATEGORIES.map((option) => (
             <Chip
@@ -114,28 +116,28 @@ export default function NewDisputeScreen() {
           ))}
         </View>
         <Input
-          label="What happened?"
+          label={t("ui.what-happened")}
           value={reason}
           onChangeText={setReason}
-          placeholder="Short summary"
+          placeholder={t("ui.short-summary")}
           hint={`${reason.length}/200 characters, at least 5`}
         />
         <Input
-          label="Details (optional)"
+          label={t("ui.details-optional")}
           value={details}
           onChangeText={setDetails}
-          placeholder="Dates, amounts, what was agreed, and what happened instead"
+          placeholder={t("ui.dates-amounts-what-was-agreed")}
           multiline
           numberOfLines={5}
         />
         {bookingId ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <Badge label="Booking selected" tone="success" />
-            <Badge label={category ? humanize(category) : 'Category'} />
+            <Badge label={t("ui.booking-selected")} tone="success" />
+            <Badge label={category ? humanize(category) : t("ui.category")} />
           </View>
         ) : null}
         <Button
-          label="Open dispute"
+          label={t("ui.open-dispute")}
           icon={<FileWarning size={16} color={colors.textOnPrimary} />}
           onPress={submit}
           loading={create.isPending}

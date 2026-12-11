@@ -9,15 +9,13 @@ import { SelectProviderTypeDto } from './dto/select-provider-type.dto';
 import { UpdateOnboardingProfileDto } from './dto/update-onboarding-profile.dto';
 import { AddTeamMemberDto } from './dto/add-team-member.dto';
 import { InteractionService } from '../personalization/interactions/interaction.service';
-import { VerificationService } from '../verification/verification.service';
 export declare class ProvidersService {
     private prisma;
     private notifications;
     private availability;
     private interactions;
     private providerContext;
-    private verification;
-    constructor(prisma: PrismaService, notifications: NotificationsService, availability: AvailabilityService, interactions: InteractionService, providerContext: ProviderContextService, verification: VerificationService);
+    constructor(prisma: PrismaService, notifications: NotificationsService, availability: AvailabilityService, interactions: InteractionService, providerContext: ProviderContextService);
     getByUserId(userId: string): Promise<any>;
     getPublicProfile(id: string, viewerUserId?: string, coords?: {
         lat: number;
@@ -30,6 +28,7 @@ export declare class ProvidersService {
     compare(ids: string[]): Promise<{
         verificationStatus: any;
         businessVerified: any;
+        adminVerified: boolean;
         startingPrice: number;
         currency: any;
         availability: import("../availability/availability-summary").AvailabilitySummary;

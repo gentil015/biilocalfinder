@@ -122,7 +122,7 @@ export default function NewConversationScreen() {
                   {provider.verificationStatus === 'VERIFIED' ? (
                     <Badge label={t('messaging.verified')} tone="success" />
                   ) : null}
-                  {provider.adminVerified ? <Badge label="Admin verified" tone="accent" /> : null}
+                  {provider.adminVerified ? <Badge label={t("ui.admin-verified")} tone="accent" /> : null}
                 </View>
               </View>
             </Card>

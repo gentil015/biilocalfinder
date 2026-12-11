@@ -32,13 +32,14 @@ import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton, Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useBookings, useIncomingRequests, useNotifications, useProviderAnalytics, useProviderProfile, useVerification } from '@/src/hooks/queries';
+import { useStatusLabels } from '@/src/i18n/status';
 import { useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import type { VerificationStatus } from '@/src/types/api';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
 import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
-import { humanize, statusLabel } from '@/src/utils/format';
+import { humanize, } from '@/src/utils/format';
 import { withoutPhoneVerificationSteps } from '@/src/utils/verification';
 
 function asCount(value: unknown): number | null {
@@ -72,6 +73,7 @@ function RailAction({ label, onPress }: { label: string; onPress: () => void }) 
 export default function ProviderOverviewScreen() {
   const router = useRouter();
   const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const { colors, spacing, radius, typography } = useTheme();
   const user = useAuthStore((state) => state.user);
   const notifications = useNotifications();
@@ -92,9 +94,9 @@ export default function ProviderOverviewScreen() {
   };
   const completedSteps = Object.values(flags).filter(Boolean).length;
   const steps = [
-    { label: 'Email', done: flags.email },
-    { label: 'Identity', done: flags.identity },
-    { label: 'Review', done: flags.review },
+    { label: t('provider.check.email'), done: flags.email },
+    { label: t('provider.check.identity'), done: flags.identity },
+    { label: t('provider.check.review'), done: flags.review },
   ];
   const profileViews = asCount(analytics.data?.profileViews);
   const serviceViews = asCount(analytics.data?.serviceViews);
@@ -106,56 +108,62 @@ export default function ProviderOverviewScreen() {
   const mostViewedService = asNamedCount(analytics.data?.mostViewedService);
   const periodLabel = typeof analytics.data?.periodLabel === 'string' ? analytics.data.periodLabel : undefined;
   const funnel = [
-    { label: 'Profile views', value: profileViews, icon: <Eye size={16} color={colors.primaryDark} /> },
-    { label: 'Service views', value: serviceViews, icon: <Wrench size={16} color={colors.primaryDark} /> },
-    { label: 'Requests', value: requestCount, icon: <ClipboardList size={16} color={colors.primaryDark} /> },
-    { label: 'Quotes sent', value: quotesSent, icon: <MessageSquareText size={16} color={colors.primaryDark} /> },
-    { label: 'Bookings', value: bookingCount, icon: <CalendarDays size={16} color={colors.primaryDark} /> },
+    { label: t('provider.metric.profileViews'), value: profileViews, icon: <Eye size={16} color={colors.primaryDark} /> },
+    { label: t('provider.metric.serviceViews'), value: serviceViews, icon: <Wrench size={16} color={colors.primaryDark} /> },
+    { label: t('provider.metric.requests'), value: requestCount, icon: <ClipboardList size={16} color={colors.primaryDark} /> },
+    { label: t('provider.metric.quotesSent'), value: quotesSent, icon: <MessageSquareText size={16} color={colors.primaryDark} /> },
+    { label: t('provider.metric.bookings'), value: bookingCount, icon: <CalendarDays size={16} color={colors.primaryDark} /> },
   ];
   const funnelMax = Math.max(0, ...funnel.map((step) => step.value ?? 0));
   const openRequest = requests.data?.some((request) => request.status === 'OPEN');
   const unreadCount = notifications.data?.unreadCount ?? 0;
-  const businessName = profile.data?.businessName ?? (user?.firstName ? `Hello, ${user.firstName}` : 'Your business');
-  const subtitle = user?.email ?? 'Manage your business at a glance';
+  const businessName =
+    profile.data?.businessName ??
+    (user?.firstName ? t('provider.greeting', { name: user.firstName }) : t('provider.yourBusiness'));
+  const subtitle = user?.email ?? t("ui.manage-your-business-at-a-glance");
 
   const contactStep = nextSteps.find((step) => step === 'VERIFY_EMAIL');
   const priority: { title: string; message: string; route: PriorityRoute; icon: ReactNode } | null = nextSteps.length
     ? {
-        title: contactStep ? 'Verify your email address' : 'Complete your verification',
-        message: `Next: ${nextSteps.map(humanize).join(', ')}.`,
+        title: contactStep
+          ? t('provider.priority.verifyEmail')
+          : t('provider.priority.completeVerification'),
+        message: t('provider.priority.next', { steps: nextSteps.map(humanize).join(', ') }),
         route: contactStep ? '/verify-email' : '/verification',
         icon: <ShieldAlert size={20} color={colors.warning} />,
       }
     : profileViews !== null && profileViews > 0 && requestCount === 0
       ? {
-          title: 'Turn views into requests',
-          message: `People viewed your profile ${periodLabel ? periodLabel.toLowerCase() : 'this period'}, but no requests were received. Add portfolio photos and make sure your services are up to date.`,
+          title: t('provider.priority.viewsTitle'),
+          message: t('provider.priority.viewsBody', {
+            period: periodLabel ? periodLabel.toLowerCase() : t('provider.priority.viewsPeriod'),
+          }),
           route: '/provider/portfolio',
           icon: <TrendingUp size={20} color={colors.primary} />,
         }
       : openRequest
         ? {
-            title: 'Respond to an open request',
-            message: 'An incoming request is waiting for a quote.',
+            title: t('provider.quick.respond.title'),
+            message: t('provider.quick.respond.body'),
             route: '/provider/requests',
             icon: <ClipboardList size={20} color={colors.primary} />,
           }
         : profile.data && !profile.data.description?.trim()
           ? {
-              title: 'Add a business description',
-              message: 'A short description helps clients understand what you offer and why they should pick you.',
+              title: t('provider.quick.description.title'),
+              message: t('provider.quick.description.body'),
               route: '/provider/profile',
               icon: <UserRound size={20} color={colors.primary} />,
             }
           : null;
 
   const shortcuts = [
-    { href: '/provider/insights' as const, label: 'Insights & profile strength', hint: 'Growth signals', icon: BarChart3 },
-    { href: '/provider/services' as const, label: 'Manage services', hint: 'Offerings & pricing', icon: Wrench },
-    { href: '/provider/subscription' as const, label: 'Subscription & billing', hint: 'Plan and payments', icon: CreditCard },
-    { href: '/verification' as const, label: 'Verification', hint: 'Trust and badges', icon: ShieldCheck },
-    { href: '/provider/profile' as const, label: 'Business profile', hint: 'Details clients see', icon: UserRound },
-    { href: '/provider/portfolio' as const, label: 'Portfolio', hint: 'Show your best work', icon: Images },
+    { href: '/provider/insights' as const, labelKey: 'provider.shortcut.insights' as const, hintKey: 'provider.shortcut.insightsHint' as const, icon: BarChart3 },
+    { href: '/provider/services' as const, labelKey: 'provider.shortcut.services' as const, hintKey: 'provider.shortcut.servicesHint' as const, icon: Wrench },
+    { href: '/provider/subscription' as const, labelKey: 'provider.shortcut.subscription' as const, hintKey: 'provider.shortcut.subscriptionHint' as const, icon: CreditCard },
+    { href: '/verification' as const, labelKey: 'provider.shortcut.verification' as const, hintKey: 'provider.shortcut.verificationHint' as const, icon: ShieldCheck },
+    { href: '/provider/profile' as const, labelKey: 'provider.shortcut.profile' as const, hintKey: 'provider.shortcut.profileHint' as const, icon: UserRound },
+    { href: '/provider/portfolio' as const, labelKey: 'provider.shortcut.portfolio' as const, hintKey: 'provider.shortcut.portfolioHint' as const, icon: Images },
   ];
 
   const cardStyle = {
@@ -178,7 +186,7 @@ export default function ProviderOverviewScreen() {
       contentStyle={{ paddingBottom: spacing.xxxl }}
     >
       <ProviderHero
-        eyebrow="Provider workspace"
+        eyebrow={t("messaging.providerWorkspace")}
         title={businessName}
         subtitle={subtitle}
         badges={
@@ -199,16 +207,16 @@ export default function ProviderOverviewScreen() {
             />
             <HeroIconButton
               icon={<BarChart3 size={20} color={colors.white} />}
-              label="Open insights"
+              label={t("ui.open-insights")}
               onPress={() => router.push('/provider/insights')}
             />
           </>
         }
       >
         <HeroStats>
-          <HeroStat value={formatCount(profileViews)} label="Profile views" />
-          <HeroStat value={formatCount(requestCount)} label="Requests" />
-          <HeroStat value={formatCount(bookingCount)} label="Bookings" />
+          <HeroStat value={formatCount(profileViews)} label={t("ui.profile-views")} />
+          <HeroStat value={formatCount(requestCount)} label={t("customer.requests.requests")} />
+          <HeroStat value={formatCount(bookingCount)} label={t("customer.requests.bookings")} />
         </HeroStats>
       </ProviderHero>
 
@@ -223,15 +231,15 @@ export default function ProviderOverviewScreen() {
               )}
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>Verification</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.verification")}</Text>
               <View style={styles.inline}>
-                <Text style={[typography.h3, { color: colors.text }]}>{statusLabel.verification(verificationStatus)}</Text>
+                <Text style={[typography.h3, { color: colors.text }]}>{statusLabels.verification(verificationStatus)}</Text>
                 <Badge label={`${completedSteps} of ${steps.length} steps`} tone={completedSteps === steps.length ? 'success' : 'warning'} />
               </View>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Manage verification"
+              accessibilityLabel={t("ui.manage-verification")}
               onPress={() => router.push('/verification')}
               hitSlop={8}
             >
@@ -246,7 +254,7 @@ export default function ProviderOverviewScreen() {
               ))}
             </View>
           ) : verification.isError ? (
-            <Notice message="Verification status could not be loaded." tone="error" />
+            <Notice message={t("ui.verification-status-could-not-be")} tone="error" />
           ) : (
             <View style={{ gap: spacing.sm }}>
               <View style={[styles.progressTrack, { backgroundColor: colors.surfaceAlt }]}>
@@ -295,8 +303,8 @@ export default function ProviderOverviewScreen() {
             >
               <BadgeCheck size={18} color={colors.warning} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[typography.bodyStrong, { color: colors.warning }]}>Finish your verification</Text>
-                <Text style={[typography.caption, { color: colors.warning }]}>Next: {nextSteps.map(humanize).join(', ')}</Text>
+                <Text style={[typography.bodyStrong, { color: colors.warning }]}>{t("ui.finish-your-verification")}</Text>
+                <Text style={[typography.caption, { color: colors.warning }]}>{t("ui.next")} {nextSteps.map(humanize).join(', ')}</Text>
               </View>
               <ArrowRight size={18} color={colors.warning} />
             </Pressable>
@@ -308,11 +316,11 @@ export default function ProviderOverviewScreen() {
             <View style={styles.priority}>
               <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>{priority.icon}</View>
               <View style={{ flex: 1, gap: spacing.xs }}>
-                <Text style={[typography.eyebrow, { color: colors.primary }]}>Next best action</Text>
+                <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.next-best-action")}</Text>
                 <Text style={[typography.h3, { color: colors.text }]}>{priority.title}</Text>
                 <Text style={[typography.small, { color: colors.textSecondary }]}>{priority.message}</Text>
                 <Button
-                  label="Continue"
+                  label={t("language.continue")}
                   size="sm"
                   icon={<ArrowRight size={15} color={colors.white} />}
                   onPress={() => router.push(priority.route)}
@@ -321,17 +329,17 @@ export default function ProviderOverviewScreen() {
             </View>
           </Card>
         ) : (
-          <Notice message="Nothing needs attention based on the data available right now." tone="info" />
+          <Notice message={t("ui.nothing-needs-attention-based-on")} tone="info" />
         )}
 
         <View>
           <SectionHeader
-            title="Performance"
+            title={t("ui.performance")}
             subtitle={periodLabel}
-            action={<RailAction label="Insights" onPress={() => router.push('/provider/insights')} />}
+            action={<RailAction label={t("ui.insights")} onPress={() => router.push('/provider/insights')} />}
           />
           {analytics.isError ? (
-            <ErrorState message="Analytics could not be loaded." onRetry={() => void analytics.refetch()} />
+            <ErrorState message={t("ui.analytics-could-not-be-loaded")} onRetry={() => void analytics.refetch()} />
           ) : analytics.isLoading ? (
             <View style={styles.metrics}>
               {Array.from({ length: 6 }, (_, index) => (
@@ -340,14 +348,14 @@ export default function ProviderOverviewScreen() {
             </View>
           ) : (
             <View style={styles.metrics}>
-              <Metric icon={<Eye size={16} color={colors.primaryDark} />} label="Profile views" value={formatCount(profileViews)} />
-              <Metric icon={<Wrench size={16} color={colors.primaryDark} />} label="Service views" value={formatCount(serviceViews)} />
-              <Metric icon={<ClipboardList size={16} color={colors.primaryDark} />} label="Requests" value={formatCount(requestCount)} />
-              <Metric icon={<MessageSquareText size={16} color={colors.primaryDark} />} label="Quotes sent" value={formatCount(quotesSent)} />
-              <Metric icon={<BadgeCheck size={16} color={colors.primaryDark} />} label="Bookings" value={formatCount(bookingCount)} />
+              <Metric icon={<Eye size={16} color={colors.primaryDark} />} label={t("ui.profile-views")} value={formatCount(profileViews)} />
+              <Metric icon={<Wrench size={16} color={colors.primaryDark} />} label={t("ui.service-views")} value={formatCount(serviceViews)} />
+              <Metric icon={<ClipboardList size={16} color={colors.primaryDark} />} label={t("customer.requests.requests")} value={formatCount(requestCount)} />
+              <Metric icon={<MessageSquareText size={16} color={colors.primaryDark} />} label={t("ui.quotes-sent")} value={formatCount(quotesSent)} />
+              <Metric icon={<BadgeCheck size={16} color={colors.primaryDark} />} label={t("customer.requests.bookings")} value={formatCount(bookingCount)} />
               <Metric
                 icon={<TrendingUp size={16} color={colors.primaryDark} />}
-                label="Conversion"
+                label={t("ui.conversion")}
                 value={conversionRate === null ? '—' : `${conversionRate}%`}
               />
             </View>
@@ -361,12 +369,12 @@ export default function ProviderOverviewScreen() {
                 <View style={[styles.iconTileSmall, { backgroundColor: colors.primarySoft }]}>
                   <TrendingUp size={16} color={colors.primaryDark} />
                 </View>
-                <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Activity funnel</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>{periodLabel ?? 'Current period'}</Text>
+                <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{t("ui.activity-funnel")}</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{periodLabel ?? t("ui.current-period")}</Text>
               </View>
               {funnelMax === 0 ? (
                 <Text style={[typography.small, { color: colors.textMuted }]}>
-                  No activity recorded yet. Counts appear as clients visit and contact you.
+                  {t("ui.no-activity-recorded-yet-counts")}
                 </Text>
               ) : (
                 funnel.map((step) => {
@@ -386,19 +394,19 @@ export default function ProviderOverviewScreen() {
                 })
               )}
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
-              <NamedCountRow label="Top searched service" value={topSearchedService?.name} count={topSearchedService?.count} unit="searches" />
-              <NamedCountRow label="Most viewed service" value={mostViewedService?.name} count={mostViewedService?.count} unit="views" />
+              <NamedCountRow label={t("ui.top-searched-service")} value={topSearchedService?.name} count={topSearchedService?.count} unit="searches" />
+              <NamedCountRow label={t("ui.most-viewed-service")} value={mostViewedService?.name} count={mostViewedService?.count} unit="views" />
             </View>
           </Card>
         ) : null}
 
         <View>
           <SectionHeader
-            title="Incoming requests"
-            action={<RailAction label="View all" onPress={() => router.push('/provider/requests')} />}
+            title={t("ui.incoming-requests")}
+            action={<RailAction label={t("ui.view-all")} onPress={() => router.push('/provider/requests')} />}
           />
           {requests.isError ? (
-            <ErrorState message="Requests could not be loaded." onRetry={() => void requests.refetch()} />
+            <ErrorState message={t("ui.requests-could-not-be-loaded")} onRetry={() => void requests.refetch()} />
           ) : requests.isLoading ? (
             <ListSkeleton rows={3} />
           ) : requests.data?.length ? (
@@ -412,17 +420,17 @@ export default function ProviderOverviewScreen() {
               ))}
             </View>
           ) : (
-            <EmptyState title="No incoming requests" message="New client requests will appear here." />
+            <EmptyState title={t("ui.no-incoming-requests")} message={t("ui.new-client-requests-will-appear")} />
           )}
         </View>
 
         <View>
           <SectionHeader
-            title="Upcoming bookings"
-            action={<RailAction label="View all" onPress={() => router.push('/provider/requests')} />}
+            title={t("ui.upcoming-bookings")}
+            action={<RailAction label={t("ui.view-all")} onPress={() => router.push('/provider/requests')} />}
           />
           {bookings.isError ? (
-            <ErrorState message="Bookings could not be loaded." onRetry={() => void bookings.refetch()} />
+            <ErrorState message={t("ui.bookings-could-not-be-loaded")} onRetry={() => void bookings.refetch()} />
           ) : bookings.isLoading ? (
             <ListSkeleton rows={2} />
           ) : bookings.data?.length ? (
@@ -432,12 +440,12 @@ export default function ProviderOverviewScreen() {
               ))}
             </View>
           ) : (
-            <EmptyState title="No bookings yet" message="Accepted quotes become bookings here." />
+            <EmptyState title={t("customer.requests.emptyBookings.title")} message={t("customer.requests.emptyBookings.body")} />
           )}
         </View>
 
         <View>
-          <SectionHeader title="Shortcuts" subtitle="Jump straight to a workspace area" />
+          <SectionHeader title={t("ui.shortcuts")} subtitle={t("ui.jump-straight-to-a-workspace")} />
           <View style={styles.shortcutGrid}>
             {shortcuts.map((shortcut) => {
               const Icon = shortcut.icon;
@@ -445,7 +453,7 @@ export default function ProviderOverviewScreen() {
                 <Pressable
                   key={shortcut.href}
                   accessibilityRole="button"
-                  accessibilityLabel={shortcut.label}
+                  accessibilityLabel={t(shortcut.labelKey)}
                   onPress={() => router.push(shortcut.href)}
                   style={({ pressed }) => [
                     styles.shortcut,
@@ -459,10 +467,10 @@ export default function ProviderOverviewScreen() {
                   </View>
                   <View style={{ flex: 1, gap: 1 }}>
                     <Text style={[typography.small, { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
-                      {shortcut.label}
+                      {t(shortcut.labelKey)}
                     </Text>
                     <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-                      {shortcut.hint}
+                      {t(shortcut.hintKey)}
                     </Text>
                   </View>
                 </Pressable>
@@ -476,11 +484,11 @@ export default function ProviderOverviewScreen() {
             <Sparkles size={20} color={colors.gold} />
           </View>
           <View style={{ flex: 1, gap: spacing.xs }}>
-            <Text style={[typography.h3, { color: colors.text }]}>Keep your workspace sharp</Text>
+            <Text style={[typography.h3, { color: colors.text }]}>{t("ui.keep-your-workspace-sharp")}</Text>
             <Text style={[typography.small, { color: colors.textSecondary }]}>
-              Fresh photos, clear pricing and quick replies help you rank higher and win more bookings.
+              {t("ui.fresh-photos-clear-pricing-and")}
             </Text>
-            <Button label="Open insights" size="sm" variant="secondary" onPress={() => router.push('/provider/insights')} />
+            <Button label={t("ui.open-insights")} size="sm" variant="secondary" onPress={() => router.push('/provider/insights')} />
           </View>
         </Card>
       </View>
@@ -522,12 +530,13 @@ function Metric({ icon, label, value }: { icon: ReactNode; label: string; value:
 }
 
 function NamedCountRow({ label, value, count, unit }: { label: string; value?: string; count?: number | null; unit: string }) {
+  const { t } = useI18n();
   const { colors, typography, spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
       <Text style={[typography.small, { color: colors.textSecondary }]}>{label}</Text>
       <Text style={[typography.bodyStrong, { color: value ? colors.text : colors.textMuted, flexShrink: 1, textAlign: 'right' }]} numberOfLines={1}>
-        {value ? `${value}${count !== null && count !== undefined ? ` · ${count} ${unit}` : ''}` : 'Not enough data yet'}
+        {value ? `${value}${count !== null && count !== undefined ? ` · ${count} ${unit}` : ''}` : t("providerCard.noRating")}
       </Text>
     </View>
   );

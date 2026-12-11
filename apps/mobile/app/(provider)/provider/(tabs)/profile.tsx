@@ -39,6 +39,7 @@ import { ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState, LoadingState } from '@/src/components/ui/States';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { queryKeys, useAuthWorkspaces, useProviderProfile } from '@/src/hooks/queries';
+import { useStatusLabels } from '@/src/i18n/status';
 import { useI18n } from '@/src/i18n';
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { providerApi } from '@/src/services/api/endpoints/provider';
@@ -47,7 +48,7 @@ import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/metrics';
-import { humanize, statusLabel } from '@/src/utils/format';
+import { humanize, } from '@/src/utils/format';
 import { providerProfileFormSchema } from '@/src/utils/validation';
 import type { VerificationStatus } from '@/src/types/api';
 
@@ -66,6 +67,7 @@ export default function ProviderProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const { colors, spacing, radius, typography, borderWidth, elevation, hit } = useTheme();
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
@@ -112,7 +114,7 @@ export default function ProviderProfileScreen() {
         type: asset.mimeType ?? 'image/jpeg',
       });
       setLogoUrl(uploaded.url);
-      setNotice('Logo uploaded. Save your profile to apply it.');
+      setNotice(t('provider.profile.logoUploaded'));
       setNoticeTone('success');
     } catch (error) {
       setNotice(toApiError(error).message);
@@ -144,7 +146,7 @@ export default function ProviderProfileScreen() {
         useAuthStore.getState().refreshUser(),
       ]);
       setEditing(false);
-      setNotice('Profile updated.');
+      setNotice(t('provider.profile.updated'));
       setNoticeTone('success');
     },
     onError: (error) => {
@@ -168,9 +170,9 @@ export default function ProviderProfileScreen() {
   return (
     <Screen padded={false} contentStyle={{ paddingBottom: spacing.xxxl }}>
       <ProviderHero
-        eyebrow="Provider workspace"
-        title={profile.data?.businessName ?? (user?.firstName ? user.firstName : 'Your business')}
-        subtitle={user?.email ?? 'Your business details and account settings'}
+        eyebrow={t("messaging.providerWorkspace")}
+        title={profile.data?.businessName ?? (user?.firstName ? user.firstName : t("ui.your-business"))}
+        subtitle={user?.email ?? t("ui.your-business-details-and-account-settings")}
         badges={
           <>
             <VerificationBadge status={verificationStatus} />
@@ -185,19 +187,19 @@ export default function ProviderProfileScreen() {
         action={
           <HeroIconButton
             icon={<RefreshCw size={19} color={colors.white} />}
-            label="Refresh profile"
+            label={t("ui.refresh-profile")}
             disabled={profile.isFetching}
             onPress={() => void Promise.all([profile.refetch(), workspaces.refetch()])}
           />
         }
       >
         <HeroStats>
-          <HeroStat value={ratingValue} label="Rating" />
-          <HeroStat value={profile.data?.reviewCount ?? 0} label="Reviews" />
-          <HeroStat value={profile.data?.completedJobCount ?? 0} label="Jobs done" />
+          <HeroStat value={ratingValue} label={t("ui.rating")} />
+          <HeroStat value={profile.data?.reviewCount ?? 0} label={t("ui.reviews")} />
+          <HeroStat value={profile.data?.completedJobCount ?? 0} label={t("ui.jobs-done")} />
         </HeroStats>
         <HeroPill
-          label={editing ? 'Close editor' : 'Edit profile'}
+          label={editing ? t("ui.close-editor") : t("ui.edit-profile")}
           icon={<Pencil size={16} color={colors.primaryDark} />}
           onPress={() => setEditing((value) => !value)}
         />
@@ -207,7 +209,7 @@ export default function ProviderProfileScreen() {
         {notice ? <Notice message={notice} tone={noticeTone} /> : null}
 
         {profile.isError ? (
-          <ErrorState message="Profile could not be loaded." onRetry={() => void profile.refetch()} />
+          <ErrorState message={t("ui.profile-could-not-be-loaded")} onRetry={() => void profile.refetch()} />
         ) : profile.isLoading ? (
           <ProfileSkeleton />
         ) : (
@@ -215,18 +217,18 @@ export default function ProviderProfileScreen() {
             <View style={styles.identityRow}>
               <Avatar
                 uri={logoUrl || profile.data?.logoUrl || profile.data?.avatarUrl}
-                name={profile.data?.businessName ?? user?.firstName ?? 'Provider'}
+                name={profile.data?.businessName ?? user?.firstName ?? t("provider.requests.eyebrow")}
                 size={64}
               />
               <View style={styles.identity}>
                 <View style={styles.badges}>
-                  <Badge label="Provider" tone="accent" />
+                  <Badge label={t("provider.requests.eyebrow")} tone="accent" />
                   {subscriptionStatus === 'ACTIVE' || subscriptionStatus === 'TRIALING' ? (
-                    <Badge label="Subscribed" tone="success" />
+                    <Badge label={t("ui.subscribed")} tone="success" />
                   ) : null}
                 </View>
                 <Text style={[typography.h2, { color: colors.text }]} numberOfLines={2}>
-                  {profile.data?.businessName ?? 'Your business'}
+                  {profile.data?.businessName ?? t("ui.your-business-2")}
                 </Text>
                 <Text style={[typography.small, { color: colors.textMuted }]} numberOfLines={1}>
                   {user?.email}
@@ -242,14 +244,14 @@ export default function ProviderProfileScreen() {
               </View>
             </View>
             <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={4}>
-              {profile.data?.description ?? profile.data?.bio ?? 'No business description added yet.'}
+              {profile.data?.description ?? profile.data?.bio ?? t("ui.no-business-description-added-yet")}
             </Text>
           </Card>
         )}
 
         {workspaces.data && workspaces.data.length > 1 ? (
           <Card style={cardStyle}>
-            <SectionHeader title="Active workspace" subtitle="Switch between the workspaces you manage." />
+            <SectionHeader title={t("ui.active-workspace")} subtitle={t("ui.switch-between-the-workspaces-you")} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
               {workspaces.data.map((workspace) => {
                 const active = workspace.id === activeWorkspaceId;
@@ -280,11 +282,11 @@ export default function ProviderProfileScreen() {
         ) : null}
 
         <Card style={cardStyle}>
-          <SectionHeader title="Subscription" subtitle="Plan, capacity and payment history." />
+          <SectionHeader title={t("ui.subscription")} subtitle={t("ui.plan-capacity-and-payment-history")} />
           {profile.isLoading ? (
-            <LoadingState label="Loading subscription status…" />
+            <LoadingState label={t("ui.loading-subscription-status")} />
           ) : profile.isError ? (
-            <Notice message="Subscription status could not be loaded." tone="error" />
+            <Notice message={t("ui.subscription-status-could-not-be")} tone="error" />
           ) : (
             <View style={{ gap: spacing.sm }}>
               <View style={styles.inline}>
@@ -295,10 +297,10 @@ export default function ProviderProfileScreen() {
                 />
               </View>
               <Text style={[typography.caption, { color: colors.textMuted }]}>
-                Manage your plan, service capacity and payment history.
+                {t("ui.manage-your-plan-service-capacity")}
               </Text>
               <Button
-                label="Manage subscription"
+                label={t("ui.manage-subscription")}
                 variant="secondary"
                 size="sm"
                 onPress={() => router.push('/provider/subscription')}
@@ -310,67 +312,67 @@ export default function ProviderProfileScreen() {
 
         {editing ? (
           <Card variant="elevated" style={[cardStyle, elevation.subtle]}>
-            <SectionHeader title="Edit business profile" subtitle="Keep your details accurate for clients." />
+            <SectionHeader title={t("ui.edit-business-profile")} subtitle={t("ui.keep-your-details-accurate-for")} />
             <View style={styles.form}>
               <View style={styles.identityRow}>
-                <Avatar uri={logoUrl} name={profile.data?.businessName ?? user?.firstName ?? 'Provider'} size={48} />
+                <Avatar uri={logoUrl} name={profile.data?.businessName ?? user?.firstName ?? t("provider.requests.eyebrow")} size={48} />
                 <View style={{ flex: 1, gap: spacing.xs }}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>Business logo</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.business-logo")}</Text>
                   <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    {logoUrl ? 'A new logo is ready to save.' : 'Upload a logo clients will see on your profile.'}
+                    {logoUrl ? t("ui.a-new-logo-is-ready-to-save") : t("ui.upload-a-logo-clients-will-see-on-your-profi")}
                   </Text>
                 </View>
               </View>
               <View style={styles.actions}>
-                <Button label="Change logo" variant="secondary" loading={pickingLogo} onPress={() => void pickLogo()} />
-                {logoUrl ? <Button label="Remove logo" variant="ghost" onPress={() => setLogoUrl('')} /> : null}
+                <Button label={t("ui.change-logo")} variant="secondary" loading={pickingLogo} onPress={() => void pickLogo()} />
+                {logoUrl ? <Button label={t("ui.remove-logo")} variant="ghost" onPress={() => setLogoUrl('')} /> : null}
               </View>
-              <FormInput label="Business name" control={control} name="businessName" />
-              <FormInput label="Description" control={control} name="description" multiline numberOfLines={4} />
-              <FormInput label="Phone" control={control} name="phone" keyboardType="phone-pad" />
-              <FormInput label="Years of experience" control={control} name="yearsOfExperience" keyboardType="numeric" />
-              <FormInput label="Service radius (km)" control={control} name="serviceRadiusKm" keyboardType="numeric" />
+              <FormInput label={t("ui.business-name")} control={control} name="businessName" />
+              <FormInput label={t("provider.services.descriptionLabel")} control={control} name="description" multiline numberOfLines={4} />
+              <FormInput label={t("ui.phone")} control={control} name="phone" keyboardType="phone-pad" />
+              <FormInput label={t("ui.years-of-experience")} control={control} name="yearsOfExperience" keyboardType="numeric" />
+              <FormInput label={t("ui.service-radius-km")} control={control} name="serviceRadiusKm" keyboardType="numeric" />
               <View style={styles.actions}>
-                <Button label="Save" onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} />
-                <Button label="Cancel" variant="secondary" onPress={() => setEditing(false)} />
+                <Button label={t("ui.save")} onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} />
+                <Button label={t("messaging.cancel")} variant="secondary" onPress={() => setEditing(false)} />
               </View>
             </View>
           </Card>
         ) : null}
 
-        <MenuSection title="Business setup" subtitle="Services, portfolio and everything clients see.">
+        <MenuSection title={t("ui.business-setup")} subtitle={t("ui.services-portfolio-and-everything-clients")}>
           <MenuRow
             icon={<ClipboardList size={18} color={iconColor} />}
-            label={profile.data?.onboardingStep === 'COMPLETED' ? 'Onboarding complete' : 'Continue onboarding'}
+            label={profile.data?.onboardingStep === 'COMPLETED' ? t("ui.onboarding-complete-2") : t("ui.continue-onboarding")}
             value={profile.data?.onboardingStep ? humanize(profile.data.onboardingStep) : undefined}
             onPress={() => router.push('/provider/onboarding')}
           />
-          <MenuRow icon={<Wrench size={18} color={iconColor} />} label="Services" onPress={() => router.push('/provider/services')} />
-          <MenuRow icon={<BarChart3 size={18} color={iconColor} />} label="Insights & profile strength" onPress={() => router.push('/provider/insights')} />
-          <MenuRow icon={<MapPin size={18} color={iconColor} />} label="Service areas" onPress={() => router.push('/provider/service-areas')} />
-          <MenuRow icon={<Images size={18} color={iconColor} />} label="Portfolio" onPress={() => router.push('/provider/portfolio')} />
-          <MenuRow icon={<Briefcase size={18} color={iconColor} />} label="Experience" onPress={() => router.push('/provider/experience')} />
-          <MenuRow icon={<GraduationCap size={18} color={iconColor} />} label="Education" onPress={() => router.push('/provider/education')} />
+          <MenuRow icon={<Wrench size={18} color={iconColor} />} label={t("provider.services.title")} onPress={() => router.push('/provider/services')} />
+          <MenuRow icon={<BarChart3 size={18} color={iconColor} />} label={t("ui.insights-profile-strength")} onPress={() => router.push('/provider/insights')} />
+          <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t("ui.service-areas")} onPress={() => router.push('/provider/service-areas')} />
+          <MenuRow icon={<Images size={18} color={iconColor} />} label={t("ui.portfolio")} onPress={() => router.push('/provider/portfolio')} />
+          <MenuRow icon={<Briefcase size={18} color={iconColor} />} label={t("ui.experience")} onPress={() => router.push('/provider/experience')} />
+          <MenuRow icon={<GraduationCap size={18} color={iconColor} />} label={t("ui.education")} onPress={() => router.push('/provider/education')} />
         </MenuSection>
 
-        <MenuSection title="Trust & availability" subtitle="Verification, working hours and reputation.">
+        <MenuSection title={t("ui.trust-availability")} subtitle={t("ui.verification-working-hours-and-reputation")}>
           <MenuRow
             icon={<ShieldCheck size={18} color={iconColor} />}
-            label="Verification"
-            value={statusLabel.verification(verificationStatus)}
+            label={t("ui.verification")}
+            value={statusLabels.verification(verificationStatus)}
             onPress={() => router.push('/verification')}
           />
-          <MenuRow icon={<CalendarClock size={18} color={iconColor} />} label="Availability & hours" onPress={() => router.push('/availability')} />
-          <MenuRow icon={<Star size={18} color={iconColor} />} label="Reviews & responses" onPress={() => router.push('/reviews')} />
+          <MenuRow icon={<CalendarClock size={18} color={iconColor} />} label={t("ui.availability-hours")} onPress={() => router.push('/availability')} />
+          <MenuRow icon={<Star size={18} color={iconColor} />} label={t("ui.reviews-responses")} onPress={() => router.push('/reviews')} />
         </MenuSection>
 
-        <MenuSection title="Account" subtitle="Notifications, workspaces and experience.">
+        <MenuSection title={t("notifications.account")} subtitle={t("ui.notifications-workspaces-and-experience")}>
           <MenuRow icon={<Bell size={18} color={iconColor} />} label={t('notifications.title')} onPress={() => router.push('/notifications')} />
           <MenuRow icon={<Smartphone size={18} color={iconColor} />} label={t('notifications.phoneSetupTitle')} onPress={() => router.push('/notifications?tab=preferences')} />
-          <MenuRow icon={<Building2 size={18} color={iconColor} />} label="Workspaces" onPress={() => router.push('/workspaces')} />
+          <MenuRow icon={<Building2 size={18} color={iconColor} />} label={t("ui.workspaces")} onPress={() => router.push('/workspaces')} />
           <MenuRow
             icon={<UserRound size={18} color={iconColor} />}
-            label="Switch to customer mode"
+            label={t("ui.switch-to-customer-mode")}
             onPress={async () => {
               await useAppStore.getState().setActiveExperience('customer');
               router.replace('/home');
@@ -378,14 +380,14 @@ export default function ProviderProfileScreen() {
           />
         </MenuSection>
 
-        <Button label="Sign out" variant="danger" icon={<LogOut size={16} />} onPress={() => setConfirmSignOut(true)} fullWidth />
+        <Button label={t("ui.sign-out")} variant="danger" icon={<LogOut size={16} />} onPress={() => setConfirmSignOut(true)} fullWidth />
       </View>
 
       <ConfirmDialog
         visible={confirmSignOut}
-        title="Sign out?"
-        message="You will need to sign in again to access your provider workspace."
-        confirmLabel="Sign out"
+        title={t("ui.sign-out-2")}
+        message={t("ui.you-will-need-to-sign-2")}
+        confirmLabel={t("ui.sign-out")}
         destructive
         onConfirm={() => {
           setConfirmSignOut(false);

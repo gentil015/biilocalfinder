@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useLocalSearchParams, useRouter, Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -19,11 +20,12 @@ import { Check, ShieldCheck, Sparkles, UserRound } from '@/src/components/icons'
 
 
 const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
-  { label: 'I need a service', value: 'CLIENT' },
-  { label: 'I offer services', value: 'PROVIDER' },
+  { label: 'auth.role.client', value: 'CLIENT' },
+  { label: 'auth.role.provider', value: 'PROVIDER' },
 ];
 
 export default function CompleteGoogleScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string; email?: string; next?: string; role?: string }>();
   const { colors } = useTheme();
@@ -41,15 +43,15 @@ export default function CompleteGoogleScreen() {
   const submit = async () => {
     setError(null);
     if (!token) {
-      setError('Your Google sign-in session expired. Please continue with Google again.');
+      setError(t('auth.google.sessionExpired'));
       return;
     }
     if (!termsAccepted) {
-      setError('Please select a role and accept the Terms and Conditions to continue.');
+      setError(t('auth.google.selectRoleTerms'));
       return;
     }
     if (role !== 'CLIENT' && role !== 'PROVIDER') {
-      setError('Please select a role to continue.');
+      setError(t('auth.google.selectRole'));
       return;
     }
     setLoading(true);
@@ -71,7 +73,7 @@ export default function CompleteGoogleScreen() {
       router.replace(postAuthRouteForRole(currentRole) as never);
     } catch (e: any) {
       if (e?.body?.code === 'GOOGLE_LINK_REQUIRED') {
-        setError('An account with this email already exists. Go back to sign in and use Google, then confirm your password to link the account.');
+        setError(t('auth.google.accountExists'));
         return;
       }
       const err = toApiError(e);
@@ -87,11 +89,11 @@ export default function CompleteGoogleScreen() {
         <View style={styles.heroContent}>
           <View style={[styles.heroBadge, { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
             <Sparkles size={13} color={colors.gold} />
-            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>BII LocalFinder</Text>
+            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>{t("ui.bii-localfinder")}</Text>
           </View>
-          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>Choose your role</Text>
+          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t("ui.choose-your-role")}</Text>
           <Text style={[typography.body, { color: 'rgba(255,255,255,0.84)', maxWidth: 320 }]}>
-            {email ? `Continue as ${email}. ` : ''}Select how you want to use BII LocalFinder before your account is created.
+            {email ? `Continue as ${email}. ` : ''}{t("ui.select-how-you-want-to")}
           </Text>
         </View>
       </View>
@@ -99,8 +101,8 @@ export default function CompleteGoogleScreen() {
       <Card variant="elevated" style={{ gap: spacing.md }}>
         {!token ? (
           <>
-            <Notice message="Your Google sign-in session is missing or expired. Please continue with Google again to choose your role and accept the Terms." tone="warning" />
-            <Button label="Continue with Google" onPress={() => router.replace('/(auth)/login' as never)} fullWidth />
+            <Notice message={t("ui.your-google-sign-in-session")} tone="warning" />
+            <Button label={t("ui.continue-with-google")} onPress={() => router.replace('/(auth)/login' as never)} fullWidth />
           </>
         ) : (
           <>
@@ -115,15 +117,15 @@ export default function CompleteGoogleScreen() {
                 {termsAccepted ? <Check size={14} color={colors.textOnPrimary} /> : null}
               </View>
               <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-                I agree to the BII LocalFinder <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Terms and Conditions</Text> and <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Privacy Policy</Text> (v{CURRENT_TERMS_VERSION}).
+                {t("ui.i-agree-to-the-bii")} <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>{t("ui.terms-and-conditions")}</Text> {t("ui.and")} <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>{t("ui.privacy-policy")}</Text> (v{CURRENT_TERMS_VERSION}).
               </Text>
             </Pressable>
             <Notice message={error} tone="error" />
-            <Button label="Continue" onPress={submit} loading={loading} disabled={loading} fullWidth />
+            <Button label={t("language.continue")} onPress={submit} loading={loading} disabled={loading} fullWidth />
             <View style={[styles.secureNote, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
               <ShieldCheck size={14} color={colors.primaryDark} />
               <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>
-                Your Google identity was verified. No admin role can be self-selected and no duplicate account will be created.
+                {t("ui.your-google-identity-was-verified")}
               </Text>
             </View>
           </>
@@ -131,8 +133,8 @@ export default function CompleteGoogleScreen() {
       </Card>
 
       <View style={styles.footer}>
-        <Text style={[typography.small, { color: colors.textMuted }]}>Already have an account?</Text>
-        <Link href="/login" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>Sign in</Link>
+        <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.already-have-an-account")}</Text>
+        <Link href="/login" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{t("ui.sign-in")}</Link>
       </View>
     </Screen>
   );

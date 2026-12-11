@@ -17,7 +17,6 @@ const availability_service_1 = require("../availability/availability.service");
 const provider_context_service_1 = require("./provider-context.service");
 const interaction_service_1 = require("../personalization/interactions/interaction.service");
 const geo_1 = require("../common/utils/geo");
-const verification_service_1 = require("../verification/verification.service");
 const booking_contact_1 = require("../bookings/booking-contact");
 const TYPES_WITH_TEAM_ROSTER = ['TEAM', 'AGENCY'];
 const PUBLIC_PROVIDER_INCLUDE = {
@@ -44,16 +43,23 @@ const PUBLIC_PROVIDER_INCLUDE = {
         orderBy: { createdAt: 'desc' },
         include: { client: { include: { user: { select: { firstName: true, avatarUrl: true } } } } },
     },
-    user: { select: { firstName: true, lastName: true, avatarUrl: true } },
+    adminBadge: { select: { status: true, grantedAt: true } },
+    user: {
+        select: {
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+            adminBadge: { select: { status: true, grantedAt: true } },
+        },
+    },
 };
 let ProvidersService = class ProvidersService {
-    constructor(prisma, notifications, availability, interactions, providerContext, verification) {
+    constructor(prisma, notifications, availability, interactions, providerContext) {
         this.prisma = prisma;
         this.notifications = notifications;
         this.availability = availability;
         this.interactions = interactions;
         this.providerContext = providerContext;
-        this.verification = verification;
     }
     async getByUserId(userId) {
         const resolved = await this.providerContext.resolveForUser(userId).catch(() => null);
@@ -116,8 +122,10 @@ let ProvidersService = class ProvidersService {
         void _phone;
         void _storedResponseRate;
         void _storedResponseTimeMinutes;
+        const adminVerified = provider.adminBadge?.status === 'ACTIVE' || provider.user.adminBadge?.status === 'ACTIVE';
         return {
             ...publicFields,
+            adminVerified,
             ...reputation,
             location: provider.location
                 ? {
@@ -208,7 +216,13 @@ let ProvidersService = class ProvidersService {
                 yearsOfExperience: true,
                 verificationStatus: true,
                 businessVerified: true,
-                user: { select: { avatarUrl: true } },
+                adminBadge: { select: { status: true } },
+                user: {
+                    select: {
+                        avatarUrl: true,
+                        adminBadge: { select: { status: true } },
+                    },
+                },
                 location: { select: { city: true } },
                 services: {
                     where: { isActive: true, basePrice: { not: null } },
@@ -240,6 +254,7 @@ let ProvidersService = class ProvidersService {
                 ...reputation.get(id),
                 verificationStatus: p.verificationStatus,
                 businessVerified: p.businessVerified,
+                adminVerified: p.adminBadge?.status === 'ACTIVE' || p.user?.adminBadge?.status === 'ACTIVE',
                 startingPrice: p.services?.[0] ? Number(p.services[0].basePrice) : null,
                 currency: p.services?.[0]?.currency ?? 'RWF',
                 availability: availabilityById.get(id) ?? null,
@@ -270,16 +285,8 @@ let ProvidersService = class ProvidersService {
         const provider = await this.getByUserId(userId);
         const { phone, ...rest } = dto;
         const nextPhone = phone !== undefined ? phone?.trim() || null : undefined;
-        let phoneChanged = false;
         const updated = await this.prisma.$transaction(async (tx) => {
             if (nextPhone !== undefined) {
-                const current = await tx.user.findUnique({
-                    where: { id: userId },
-                    select: { phone: true },
-                });
-                if (!current)
-                    throw new common_1.NotFoundException('User not found');
-                phoneChanged = nextPhone !== current.phone;
                 if (nextPhone) {
                     const existing = await tx.user.findFirst({
                         where: { phone: nextPhone, id: { not: userId } },
@@ -290,17 +297,8 @@ let ProvidersService = class ProvidersService {
                 }
                 await tx.user.update({
                     where: { id: userId },
-                    data: {
-                        phone: nextPhone,
-                        ...(phoneChanged ? { phoneVerified: false } : {}),
-                    },
+                    data: { phone: nextPhone },
                 });
-                if (phoneChanged) {
-                    await tx.contactVerificationCode.updateMany({
-                        where: { userId, channel: 'PHONE', consumedAt: null },
-                        data: { consumedAt: new Date() },
-                    });
-                }
             }
             const updated = await tx.provider.update({
                 where: { id: provider.id },
@@ -310,14 +308,8 @@ let ProvidersService = class ProvidersService {
                     ...(rest.logoUrl !== undefined ? { logoUrl: rest.logoUrl.trim() || null } : {}),
                 },
             });
-            if (phoneChanged) {
-                await this.verification.recomputeProvider(tx, provider.id);
-            }
             return updated;
         });
-        if (phoneChanged) {
-            await this.verification.recomputeForUser(userId).catch(() => undefined);
-        }
         return updated;
     }
     async setLocation(userId, dto) {
@@ -494,7 +486,6 @@ exports.ProvidersService = ProvidersService = __decorate([
         notifications_service_1.NotificationsService,
         availability_service_1.AvailabilityService,
         interaction_service_1.InteractionService,
-        provider_context_service_1.ProviderContextService,
-        verification_service_1.VerificationService])
+        provider_context_service_1.ProviderContextService])
 ], ProvidersService);
 //# sourceMappingURL=providers.service.js.map

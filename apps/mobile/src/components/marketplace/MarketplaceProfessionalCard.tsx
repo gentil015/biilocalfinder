@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { BadgeCheck, MapPin, Star } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -18,6 +19,7 @@ export function MarketplaceProfessionalCard({
   onPress: () => void;
   onBook?: () => void;
 }) {
+  const { t } = useI18n();
   const { colors, elevation } = useTheme();
   const money = useMoneyLabel();
   const name = formatBusinessName(provider.businessName);
@@ -58,32 +60,32 @@ export function MarketplaceProfessionalCard({
           <View style={styles.ratingRow}>
             <Star size={13} color={colors.gold} fill={colors.gold} />
             <Text style={[typography.caption, { color: colors.text }]}>
-              {typeof rating === 'number' && rating > 0 ? rating.toFixed(1) : 'New'}
+              {typeof rating === 'number' && rating > 0 ? rating.toFixed(1) : t("provider.requests.tab.new")}
             </Text>
             {provider.reviewCount ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>({provider.reviewCount})</Text>
             ) : null}
-            {provider.availabilityStatus === 'AVAILABLE' ? <Badge label="Available" tone="success" /> : null}
+            {provider.availabilityStatus === 'AVAILABLE' ? <Badge label={t("ui.available")} tone="success" /> : null}
           </View>
         </View>
       </View>
 
       <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={2}>
-        {truncate(provider.description ?? provider.bio ?? 'Profile details and services are available on their BII LocalFinder profile.', 140)}
+        {truncate(provider.description ?? provider.bio ?? t("ui.profile-details-and-services-are-available-o"), 140)}
       </Text>
 
       <View style={styles.metaRow}>
         <View style={styles.location}>
           <MapPin size={13} color={colors.textMuted} />
           <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-            {location || 'Rwanda'}
+            {location || t("ui.rwanda-3")}
           </Text>
         </View>
       </View>
 
       <View style={styles.footer}>
         <Text style={[typography.caption, { color: colors.text, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
-          {provider.startingPrice == null ? 'Contact for pricing' : `From ${money(provider.startingPrice, provider.currency)}`}
+          {provider.startingPrice == null ? t("ui.contact-for-pricing") : `From ${money(provider.startingPrice, provider.currency)}`}
         </Text>
         {onBook ? (
           <Pressable
@@ -92,7 +94,7 @@ export function MarketplaceProfessionalCard({
             onPress={onBook}
             style={({ pressed }) => [styles.secondary, { backgroundColor: colors.primarySoft }, pressed && styles.pressed]}
           >
-            <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>Book</Text>
+            <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{t("ui.book")}</Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -101,7 +103,7 @@ export function MarketplaceProfessionalCard({
           onPress={onPress}
           style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary }, pressed && styles.pressed]}
         >
-          <Text style={[typography.caption, { color: colors.textOnPrimary, fontWeight: '700' }]}>View Profile</Text>
+          <Text style={[typography.caption, { color: colors.textOnPrimary, fontWeight: '700' }]}>{t("ui.view-profile")}</Text>
         </Pressable>
       </View>
     </Pressable>

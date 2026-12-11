@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, CreditCard, RefreshCw, WalletCards } from '@/src/components/icons';
 import { useState } from 'react';
@@ -25,18 +26,19 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { formatMoney } from '@/src/utils/format';
 import { DEFAULT_CURRENCY } from '@/src/constants/config';
 
-function planPrice(plan: SubscriptionPlan) {
+function planPrice(plan: SubscriptionPlan, perMonth: string) {
   const amount = Number(plan.price);
-  return `${formatMoney(Number.isFinite(amount) ? amount : plan.price, plan.currency)}/month`;
+  return `${formatMoney(Number.isFinite(amount) ? amount : plan.price, plan.currency)}${perMonth}`;
 }
 
 function formatDate(value: string | null) {
-  if (!value) return 'No expiration date';
+  if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Not available' : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString();
 }
 
 export default function SubscriptionScreen() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { colors, spacing, radius, typography, borderWidth, elevation, hit, layout } = useTheme();
   const subscription = useMySubscription();
@@ -75,7 +77,7 @@ export default function SubscriptionScreen() {
   const checkout = useMutation({
     mutationFn: (plan: SubscriptionPlan) => subscriptionsApi.initializePayment(plan.id),
     onSuccess: async (result) => {
-      setNotice({ tone: 'success', message: 'Checkout opened. Your plan will activate only after payment verification.' });
+      setNotice({ tone: 'success', message: t("ui.checkout-opened-your-plan-will") });
       await Linking.openURL(result.checkoutUrl);
       await invalidateSubscription();
     },
@@ -85,7 +87,7 @@ export default function SubscriptionScreen() {
   const renew = useMutation({
     mutationFn: () => subscriptionsApi.renew(),
     onSuccess: async (result) => {
-      setNotice({ tone: 'success', message: 'Renewal checkout opened.' });
+      setNotice({ tone: 'success', message: t("ui.renewal-checkout-opened") });
       await Linking.openURL(result.checkoutUrl);
       await invalidateSubscription();
     },
@@ -97,7 +99,7 @@ export default function SubscriptionScreen() {
     onSuccess: async (result) => {
       setNotice({
         tone: 'success',
-        message: `Downgrade to ${result.requestedPlan.name} recorded. It takes effect on ${formatDate(result.effectiveAt)}.`,
+        message: `Downgrade to ${result.requestedPlan.name} recorded. It takes effect on ${formatDate(result.effectiveAt) ?? t('subscription.notAvailable')}.`,
       });
       await invalidateSubscription();
     },
@@ -111,10 +113,10 @@ export default function SubscriptionScreen() {
         tone: transaction.paymentStatus === 'SUCCEEDED' ? 'success' : 'error',
         message:
           transaction.paymentStatus === 'SUCCEEDED'
-            ? 'Payment verified and subscription activated.'
+            ? t("ui.payment-verified-and-subscription-activated")
             : transaction.paymentStatus === 'FAILED'
-              ? transaction.failureReason ?? 'Payment failed.'
-              : 'Payment is still pending verification.',
+              ? transaction.failureReason ?? t("ui.payment-failed")
+              : t("ui.payment-is-still-pending-verification"),
       });
       await invalidateSubscription();
     },
@@ -131,8 +133,8 @@ export default function SubscriptionScreen() {
   if (subscription.isError || usage.isError || plans.isError) {
     return (
       <Screen contentStyle={{ gap: spacing.lg, maxWidth: layout.maxContentWidth, width: '100%' }}>
-        <AppScreenHeader eyebrow="Provider workspace" title="Subscription" subtitle="Plans and billing" />
-        <ErrorState message="Subscription data could not be loaded." onRetry={refresh} />
+        <AppScreenHeader eyebrow={t("messaging.providerWorkspace")} title={t("ui.subscription")} subtitle={t("ui.plans-and-billing")} />
+        <ErrorState message={t("ui.subscription-data-could-not-be")} onRetry={refresh} />
       </Screen>
     );
   }
@@ -140,8 +142,8 @@ export default function SubscriptionScreen() {
   if (subscription.isLoading || usage.isLoading || plans.isLoading) {
     return (
       <Screen contentStyle={{ gap: spacing.lg, maxWidth: layout.maxContentWidth, width: '100%' }}>
-        <AppScreenHeader eyebrow="Provider workspace" title="Subscription" subtitle="Plans and billing" />
-        <LoadingState label="Loading subscription…" />
+        <AppScreenHeader eyebrow={t("messaging.providerWorkspace")} title={t("ui.subscription")} subtitle={t("ui.plans-and-billing")} />
+        <LoadingState label={t("ui.loading-subscription")} />
       </Screen>
     );
   }
@@ -156,15 +158,15 @@ export default function SubscriptionScreen() {
       contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}
     >
       <AppScreenHeader
-        eyebrow="Provider workspace"
-        title="Subscription"
-        subtitle="Plans, service capacity and payment history"
+        eyebrow={t("messaging.providerWorkspace")}
+        title={t("ui.subscription")}
+        subtitle={t("ui.plans-service-capacity-and-payment")}
         back
         large
         action={
           <IconButton
             icon={<RefreshCw size={19} />}
-            label="Refresh subscription"
+            label={t("ui.refresh-subscription")}
             size={hit.min}
             disabled={refreshing}
             onPress={refresh}
@@ -176,41 +178,55 @@ export default function SubscriptionScreen() {
 
       <Card variant="elevated" style={[cardStyle, elevation.subtle]}>
         <SectionHeader
-          title="Current plan"
+          title={t("ui.current-plan")}
           action={<Badge label={current?.status ?? 'ACTIVE'} tone={current?.status === 'ACTIVE' ? 'success' : 'neutral'} />}
         />
         <View style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <CreditCard size={22} color={colors.primaryDark} />
             <View style={{ flex: 1 }}>
-              <Text style={[typography.h2, { color: colors.text }]}>{currentPlan?.name ?? 'Free'}</Text>
+              <Text style={[typography.h2, { color: colors.text }]}>{currentPlan?.name ?? t("ui.free")}</Text>
               <Text style={[typography.small, { color: colors.textMuted }]}>
-                {currentPlan ? planPrice(currentPlan) : formatMoney(0, DEFAULT_CURRENCY)}
+                {currentPlan
+                  ? planPrice(currentPlan, t('subscription.perMonth'))
+                  : formatMoney(0, DEFAULT_CURRENCY)}
               </Text>
             </View>
           </View>
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Published services</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.published-services")}</Text>
               <Text style={[typography.h3, { color: colors.text }]}>
-                {usage.data?.publishedServices ?? 0}/{usage.data?.maxActiveServices ?? 'Unlimited'}
+                {usage.data?.publishedServices ?? 0}/{usage.data?.maxActiveServices ?? t("ui.unlimited")}
               </Text>
             </View>
             <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Remaining slots</Text>
-              <Text style={[typography.h3, { color: colors.text }]}>{remaining ?? 'Unlimited'}</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.remaining-slots")}</Text>
+              <Text style={[typography.h3, { color: colors.text }]}>{remaining ?? t("ui.unlimited-2")}</Text>
+            </View>
+            <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.portfolio-photos")}</Text>
+              <Text style={[typography.h3, { color: colors.text }]}>
+                {usage.data?.portfolioImages ?? 0}/{usage.data?.maxPortfolioImages ?? t("ui.unlimited")}
+              </Text>
+            </View>
+            <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.portfolio-videos")}</Text>
+              <Text style={[typography.h3, { color: colors.text }]}>
+                {usage.data?.portfolioVideos ?? 0}/{usage.data?.maxPortfolioVideos ?? t("ui.unlimited")}
+              </Text>
             </View>
           </View>
 
           <View style={{ gap: spacing.xs }}>
-            <Text style={[typography.small, { color: colors.textSecondary }]}>Start: {formatDate(current?.startDate ?? null)}</Text>
-            <Text style={[typography.small, { color: colors.textSecondary }]}>Expiration: {formatDate(current?.endDate ?? null)}</Text>
+            <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.start")} {formatDate(current?.startDate ?? null) ?? t('subscription.notAvailable')}</Text>
+            <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.expiration")} {formatDate(current?.endDate ?? null) ?? t('subscription.notAvailable')}</Text>
           </View>
 
           {current?.status === 'ACTIVE' ? (
             <Button
-              label="Renew subscription"
+              label={t("ui.renew-subscription")}
               variant="secondary"
               icon={<RefreshCw size={16} />}
               loading={renew.isPending}
@@ -222,7 +238,7 @@ export default function SubscriptionScreen() {
       </Card>
 
       <Card style={cardStyle}>
-        <SectionHeader title="Plans" subtitle="Choose the plan that matches your business" />
+        <SectionHeader title={t("ui.plans")} subtitle={t("ui.choose-the-plan-that-matches")} />
         <View style={{ gap: spacing.md }}>
           {(plans.data ?? []).map((plan) => {
             const isCurrent = plan.id === currentPlan?.id;
@@ -244,9 +260,9 @@ export default function SubscriptionScreen() {
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm }}>
                     <View style={{ flex: 1 }}>
                       <Text style={[typography.h3, { color: colors.text }]}>{plan.name}</Text>
-                      <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{planPrice(plan)}</Text>
+                      <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{planPrice(plan, t('subscription.perMonth'))}</Text>
                     </View>
-                    {isCurrent ? <Badge label="Current" tone="success" /> : null}
+                    {isCurrent ? <Badge label={t("ui.current")} tone="success" /> : null}
                   </View>
 
                   {plan.description ? (
@@ -281,11 +297,11 @@ export default function SubscriptionScreen() {
       </Card>
 
       <Card style={cardStyle}>
-        <SectionHeader title="Payment history" subtitle="Checkout references and verification status" />
+        <SectionHeader title={t("ui.payment-history")} subtitle={t("ui.checkout-references-and-verification-status")} />
         {payments.isLoading ? (
-          <LoadingState label="Loading payments…" />
+          <LoadingState label={t("ui.loading-payments")} />
         ) : (payments.data?.length ?? 0) === 0 ? (
-          <Text style={[typography.small, { color: colors.textMuted }]}>No payment transactions yet.</Text>
+          <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.no-payment-transactions-yet")}</Text>
         ) : (
           <View style={{ gap: spacing.sm }}>
             {payments.data?.map((payment) => (
@@ -293,7 +309,7 @@ export default function SubscriptionScreen() {
                 <View style={{ gap: spacing.xs }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
                     <View style={{ flex: 1 }}>
-                      <Text style={[typography.bodyStrong, { color: colors.text }]}>{payment.plan?.name ?? 'Subscription'}</Text>
+                      <Text style={[typography.bodyStrong, { color: colors.text }]}>{payment.plan?.name ?? t("ui.subscription")}</Text>
                       <Text style={[typography.caption, { color: colors.textMuted }]}>
                         {payment.currency} {Number(payment.amount).toLocaleString()}
                       </Text>
@@ -307,11 +323,11 @@ export default function SubscriptionScreen() {
                     {payment.merchantReference ?? payment.transactionReference ?? payment.id}
                   </Text>
                   <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    {formatDate(payment.createdAt)}
+                    {formatDate(payment.createdAt) ?? t('subscription.notAvailable')}
                   </Text>
                   {payment.paymentStatus === 'PENDING' ? (
                     <Button
-                      label="Check payment status"
+                      label={t("ui.check-payment-status")}
                       variant="secondary"
                       size="sm"
                       loading={statusCheck.isPending}
@@ -326,11 +342,11 @@ export default function SubscriptionScreen() {
       </Card>
 
       <Card style={cardStyle}>
-        <SectionHeader title="Subscription history" />
+        <SectionHeader title={t("ui.subscription-history")} />
         {history.isLoading ? (
-          <LoadingState label="Loading history…" />
+          <LoadingState label={t("ui.loading-history")} />
         ) : (history.data?.length ?? 0) === 0 ? (
-          <Text style={[typography.small, { color: colors.textMuted }]}>No subscription changes yet.</Text>
+          <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.no-subscription-changes-yet")}</Text>
         ) : (
           <View style={{ gap: spacing.sm }}>
             {history.data?.map((item) => (
@@ -343,7 +359,7 @@ export default function SubscriptionScreen() {
                   {item.reason ? (
                     <Text style={[typography.caption, { color: colors.textMuted }]}>{item.reason}</Text>
                   ) : null}
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(item.effectiveAt)}</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(item.effectiveAt) ?? t('subscription.notAvailable')}</Text>
                 </View>
               </View>
             ))}

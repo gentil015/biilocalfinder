@@ -1,6 +1,6 @@
 import { NotificationType } from '@prisma/client';
 
-export type NotificationLocale = 'en' | 'rw' | 'fr';
+export type NotificationLocale = 'en' | 'rw' | 'fr' | 'sw' | 'es';
 
 export interface NotificationCopyInput {
   type: NotificationType;
@@ -15,7 +15,7 @@ interface Copy {
   body: string;
 }
 
-const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> = {
+const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, Copy>>>> = {
   NEW_SERVICE_REQUEST: {
     en: { title: 'New service request', body: '{clientName} sent a new {serviceName} request.' },
     rw: { title: 'Icyifuzo gishya', body: '{clientName} yohereje icyifuzo gishya cya {serviceName}.' },
@@ -203,8 +203,163 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
   },
 };
 
+
+// Swahili and Spanish copy. Kept separate from COPY so the original three
+// languages stay reviewable in one block; translateNotification falls back to
+// English when a type has not been translated yet.
+const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', Copy>>>> = {
+  NEW_SERVICE_REQUEST: {
+    sw: { title: "Ombi jipya la huduma", body: "{clientName} sent a new {serviceName} request." },
+    es: { title: "Nueva solicitud de servicio", body: "{clientName} envió una nueva solicitud {serviceName}." },
+  },
+  NEW_QUOTE: {
+    sw: { title: "Ofa mpya ya bei", body: "Ofa ya bei ya {amount} {currency} inakungoja." },
+    es: { title: "Nueva oferta de precio", body: "Una oferta de precio de {amount} {currency} te está esperando." },
+  },
+  QUOTE_ACCEPTED: {
+    sw: { title: "Bei ilikubaliwa", body: "Bei ya {amount} {currency} ilikubaliwa. Uhifadhi uko tayari kuthibitishwa." },
+    es: { title: "Precio acordado", body: "Se acordó el precio de {amount} {currency}. La reserva está lista para confirmar." },
+  },
+  QUOTE_REJECTED: {
+    sw: { title: "Nukuu imekataliwa", body: "Nukuu yako imekataliwa. Unaweza kutuma mpya." },
+    es: { title: "Cotización rechazada", body: "Su cotización fue rechazada. Puedes enviar uno nuevo." },
+  },
+  QUOTE_UPDATED: {
+    sw: { title: "Ofa mpya ya bei", body: "Bei mpya ya {amount} {currency} ilipendekezwa." },
+    es: { title: "Nueva oferta de precio", body: "Se sugirió un nuevo precio de {amount} {currency}." },
+  },
+  NEW_MESSAGE: {
+    sw: { title: "Ujumbe mpya", body: "Una ujumbe mpya kutoka kwa {senderName}." },
+    es: { title: "Nuevo mensaje", body: "Tienes un nuevo mensaje de {senderName}." },
+  },
+  BOOKING_CREATED: {
+    sw: { title: "Bei ilikubaliwa", body: "Ulikubali {amount} {currency}. Thibitisha kuhifadhi ukiwa tayari." },
+    es: { title: "Precio acordado", body: "Usted aceptó {amount} {currency}. Confirma la reserva cuando estés listo." },
+  },
+  BOOKING_REMINDER: {
+    sw: { title: "Kikumbusho cha kuhifadhi", body: "Nafasi yako ya {serviceName} inakuja hivi karibuni." },
+    es: { title: "Recordatorio de reserva", body: "Tu reserva de {serviceName} estará disponible pronto." },
+  },
+  BOOKING_PENDING_RESPONSE_REMINDER: {
+    sw: { title: "Kuhifadhi kunahitaji jibu lako", body: "Nafasi ya {serviceName} bado inasubiri jibu lako." },
+    es: { title: "La reserva necesita tu respuesta.", body: "Una reserva para {serviceName} todavía está esperando tu respuesta." },
+  },
+  BOOKING_CANCELLED: {
+    sw: { title: "Uhifadhi umeghairiwa", body: "Uhifadhi ulighairiwa." },
+    es: { title: "Reserva cancelada", body: "Se canceló una reserva." },
+  },
+  BOOKING_RESCHEDULED: {
+    sw: { title: "Uhifadhi umeratibiwa upya", body: "Muda wako wa kuhifadhi umebadilika." },
+    es: { title: "Reserva reprogramada", body: "La hora de tu reserva ha cambiado." },
+  },
+  NEW_REVIEW: {
+    sw: { title: "Maoni mapya", body: "{reviewerName} aliacha ukaguzi wa nyota {rating}." },
+    es: { title: "Nueva reseña", body: "{reviewerName} dejó una reseña de {rating} estrellas." },
+  },
+  REVIEW_REQUEST: {
+    sw: { title: "Huduma yako ilikuwaje?", body: "Tafadhali kadiria huduma yako ya hivi majuzi {serviceName} na uwasaidie wengine kuchagua kwa kujiamini." },
+    es: { title: "¿Cómo estuvo tu servicio?", body: "Califique su servicio {serviceName} reciente y ayude a otros a elegir con confianza." },
+  },
+  PAYMENT_SUCCEEDED: {
+    sw: { title: "Malipo yamepokelewa", body: "Malipo ya {amount} {currency} yamefaulu." },
+    es: { title: "Pago recibido", body: "El pago de {amount} {currency} fue exitoso." },
+  },
+  PAYMENT_FAILED: {
+    sw: { title: "Malipo yameshindwa", body: "Malipo yako ya {amount} {currency} hayakuweza kukamilika." },
+    es: { title: "Pago fallido", body: "Su pago de {amount} {currency} no se pudo completar." },
+  },
+  REFUND_COMPLETED: {
+    sw: { title: "Urejeshaji wa pesa umekamilika", body: "Urejeshaji wako wa {amount} {currency} umekamilika." },
+    es: { title: "Reembolso completado", body: "Se completó su reembolso de {amount} {currency}." },
+  },
+  SUBSCRIPTION_EXPIRING: {
+    sw: { title: "Muda wa usajili unaisha", body: "Mpango wako wa {planName} utakwisha hivi karibuni." },
+    es: { title: "Suscripción vencida", body: "Tu plan {planName} caduca pronto." },
+  },
+  SUBSCRIPTION_EXPIRED: {
+    sw: { title: "Usajili umekwisha", body: "Mpango wako wa {planName} umekwisha." },
+    es: { title: "Suscripción caducada", body: "Tu plan {planName} ha caducado." },
+  },
+  VERIFICATION_UPDATED: {
+    sw: { title: "Uthibitishaji umesasishwa", body: "Hali yako ya uthibitishaji imebadilika hadi {status}." },
+    es: { title: "Verificación actualizada", body: "Su estado de verificación cambió a {status}." },
+  },
+  ACCOUNT_WELCOME: {
+    sw: { title: "Karibu kwenye Bii LocalFinder", body: "Akaunti yako iko tayari. Kamilisha wasifu wako ili kuanza." },
+    es: { title: "Bienvenido a Bii LocalFinder", body: "Tu cuenta está lista. Complete su perfil para comenzar." },
+  },
+  ACCOUNT_VERIFIED: {
+    sw: { title: "Akaunti imethibitishwa", body: "Akaunti yako imethibitishwa." },
+    es: { title: "Cuenta verificada", body: "Su cuenta ha sido verificada." },
+  },
+  PHONE_VERIFIED: {
+    sw: { title: "Simu imethibitishwa", body: "Nambari yako ya simu imethibitishwa." },
+    es: { title: "Teléfono verificado", body: "Su número de teléfono ha sido verificado." },
+  },
+  PROFILE_INCOMPLETE_REMINDER: {
+    sw: { title: "Kamilisha wasifu wako", body: "Maliza wasifu wako ili wateja waweze kukuamini na kuwasiliana nawe kwa urahisi zaidi." },
+    es: { title: "Completa tu perfil", body: "Finaliza tu perfil para que los clientes puedan confiar en ti y contactarte más fácilmente." },
+  },
+  PHONE_VERIFICATION_REMINDER: {
+    sw: { title: "Thibitisha nambari yako ya simu", body: "Thibitisha nambari yako ya simu ili kulinda akaunti yako na kupokea masasisho muhimu." },
+    es: { title: "Verifica tu número de teléfono", body: "Verifique su número de teléfono para proteger su cuenta y recibir actualizaciones importantes." },
+  },
+  VERIFICATION_PENDING_REMINDER: {
+    sw: { title: "Uthibitishaji bado unasubiri", body: "Uthibitishaji wa akaunti yako bado haujakamilika. Wasilisha maelezo yanayohitajika ili kujenga uaminifu." },
+    es: { title: "Verificación aún pendiente", body: "La verificación de tu cuenta aún está incompleta. Envíe los detalles requeridos para generar confianza." },
+  },
+  MESSAGE_UNREAD_REMINDER: {
+    sw: { title: "Ujumbe ambao haujasomwa", body: "Una ujumbe ambao haujasomwa unasubiri jibu lako." },
+    es: { title: "Mensajes no leídos", body: "Tienes mensajes sin leer esperando tu respuesta." },
+  },
+  SERVICE_REQUEST_PENDING_REMINDER: {
+    sw: { title: "Ombi la huduma linalosubiri", body: "Ombi la huduma bado linasubiri jibu lako." },
+    es: { title: "Solicitud de servicio pendiente", body: "Una solicitud de servicio aún está esperando su respuesta." },
+  },
+  SERVICE_REQUEST_SUBMITTED: {
+    sw: { title: "Ombi lako limetumwa!", body: "Ombi lako la {serviceName} limewasilishwa. Tunaiunganisha na watoa huduma wanaofaa. Subiri jibu; tutawajulisha watakapojibu." },
+    es: { title: "¡Tu solicitud ha sido enviada!", body: "Su solicitud de {serviceName} se envió correctamente. Lo estamos conectando con proveedores adecuados. Espere una respuesta; Te avisaremos cuando respondan." },
+  },
+  FAVORITE_PROVIDER_UPDATE: {
+    sw: { title: "Huduma mpya kutoka {providerName}", body: "{providerName} imeongezwa {serviceName}. Tazama toleo jipya na maelezo." },
+    es: { title: "Un nuevo servicio de {providerName}", body: "{providerName} agregó {serviceName}. Vea la nueva oferta y los detalles." },
+  },
+  PASSWORD_CHANGED: {
+    sw: { title: "Nenosiri limebadilishwa", body: "Nenosiri lako lilibadilishwa. Wasiliana na usaidizi kama huyu si wewe." },
+    es: { title: "Contraseña cambiada", body: "Su contraseña fue cambiada. Póngase en contacto con el soporte si no era usted." },
+  },
+  PASSWORD_RESET_REQUESTED: {
+    sw: { title: "Ombi la kuweka upya nenosiri limeombwa", body: "Uwekaji upya nenosiri uliombwa kwa akaunti yako." },
+    es: { title: "Restablecimiento de contraseña solicitado", body: "Se solicitó un restablecimiento de contraseña para su cuenta." },
+  },
+  NEW_LOGIN: {
+    sw: { title: "Kuingia kupya", body: "Akaunti yako imeingia kutoka {deviceName}." },
+    es: { title: "Nuevo inicio de sesión", body: "Su cuenta inició sesión desde {deviceName}." },
+  },
+  SECURITY_ALERT: {
+    sw: { title: "Tahadhari ya usalama", body: "{reason}" },
+    es: { title: "Alerta de seguridad", body: "{reason}" },
+  },
+  SYSTEM_ANNOUNCEMENT: {
+    sw: { title: "Tangazo", body: "{message}" },
+    es: { title: "Anuncio", body: "{message}" },
+  },
+  MAINTENANCE_SCHEDULED: {
+    sw: { title: "Matengenezo yaliyopangwa", body: "Bii LocalFinder haitapatikana wakati wa {window}." },
+    es: { title: "Mantenimiento programado", body: "Bii LocalFinder no estará disponible durante {window}." },
+  },
+  POLICY_UPDATE: {
+    sw: { title: "Sasisho la sera", body: "Tulisasisha {policyName} yetu. Kagua masharti ya hivi punde." },
+    es: { title: "Actualización de política", body: "Actualizamos nuestro {policyName}. Revise los términos más recientes." },
+  },
+  FEATURE_AVAILABLE: {
+    sw: { title: "Kipengele kipya kinapatikana", body: "{featureName} sasa inapatikana." },
+    es: { title: "Nueva característica disponible", body: "{featureName} ya está disponible." },
+  },
+};
+
 function localeOf(value?: string | null): NotificationLocale {
-  return value === 'rw' || value === 'fr' ? value : 'en';
+  return value === 'rw' || value === 'fr' || value === 'sw' || value === 'es' ? value : 'en';
 }
 
 function interpolate(template: string, data: Record<string, unknown> | undefined): string {
@@ -219,7 +374,7 @@ function interpolate(template: string, data: Record<string, unknown> | undefined
 
 export function translateNotification(input: NotificationCopyInput): { title: string; body?: string } {
   const locale = localeOf(input.locale);
-  const entry = COPY[input.type]?.[locale];
+  const entry = COPY[input.type]?.[locale] ?? COPY_EXTRA[input.type]?.[locale as 'sw' | 'es'];
   if (!entry) return { title: input.title, body: input.body };
   return {
     title: interpolate(entry.title, input.data),

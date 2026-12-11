@@ -4,12 +4,14 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Button } from '@/src/components/ui/Button';
 import type { AppColors } from '@/src/theme/colors';
+import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 
 interface ErrorBoundaryContentProps {
   children: ReactNode;
   colors: AppColors;
+  t: ReturnType<typeof useI18n>['t'];
 }
 
 interface State {
@@ -18,7 +20,12 @@ interface State {
 
 export function AppErrorBoundary({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
-  return <ErrorBoundaryContent colors={colors}>{children}</ErrorBoundaryContent>;
+  const { t } = useI18n();
+  return (
+    <ErrorBoundaryContent colors={colors} t={t}>
+      {children}
+    </ErrorBoundaryContent>
+  );
 }
 
 class ErrorBoundaryContent extends Component<ErrorBoundaryContentProps, State> {
@@ -34,20 +41,20 @@ class ErrorBoundaryContent extends Component<ErrorBoundaryContentProps, State> {
 
   render() {
     if (!this.state.error) return this.props.children;
-    const { colors } = this.props;
+    const { colors, t } = this.props;
     const detail = __DEV__
       ? `${this.state.error.message}\n\n${this.state.error.stack ?? ''}`
-      : 'Something went wrong. Please try again.';
+      : t('errors.generic');
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={[typography.h2, { color: colors.primary, textAlign: 'center' }]}>The app hit a problem</Text>
+        <Text style={[typography.h2, { color: colors.primary, textAlign: 'center' }]}>{t('errors.appProblem')}</Text>
         <ScrollView style={styles.detailScroll} contentContainerStyle={styles.detailContent}>
           <Text selectable style={[typography.small, { color: colors.textSecondary, textAlign: __DEV__ ? 'left' : 'center' }]}>
             {detail}
           </Text>
         </ScrollView>
         <Button
-          label="Reload app"
+          label={t('errors.reloadApp')}
           onPress={() => {
             this.setState({ error: null });
             router.replace('/');

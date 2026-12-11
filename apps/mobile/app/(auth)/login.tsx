@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from '@/src/components/icons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,6 +27,7 @@ import { loginSchema } from '@/src/utils/validation';
 type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const params = useLocalSearchParams<{ reset?: string; messageProviderId?: string }>();
   const { colors } = useTheme();
@@ -55,9 +57,9 @@ export default function LoginScreen() {
       const err = toApiError(error);
       const prefix =
         err.kind === 'network' || err.kind === 'timeout'
-          ? 'Connection problem: '
+          ? t('auth.connectionProblem')
           : err.kind === 'server'
-            ? 'Server problem: '
+            ? t('auth.serverProblem')
             : '';
       setFormError(`${prefix}${err.message}`);
     } finally {
@@ -73,55 +75,55 @@ export default function LoginScreen() {
         <View style={styles.heroContent}>
           <View style={[styles.heroBadge, { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
             <ShieldCheck size={13} color={colors.gold} />
-            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>BII LocalFinder</Text>
+            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>{t("ui.bii-localfinder")}</Text>
           </View>
-          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>Welcome back</Text>
+          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t("ui.welcome-back")}</Text>
           <Text style={[typography.body, styles.heroSubtitle, { color: 'rgba(255,255,255,0.84)' }]}>
-            Sign in to manage your requests, messages, and trusted local services.
+            {t("ui.sign-in-to-manage-your")}
           </Text>
         </View>
       </View>
 
       <Card variant="elevated" style={styles.formCard}>
         <View style={styles.formHeader}>
-          <Text style={[typography.h3, { color: colors.text }]}>Sign in to your account</Text>
+          <Text style={[typography.h3, { color: colors.text }]}>{t("ui.sign-in-to-your-account")}</Text>
           <Text style={[typography.small, { color: colors.textMuted }]}>
-            Enter your details to continue.
+            {t("ui.enter-your-details-to-continue")}
           </Text>
         </View>
 
         {params.reset === '1' ? (
-          <Notice message="Password updated. You can sign in now." tone="success" />
+          <Notice message={t("ui.password-updated-you-can-sign")} tone="success" />
         ) : null}
 
         <FormInput
-          label="Email"
+          label={t("ui.email")}
           control={control}
           name="email"
           error={errors.email?.message}
           autoCapitalize="none"
           keyboardType="email-address"
-          placeholder="you@example.com"
+          placeholder={t("ui.you-example-com")}
         />
         <PasswordField
-          label="Password"
+          label={t("ui.password")}
           control={control}
           name="password"
           error={errors.password?.message}
-          placeholder="Your password"
+          placeholder={t("ui.your-password")}
         />
         <Link
           href="/forgot-password"
           style={[typography.small, styles.forgotLink, { color: colors.primaryDark }]}
         >
-          Forgot password?
+          {t("ui.forgot-password")}
         </Link>
         <Notice message={formError} tone="error" />
       </Card>
 
       <View style={styles.actions}>
         <Button
-          label="Sign in"
+          label={t("ui.sign-in")}
           onPress={handleSubmit(onSubmit)}
           loading={isSubmitting}
           disabled={isSubmitting}
@@ -132,9 +134,9 @@ export default function LoginScreen() {
       </View>
 
       <View style={styles.footer}>
-        <Text style={[typography.small, { color: colors.textMuted }]}>New to BII LocalFinder?</Text>
+        <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.new-to-bii-localfinder")}</Text>
         <Link href="/register" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
-          Create an account
+          {t("ui.create-an-account")}
         </Link>
       </View>
     </Screen>
@@ -156,6 +158,7 @@ function PasswordField<T extends FieldValues>({
   placeholder?: string;
   hint?: string;
 }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const theme = useTheme();
   const { field } = useController<T>({ control, name });
@@ -175,7 +178,7 @@ function PasswordField<T extends FieldValues>({
       <View style={styles.toggle}>
         <IconButton
           icon={visible ? <EyeOff size={18} /> : <Eye size={18} />}
-          label={visible ? 'Hide password' : 'Show password'}
+          label={visible ? t("ui.hide-password") : t("ui.show-password")}
           variant="ghost"
           size={theme.hit.compact}
           onPress={() => setVisible((current) => !current)}

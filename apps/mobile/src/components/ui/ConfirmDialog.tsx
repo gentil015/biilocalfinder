@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { TriangleAlert } from '@/src/components/icons';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   return (
@@ -41,7 +43,7 @@ export function ConfirmDialog({
       onRequestClose={onCancel}
     >
       <View accessible={false} style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <Pressable accessibilityLabel="Close dialog" style={styles.dismiss} onPress={onCancel} />
+        <Pressable accessibilityLabel={t("ui.close-dialog")} style={styles.dismiss} onPress={onCancel} />
         <View accessible accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={`${title}. ${message}`} style={[styles.card, { backgroundColor: colors.surfaceElevated }, elevation.overlay]}>
           <View style={[styles.iconWrap, { backgroundColor: destructive ? colors.dangerSoft : colors.primarySoft }]}>
             <TriangleAlert size={22} color={destructive ? colors.danger : colors.primary} />

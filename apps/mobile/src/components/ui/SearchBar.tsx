@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { Search, X } from '@/src/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { TextInput } from '@/src/components/ui/Typography';
@@ -21,6 +22,7 @@ export function SearchBar({
   onSubmitEditing,
   onClear,
 }: SearchBarProps) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   return (
     <View
@@ -44,7 +46,7 @@ export function SearchBar({
       {value.length > 0 ? (
         <IconButton
           icon={<X size={18} />}
-          label="Clear search"
+          label={t("ui.clear-search")}
           size={32}
           variant="ghost"
           onPress={onClear ?? (() => onChangeText(''))}

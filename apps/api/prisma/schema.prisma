@@ -2237,6 +2237,9 @@ model SubscriptionPlan {
   displayOrder        Int             @default(0)
   maxServices         Int?
   maxPortfolioImages  Int?
+  // Caps VIDEO rows across the provider's whole portfolio. Separate from
+  // maxPortfolioImages so a plan can offer photos but no video (FREE).
+  maxPortfolioVideos  Int?
   maxMonthlyRequests  Int?
   // TEAM/BUSINESS: caps active WorkspaceMembership rows (spec §7 "Maximum
   // team members"). Null on other types / unlimited.

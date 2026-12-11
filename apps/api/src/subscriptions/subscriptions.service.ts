@@ -12,6 +12,16 @@ import { AuditLogService } from '../common/services/audit-log.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ManagePlanDto } from './dto/manage-plan.dto';
 
+type PortfolioMediaKind = 'IMAGE' | 'VIDEO';
+
+const PORTFOLIO_MEDIA_LIMITS: Record<
+  PortfolioMediaKind,
+  { featureKey: string; fallbackField: 'maxPortfolioImages' | 'maxPortfolioVideos'; noun: string }
+> = {
+  IMAGE: { featureKey: 'max_portfolio_images', fallbackField: 'maxPortfolioImages', noun: 'photo' },
+  VIDEO: { featureKey: 'max_portfolio_videos', fallbackField: 'maxPortfolioVideos', noun: 'video' },
+};
+
 @Injectable()
 export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
   private expiryTimer?: NodeJS.Timeout;
@@ -179,13 +189,32 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
   async usage(userId: string) {
     const provider = await this.providerContext.resolveForUser(userId);
     const subscription = await this.ensureFreeSubscription(provider.id);
-    const limit = await this.numericEntitlement(subscription.planId, 'max_active_services', subscription.plan.maxServices);
-    const published = await this.prisma.serviceOffering.count({ where: { providerId: provider.id, isActive: true } });
+    const [plan, published, portfolioImages, portfolioVideos] = await Promise.all([
+      this.prisma.subscriptionPlan.findUnique({
+        where: { id: subscription.planId },
+        include: { entitlements: true },
+      }),
+      this.prisma.serviceOffering.count({ where: { providerId: provider.id, isActive: true } }),
+      this.portfolioMediaCount(provider.id, 'IMAGE'),
+      this.portfolioMediaCount(provider.id, 'VIDEO'),
+    ]);
+    if (!plan) throw new NotFoundException('Subscription plan not found');
+
+    const serviceLimit = this.planNumericLimit(plan, 'max_active_services', plan.maxServices);
+    const imageLimit = this.portfolioMediaLimit(plan, 'IMAGE');
+    const videoLimit = this.portfolioMediaLimit(plan, 'VIDEO');
+
     return {
-      plan: subscription.plan,
+      plan,
       publishedServices: published,
-      remainingServiceSlots: limit == null ? null : Math.max(limit - published, 0),
-      maxActiveServices: limit,
+      remainingServiceSlots: serviceLimit == null ? null : Math.max(serviceLimit - published, 0),
+      maxActiveServices: serviceLimit,
+      portfolioImages,
+      maxPortfolioImages: imageLimit,
+      remainingPortfolioImageSlots: imageLimit == null ? null : Math.max(imageLimit - portfolioImages, 0),
+      portfolioVideos,
+      maxPortfolioVideos: videoLimit,
+      remainingPortfolioVideoSlots: videoLimit == null ? null : Math.max(videoLimit - portfolioVideos, 0),
     };
   }
 
@@ -219,6 +248,33 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     return fallback ?? null;
   }
 
+  private portfolioMediaCount(providerId: string, mediaType: PortfolioMediaKind) {
+    return this.prisma.portfolioImage.count({
+      where: { mediaType, portfolio: { providerId } },
+    });
+  }
+
+  private portfolioMediaLimit(
+    plan: {
+      maxPortfolioImages: number | null;
+      maxPortfolioVideos: number | null;
+      entitlements: Array<{ featureKey: string; numericValue: number | null }>;
+    },
+    mediaType: PortfolioMediaKind,
+  ) {
+    const config = PORTFOLIO_MEDIA_LIMITS[mediaType];
+    return this.planNumericLimit(plan, config.featureKey, plan[config.fallbackField]);
+  }
+
+  private planNumericLimit(
+    plan: { entitlements: Array<{ featureKey: string; numericValue: number | null }> },
+    featureKey: string,
+    fallback?: number | null,
+  ) {
+    const entitlement = plan.entitlements.find((item) => item.featureKey === featureKey);
+    return entitlement?.numericValue ?? fallback ?? null;
+  }
+
   async canPublishService(providerId: string, tx?: Prisma.TransactionClient) {
     const db = tx ?? this.prisma;
     const subscription = await this.ensureFreeSubscription(providerId);
@@ -236,6 +292,47 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
       );
     }
     return { subscription, plan, published, remaining: limit == null ? null : limit - published };
+  }
+
+  /**
+   * Plan enforcement for portfolio media. Photos and videos have separate
+   * allowances so a FREE plan can include photos while excluding video.
+   * `count` lets a before/after pair reserve both of its photo slots up front
+   * instead of leaving half a pair behind when only one slot was free.
+   */
+  async assertCanAddPortfolioMedia(
+    providerId: string,
+    mediaType: PortfolioMediaKind,
+    count = 1,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const db = tx ?? this.prisma;
+    const subscription = await this.ensureFreeSubscription(providerId);
+    const plan = await db.subscriptionPlan.findUnique({
+      where: { id: subscription.planId },
+      include: { entitlements: true },
+    });
+    if (!plan) throw new NotFoundException('Subscription plan not found');
+
+    const limit = this.portfolioMediaLimit(plan, mediaType);
+    const used = await db.portfolioImage.count({
+      where: { mediaType, portfolio: { providerId } },
+    });
+
+    if (limit != null && used + count > limit) {
+      const { noun } = PORTFOLIO_MEDIA_LIMITS[mediaType];
+      const label = limit === 1 ? noun : `${noun}s`;
+      if (limit === 0) {
+        throw new BadRequestException(
+          `Your ${plan.name} plan does not include portfolio ${label}. Upgrade your plan to add ${label}.`,
+        );
+      }
+      throw new BadRequestException(
+        `Your ${plan.name} plan allows ${limit} portfolio ${label}. Upgrade your plan to add more.`,
+      );
+    }
+
+    return { subscription, plan, used, limit, remaining: limit == null ? null : Math.max(limit - used, 0) };
   }
 
   async expireSubscriptions() {
@@ -415,15 +512,11 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
         isDefault: dto.isDefault ?? false,
         displayOrder: dto.displayOrder ?? 99,
         maxServices: dto.maxServices,
+        maxPortfolioImages: dto.maxPortfolioImages,
+        maxPortfolioVideos: dto.maxPortfolioVideos,
       },
     });
-    if (dto.maxServices != null) {
-      await this.prisma.planEntitlement.upsert({
-        where: { planId_featureKey: { planId: plan.id, featureKey: 'max_active_services' } },
-        update: { numericValue: dto.maxServices, enabled: true },
-        create: { planId: plan.id, featureKey: 'max_active_services', numericValue: dto.maxServices, enabled: true },
-      });
-    }
+    await this.syncNumericEntitlements(plan.id, dto);
     await this.auditLog.log(adminId, 'SUBSCRIPTION_PLAN_CREATED', 'SubscriptionPlan', plan.id, { workspaceType: dto.workspaceType, name: dto.name });
     return plan;
   }
@@ -437,6 +530,8 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     isDefault?: boolean;
     displayOrder?: number;
     maxServices?: number;
+    maxPortfolioImages?: number;
+    maxPortfolioVideos?: number;
   }) {
     const existing = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId } });
     if (!existing) throw new NotFoundException('Plan not found');
@@ -463,17 +558,32 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
         isDefault: dto.isDefault,
         displayOrder: dto.displayOrder,
         maxServices: dto.maxServices,
+        maxPortfolioImages: dto.maxPortfolioImages,
+        maxPortfolioVideos: dto.maxPortfolioVideos,
       },
     });
-    if (dto.maxServices != null) {
-      await this.prisma.planEntitlement.upsert({
-        where: { planId_featureKey: { planId: plan.id, featureKey: 'max_active_services' } },
-        update: { numericValue: dto.maxServices, enabled: true },
-        create: { planId: plan.id, featureKey: 'max_active_services', numericValue: dto.maxServices, enabled: true },
-      });
-    }
+    await this.syncNumericEntitlements(plan.id, dto);
     await this.auditLog.log(adminId, 'SUBSCRIPTION_PLAN_UPDATED', 'SubscriptionPlan', planId, dto);
     return plan;
+  }
+
+  private async syncNumericEntitlements(
+    planId: string,
+    dto: { maxServices?: number; maxPortfolioImages?: number; maxPortfolioVideos?: number },
+  ) {
+    const mappings = [
+      { featureKey: 'max_active_services', value: dto.maxServices },
+      { featureKey: 'max_portfolio_images', value: dto.maxPortfolioImages },
+      { featureKey: 'max_portfolio_videos', value: dto.maxPortfolioVideos },
+    ];
+    for (const { featureKey, value } of mappings) {
+      if (value == null) continue;
+      await this.prisma.planEntitlement.upsert({
+        where: { planId_featureKey: { planId, featureKey } },
+        update: { numericValue: value, enabled: true },
+        create: { planId, featureKey, numericValue: value, enabled: true },
+      });
+    }
   }
 
   private async findDefaultFreePlan(providerType: ProviderType, tx?: Prisma.TransactionClient) {

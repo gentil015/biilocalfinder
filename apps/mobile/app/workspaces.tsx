@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Mail, ShieldCheck, Trash2, UserRound, Users } from '@/src/components/icons';
 import { useState } from 'react';
@@ -37,18 +38,19 @@ import { emailSchema } from '@/src/utils/validation';
 
 const providerTypes: ProviderType[] = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
 const roleOptions: SegmentOption<'MEMBER' | 'MANAGER'>[] = [
-  { label: 'Member', value: 'MEMBER' },
-  { label: 'Manager', value: 'MANAGER' },
+  { label: 'workspaces.role.member', value: 'MEMBER' },
+  { label: 'workspaces.role.manager', value: 'MANAGER' },
 ];
 
 type PendingMemberAction = { kind: 'remove' | 'transfer'; member: WorkspaceMember } | null;
 
 function memberName(member: WorkspaceMember): string {
   const fullName = [member.user?.firstName, member.user?.lastName].filter(Boolean).join(' ').trim();
-  return fullName || member.user?.email || member.invitedEmail || 'Invited member';
+  return fullName || member.user?.email || member.invitedEmail || '';
 }
 
 export default function WorkspacesScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['PROVIDER']);
   const theme = useTheme();
   const { colors } = theme;
@@ -101,8 +103,8 @@ export default function WorkspacesScreen() {
     mutationFn: () => workspacesApi.create({ name: createName.trim(), type: createType }),
     onSuccess: async () => {
       setCreateName('');
-      setNotice({ message: 'Workspace created.', tone: 'success' });
-      showToast('Workspace created.', 'success');
+      setNotice({ message: t("ui.workspace-created"), tone: 'success' });
+      showToast(t("ui.workspace-created"), 'success');
       await refresh();
     },
     onError: (caught) => error(toApiError(caught).message),
@@ -112,8 +114,8 @@ export default function WorkspacesScreen() {
     mutationFn: () => workspacesApi.update(activeWorkspaceId!, { name: renameName.trim() }),
     onSuccess: async () => {
       setRenameName('');
-      setNotice({ message: 'Workspace renamed.', tone: 'success' });
-      showToast('Workspace renamed.', 'success');
+      setNotice({ message: t("ui.workspace-renamed"), tone: 'success' });
+      showToast(t("ui.workspace-renamed"), 'success');
       await refresh();
     },
     onError: (caught) => error(toApiError(caught).message),
@@ -123,8 +125,8 @@ export default function WorkspacesScreen() {
     mutationFn: () => workspacesApi.invite(activeWorkspaceId!, { email: inviteEmail.trim(), role: inviteRole }),
     onSuccess: async () => {
       setInviteEmail('');
-      setNotice({ message: 'Invitation sent.', tone: 'success' });
-      showToast('Invitation sent.', 'success');
+      setNotice({ message: t("ui.invitation-sent"), tone: 'success' });
+      showToast(t("ui.invitation-sent"), 'success');
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['workspace-invitations', activeWorkspaceId] })]);
     },
     onError: (caught) => error(toApiError(caught).message),
@@ -134,8 +136,8 @@ export default function WorkspacesScreen() {
     mutationFn: (invitation: WorkspaceInvitation) => workspacesApi.revokeInvitation(activeWorkspaceId!, invitation.id),
     onSuccess: async () => {
       setPendingRevoke(null);
-      setNotice({ message: 'Invitation revoked.', tone: 'success' });
-      showToast('Invitation revoked.', 'success');
+      setNotice({ message: t("ui.invitation-revoked"), tone: 'success' });
+      showToast(t("ui.invitation-revoked"), 'success');
       await queryClient.invalidateQueries({ queryKey: ['workspace-invitations', activeWorkspaceId] });
     },
     onError: (caught) => {
@@ -148,8 +150,8 @@ export default function WorkspacesScreen() {
     mutationFn: ({ workspaceId, membershipId }: { workspaceId: string; membershipId: string }) =>
       workspacesApi.acceptMembership(workspaceId, membershipId),
     onSuccess: async () => {
-      setNotice({ message: 'Invitation accepted.', tone: 'success' });
-      showToast('Invitation accepted.', 'success');
+      setNotice({ message: t("ui.invitation-accepted"), tone: 'success' });
+      showToast(t("ui.invitation-accepted"), 'success');
       await refreshWorkspace();
     },
     onError: (caught) => error(toApiError(caught).message),
@@ -169,8 +171,8 @@ export default function WorkspacesScreen() {
     onSuccess: async () => {
       setInvitationPreview(null);
       setInviteToken('');
-      setNotice({ message: 'Invitation accepted.', tone: 'success' });
-      showToast('Invitation accepted.', 'success');
+      setNotice({ message: t("ui.invitation-accepted"), tone: 'success' });
+      showToast(t("ui.invitation-accepted"), 'success');
       await refreshWorkspace();
     },
     onError: (caught) => error(toApiError(caught).message),
@@ -180,8 +182,8 @@ export default function WorkspacesScreen() {
     mutationFn: ({ membershipId, role }: { membershipId: string; role: 'MANAGER' | 'MEMBER' }) =>
       workspacesApi.updateMemberRole(activeWorkspaceId!, membershipId, role),
     onSuccess: async () => {
-      setNotice({ message: 'Member role updated.', tone: 'success' });
-      showToast('Member role updated.', 'success');
+      setNotice({ message: t("ui.member-role-updated"), tone: 'success' });
+      showToast(t("ui.member-role-updated"), 'success');
       await refreshWorkspace();
     },
     onError: (caught) => error(toApiError(caught).message),
@@ -191,8 +193,8 @@ export default function WorkspacesScreen() {
     mutationFn: (membershipId: string) => workspacesApi.removeMember(activeWorkspaceId!, membershipId),
     onSuccess: async () => {
       setPendingMemberAction(null);
-      setNotice({ message: 'Member removed.', tone: 'success' });
-      showToast('Member removed.', 'success');
+      setNotice({ message: t("ui.member-removed"), tone: 'success' });
+      showToast(t("ui.member-removed"), 'success');
       await refreshWorkspace();
     },
     onError: (caught) => {
@@ -205,8 +207,8 @@ export default function WorkspacesScreen() {
     mutationFn: (membershipId: string) => workspacesApi.transferOwnership(activeWorkspaceId!, membershipId),
     onSuccess: async () => {
       setPendingMemberAction(null);
-      setNotice({ message: 'Ownership transferred.', tone: 'success' });
-      showToast('Ownership transferred.', 'success');
+      setNotice({ message: t("ui.ownership-transferred"), tone: 'success' });
+      showToast(t("ui.ownership-transferred"), 'success');
       await refreshWorkspace();
     },
     onError: (caught) => {
@@ -220,20 +222,20 @@ export default function WorkspacesScreen() {
   const renameValid = renameName.trim().length >= 2;
   const invitationsData = invitations.data ?? [];
 
-  if (!ready) return <RoleGuardLoading label="Loading workspaces…" />;
+  if (!ready) return <RoleGuardLoading label={t("ui.loading-workspaces")} />;
 
   return (
     <Screen contentStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}>
       <AppScreenHeader
-        eyebrow="Account"
-        title="Workspaces"
-        subtitle="Switch workspaces and manage your collaborators"
+        eyebrow={t("notifications.account")}
+        title={t("ui.workspaces")}
+        subtitle={t("ui.switch-workspaces-and-manage-your")}
       />
 
       <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'error'} />
 
       <View style={{ gap: theme.spacing.sm }}>
-        <SectionHeader title="Your workspaces" />
+        <SectionHeader title={t("ui.your-workspaces")} />
         {workspaces.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -247,13 +249,13 @@ export default function WorkspacesScreen() {
           </View>
         ) : null}
         {workspaces.isError ? (
-          <ErrorState message="Workspaces could not be loaded." onRetry={() => void workspaces.refetch()} />
+          <ErrorState message={t("ui.workspaces-could-not-be-loaded")} onRetry={() => void workspaces.refetch()} />
         ) : null}
         {workspaces.isSuccess && workspaces.data.length === 0 ? (
           <EmptyState
             icon={<Building2 size={24} color={colors.primaryDark} />}
-            title="No workspaces"
-            message="Provider accounts are linked to one or more workspaces."
+            title={t("ui.no-workspaces")}
+            message={t("ui.provider-accounts-are-linked-to")}
           />
         ) : null}
         {workspaces.data?.map((workspace) => (
@@ -277,7 +279,7 @@ export default function WorkspacesScreen() {
                 </Text>
                 {workspace.membershipStatus === 'INVITED' && workspace.membershipId ? (
                   <Button
-                    label="Accept invite"
+                    label={t("ui.accept-invite")}
                     variant="secondary"
                     size="sm"
                     loading={acceptMembership.isPending}
@@ -290,14 +292,14 @@ export default function WorkspacesScreen() {
                   />
                 ) : null}
               </View>
-              {workspace.id === activeWorkspaceId ? <Badge label="Active" tone="success" /> : null}
+              {workspace.id === activeWorkspaceId ? <Badge label={t("provider.services.active")} tone="success" /> : null}
             </View>
           </Card>
         ))}
       </View>
 
       <Card variant="default">
-        <SectionHeader title="Members" subtitle={activeWorkspace?.name ?? 'Choose a workspace first'} />
+        <SectionHeader title={t("ui.members")} subtitle={activeWorkspace?.name ?? t("ui.choose-a-workspace-first")} />
         {members.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -311,13 +313,13 @@ export default function WorkspacesScreen() {
           </View>
         ) : null}
         {members.isError ? (
-          <ErrorState message="Members could not be loaded." onRetry={() => void members.refetch()} />
+          <ErrorState message={t("ui.members-could-not-be-loaded")} onRetry={() => void members.refetch()} />
         ) : null}
         {members.isSuccess && !members.data?.length ? (
           <EmptyState
             icon={<Users size={24} color={colors.primaryDark} />}
-            title="No members yet"
-            message="People with access to this workspace will appear here."
+            title={t("ui.no-members-yet")}
+            message={t("ui.people-with-access-to-this")}
           />
         ) : null}
         {members.data?.map((member) => {
@@ -333,7 +335,7 @@ export default function WorkspacesScreen() {
               )}
               <View style={{ flex: 1, gap: theme.spacing.xs }}>
                 <Text numberOfLines={1} style={[typography.small, { color: colors.text }]}>
-                  {memberName(member)}
+                  {memberName(member) || t('workspaces.role.invited')}
                 </Text>
                 <Text style={[typography.caption, { color: colors.textMuted }]}>
                   {[humanize(member.role), humanize(member.status)].filter(Boolean).join(' · ')}
@@ -341,7 +343,7 @@ export default function WorkspacesScreen() {
               </View>
               {member.status === 'INVITED' && self ? (
                 <Button
-                  label="Accept"
+                  label={t("pricing.accept")}
                   size="sm"
                   icon={<Check size={14} />}
                   loading={acceptMembership.isPending}
@@ -356,7 +358,7 @@ export default function WorkspacesScreen() {
                 <View style={styles.actions}>
                   {activeWorkspace?.role === 'OWNER' ? (
                     <Button
-                      label={member.role === 'MANAGER' ? 'Make member' : 'Make manager'}
+                      label={member.role === 'MANAGER' ? t("ui.make-member") : t("ui.make-manager")}
                       variant="secondary"
                       size="sm"
                       disabled={changeRole.isPending}
@@ -370,7 +372,7 @@ export default function WorkspacesScreen() {
                   ) : null}
                   {activeWorkspace?.role === 'OWNER' && member.status === 'ACTIVE' ? (
                     <Button
-                      label="Make owner"
+                      label={t("ui.make-owner")}
                       variant="secondary"
                       size="sm"
                       disabled={transferOwnership.isPending}
@@ -379,7 +381,9 @@ export default function WorkspacesScreen() {
                   ) : null}
                   <IconButton
                     icon={<Trash2 size={18} />}
-                    label={`Remove ${memberName(member)}`}
+                    label={t('workspaces.removeMemberNamed', {
+                      name: memberName(member) || t('workspaces.role.invited'),
+                    })}
                     variant="ghost"
                     tone="danger"
                     size={theme.hit.compact}
@@ -396,20 +400,20 @@ export default function WorkspacesScreen() {
       {canManage ? (
         <Card variant="default">
           <SectionHeader
-            title="Active workspace tools"
-            subtitle={activeWorkspace?.name ?? 'Choose a workspace first'}
+            title={t("ui.active-workspace-tools")}
+            subtitle={activeWorkspace?.name ?? t("ui.choose-a-workspace-first-2")}
           />
           <View style={styles.formGroup}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>WORKSPACE NAME</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.workspace-name")}</Text>
             <Input
-              label="Rename workspace"
+              label={t("ui.rename-workspace")}
               value={renameName}
               onChangeText={setRenameName}
-              placeholder={activeWorkspace?.name ?? 'Workspace name'}
-              error={renameName.length > 0 && !renameValid ? 'Enter at least 2 characters.' : undefined}
+              placeholder={activeWorkspace?.name ?? t("ui.workspace-name-2")}
+              error={renameName.length > 0 && !renameValid ? t("ui.enter-at-least-2-characters") : undefined}
             />
             <Button
-              label="Save name"
+              label={t("ui.save-name")}
               variant="secondary"
               disabled={!renameValid || rename.isPending}
               loading={rename.isPending}
@@ -417,19 +421,23 @@ export default function WorkspacesScreen() {
             />
           </View>
           <View style={styles.formGroup}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>INVITATION</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.invitation')}</Text>
             <Input
-              label="Invite by email"
+              label={t("ui.invite-by-email")}
               value={inviteEmail}
               onChangeText={setInviteEmail}
-              placeholder="teammate@example.com"
+              placeholder={t("ui.teammate-example-com")}
               keyboardType="email-address"
               autoCapitalize="none"
-              error={inviteEmail.length > 0 && !emailValid ? 'Enter a valid email address' : undefined}
+              error={inviteEmail.length > 0 && !emailValid ? t("ui.enter-a-valid-email-address") : undefined}
             />
-            <SegmentedControl options={roleOptions} value={inviteRole} onChange={setInviteRole} />
+            <SegmentedControl
+              options={roleOptions.map((option) => ({ ...option, label: t(option.label as never) }))}
+              value={inviteRole}
+              onChange={setInviteRole}
+            />
             <Button
-              label="Send invitation"
+              label={t("ui.send-invitation")}
               disabled={!emailValid || invite.isPending}
               loading={invite.isPending}
               onPress={() => invite.mutate()}
@@ -437,7 +445,7 @@ export default function WorkspacesScreen() {
             />
           </View>
           <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title="Pending invitations" />
+            <SectionHeader title={t("ui.pending-invitations")} />
             {invitations.isPending ? (
               <Card variant="muted">
                 <Skeleton height={16} />
@@ -446,15 +454,15 @@ export default function WorkspacesScreen() {
             ) : null}
             {invitations.isError ? (
               <ErrorState
-                message="Invitations could not be loaded."
+                message={t("ui.invitations-could-not-be-loaded")}
                 onRetry={() => void invitations.refetch()}
               />
             ) : null}
             {invitations.isSuccess && invitationsData.length === 0 ? (
               <EmptyState
                 icon={<Mail size={24} color={colors.primaryDark} />}
-                title="No pending invitations"
-                message="Invitations you send will appear here."
+                title={t("ui.no-pending-invitations")}
+                message={t("ui.invitations-you-send-will-appear")}
               />
             ) : null}
             {invitationsData.map((invitation) => (
@@ -485,17 +493,17 @@ export default function WorkspacesScreen() {
       ) : null}
 
       <Card variant="default">
-        <SectionHeader title="Accept an invitation" subtitle="Paste the token from your invitation link" />
+        <SectionHeader title={t("ui.accept-an-invitation")} subtitle={t("ui.paste-the-token-from-your")} />
         <View style={styles.formGroup}>
           <Input
-            label="Invitation token"
+            label={t("ui.invitation-token")}
             value={inviteToken}
             onChangeText={setInviteToken}
-            placeholder="Paste token"
+            placeholder={t("ui.paste-token")}
             autoCapitalize="none"
           />
           <Button
-            label="Preview invitation"
+            label={t("ui.preview-invitation")}
             variant="secondary"
             disabled={!inviteToken.trim() || previewInvitation.isPending}
             loading={previewInvitation.isPending}
@@ -513,8 +521,8 @@ export default function WorkspacesScreen() {
                     {[
                       invitationPreview.email,
                       humanize(invitationPreview.role),
-                      `Invited by ${invitationPreview.inviterName}`,
-                      `Expires ${new Date(invitationPreview.expiresAt).toLocaleDateString()}`,
+                      t('workspaces.invitedBy', { name: invitationPreview.inviterName }),
+                      t('workspaces.expires', { date: new Date(invitationPreview.expiresAt).toLocaleDateString() }),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -522,7 +530,7 @@ export default function WorkspacesScreen() {
                 </View>
               </View>
               <Button
-                label="Accept invitation"
+                label={t("ui.accept-invitation")}
                 disabled={acceptToken.isPending}
                 loading={acceptToken.isPending}
                 onPress={() => acceptToken.mutate(inviteToken.trim())}
@@ -534,17 +542,17 @@ export default function WorkspacesScreen() {
       </Card>
 
       <Card variant="elevated">
-        <SectionHeader title="Create workspace" subtitle="A new workspace keeps your clients and team organised" />
+        <SectionHeader title={t("ui.create-workspace")} subtitle={t("ui.a-new-workspace-keeps-your")} />
         <View style={styles.formGroup}>
           <Input
-            label="Name"
+            label={t("ui.name")}
             value={createName}
             onChangeText={setCreateName}
-            placeholder="My company"
-            error={createName.length > 0 && !nameValid ? 'Enter at least 2 characters.' : undefined}
+            placeholder={t("ui.my-company")}
+            error={createName.length > 0 && !nameValid ? t("ui.enter-at-least-2-characters-2") : undefined}
           />
           <View style={{ gap: theme.spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Workspace type</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.workspace-type")}</Text>
             <View style={styles.chips}>
               {providerTypes.map((providerType) => (
                 <Chip
@@ -557,7 +565,7 @@ export default function WorkspacesScreen() {
             </View>
           </View>
           <Button
-            label="Create workspace"
+            label={t("ui.create-workspace")}
             disabled={!nameValid || create.isPending}
             loading={create.isPending}
             onPress={() => create.mutate()}
@@ -568,9 +576,9 @@ export default function WorkspacesScreen() {
 
       <ConfirmDialog
         visible={Boolean(pendingRevoke)}
-        title="Revoke this invitation?"
+        title={t("ui.revoke-this-invitation")}
         message={`The invitation for ${pendingRevoke?.email ?? 'this person'} will no longer be valid.`}
-        confirmLabel="Revoke"
+        confirmLabel={t("ui.revoke")}
         destructive
         loading={revoke.isPending}
         onConfirm={() => {
@@ -581,15 +589,19 @@ export default function WorkspacesScreen() {
 
       <ConfirmDialog
         visible={Boolean(pendingMemberAction)}
-        title={pendingMemberAction?.kind === 'transfer' ? 'Transfer ownership?' : 'Remove this member?'}
+        title={pendingMemberAction?.kind === 'transfer' ? t("ui.transfer-ownership") : t("ui.remove-this-member")}
         message={
           pendingMemberAction
             ? pendingMemberAction.kind === 'transfer'
-              ? `${memberName(pendingMemberAction.member)} will become the owner and you will become a manager.`
-              : `${memberName(pendingMemberAction.member)} will lose access to this workspace.`
+              ? t('workspaces.transferBody', {
+                  name: memberName(pendingMemberAction.member) || t('workspaces.role.invited'),
+                })
+              : t('workspaces.removeBody', {
+                  name: memberName(pendingMemberAction.member) || t('workspaces.role.invited'),
+                })
             : ''
         }
-        confirmLabel={pendingMemberAction?.kind === 'transfer' ? 'Transfer ownership' : 'Remove member'}
+        confirmLabel={pendingMemberAction?.kind === 'transfer' ? t("ui.transfer-ownership-2") : t("ui.remove-member")}
         destructive
         loading={
           pendingMemberAction?.kind === 'transfer' ? transferOwnership.isPending : removeMember.isPending

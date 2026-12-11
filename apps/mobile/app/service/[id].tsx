@@ -1,3 +1,4 @@
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CalendarDays, ChevronRight, FileText, Sparkles, Tag, Users } from '@/src/components/icons';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -20,20 +21,21 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import { formatCategoryName, formatServiceTitle } from '@/src/utils/format';
 
-const SORTS = [
-  { label: 'Recommended', value: 'recommended' },
-  { label: 'Top rated', value: 'highest_rated' },
-  { label: 'Lowest price', value: 'lowest_price' },
-  { label: 'Nearest', value: 'nearest' },
-] as const;
+const SORTS: { labelKey: TranslationKey; value: string }[] = [
+  { labelKey: 'explore.sort.recommended', value: 'recommended' },
+  { labelKey: 'explore.sort.topRated', value: 'highest_rated' },
+  { labelKey: 'explore.sort.lowestPrice', value: 'lowest_price' },
+  { labelKey: 'explore.sort.nearest', value: 'nearest' },
+];
 
-const STEPS = [
-  { title: 'Describe what you need', body: 'Share the details, date, and budget. It takes about a minute.' },
-  { title: 'Compare quotes', body: 'Review offers from available professionals and ask questions.' },
-  { title: 'Book with confidence', body: 'Agree on the terms and manage everything in the app.' },
+const STEPS: { titleKey: TranslationKey; bodyKey: TranslationKey }[] = [
+  { titleKey: 'service.step1.title', bodyKey: 'service.step1.body' },
+  { titleKey: 'service.step2.title', bodyKey: 'service.step2.body' },
+  { titleKey: 'service.step3.title', bodyKey: 'service.step3.body' },
 ];
 
 export default function ServiceDetailScreen() {
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
@@ -65,7 +67,7 @@ export default function ServiceDetailScreen() {
     .map((name) => formatCategoryName(name))
     .join(' › ');
   const relatedServices = (related.data ?? []).filter((item) => item.id !== id).slice(0, 8);
-  const title = service.data ? formatServiceTitle(service.data.name) : 'Service';
+  const title = service.data ? formatServiceTitle(service.data.name) : t("catalog.service");
   const providerCount = service.data?.providerCount ?? 0;
 
   const requestService = () => {
@@ -82,10 +84,10 @@ export default function ServiceDetailScreen() {
 
   return (
     <Screen contentStyle={styles.root}>
-      <AppScreenHeader title="Service" eyebrow={categoryLabel || 'Marketplace'} back />
+      <AppScreenHeader title={t("catalog.service")} eyebrow={categoryLabel || t("ui.marketplace")} back />
 
       {service.isError ? (
-        <ErrorState message="This service could not be loaded." onRetry={() => void service.refetch()} />
+        <ErrorState message={t("ui.this-service-could-not-be")} onRetry={() => void service.refetch()} />
       ) : service.isPending || !service.data ? (
         <ListSkeleton rows={4} />
       ) : (
@@ -95,7 +97,7 @@ export default function ServiceDetailScreen() {
               <View style={[styles.heroIcon, { backgroundColor: colors.primarySoft }]}>
                 <Sparkles size={22} color={colors.primaryDark} />
               </View>
-              <Badge label={service.data.category?.name ?? 'Service'} tone="accent" />
+              <Badge label={service.data.category?.name ?? t("catalog.service")} tone="accent" />
             </View>
             <View style={styles.heroText}>
               <Text style={[typography.h1, { color: colors.text }]}>{title}</Text>
@@ -114,12 +116,12 @@ export default function ServiceDetailScreen() {
                 label={
                   service.data.startingPrice != null
                     ? `From ${money(service.data.startingPrice, service.data.currency)}`
-                    : 'Quotes on request'
+                    : t("ui.quotes-on-request")
                 }
               />
             </View>
             <Button
-              label="Request this service"
+              label={t("pricing.requestService")}
               icon={<FileText size={16} color={colors.white} />}
               onPress={requestService}
               fullWidth
@@ -128,20 +130,20 @@ export default function ServiceDetailScreen() {
 
           <View style={styles.section}>
             <SectionHeader
-              title="How it works"
-              subtitle="A clear path from your request to a confirmed booking."
+              title={t("ui.how-it-works")}
+              subtitle={t("ui.a-clear-path-from-your")}
             />
             <Card variant="muted" style={styles.steps}>
               {STEPS.map((step, index) => (
-                <View key={step.title} style={styles.step}>
+                <View key={step.titleKey} style={styles.step}>
                   <View style={[styles.stepNumber, { backgroundColor: colors.primarySoft }]}>
                     <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
                       {index + 1}
                     </Text>
                   </View>
                   <View style={styles.stepText}>
-                    <Text style={[typography.bodyStrong, { color: colors.text }]}>{step.title}</Text>
-                    <Text style={[typography.small, { color: colors.textSecondary }]}>{step.body}</Text>
+                    <Text style={[typography.bodyStrong, { color: colors.text }]}>{t(step.titleKey)}</Text>
+                    <Text style={[typography.small, { color: colors.textSecondary }]}>{t(step.bodyKey)}</Text>
                   </View>
                 </View>
               ))}
@@ -150,24 +152,24 @@ export default function ServiceDetailScreen() {
 
           <View style={styles.section}>
             <SectionHeader
-              title="Available professionals"
+              title={t("ui.available-professionals")}
               subtitle={
                 providerCount
                   ? `${providerCount} professional${providerCount === 1 ? '' : 's'} offer this service`
-                  : 'Post a request and matching professionals will send quotes'
+                  : t("ui.post-a-request-and-matching-professionals-wi")
               }
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {SORTS.map((option) => (
                 <Chip
                   key={option.value}
-                  label={option.label}
+                  label={t(option.labelKey)}
                   selected={sort === option.value}
                   onPress={() => setSort(option.value)}
                 />
               ))}
               <Chip
-                label="Verified only"
+                label={t("ui.verified-only")}
                 selected={verifiedOnly}
                 onPress={() => setVerifiedOnly((value) => !value)}
               />
@@ -175,7 +177,7 @@ export default function ServiceDetailScreen() {
 
             {providers.isError ? (
               <ErrorState
-                message="Professionals could not be loaded. Check your connection and try again."
+                message={t("ui.professionals-could-not-be-loaded")}
                 onRetry={() => void providers.refetch()}
               />
             ) : providers.isLoading ? (
@@ -192,9 +194,9 @@ export default function ServiceDetailScreen() {
               </View>
             ) : (
               <EmptyState
-                title="No professionals listed yet"
-                message="This service is in demand — post a request and let matching professionals come to you."
-                actionLabel="Request this service"
+                title={t("ui.no-professionals-listed-yet")}
+                message={t("ui.this-service-is-in-demand")}
+                actionLabel={t("pricing.requestService")}
                 onAction={requestService}
               />
             )}
@@ -203,7 +205,7 @@ export default function ServiceDetailScreen() {
           {relatedServices.length ? (
             <View style={styles.section}>
               <SectionHeader
-                title="Related services"
+                title={t("ui.related-services")}
                 subtitle={`More in ${service.data.category?.name ?? 'this category'}`}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedRow}>
@@ -222,9 +224,9 @@ export default function ServiceDetailScreen() {
           <Card variant="flat" style={[styles.footerNote, { backgroundColor: colors.surfaceAlt }]}>
             <CalendarDays size={18} color={colors.primary} />
             <View style={styles.footerText}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>Flexible scheduling</Text>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.flexible-scheduling")}</Text>
               <Text style={[typography.small, { color: colors.textSecondary }]}>
-                Choose your preferred date and time. Professionals reply with availability and quotes.
+                {t("ui.choose-your-preferred-date-and")}
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />

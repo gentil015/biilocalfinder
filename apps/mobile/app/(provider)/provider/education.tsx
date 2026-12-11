@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BriefcaseBusiness, CalendarDays, GraduationCap, Images, MapPin, Pencil, Trash2, TrendingUp } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
@@ -75,14 +76,15 @@ function toForm(item: EducationItem): EducationForm {
   };
 }
 
-function dateLabel(item: EducationItem): string {
+function dateLabel(item: EducationItem, t: ReturnType<typeof useI18n>['t']): string {
   if (item.startDate && item.endDate) return `${item.startDate} — ${item.endDate}`;
-  if (item.startDate) return `From ${item.startDate}`;
-  if (item.endDate) return `Until ${item.endDate}`;
-  return 'Dates not set';
+  if (item.startDate) return t('provider.dates.from', { date: item.startDate });
+  if (item.endDate) return t('provider.dates.until', { date: item.endDate });
+  return t('provider.dates.notSet');
 }
 
 export default function ProviderEducationScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const theme = useTheme();
@@ -107,7 +109,7 @@ export default function ProviderEducationScreen() {
       setEditingId(null);
       setForm(EMPTY_FORM);
       setNotice(null);
-      showToast('Education saved.', 'success');
+      showToast(t("ui.education-saved"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -117,7 +119,7 @@ export default function ProviderEducationScreen() {
     onSuccess: async () => {
       await invalidate();
       setNotice(null);
-      showToast('Education removed.', 'success');
+      showToast(t("ui.education-removed"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -160,16 +162,16 @@ export default function ProviderEducationScreen() {
     const endDate = form.endDate.trim();
     const position = form.position === '' ? items.length : Number(form.position);
     const nextErrors: EducationErrors = {};
-    if (!school) nextErrors.school = 'Add the school or institution name.';
-    if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) nextErrors.startDate = 'Use YYYY-MM-DD for dates.';
-    if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) nextErrors.endDate = 'Use YYYY-MM-DD for dates.';
-    if (startDate && endDate && endDate < startDate) nextErrors.endDate = 'The end date cannot be before the start date.';
+    if (!school) nextErrors.school = t('provider.error.schoolRequired');
+    if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) nextErrors.startDate = t('provider.error.dateFormat');
+    if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) nextErrors.endDate = t('provider.error.dateFormat');
+    if (startDate && endDate && endDate < startDate) nextErrors.endDate = t('provider.error.dateOrder');
     if (!Number.isInteger(position) || position < 0) {
-      nextErrors.position = 'Position must be a whole number of 0 or more.';
+      nextErrors.position = t('provider.error.positionInteger');
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      setNotice({ message: 'Check the highlighted fields before saving.', tone: 'warning' });
+      setNotice({ message: t("ui.check-the-highlighted-fields-before"), tone: 'warning' });
       return;
     }
     const skills = form.skills
@@ -207,14 +209,14 @@ export default function ProviderEducationScreen() {
       }
     >
       <AppScreenHeader
-        eyebrow="Provider tools"
-        title="Education"
-        subtitle="Qualifications shown on your profile"
-        action={<Button label="Add" size="sm" onPress={openAdd} />}
+        eyebrow={t("ui.provider-tools")}
+        title={t("ui.education")}
+        subtitle={t("ui.qualifications-shown-on-your-profile")}
+        action={<Button label={t("ui.add")} size="sm" onPress={openAdd} />}
       />
 
       <View style={{ gap: theme.spacing.sm }}>
-        <SectionHeader title="Your education" subtitle={`${items.length} entries`} />
+        <SectionHeader title={t("ui.your-education")} subtitle={`${items.length} entries`} />
         {education.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -228,14 +230,14 @@ export default function ProviderEducationScreen() {
           </View>
         ) : null}
         {education.isError ? (
-          <ErrorState message="Your education could not be loaded." onRetry={() => void education.refetch()} />
+          <ErrorState message={t("ui.your-education-could-not-be")} onRetry={() => void education.refetch()} />
         ) : null}
         {education.isSuccess && items.length === 0 && !editorOpen ? (
           <EmptyState
             icon={<GraduationCap size={24} color={colors.primaryDark} />}
-            title="No education added yet"
-            message="Add a qualification or training programme to complete your profile."
-            actionLabel="Add your first qualification"
+            title={t("ui.no-education-added-yet")}
+            message={t("ui.add-a-qualification-or-training")}
+            actionLabel={t("ui.add-your-first-qualification")}
             onAction={openAdd}
           />
         ) : null}
@@ -263,7 +265,7 @@ export default function ProviderEducationScreen() {
                   </View>
                   <View style={styles.metaRow}>
                     <CalendarDays size={14} color={colors.textMuted} />
-                    <Text style={[typography.caption, { color: colors.textMuted }]}>{dateLabel(item)}</Text>
+                    <Text style={[typography.caption, { color: colors.textMuted }]}>{dateLabel(item, t)}</Text>
                   </View>
                   {item.skills?.length ? (
                     <View style={styles.skills}>
@@ -277,14 +279,14 @@ export default function ProviderEducationScreen() {
                   ) : null}
                   <View style={styles.actions}>
                     <Button
-                      label="Edit"
+                      label={t("provider.services.edit")}
                       size="sm"
                       variant="secondary"
                       icon={<Pencil size={14} />}
                       onPress={() => openEdit(item)}
                     />
                     <Button
-                      label="Delete"
+                      label={t("provider.services.delete")}
                       size="sm"
                       variant="danger"
                       icon={<Trash2 size={14} />}
@@ -301,7 +303,7 @@ export default function ProviderEducationScreen() {
 
       {remove.isError ? (
         <ErrorState
-          title="Could not delete education"
+          title={t("ui.could-not-delete-education")}
           message={toApiError(remove.error).message}
           onRetry={() => {
             if (remove.variables) remove.mutate(remove.variables);
@@ -310,38 +312,38 @@ export default function ProviderEducationScreen() {
       ) : null}
 
       <Card variant="muted">
-        <SectionHeader title="More provider tools" />
+        <SectionHeader title={t("ui.more-provider-tools")} />
         <MenuRow
           icon={<BriefcaseBusiness size={18} color={colors.primaryDark} />}
-          label="Experience"
+          label={t("ui.experience")}
           onPress={() => router.push('/provider/experience')}
         />
         <MenuRow
           icon={<Images size={18} color={colors.primaryDark} />}
-          label="Portfolio"
+          label={t("ui.portfolio")}
           onPress={() => router.push('/provider/portfolio')}
         />
         <MenuRow
           icon={<MapPin size={18} color={colors.primaryDark} />}
-          label="Service areas"
+          label={t("ui.service-areas")}
           onPress={() => router.push('/provider/service-areas')}
         />
         <MenuRow
           icon={<TrendingUp size={18} color={colors.primaryDark} />}
-          label="Insights"
+          label={t("ui.insights")}
           onPress={() => router.push('/provider/insights')}
         />
       </Card>
 
       <BottomSheet
         visible={editorOpen}
-        title={editingId ? 'Edit education' : 'Add education'}
+        title={editingId ? t("ui.edit-education") : t("ui.add-education")}
         onClose={closeEditor}
         footer={
           <View style={styles.actions}>
-            <Button label="Cancel" variant="ghost" onPress={closeEditor} disabled={save.isPending} />
+            <Button label={t("messaging.cancel")} variant="ghost" onPress={closeEditor} disabled={save.isPending} />
             <Button
-              label={editingId ? 'Save changes' : 'Add education'}
+              label={editingId ? t("provider.services.saveChanges") : t("ui.add-education-2")}
               onPress={submit}
               loading={save.isPending}
             />
@@ -351,61 +353,61 @@ export default function ProviderEducationScreen() {
         <View style={{ gap: theme.spacing.md }}>
           <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'error'} />
           {save.isError ? (
-            <ErrorState title="Could not save education" message={toApiError(save.error).message} onRetry={submit} />
+            <ErrorState title={t("ui.could-not-save-education")} message={toApiError(save.error).message} onRetry={submit} />
           ) : null}
           <Card variant="muted">
             <View style={{ gap: theme.spacing.md }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>QUALIFICATION</Text>
-              <Input label="School or institution" value={form.school} onChangeText={(value) => update('school', value)} error={errors.school} />
-              <Input label="Degree or programme" value={form.degree} onChangeText={(value) => update('degree', value)} hint="Optional" />
-              <Input label="Field of study" value={form.fieldOfStudy} onChangeText={(value) => update('fieldOfStudy', value)} hint="Optional" />
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.qualification')}</Text>
+              <Input label={t("ui.school-or-institution")} value={form.school} onChangeText={(value) => update('school', value)} error={errors.school} />
+              <Input label={t("ui.degree-or-programme")} value={form.degree} onChangeText={(value) => update('degree', value)} hint={t("common.optional")} />
+              <Input label={t("ui.field-of-study")} value={form.fieldOfStudy} onChangeText={(value) => update('fieldOfStudy', value)} hint={t("common.optional")} />
             </View>
           </Card>
           <Card variant="muted">
             <View style={{ gap: theme.spacing.md }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>SKILLS AND DATES</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.skills-and-dates")}</Text>
               <Input
-                label="Skills"
+                label={t("ui.skills")}
                 value={form.skills}
                 onChangeText={(value) => update('skills', value)}
-                placeholder="Project management, plumbing, safety"
-                hint="Comma-separated, up to 20 skills"
+                placeholder={t("ui.project-management-plumbing-safety")}
+                hint={t("ui.comma-separated-up-to-20")}
               />
               <Input
-                label="Start date"
+                label={t("ui.start-date")}
                 value={form.startDate}
                 onChangeText={(value) => update('startDate', value)}
                 placeholder="YYYY-MM-DD"
-                hint="Optional · use YYYY-MM-DD"
+                hint={t("ui.optional-use-yyyy-mm-dd")}
                 error={errors.startDate}
               />
               <Input
-                label="End date"
+                label={t("ui.end-date")}
                 value={form.endDate}
                 onChangeText={(value) => update('endDate', value)}
                 placeholder="YYYY-MM-DD"
-                hint="Optional · use YYYY-MM-DD"
+                hint={t("ui.optional-use-yyyy-mm-dd")}
                 error={errors.endDate}
               />
             </View>
           </Card>
           <Card variant="muted">
             <View style={{ gap: theme.spacing.md }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>DETAILS AND ORDER</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.details-and-order")}</Text>
               <Input
-                label="Description"
+                label={t("provider.services.descriptionLabel")}
                 value={form.description}
                 onChangeText={(value) => update('description', value)}
-                placeholder="Modules, awards or training highlights"
+                placeholder={t("ui.modules-awards-or-training-highlights")}
                 multiline
                 numberOfLines={3}
               />
               <Input
-                label="Position"
+                label={t("ui.position")}
                 value={form.position}
                 onChangeText={(value) => update('position', value)}
                 keyboardType="numeric"
-                hint="Lower numbers appear first"
+                hint={t("ui.lower-numbers-appear-first")}
                 error={errors.position}
               />
             </View>
@@ -415,9 +417,9 @@ export default function ProviderEducationScreen() {
 
       <ConfirmDialog
         visible={Boolean(pendingDelete)}
-        title="Delete this qualification?"
-        message={`${pendingDelete?.school ?? 'This qualification'} will be removed from your education history.`}
-        confirmLabel="Delete"
+        title={t("ui.delete-this-qualification")}
+        message={`${pendingDelete?.school ?? t("ui.this-qualification")} will be removed from your education history.`}
+        confirmLabel={t("provider.services.delete")}
         destructive
         loading={remove.isPending}
         onConfirm={confirmDelete}

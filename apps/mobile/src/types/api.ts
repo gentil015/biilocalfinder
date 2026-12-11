@@ -171,6 +171,11 @@ export interface ProviderPortfolioImage {
   url?: string | null;
   caption?: string | null;
   position?: number | null;
+  mediaType?: 'IMAGE' | 'VIDEO' | null;
+  // Set on both halves of a before/after pair; `beforeAfterGroup` is the
+  // shared key that ties one BEFORE image to its AFTER image.
+  beforeAfterRole?: 'BEFORE' | 'AFTER' | null;
+  beforeAfterGroup?: string | null;
 }
 
 export interface ProviderPortfolio {

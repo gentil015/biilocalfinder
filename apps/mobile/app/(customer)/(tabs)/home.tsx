@@ -1,3 +1,4 @@
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -37,10 +38,10 @@ import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem, ProviderDetail } from '@/src/types/api';
 import { formatBusinessName } from '@/src/utils/format';
 
-const STEPS = [
-  { title: 'Search or post a job', body: 'Tell us what you need and where you need it.' },
-  { title: 'Compare trusted pros', body: 'Review profiles, prices, ratings and verified reviews.' },
-  { title: 'Book with confidence', body: 'Agree the details, book the pro and get the job done.' },
+const STEPS: { titleKey: TranslationKey; bodyKey: TranslationKey }[] = [
+  { titleKey: 'home.step1.title', bodyKey: 'home.step1.body' },
+  { titleKey: 'home.step2.title', bodyKey: 'home.step2.body' },
+  { titleKey: 'home.step3.title', bodyKey: 'home.step3.body' },
 ];
 
 function RailAction({ label, onPress }: { label: string; onPress: () => void }) {
@@ -90,6 +91,7 @@ function ProfessionalRailSkeleton() {
 }
 
 function NearbyProviderCard({ provider, onPress }: { provider: ProviderDetail; onPress: () => void }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const name = formatBusinessName(provider.businessName);
   const location = provider.location?.city ?? provider.city;
@@ -117,10 +119,10 @@ function NearbyProviderCard({ provider, onPress }: { provider: ProviderDetail; o
         <View style={styles.nearbyMeta}>
           <Star size={12} color={colors.gold} fill={colors.gold} />
           <Text style={[typography.caption, { color: colors.text }]}>
-            {typeof provider.rating === 'number' && provider.rating > 0 ? provider.rating.toFixed(1) : 'New'}
+            {typeof provider.rating === 'number' && provider.rating > 0 ? provider.rating.toFixed(1) : t("provider.requests.tab.new")}
           </Text>
           <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-            {provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : location || 'Rwanda'}
+            {provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : location || t("ui.rwanda")}
           </Text>
         </View>
       </View>
@@ -130,6 +132,7 @@ function NearbyProviderCard({ provider, onPress }: { provider: ProviderDetail; o
 }
 
 export default function CustomerHomeScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
@@ -146,8 +149,10 @@ export default function CustomerHomeScreen() {
   );
   const refreshing =
     offerings.isFetching || topProfessionals.isFetching || nearby.isFetching;
-  const greeting = user?.firstName ? `Hello, ${user.firstName}` : 'Find local talent';
-  const providerName = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || 'Profile';
+  const greeting = user?.firstName
+    ? t('home.greeting', { name: user.firstName })
+    : t('ui.find-local-talent');
+  const providerName = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || t('tabs.profile');
 
   const refresh = () => {
     void Promise.all([
@@ -206,18 +211,18 @@ export default function CustomerHomeScreen() {
           <View style={styles.header}>
             <View style={styles.brandRow}>
               <View style={styles.brandDot} />
-              <Text style={[typography.eyebrow, { color: colors.white }]}>BII LOCALFINDER</Text>
+              <Text style={[typography.eyebrow, { color: colors.white }]}>{t("welcome.brand")}</Text>
             </View>
             <View style={styles.headerActions}>
               <IconButton
                 icon={<Bell size={19} color={colors.white} />}
-                label="Notifications"
+                label={t("notifications.title")}
                 variant="ghost"
                 onPress={() => router.push('/notifications')}
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Open profile"
+                accessibilityLabel={t("ui.open-profile")}
                 onPress={() => router.push('/profile')}
                 style={styles.avatarButton}
               >
@@ -229,13 +234,13 @@ export default function CustomerHomeScreen() {
           <View style={styles.heroCopy}>
             <Text style={[typography.display, { color: colors.white }]}>{greeting}</Text>
             <Text style={[typography.body, styles.heroSubtitle]}>
-              Trusted local professionals for every job, from quick fixes to big projects.
+              {t("ui.trusted-local-professionals-for-every")}
             </Text>
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Change location"
+            accessibilityLabel={t("ui.change-location")}
             onPress={() => router.push('/location')}
             style={({ pressed }) => [styles.location, pressed && styles.pressed]}
           >
@@ -243,9 +248,9 @@ export default function CustomerHomeScreen() {
               <MapPin size={16} color={colors.primaryDark} />
             </View>
             <View style={styles.locationText}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Your location</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.your-location")}</Text>
               <Text style={[typography.small, { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
-                {selectedLocation?.label ?? 'Set your location for nearby pros'}
+                {selectedLocation?.label ?? t("ui.set-your-location-for-nearby-pros")}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -254,7 +259,7 @@ export default function CustomerHomeScreen() {
           <SearchBar
             value={search}
             onChangeText={setSearch}
-            placeholder="Search for services, professionals..."
+            placeholder={t("ui.search-for-services-professionals")}
             onSubmitEditing={submitSearch}
             onClear={() => setSearch('')}
           />
@@ -262,11 +267,11 @@ export default function CustomerHomeScreen() {
           <View style={styles.trustRow}>
             <View style={styles.trustPill}>
               <ShieldCheck size={13} color={colors.white} />
-              <Text style={[typography.caption, styles.trustText]}>Verified providers</Text>
+              <Text style={[typography.caption, styles.trustText]}>{t("ui.verified-providers")}</Text>
             </View>
             <View style={styles.trustPill}>
               <Wallet size={13} color={colors.white} />
-              <Text style={[typography.caption, styles.trustText]}>Direct payment</Text>
+              <Text style={[typography.caption, styles.trustText]}>{t("ui.direct-payment")}</Text>
             </View>
           </View>
         </View>
@@ -274,9 +279,9 @@ export default function CustomerHomeScreen() {
 
       <View>
         <SectionHeader
-          title="Explore Categories"
-          subtitle="Find trusted help for every part of your home and life"
-          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
+          title={t("ui.explore-categories")}
+          subtitle={t("ui.find-trusted-help-for-every")}
+          action={<RailAction label={t("ui.see-all")} onPress={() => router.push('/explore')} />}
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railContent} style={styles.rail}>
           {MARKETPLACE_CATEGORIES.map((category) => (
@@ -291,7 +296,7 @@ export default function CustomerHomeScreen() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Post a request"
+        accessibilityLabel={t("ui.post-a-request")}
         onPress={() => router.push('/request/new')}
         style={({ pressed }) => [styles.promo, { backgroundColor: colors.primary }, elevation.subtle, pressed && styles.pressed]}
       >
@@ -300,26 +305,26 @@ export default function CustomerHomeScreen() {
             <Sparkles size={22} color={colors.primaryDark} />
           </View>
           <View style={styles.promoCopy}>
-            <Text style={[typography.h2, { color: colors.white }]}>Need something specific?</Text>
+            <Text style={[typography.h2, { color: colors.white }]}>{t("ui.need-something-specific")}</Text>
             <Text style={[typography.small, styles.promoBody]}>
-              Post a request once and compare quotes from nearby professionals.
+              {t("ui.post-a-request-once-and")}
             </Text>
           </View>
         </View>
         <View style={[styles.promoButton, { backgroundColor: colors.gold }]}>
-          <Text style={[typography.button, { color: colors.primaryDark }]}>Post a request</Text>
+          <Text style={[typography.button, { color: colors.primaryDark }]}>{t("ui.post-a-request")}</Text>
           <ArrowRight size={16} color={colors.primaryDark} />
         </View>
       </Pressable>
 
       <View>
         <SectionHeader
-          title="Popular Services"
-          subtitle="Clear prices from trusted local professionals"
-          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
+          title={t("ui.popular-services")}
+          subtitle={t("ui.clear-prices-from-trusted-local")}
+          action={<RailAction label={t("ui.see-all")} onPress={() => router.push('/explore')} />}
         />
         {offerings.isError ? (
-          <ErrorState message="Popular services could not be loaded." onRetry={() => void offerings.refetch()} />
+          <ErrorState message={t("ui.popular-services-could-not-be")} onRetry={() => void offerings.refetch()} />
         ) : offerings.isLoading ? (
           <OfferingRailSkeleton />
         ) : offerings.data?.length ? (
@@ -335,9 +340,9 @@ export default function CustomerHomeScreen() {
           </ScrollView>
         ) : (
           <EmptyState
-            title="Services are being added"
-            message="Browse the full marketplace while providers publish their services."
-            actionLabel="Explore services"
+            title={t("ui.services-are-being-added")}
+            message={t("ui.browse-the-full-marketplace-while")}
+            actionLabel={t("ui.explore-services")}
             onAction={() => router.push('/explore')}
           />
         )}
@@ -345,12 +350,12 @@ export default function CustomerHomeScreen() {
 
       <View>
         <SectionHeader
-          title="Top Professionals"
-          subtitle="Highly rated professionals ready to help"
-          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
+          title={t("ui.top-professionals")}
+          subtitle={t("ui.highly-rated-professionals-ready-to")}
+          action={<RailAction label={t("ui.see-all")} onPress={() => router.push('/explore')} />}
         />
         {topProfessionals.isError ? (
-          <ErrorState message="Top professionals could not be loaded." onRetry={() => void topProfessionals.refetch()} />
+          <ErrorState message={t("ui.top-professionals-could-not-be")} onRetry={() => void topProfessionals.refetch()} />
         ) : topProfessionals.isLoading ? (
           <ProfessionalRailSkeleton />
         ) : topProfessionals.data?.items.length ? (
@@ -366,9 +371,9 @@ export default function CustomerHomeScreen() {
           </ScrollView>
         ) : (
           <EmptyState
-            title="No professionals yet"
-            message="Top professionals will appear here as providers publish their services."
-            actionLabel="Browse all"
+            title={t("ui.no-professionals-yet")}
+            message={t("ui.top-professionals-will-appear-here")}
+            actionLabel={t("ui.browse-all")}
             onAction={() => router.push('/explore')}
           />
         )}
@@ -376,9 +381,9 @@ export default function CustomerHomeScreen() {
 
       <View>
         <SectionHeader
-          title={selectedLocation ? 'Professionals Near You' : 'Find Professionals Near You'}
-          subtitle={selectedLocation ? 'Close to your selected location' : 'Share your location to see who can reach you'}
-          action={<RailAction label="See All" onPress={() => router.push('/explore')} />}
+          title={selectedLocation ? t("ui.professionals-near-you") : t("ui.find-professionals-near-you")}
+          subtitle={selectedLocation ? t("ui.close-to-your-selected-location") : t("ui.share-your-location-to-see-who-can-reach-you")}
+          action={<RailAction label={t("ui.see-all")} onPress={() => router.push('/explore')} />}
         />
         {!selectedLocation ? (
           <Card variant="muted" style={styles.locationCard}>
@@ -386,22 +391,22 @@ export default function CustomerHomeScreen() {
               <MapPin size={22} color={colors.primaryDark} />
             </View>
             <View style={styles.locationCardCopy}>
-              <Text style={[typography.h3, { color: colors.text }]}>See who is close to you</Text>
+              <Text style={[typography.h3, { color: colors.text }]}>{t("ui.see-who-is-close-to")}</Text>
               <Text style={[typography.small, { color: colors.textSecondary }]}>
-                Set your location to find providers within your area.
+                {t("ui.set-your-location-to-find")}
               </Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Set your location"
+              accessibilityLabel={t("ui.set-your-location")}
               onPress={() => router.push('/location')}
               style={({ pressed }) => [styles.locationButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}
             >
-              <Text style={[typography.button, { color: colors.textOnPrimary }]}>Set location</Text>
+              <Text style={[typography.button, { color: colors.textOnPrimary }]}>{t("ui.set-location")}</Text>
             </Pressable>
           </Card>
         ) : nearby.isError ? (
-          <ErrorState message="Nearby professionals could not be loaded." onRetry={() => void nearby.refetch()} />
+          <ErrorState message={t("ui.nearby-professionals-could-not-be")} onRetry={() => void nearby.refetch()} />
         ) : nearby.isLoading ? (
           <ProfessionalRailSkeleton />
         ) : nearby.data?.items.length ? (
@@ -412,35 +417,35 @@ export default function CustomerHomeScreen() {
           </ScrollView>
         ) : (
           <EmptyState
-            title="No nearby professionals found"
-            message="Try a wider search or browse all professionals."
-            actionLabel="Browse all"
+            title={t("ui.no-nearby-professionals-found")}
+            message={t("ui.try-a-wider-search-or")}
+            actionLabel={t("ui.browse-all")}
             onAction={() => router.push('/explore')}
           />
         )}
       </View>
 
       <Card style={styles.stepsCard}>
-        <SectionHeader title="How BII LocalFinder Works" subtitle="Three simple steps to get help" />
+        <SectionHeader title={t("ui.how-bii-localfinder-works")} subtitle={t("ui.three-simple-steps-to-get")} />
         {STEPS.map((step, index) => (
-          <View key={step.title} style={styles.step}>
+          <View key={step.titleKey} style={styles.step}>
             <View style={[styles.stepNumber, { backgroundColor: colors.primarySoft }]}>
               <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{index + 1}</Text>
             </View>
             <View style={styles.stepCopy}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{step.title}</Text>
-              <Text style={[typography.small, { color: colors.textSecondary }]}>{step.body}</Text>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t(step.titleKey)}</Text>
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{t(step.bodyKey)}</Text>
             </View>
           </View>
         ))}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Start exploring"
+          accessibilityLabel={t("ui.start-exploring")}
           onPress={() => router.push('/explore')}
           style={({ pressed }) => [styles.stepsAction, { borderColor: colors.primary }, pressed && styles.pressed]}
         >
           <Search size={16} color={colors.primaryDark} />
-          <Text style={[typography.button, { color: colors.primaryDark }]}>Start exploring</Text>
+          <Text style={[typography.button, { color: colors.primaryDark }]}>{t("ui.start-exploring")}</Text>
         </Pressable>
       </Card>
 
@@ -448,27 +453,27 @@ export default function CustomerHomeScreen() {
         <View style={[styles.providerCtaIcon, { backgroundColor: colors.gold }]}>
           <BriefcaseBusiness size={24} color={colors.primaryDark} />
         </View>
-        <Text style={[typography.h1, { color: colors.white }]}>Grow your business with BII LocalFinder</Text>
+        <Text style={[typography.h1, { color: colors.white }]}>{t("ui.grow-your-business-with-bii")}</Text>
         <Text style={[typography.small, styles.providerCtaBody]}>
-          Reach nearby customers, showcase your work and manage bookings in one place.
+          {t("ui.reach-nearby-customers-showcase-your")}
         </Text>
         <View style={styles.providerCtaPoints}>
           <View style={styles.providerCtaPoint}>
             <CheckCircle2 size={14} color={colors.gold} />
-            <Text style={[typography.caption, styles.providerCtaPointText]}>Get discovered locally</Text>
+            <Text style={[typography.caption, styles.providerCtaPointText]}>{t("ui.get-discovered-locally")}</Text>
           </View>
           <View style={styles.providerCtaPoint}>
             <CheckCircle2 size={14} color={colors.gold} />
-            <Text style={[typography.caption, styles.providerCtaPointText]}>Receive more requests</Text>
+            <Text style={[typography.caption, styles.providerCtaPointText]}>{t("ui.receive-more-requests")}</Text>
           </View>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Join as a provider"
+          accessibilityLabel={t("ui.join-as-a-provider")}
           onPress={() => router.push('/become-provider')}
           style={({ pressed }) => [styles.providerCtaButton, { backgroundColor: colors.gold }, pressed && styles.pressed]}
         >
-          <Text style={[typography.button, { color: colors.primaryDark }]}>Join as a Provider</Text>
+          <Text style={[typography.button, { color: colors.primaryDark }]}>{t("ui.join-as-a-provider-2")}</Text>
           <ArrowRight size={16} color={colors.primaryDark} />
         </Pressable>
       </Card>

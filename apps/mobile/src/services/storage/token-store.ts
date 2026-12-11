@@ -81,7 +81,14 @@ export const cacheStore = {
 
   async clearSessionData(): Promise<void> {
     const keys = await AsyncStorage.getAllKeys();
-    const ours = keys.filter((key) => key.startsWith(CACHE_PREFIX) && !key.includes('onboarding'));
+    // Keep the onboarding flag and the device language after sign-out: both
+    // belong to this device, not to the account that just ended.
+    const ours = keys.filter(
+      (key) =>
+        key.startsWith(CACHE_PREFIX) &&
+        !key.includes('onboarding') &&
+        !key.includes('.locale'),
+    );
     if (ours.length) await AsyncStorage.multiRemove(ours);
   },
 };

@@ -1,3 +1,4 @@
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -29,21 +30,21 @@ type ToggleKey = 'personalizationEnabled' | 'locationBasedEnabled' | 'recentlyVi
 type InterestFilter = 'all' | 'category' | 'service';
 type CategoryOption = { id: string; name: string };
 
-const TOGGLES: Array<{ key: ToggleKey; label: string; description: string }> = [
+const TOGGLES: Array<{ key: ToggleKey; labelKey: TranslationKey; descriptionKey: TranslationKey }> = [
   {
     key: 'personalizationEnabled',
-    label: 'Personalized recommendations',
-    description: 'Show providers and services chosen for your past activity.',
+    labelKey: 'personalization.recommendations.title',
+    descriptionKey: 'personalization.recommendations.body',
   },
   {
     key: 'locationBasedEnabled',
-    label: 'Location-based results',
-    description: 'Use your area to rank nearby providers higher.',
+    labelKey: 'personalization.location.title',
+    descriptionKey: 'personalization.location.body',
   },
   {
     key: 'recentlyViewedEnabled',
-    label: 'Recently viewed',
-    description: 'Use profiles and services you viewed to improve suggestions.',
+    labelKey: 'personalization.recent.title',
+    descriptionKey: 'personalization.recent.body',
   },
 ];
 
@@ -71,6 +72,7 @@ function strength(score: number) {
 }
 
 export default function PersonalizationSettingsScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -109,7 +111,7 @@ export default function PersonalizationSettingsScreen() {
     mutationFn: (dto: UpdatePersonalizationPreferencesDto) => parityCustomerApi.updatePreferences(dto),
     onSuccess: async (data) => {
       setPrefs(data);
-      setNotice({ message: 'Preferences saved.', tone: 'success' });
+      setNotice({ message: t("ui.preferences-saved"), tone: 'success' });
       setSaveError(null);
       await queryClient.invalidateQueries({ queryKey: ['personalization'] });
     },
@@ -154,15 +156,15 @@ export default function PersonalizationSettingsScreen() {
 
   const saveFilters = () => {
     if (priceMin.trim() && !Number.isFinite(Number(priceMin))) {
-      setSaveError('Minimum price must be a number.');
+      setSaveError(t('personalization.price.minError'));
       return;
     }
     if (priceMax.trim() && !Number.isFinite(Number(priceMax))) {
-      setSaveError('Maximum price must be a number.');
+      setSaveError(t('personalization.price.maxError'));
       return;
     }
     if (radiusKm.trim() && !Number.isFinite(Number(radiusKm))) {
-      setSaveError('Search radius must be a number.');
+      setSaveError(t('personalization.radius.error'));
       return;
     }
     setSaveError(null);
@@ -185,16 +187,16 @@ export default function PersonalizationSettingsScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Personalization"
-        eyebrow="Preferences"
-        subtitle="Recommendations and search defaults"
+        title={t("ui.personalization")}
+        eyebrow={t("settings.preferences")}
+        subtitle={t("ui.recommendations-and-search-defaults")}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
       <Notice message={saveError} tone="error" />
 
       {(preferences.isError || interests.isError || categories.isError || services.isError) && !prefs ? (
         <ErrorState
-          message="Personalization settings could not be loaded."
+          message={t("ui.personalization-settings-could-not-be")}
           onRetry={() => {
             if (preferences.isError) void preferences.refetch();
             if (interests.isError) void interests.refetch();
@@ -209,23 +211,26 @@ export default function PersonalizationSettingsScreen() {
           <Skeleton height={180} />
         </View>
       ) : !prefs ? (
-        <ErrorState title="No preferences" message="Sign in to manage personalization." onRetry={() => router.push('/(auth)/login')} />
+        <ErrorState title={t("ui.no-preferences")} message={t("ui.sign-in-to-manage-personalization")} onRetry={() => router.push('/(auth)/login')} />
       ) : (
         <>
           <Card>
             <SectionHeader
-              title="Recommendations"
-              subtitle={`${TOGGLES.filter((item) => prefs[item.key]).length} of ${TOGGLES.length} active · changes save automatically`}
+              title={t("ui.recommendations")}
+              subtitle={t('personalization.activeCount', {
+              active: TOGGLES.filter((item) => prefs[item.key]).length,
+              total: TOGGLES.length,
+            })}
             />
             {TOGGLES.map((item) => (
               <View key={item.key} style={styles.toggleRow}>
                 <View style={{ flex: 1, gap: spacing.xs }}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{item.label}</Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>{item.description}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{t(item.labelKey)}</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{t(item.descriptionKey)}</Text>
                 </View>
                 <Switch
                   value={Boolean(prefs[item.key])}
-                  accessibilityLabel={item.label}
+                  accessibilityLabel={t(item.labelKey)}
                   disabled={patch.isPending}
                   onValueChange={(value) => toggle(item.key, value)}
                 />
@@ -234,64 +239,64 @@ export default function PersonalizationSettingsScreen() {
           </Card>
 
           <Card>
-            <SectionHeader title="Preferred categories" subtitle="Chosen categories save automatically and rank higher in search." />
-            <Text style={[typography.caption, { color: colors.textMuted }]}>Selected: {selectedLabel(preferredCategories, categoryOptions)}</Text>
+            <SectionHeader title={t("ui.preferred-categories")} subtitle={t("ui.chosen-categories-save-automatically-and")} />
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.selected-2")} {selectedLabel(preferredCategories, categoryOptions)}</Text>
             {categories.isError ? (
-              <ErrorState message="Categories could not be loaded." onRetry={() => void categories.refetch()} />
+              <ErrorState message={t("ui.categories-could-not-be-loaded")} onRetry={() => void categories.refetch()} />
             ) : categoryOptions.length ? (
               <SearchableChips
                 options={categoryOptions.map((category) => ({ id: category.id, label: category.name }))}
                 selectedIds={preferredCategories}
                 onSelect={toggleCategory}
                 disabled={patch.isPending}
-                placeholder="Search categories"
-                emptyLabel="No categories match your search."
+                placeholder={t("requests.simple.searchCategories")}
+                emptyLabel={t("requests.simple.noCategories")}
               />
             ) : (
-              <EmptyState title="No categories" message="Categories are not available yet." />
+              <EmptyState title={t("ui.no-categories")} message={t("ui.categories-are-not-available-yet")} />
             )}
           </Card>
 
           <Card>
-            <SectionHeader title="Preferred services" subtitle="These services save automatically and appear more often in your home." />
-            <Text style={[typography.caption, { color: colors.textMuted }]}>Selected: {selectedLabel(preferredServices, serviceOptions)}</Text>
+            <SectionHeader title={t("ui.preferred-services")} subtitle={t("ui.these-services-save-automatically-and")} />
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.selected-2")} {selectedLabel(preferredServices, serviceOptions)}</Text>
             {services.isError ? (
-              <ErrorState message="Services could not be loaded." onRetry={() => void services.refetch()} />
+              <ErrorState message={t("provider.services.loadServicesError")} onRetry={() => void services.refetch()} />
             ) : serviceOptions.length ? (
               <SearchableChips
                 options={serviceOptions.map((service) => ({ id: service.id, label: service.name }))}
                 selectedIds={preferredServices}
                 onSelect={toggleService}
                 disabled={patch.isPending}
-                placeholder="Search services"
-                emptyLabel="No services match your search."
+                placeholder={t("provider.services.searchPlaceholder")}
+                emptyLabel={t("provider.services.emptySearch")}
               />
             ) : (
-              <EmptyState title="No services" message="Services are not available yet." />
+              <EmptyState title={t("ui.no-services")} message={t("ui.services-are-not-available-yet")} />
             )}
           </Card>
 
           <Card>
-            <SectionHeader title="Search defaults" subtitle="Used when filters are not set on a search." />
-            <Input label="Minimum price" value={priceMin} onChangeText={setPriceMin} keyboardType="numeric" placeholder="Optional" />
-            <Input label="Maximum price" value={priceMax} onChangeText={setPriceMax} keyboardType="numeric" placeholder="Optional" />
-            <Input label="Search radius (km)" value={radiusKm} onChangeText={setRadiusKm} keyboardType="numeric" placeholder="Optional" />
-            <Button label="Save defaults" onPress={saveFilters} loading={patch.isPending} fullWidth />
+            <SectionHeader title={t("ui.search-defaults")} subtitle={t("ui.used-when-filters-are-not")} />
+            <Input label={t("ui.minimum-price")} value={priceMin} onChangeText={setPriceMin} keyboardType="numeric" placeholder={t("common.optional")} />
+            <Input label={t("ui.maximum-price")} value={priceMax} onChangeText={setPriceMax} keyboardType="numeric" placeholder={t("common.optional")} />
+            <Input label={t("ui.search-radius-km")} value={radiusKm} onChangeText={setRadiusKm} keyboardType="numeric" placeholder={t("common.optional")} />
+            <Button label={t("ui.save-defaults")} onPress={saveFilters} loading={patch.isPending} fullWidth />
           </Card>
 
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title="Your interests" subtitle="Learned from your activity and saved preferences." />
+            <SectionHeader title={t("ui.your-interests")} subtitle={t("ui.learned-from-your-activity-and")} />
             <SegmentedControl<InterestFilter>
               value={interestFilter}
               onChange={setInterestFilter}
               options={[
-                { label: 'All', value: 'all' },
-                { label: 'Categories', value: 'category' },
-                { label: 'Services', value: 'service' },
+                { label: t("messaging.all"), value: 'all' },
+                { label: t("ui.categories"), value: 'category' },
+                { label: t("provider.services.title"), value: 'service' },
               ]}
             />
             {interests.isError ? (
-              <ErrorState message="Interests could not be loaded." onRetry={() => void interests.refetch()} />
+              <ErrorState message={t("ui.interests-could-not-be-loaded")} onRetry={() => void interests.refetch()} />
             ) : visibleInterests.length ? (
               visibleInterests.map((interest, index) => {
                 const { level, label } = strength(interest.effectiveScore);
@@ -300,10 +305,10 @@ export default function PersonalizationSettingsScreen() {
                     <View style={styles.interestRow}>
                       <View style={{ flex: 1, gap: spacing.xs }}>
                         <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                          {interest.serviceName ?? interest.categoryName ?? 'Interest'}
+                          {interest.serviceName ?? interest.categoryName ?? t("ui.interest-2")}
                         </Text>
                         <Text style={[typography.caption, { color: colors.textMuted }]}>
-                          {interest.serviceName ? 'Service' : 'Category'} · {label} interest
+                          {interest.serviceName ? t("catalog.service") : t("ui.category")} · {label} {t("ui.interest")}
                         </Text>
                       </View>
                       <View
@@ -330,7 +335,7 @@ export default function PersonalizationSettingsScreen() {
                 );
               })
             ) : (
-              <EmptyState title="No interests yet" message="Browse providers and services to build your interests." />
+              <EmptyState title={t("ui.no-interests-yet")} message={t("ui.browse-providers-and-services-to")} />
             )}
           </View>
         </>

@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -38,6 +39,7 @@ function tone(status: string): 'warning' | 'success' | 'neutral' {
 }
 
 export default function DisputeDetailScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === 'string' ? params.id : '';
@@ -68,7 +70,7 @@ export default function DisputeDetailScreen() {
     mutationFn: (body: string) => parityCustomerApi.addDisputeMessage(id, body),
     onSuccess: async () => {
       setMessage('');
-      setNotice({ message: 'Message sent.', tone: 'success' });
+      setNotice({ message: t("ui.message-sent"), tone: 'success' });
       await refresh();
     },
     onError: showError,
@@ -80,7 +82,7 @@ export default function DisputeDetailScreen() {
     onSuccess: async () => {
       setSelectedFile(null);
       setDescription('');
-      setNotice({ message: 'Evidence uploaded.', tone: 'success' });
+      setNotice({ message: t("ui.evidence-uploaded"), tone: 'success' });
       await refresh();
     },
     onError: showError,
@@ -108,17 +110,17 @@ export default function DisputeDetailScreen() {
       refreshControl={<RefreshControl refreshing={dispute.isRefetching} onRefresh={() => void dispute.refetch()} />}
     >
       <AppScreenHeader
-        title="Dispute"
-        eyebrow={dispute.data ? humanize(dispute.data.category) : 'Resolution center'}
-        subtitle={dispute.data ? `Opened ${formatDate(dispute.data.createdAt)}` : 'Messages and evidence stay in one thread'}
+        title={t("ui.dispute")}
+        eyebrow={dispute.data ? humanize(dispute.data.category) : t("ui.resolution-center")}
+        subtitle={dispute.data ? `Opened ${formatDate(dispute.data.createdAt)}` : t("ui.messages-and-evidence-stay-in-one-thread")}
         action={dispute.data ? <Badge label={humanize(dispute.data.status)} tone={tone(dispute.data.status)} /> : undefined}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       {!id ? (
-        <EmptyState title="Missing dispute" message="Open this screen from your disputes list." actionLabel="My disputes" onAction={() => router.push('/disputes')} />
+        <EmptyState title={t("ui.missing-dispute")} message={t("ui.open-this-screen-from-your")} actionLabel={t("ui.my-disputes")} onAction={() => router.push('/disputes')} />
       ) : dispute.isError ? (
-        <ErrorState message="This dispute could not be loaded." onRetry={() => void dispute.refetch()} />
+        <ErrorState message={t("ui.this-dispute-could-not-be")} onRetry={() => void dispute.refetch()} />
       ) : dispute.isPending ? (
         <View style={{ gap: spacing.sm }}>
           <Skeleton height={96} />
@@ -130,19 +132,19 @@ export default function DisputeDetailScreen() {
           <Card variant="elevated">
             <Text style={[typography.h3, { color: colors.text }]}>{dispute.data.reason}</Text>
             <Text style={[typography.caption, { color: colors.textMuted }]}>
-              {humanize(dispute.data.category)} · opened {formatDate(dispute.data.createdAt)}
+              {humanize(dispute.data.category)} {t("ui.opened")} {formatDate(dispute.data.createdAt)}
             </Text>
             {dispute.data.details ? <Text style={[typography.small, { color: colors.textSecondary }]}>{dispute.data.details}</Text> : null}
             {dispute.data.resolution ? (
               <View style={[styles.resolution, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>Resolution</Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.resolution")}</Text>
                 <Text style={[typography.small, { color: colors.text }]}>{dispute.data.resolution}</Text>
               </View>
             ) : null}
           </Card>
 
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title="Evidence" subtitle="Photos attached by either side." />
+            <SectionHeader title={t("ui.evidence")} subtitle={t("ui.photos-attached-by-either-side")} />
             {dispute.data.evidence.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
                 {dispute.data.evidence.map((item: DisputeEvidence) => (
@@ -155,18 +157,18 @@ export default function DisputeDetailScreen() {
                       </View>
                     )}
                     <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-                      {item.description ?? 'Evidence'}
+                      {item.description ?? t("ui.evidence")}
                     </Text>
                   </View>
                 ))}
               </ScrollView>
             ) : (
-              <EmptyState title="No evidence yet" message="Attach a photo if it helps explain what happened." />
+              <EmptyState title={t("ui.no-evidence-yet")} message={t("ui.attach-a-photo-if-it")} />
             )}
             {!closed ? (
               <Card>
                 <Button
-                  label={selectedFile ? 'Photo selected' : 'Choose a photo'}
+                  label={selectedFile ? t("ui.photo-selected") : t("ui.choose-a-photo")}
                   variant="secondary"
                   icon={<Upload size={16} color={colors.primaryDark} />}
                   onPress={() => void pickImage()}
@@ -180,12 +182,12 @@ export default function DisputeDetailScreen() {
                         <Text style={[typography.small, { color: colors.text }]} numberOfLines={2}>
                           {selectedFile.name}
                         </Text>
-                        <Text style={[typography.caption, { color: colors.success }]}>Ready to upload</Text>
+                        <Text style={[typography.caption, { color: colors.success }]}>{t("ui.ready-to-upload")}</Text>
                       </View>
                     </View>
-                    <Input label="Description (optional)" value={description} onChangeText={setDescription} placeholder="What does this show?" />
+                    <Input label={t("ui.description-optional")} value={description} onChangeText={setDescription} placeholder={t("ui.what-does-this-show")} />
                     <Button
-                      label="Upload evidence"
+                      label={t("ui.upload-evidence")}
                       icon={<CheckCheck size={16} color={colors.textOnPrimary} />}
                       onPress={() => selectedFile && upload.mutate({ file: selectedFile, description: description.trim() || undefined })}
                       loading={upload.isPending}
@@ -198,14 +200,14 @@ export default function DisputeDetailScreen() {
           </View>
 
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title="Conversation" subtitle="Both sides see the same thread." />
+            <SectionHeader title={t("messaging.conversation")} subtitle={t("ui.both-sides-see-the-same")} />
             {dispute.data.messages.length ? (
               <View style={{ gap: spacing.sm }}>
                 {dispute.data.messages.map((item) => (
                   <Card key={item.id} variant="muted">
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
                       <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>
-                        {[item.author?.firstName, item.author?.lastName].filter(Boolean).join(' ') || 'Member'}
+                        {[item.author?.firstName, item.author?.lastName].filter(Boolean).join(' ') || t("ui.member")}
                       </Text>
                       <Text style={[typography.caption, { color: colors.textMuted }]}>
                         {formatDate(item.createdAt)} · {formatTime(item.createdAt)}
@@ -216,20 +218,20 @@ export default function DisputeDetailScreen() {
                 ))}
               </View>
             ) : (
-              <EmptyState title="No messages yet" message="Write the first message to explain your side." />
+              <EmptyState title={t("messaging.noMessagesPreview")} message={t("ui.write-the-first-message-to")} />
             )}
             {!closed ? (
               <Card>
                 <Input
-                  label="Your message"
+                  label={t("ui.your-message")}
                   value={message}
                   onChangeText={setMessage}
-                  placeholder="Write a message"
+                  placeholder={t("ui.write-a-message")}
                   multiline
                   numberOfLines={3}
                 />
                 <Button
-                  label="Send message"
+                  label={t("messaging.send")}
                   icon={<Send size={16} color={colors.textOnPrimary} />}
                   disabled={!message.trim()}
                   loading={send.isPending}
@@ -242,12 +244,12 @@ export default function DisputeDetailScreen() {
                 />
               </Card>
             ) : (
-              <Notice message="This dispute is closed. The thread stays readable." tone="info" />
+              <Notice message={t("ui.this-dispute-is-closed-the")} tone="info" />
             )}
           </View>
         </View>
       ) : (
-        <EmptyState title="Dispute not found" message="It may have been removed or you no longer have access." />
+        <EmptyState title={t("ui.dispute-not-found")} message={t("ui.it-may-have-been-removed")} />
       )}
     </Screen>
   );

@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ import { forgotPasswordSchema } from '@/src/utils/validation';
 type Values = z.infer<typeof forgotPasswordSchema>;
 
 export default function ForgotPasswordScreen() {
+  const { t } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
   const router = useRouter();
@@ -35,15 +37,15 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen contentStyle={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.xxl }}>
       <AppScreenHeader
-        eyebrow="Account recovery"
-        title="Reset your password"
-        subtitle="Enter your email and we will send you a 6-digit reset code."
+        eyebrow={t("ui.account-recovery")}
+        title={t("ui.reset-your-password")}
+        subtitle={t("ui.enter-your-email-and-we")}
       />
 
       <Card variant="elevated">
         <View style={{ gap: theme.spacing.md }}>
           <FormInput
-            label="Email"
+            label={t("ui.email")}
             control={control}
             name="email"
             error={errors.email?.message}
@@ -52,7 +54,7 @@ export default function ForgotPasswordScreen() {
           />
           <Notice message={error} tone="error" />
           <Button
-            label="Send reset code"
+            label={t("ui.send-reset-code")}
             loading={isSubmitting}
             disabled={isSubmitting}
             onPress={handleSubmit(async (values) => {
@@ -70,7 +72,7 @@ export default function ForgotPasswordScreen() {
             href="/login"
             style={[typography.small, { color: colors.primaryDark, textAlign: 'center' }]}
           >
-            Back to sign in
+            {t("ui.back-to-sign-in")}
           </Link>
         </View>
       </Card>

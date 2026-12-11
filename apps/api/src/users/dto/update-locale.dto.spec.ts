@@ -12,7 +12,7 @@ async function parse(plain: Record<string, unknown>) {
 }
 
 describe('UpdateLocaleDto', () => {
-  it.each(['en', 'rw', 'fr'])('accepts the supported tag %j', async (locale) => {
+  it.each(['en', 'rw', 'fr', 'sw', 'es'])('accepts the supported tag %j', async (locale) => {
     const { dto, errors } = await parse({ locale });
 
     expect(errors).toHaveLength(0);

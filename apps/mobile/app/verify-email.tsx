@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,6 +22,7 @@ import { otpSchema } from '@/src/utils/validation';
 type Values = z.infer<typeof otpSchema>;
 
 export default function VerifyEmailScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const theme = useTheme();
   const user = useAuthStore((state) => state.user);
@@ -91,12 +93,12 @@ export default function VerifyEmailScreen() {
   return (
     <Screen contentStyle={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.xxl }}>
       <AppScreenHeader
-        eyebrow="One last step"
-        title="Verify your email"
+        eyebrow={t("ui.one-last-step")}
+        title={t("ui.verify-your-email")}
         subtitle={
           user?.email
             ? `We sent a 6-digit code to ${user.email}. Enter it below to finish setting up your account.`
-            : 'We sent a 6-digit code to your email address. Enter it below to finish setting up.'
+            : t("ui.we-sent-a-6-digit-code-to-your-email-address")
         }
       />
 
@@ -113,14 +115,14 @@ export default function VerifyEmailScreen() {
           <Notice message={errors.code?.message ?? null} tone="warning" />
           <Notice message={message} tone="error" />
           <Button
-            label="Verify email"
+            label={t("ui.verify-email")}
             onPress={handleSubmit(confirm)}
             loading={isSubmitting}
             disabled={isSubmitting || !codeSent}
             fullWidth
           />
           <Button
-            label={codeSent ? 'Resend code' : 'Send code'}
+            label={codeSent ? t("ui.resend-code") : t("ui.send-code")}
             variant="secondary"
             onPress={() => void requestCode()}
             loading={sending}
@@ -130,7 +132,7 @@ export default function VerifyEmailScreen() {
         </View>
       </Card>
 
-      <Button label="Skip for now" variant="ghost" onPress={() => void finish()} fullWidth />
+      <Button label={t("ui.skip-for-now")} variant="ghost" onPress={() => void finish()} fullWidth />
     </Screen>
   );
 }

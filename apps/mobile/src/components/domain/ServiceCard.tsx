@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { ChevronRight, Sparkles, Tag } from '@/src/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -18,6 +19,7 @@ export function ServiceCard({
   onPress: () => void;
   variant?: 'full' | 'compact';
 }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const money = useMoneyLabel();
   const compact = variant === 'compact';
@@ -27,7 +29,7 @@ export function ServiceCard({
     .join(' › ');
   const providerCount = service.providerCount ?? 0;
   const priceLabel =
-    service.startingPrice != null ? `From ${money(service.startingPrice, service.currency)}` : 'Get quotes';
+    service.startingPrice != null ? `From ${money(service.startingPrice, service.currency)}` : t("ui.get-quotes");
 
   return (
     <Card

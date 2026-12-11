@@ -19,6 +19,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ProviderServicesCatalogue } from '@/src/components/domain/ProviderServicesCatalogue';
+import { ProviderPortfolioGallery } from '@/src/components/domain/ProviderPortfolioGallery';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
 import { AvailabilityBadge, AvailabilityDetails, Avatar, Badge, VerificationBadge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -32,7 +33,7 @@ import { ListSkeleton, ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { categoryImageForText } from '@/src/constants/marketplace';
-import { useI18n } from '@/src/i18n';
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { toApiError } from '@/src/services/api/errors';
@@ -40,7 +41,6 @@ import { queryKeys, useFavorites, useProvider, useProviderReviews, useReviewSumm
 import type {
   ProviderEducation,
   ProviderExperience,
-  ProviderPortfolio,
 } from '@/src/types/api';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { elevation } from '@/src/theme/elevation';
@@ -57,16 +57,16 @@ import {
 
 type ProfileTab = 'overview' | 'services' | 'reviews';
 
-const PROVIDER_TYPE_LABELS: Record<string, string> = {
-  INDIVIDUAL: 'Independent professional',
-  TEAM: 'Team',
-  BUSINESS: 'Business',
-  AGENCY: 'Agency',
+const PROVIDER_TYPE_LABELS: Record<string, TranslationKey> = {
+  INDIVIDUAL: 'provider.type.independent',
+  TEAM: 'provider.type.team',
+  BUSINESS: 'provider.type.business',
+  AGENCY: 'provider.type.agency',
 };
 
-function providerTypeLabel(type?: string | null): string {
-  if (!type) return 'Local provider';
-  return PROVIDER_TYPE_LABELS[type] ?? 'Local provider';
+function providerTypeLabel(type: string | null | undefined, t: ReturnType<typeof useI18n>['t']): string {
+  if (!type) return t('provider.type.local');
+  return t(PROVIDER_TYPE_LABELS[type] ?? 'provider.type.local');
 }
 
 function displayDate(value?: string | null): string {
@@ -147,7 +147,7 @@ export default function ProviderDetailScreen() {
     onSuccess: (contact) => {
       setNotice(null);
       if (!contact.phone && !contact.email) {
-        setNotice('No contact details are available yet.');
+        setNotice(t('provider.contact.unavailable'));
         return;
       }
       setContactDetails(contact);
@@ -167,10 +167,10 @@ export default function ProviderDetailScreen() {
   const serviceOfferingId = activeOffering?.id;
 
   if (provider.isLoading) {
-    return <Screen><AppScreenHeader title="Provider" /><ProfileSkeleton /><ListSkeleton rows={2} /></Screen>;
+    return <Screen><AppScreenHeader title={t("provider.requests.eyebrow")} /><ProfileSkeleton /><ListSkeleton rows={2} /></Screen>;
   }
   if (provider.isError || !data) {
-    return <Screen><AppScreenHeader title="Provider" /><ErrorState message="This provider profile could not be loaded." onRetry={() => void provider.refetch()} /></Screen>;
+    return <Screen><AppScreenHeader title={t("provider.requests.eyebrow")} /><ErrorState message={t("ui.this-provider-profile-could-not")} onRetry={() => void provider.refetch()} /></Screen>;
   }
 
   const displayBusinessName = formatBusinessName(data.businessName);
@@ -218,7 +218,7 @@ export default function ProviderDetailScreen() {
           <View style={styles.heroTop}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Go back"
+              accessibilityLabel={t("requests.simple.goBack")}
               onPress={() => router.back()}
               style={({ pressed }) => [styles.heroAction, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, elevation.subtle, pressed && styles.pressed]}
             >
@@ -226,7 +226,7 @@ export default function ProviderDetailScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={isFavorite ? 'Remove favorite' : 'Add favorite'}
+              accessibilityLabel={isFavorite ? t("ui.remove-favorite") : t("ui.add-favorite")}
               accessibilityState={{ selected: isFavorite, disabled: favoriteMutation.isPending }}
               disabled={favoriteMutation.isPending}
               onPress={() => favoriteMutation.mutate()}
@@ -242,7 +242,7 @@ export default function ProviderDetailScreen() {
               <Avatar uri={data.avatarUrl} name={displayBusinessName} size={88} />
             )}
             <View style={styles.heroIdentity}>
-              <Text style={[typography.eyebrow, { color: colors.gold }]}>{providerTypeLabel(data.providerType)}</Text>
+              <Text style={[typography.eyebrow, { color: colors.gold }]}>{providerTypeLabel(data.providerType, t)}</Text>
               <Text style={[typography.h1, { color: colors.white }]} numberOfLines={2}>{displayBusinessName}</Text>
               <View style={styles.badges}>
                 <VerificationBadge
@@ -250,7 +250,7 @@ export default function ProviderDetailScreen() {
                   adminVerified={data.adminVerified}
                 />
                 <AvailabilityBadge status={data.availabilityStatus} />
-                {data.businessVerified ? <Badge label="Business verified" tone="success" /> : null}
+                {data.businessVerified ? <Badge label={t("ui.business-verified")} tone="success" /> : null}
               </View>
               <View style={styles.heroMeta}>
                 {rating != null ? (
@@ -261,7 +261,7 @@ export default function ProviderDetailScreen() {
                     </Text>
                   </View>
                 ) : (
-                  <View style={styles.heroPill}><Text style={[typography.caption, { color: 'rgba(255,255,255,0.76)' }]}>New on BII LocalFinder</Text></View>
+                  <View style={styles.heroPill}><Text style={[typography.caption, { color: 'rgba(255,255,255,0.76)' }]}>{t("ui.new-on-bii-localfinder")}</Text></View>
                 )}
                 {locationLabel ? (
                   <View style={styles.heroPill}>
@@ -275,21 +275,21 @@ export default function ProviderDetailScreen() {
           <View style={styles.heroStats}>
             <View style={styles.heroStat}>
               <Text style={[typography.h3, { color: colors.white }]} numberOfLines={1}>
-                {typeof data.yearsOfExperience === 'number' ? `${data.yearsOfExperience} yrs` : 'New'}
+                {typeof data.yearsOfExperience === 'number' ? `${data.yearsOfExperience} yrs` : t("provider.requests.tab.new")}
               </Text>
-              <Text style={[typography.caption, styles.heroStatLabel]}>Experience</Text>
+              <Text style={[typography.caption, styles.heroStatLabel]}>{t("ui.experience")}</Text>
             </View>
             <View style={[styles.heroStat, styles.heroStatBorder]}>
               <Text style={[typography.h3, { color: colors.white }]} numberOfLines={1}>
                 {typeof data.completedJobCount === 'number' ? String(data.completedJobCount) : '—'}
               </Text>
-              <Text style={[typography.caption, styles.heroStatLabel]}>Jobs done</Text>
+              <Text style={[typography.caption, styles.heroStatLabel]}>{t("ui.jobs-done")}</Text>
             </View>
             <View style={[styles.heroStat, styles.heroStatBorder]}>
               <Text style={[typography.h3, { color: colors.white }]} numberOfLines={1}>
                 {responsePct != null ? `${Math.round(responsePct)}%` : '—'}
               </Text>
-              <Text style={[typography.caption, styles.heroStatLabel]}>Response</Text>
+              <Text style={[typography.caption, styles.heroStatLabel]}>{t("ui.response")}</Text>
             </View>
           </View>
           <View style={styles.heroFooter}>
@@ -298,7 +298,7 @@ export default function ProviderDetailScreen() {
               <Text style={[typography.bodyStrong, { color: colors.white }]}>{heroPrice}</Text>
             </View>
             <Pressable onPress={() => setTab('services')} style={styles.heroLink} hitSlop={8}>
-              <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>View services</Text>
+              <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>{t("ui.view-services")}</Text>
               <ArrowRight size={15} color={colors.white} />
             </Pressable>
           </View>
@@ -307,9 +307,9 @@ export default function ProviderDetailScreen() {
         <View style={[styles.tabsWrap, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
           <SegmentedControl
             options={[
-              { label: 'Overview', value: 'overview' },
+              { label: t("tabs.overview"), value: 'overview' },
               { label: `Services · ${offerings.length}`, value: 'services' },
-              { label: typeof reviewCount === 'number' ? `Reviews · ${reviewCount}` : 'Reviews', value: 'reviews' },
+              { label: typeof reviewCount === 'number' ? `Reviews · ${reviewCount}` : t("ui.reviews"), value: 'reviews' },
             ]}
             value={tab}
             onChange={setTab}
@@ -327,38 +327,38 @@ export default function ProviderDetailScreen() {
                     <Sparkles size={16} color={colors.primaryDark} />
                   </View>
                   <View style={{ flex: 1, gap: spacing.xs }}>
-                    <Text style={[typography.eyebrow, { color: colors.primary }]}>ABOUT</Text>
-                    <Text style={[typography.h3, { color: colors.text }]}>What you can expect</Text>
+                    <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.about')}</Text>
+                    <Text style={[typography.h3, { color: colors.text }]}>{t("ui.what-you-can-expect")}</Text>
                   </View>
                 </View>
                 <Text style={[typography.small, { color: colors.textSecondary }]}>
-                  {data.description || data.bio || 'This provider has not added a description yet. Send a free request to ask about their services and availability.'}
+                  {data.description || data.bio || t("ui.this-provider-has-not-added-a-description-ye")}
                 </Text>
               </Card>
 
               <View>
-                <SectionHeader title="Quick facts" subtitle="The details buyers check most" />
+                <SectionHeader title={t("ui.quick-facts")} subtitle={t("ui.the-details-buyers-check-most")} />
                 <Card variant="muted">
-                  <InfoRow icon={<MapPin size={16} color={colors.primary} />} label="Location" value={locationLabel ?? 'Not set'} />
-                  <InfoRow icon={<CalendarClock size={16} color={colors.primary} />} label="Availability" value={data.availability?.nextAvailableLabel ?? data.availability?.todayHours ?? data.availabilityStatus ?? 'Not set'} />
+                  <InfoRow icon={<MapPin size={16} color={colors.primary} />} label={t("ui.location")} value={locationLabel ?? t("provider.services.notSet")} />
+                  <InfoRow icon={<CalendarClock size={16} color={colors.primary} />} label={t("ui.availability")} value={data.availability?.nextAvailableLabel ?? data.availability?.todayHours ?? data.availabilityStatus ?? t("provider.services.notSet")} />
                   {data.serviceAreas?.length ? (
                     <InfoRow
                       icon={<Shield size={16} color={colors.primary} />}
-                      label="Service areas"
+                      label={t("ui.service-areas")}
                       value={data.serviceAreas.slice(0, 3).map((area) => area.label).filter(Boolean).join(', ') || `${data.serviceAreas.length} areas`}
                     />
                   ) : null}
-                  {activeOfferingName ? <InfoRow icon={<Sparkles size={16} color={colors.primary} />} label="Popular service" value={activeOfferingName} /> : null}
+                  {activeOfferingName ? <InfoRow icon={<Sparkles size={16} color={colors.primary} />} label={t("ui.popular-service")} value={activeOfferingName} /> : null}
                 </Card>
               </View>
 
               <View>
-                <SectionHeader title="How booking works" subtitle="No payment is taken on BII LocalFinder" />
+                <SectionHeader title={t("ui.how-booking-works")} subtitle={t("ui.no-payment-is-taken-on")} />
                 <Card>
                   {[
-                    { icon: MessageCircle, title: 'Send a free request', body: 'Tell the provider what you need and when.' },
-                    { icon: CalendarClock, title: 'Review the quote', body: 'Ask questions, then accept only if it fits.' },
-                    { icon: BadgeCheck, title: 'Book with confidence', body: 'Contact details unlock after acceptance.' },
+                    { icon: MessageCircle, title: t("ui.send-a-free-request"), body: t("ui.tell-the-provider-what-you-need-and-when") },
+                    { icon: CalendarClock, title: t("ui.review-the-quote"), body: t("ui.ask-questions-then-accept-only-if-it-fits") },
+                    { icon: BadgeCheck, title: t("ui.book-with-confidence"), body: t("ui.contact-details-unlock-after-acceptance") },
                   ].map((step, index) => (
                     <ProcessStep
                       key={step.title}
@@ -372,35 +372,14 @@ export default function ProviderDetailScreen() {
 
               {data.portfolios?.length ? (
                 <View>
-                  <SectionHeader title="Recent work" subtitle={`${data.portfolios.length} project${data.portfolios.length === 1 ? '' : 's'}`} />
-                  <View style={{ gap: spacing.sm }}>
-                    {data.portfolios.slice(0, 3).map((portfolio: ProviderPortfolio) => {
-                      const images = portfolio.images ?? [];
-                      return (
-                        <Card key={portfolio.id} variant="muted">
-                          {portfolio.title ? <Text style={[typography.bodyStrong, { color: colors.text }]}>{portfolio.title}</Text> : null}
-                          {portfolio.service?.name ? <Text style={[typography.caption, { color: colors.primary }]}>{formatServiceTitle(portfolio.service.name)}</Text> : null}
-                          {portfolio.description ? <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={3}>{portfolio.description}</Text> : null}
-                          {images.length ? (
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.portfolioImages}>
-                              {images.slice(0, 6).map((image) => {
-                                const uri = image.url ?? image.storageKey;
-                                if (!uri) return null;
-                                return <Image key={image.id} source={{ uri }} style={styles.portfolioImage} contentFit="cover" cachePolicy="memory-disk" />;
-                              })}
-                            </ScrollView>
-                          ) : null}
-                          {portfolio.isBeforeAfter ? <Badge label="Before & after" tone="accent" /> : null}
-                        </Card>
-                      );
-                    })}
-                  </View>
+                  <SectionHeader title={t("ui.recent-work")} subtitle={`${data.portfolios.length} project${data.portfolios.length === 1 ? '' : 's'}`} />
+                  <ProviderPortfolioGallery projects={data.portfolios.slice(0, 3)} />
                 </View>
               ) : null}
 
               {data.experiences?.length ? (
                 <View>
-                  <SectionHeader title="Experience" />
+                  <SectionHeader title={t("ui.experience")} />
                   <View style={{ gap: spacing.sm }}>
                     {data.experiences.map((experience: ProviderExperience) => {
                       const title = [experience.title, experience.company].filter(Boolean).join(' · ');
@@ -420,7 +399,7 @@ export default function ProviderDetailScreen() {
 
               {data.educations?.length ? (
                 <View>
-                  <SectionHeader title="Education" />
+                  <SectionHeader title={t("ui.education")} />
                   <View style={{ gap: spacing.sm }}>
                     {data.educations.map((education: ProviderEducation) => {
                       const title = [education.degree, education.fieldOfStudy].filter(Boolean).join(' in ') || education.school;
@@ -443,8 +422,8 @@ export default function ProviderDetailScreen() {
           {tab === 'services' ? (
             <>
               <Card variant="muted">
-                <SectionHeader title="Choose a service" subtitle="Your selection is included in the request" />
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>{activeOfferingName ?? 'Custom service request'}</Text>
+                <SectionHeader title={t("requests.simple.selectService")} subtitle={t("ui.your-selection-is-included-in")} />
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>{activeOfferingName ?? t("ui.custom-service-request")}</Text>
                 <Text style={[typography.small, { color: colors.primaryDark }]}>{pricingLabel(activeOffering)}</Text>
               </Card>
 
@@ -464,10 +443,10 @@ export default function ProviderDetailScreen() {
               />
 
               <View>
-                <SectionHeader title="Availability" />
+                <SectionHeader title={t("ui.availability")} />
                 <Card variant="muted">
                   <View style={styles.row}>
-                    <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Current status</Text>
+                    <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{t("ui.current-status")}</Text>
                     <AvailabilityBadge status={data.availabilityStatus} />
                   </View>
                   <AvailabilityDetails
@@ -481,7 +460,7 @@ export default function ProviderDetailScreen() {
 
           {tab === 'reviews' ? (
             <View>
-              <SectionHeader title="Client reviews" subtitle={typeof reviewCount === 'number' ? `${reviewCount} total` : 'Not enough data yet'} />
+              <SectionHeader title={t("ui.client-reviews")} subtitle={typeof reviewCount === 'number' ? `${reviewCount} total` : t("providerCard.noRating")} />
               {summary ? (
                 <Card variant="muted">
                   <View style={styles.reviewHero}>
@@ -497,13 +476,13 @@ export default function ProviderDetailScreen() {
                           />
                         ))}
                       </View>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>Only clients with completed bookings can review.</Text>
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.only-clients-with-completed-bookings")}</Text>
                     </View>
                   </View>
                   <View style={styles.summaryGrid}>
-                    <SummaryStat label="Reviews" value={String(summary.total ?? 0)} />
-                    <SummaryStat label="Verified" value={summary.verifiedCount != null ? String(summary.verifiedCount) : '—'} />
-                    <SummaryStat label="With photos" value={summary.withPhotosCount != null ? String(summary.withPhotosCount) : '—'} />
+                    <SummaryStat label={t("ui.reviews")} value={String(summary.total ?? 0)} />
+                    <SummaryStat label={t("messaging.verified")} value={summary.verifiedCount != null ? String(summary.verifiedCount) : '—'} />
+                    <SummaryStat label={t("ui.with-photos")} value={summary.withPhotosCount != null ? String(summary.withPhotosCount) : '—'} />
                   </View>
                   {distribution.length ? (
                     <View style={styles.summaryRows}>
@@ -528,7 +507,7 @@ export default function ProviderDetailScreen() {
                 </Card>
               ) : null}
               {reviews.isError ? (
-                <ErrorState message="Reviews could not be loaded." onRetry={() => void reviews.refetch()} />
+                <ErrorState message={t("ui.reviews-could-not-be-loaded")} onRetry={() => void reviews.refetch()} />
               ) : reviews.isLoading ? (
                 <ListSkeleton rows={2} />
               ) : reviews.data?.items.length ? (
@@ -536,14 +515,14 @@ export default function ProviderDetailScreen() {
                   {reviews.data.items.slice(0, 5).map((review) => <ReviewCard key={review.id} review={review} />)}
                 </View>
               ) : (
-                <EmptyState title="No reviews yet" message="Reviews appear here after completed bookings." />
+                <EmptyState title={t("ui.no-reviews-yet")} message={t("ui.reviews-appear-here-after-completed")} />
               )}
             </View>
           ) : null}
         </View>
       </ScrollView>
 
-      <BottomSheet visible={showContact} title="Contact details" onClose={() => setShowContact(false)}>
+      <BottomSheet visible={showContact} title={t("ui.contact-details")} onClose={() => setShowContact(false)}>
         <View style={{ gap: spacing.md }}>
           {contactDetails?.phone ? (
             <Button
@@ -562,7 +541,7 @@ export default function ProviderDetailScreen() {
             />
           ) : null}
           {!contactDetails?.phone && !contactDetails?.email ? (
-            <Text style={[typography.small, { color: colors.textMuted }]}>No contact details are available yet.</Text>
+            <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.no-contact-details-are-available")}</Text>
           ) : null}
         </View>
       </BottomSheet>
@@ -575,11 +554,11 @@ export default function ProviderDetailScreen() {
         />
         <IconButton
           icon={<MessageCircle size={20} />}
-          label="Message provider"
+          label={t("ui.message-provider")}
           onPress={handleMessageProvider}
           disabled={authStatus === 'loading' || messageMutation.isPending}
         />
-        <IconButton icon={<Phone size={20} />} label="View contact details" onPress={() => contactMutation.mutate()} disabled={contactMutation.isPending} />
+        <IconButton icon={<Phone size={20} />} label={t("ui.view-contact-details")} onPress={() => contactMutation.mutate()} disabled={contactMutation.isPending} />
       </View>
     </Screen>
   );
@@ -673,8 +652,6 @@ const styles = StyleSheet.create({
   summaryStat: { flex: 1, minWidth: 72, borderWidth: 1, borderRadius: radius.sm, padding: spacing.sm, gap: spacing.xs },
   summaryRows: { gap: spacing.xs },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
-  portfolioImages: { gap: spacing.sm },
-  portfolioImage: { width: 118, height: 92, borderRadius: radius.sm },
   actionBar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1 },
   pressed: { opacity: 0.72 },
 });

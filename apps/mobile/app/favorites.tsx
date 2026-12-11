@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Heart } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
@@ -16,6 +17,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/metrics';
 
 export default function FavoritesScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
@@ -34,13 +36,17 @@ export default function FavoritesScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Favorites"
-        eyebrow="Saved providers"
-        subtitle={favorites.data?.length ? `${favorites.data.length} saved` : 'Providers you want to revisit'}
+        title={t("ui.favorites")}
+        eyebrow={t("ui.saved-providers")}
+        subtitle={
+          favorites.data?.length
+            ? t('favorites.savedCount', { count: favorites.data.length })
+            : t('ui.providers-you-want-to-revisit')
+        }
       />
       {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
       {favorites.isError ? (
-        <ErrorState message="Favorites could not be loaded." onRetry={() => void favorites.refetch()} />
+        <ErrorState message={t("ui.favorites-could-not-be-loaded")} onRetry={() => void favorites.refetch()} />
       ) : favorites.isPending ? (
         <ListSkeleton rows={4} />
       ) : favorites.data?.length ? (
@@ -60,9 +66,9 @@ export default function FavoritesScreen() {
       ) : (
         <EmptyState
           icon={<Heart size={28} color={colors.primary} />}
-          title="No favorites yet"
-          message="Tap the heart on a provider profile to save them here."
-          actionLabel="Browse providers"
+          title={t("ui.no-favorites-yet")}
+          message={t("ui.tap-the-heart-on-a")}
+          actionLabel={t("messaging.browseProviders")}
           onAction={() => router.push('/explore')}
         />
       )}

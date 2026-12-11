@@ -184,11 +184,11 @@ export default function MessagesScreen() {
             const last = conversation.lastMessage;
             const preview = last?.body
               ? truncate(last.body, 80)
-              : last?.kind === 'PRICE_OFFER'
+              : last?.kind === t("ui.price-offer-2")
                 ? t('pricing.servicePriceOffer')
-                : last?.kind === 'PRICE_AGREEMENT'
+                : last?.kind === t("ui.price-agreement-2")
                   ? t('pricing.priceAgreed')
-                  : last?.kind === 'BOOKING_CONFIRMED'
+                  : last?.kind === t("ui.booking-confirmed-3")
                     ? t('pricing.bookingConfirmed')
                     : last?.attachments?.length
                       ? t('messaging.attachmentPreview')

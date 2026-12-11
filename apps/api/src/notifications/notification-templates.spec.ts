@@ -26,4 +26,26 @@ describe('translateNotification request submission copy', () => {
     expect(copy.title).toBe('Icyifuzo cyawe cyoherejwe!');
     expect(copy.body).toContain('amazi');
   });
+
+  it.each(['sw', 'es'] as const)('uses %s copy and keeps placeholders filled', (locale) => {
+    const copy = translateNotification({
+      type: 'SERVICE_REQUEST_SUBMITTED',
+      title: 'fallback title',
+      data: { serviceName: 'plumbing' },
+      locale,
+    });
+    expect(copy.title).not.toBe('Your request has been sent!');
+    expect(copy.body).toContain('plumbing');
+    expect(copy.body).not.toContain('{serviceName}');
+  });
+
+  it('falls back to English for an unknown locale', () => {
+    const copy = translateNotification({
+      type: 'SERVICE_REQUEST_SUBMITTED',
+      title: 'fallback title',
+      data: { serviceName: 'plumbing' },
+      locale: 'de',
+    });
+    expect(copy.title).toBe('Your request has been sent!');
+  });
 });

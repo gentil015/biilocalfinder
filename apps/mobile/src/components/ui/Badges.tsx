@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -81,13 +82,14 @@ export function VerificationBadge({
   status: VerificationStatus;
   adminVerified?: boolean;
 }) {
+  const { t } = useI18n();
   const label: Record<VerificationStatus, string> = {
-    UNVERIFIED: 'Not verified',
-    PENDING: 'Verification pending',
-    VERIFIED: 'Verified',
-    REJECTED: 'Verification rejected',
-    SUSPENDED: 'Verification suspended',
-    EXPIRED: 'Verification expired',
+    UNVERIFIED: t('verification.notVerified'),
+    PENDING: t('verification.pending'),
+    VERIFIED: t('verification.verified'),
+    REJECTED: t('verification.rejected'),
+    SUSPENDED: t('verification.suspended'),
+    EXPIRED: t('verification.expired'),
   };
   const tone =
     status === 'VERIFIED'
@@ -102,7 +104,7 @@ export function VerificationBadge({
   return (
     <View style={styles.verificationBadges}>
       <Badge label={label[status] ?? label.UNVERIFIED} tone={tone} />
-      {adminVerified ? <Badge label="Admin verified" tone="accent" /> : null}
+      {adminVerified ? <Badge label={t("ui.admin-verified")} tone="accent" /> : null}
     </View>
   );
 }
@@ -124,10 +126,11 @@ export function AvailabilityDetails({
   nextAvailableLabel?: string | null;
   todayHours?: string | null;
 }) {
+  const { t } = useI18n();
   const { colors, typography } = useTheme();
   const lines = [nextAvailableLabel, todayHours ? `Today: ${todayHours}` : null].filter(Boolean);
   if (!lines.length) {
-    return <Text style={[typography.caption, { color: colors.textMuted }]}>Not enough data yet</Text>;
+    return <Text style={[typography.caption, { color: colors.textMuted }]}>{t("providerCard.noRating")}</Text>;
   }
   return (
     <View style={styles.row}>

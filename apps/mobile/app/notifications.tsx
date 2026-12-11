@@ -149,7 +149,7 @@ export default function NotificationsScreen() {
       <AppScreenHeader
         title={t('notifications.title')}
         eyebrow={unread ? t('messaging.unread', { count: unread }) : t('notifications.inbox')}
-        subtitle="Activity across your marketplace"
+        subtitle={t("ui.activity-across-your-marketplace")}
         action={
           unread ? (
             <Button
@@ -210,7 +210,7 @@ export default function NotificationsScreen() {
             />
           </ScrollView>
           {notifications.isError ? (
-            <ErrorState message="Notifications could not be loaded." onRetry={() => void notifications.refetch()} />
+            <ErrorState message={t("ui.notifications-could-not-be-loaded")} onRetry={() => void notifications.refetch()} />
           ) : notifications.isPending ? (
             <ListSkeleton rows={4} />
           ) : grouped.length ? (
@@ -234,13 +234,13 @@ export default function NotificationsScreen() {
                           <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={1}>
                             {item.title}
                           </Text>
-                          {!item.readAt ? <Badge label="New" tone="accent" /> : null}
+                          {!item.readAt ? <Badge label={t("provider.requests.tab.new")} tone="accent" /> : null}
                         </View>
                         {item.body ? <Text style={[typography.small, { color: colors.textMuted }]}>{item.body}</Text> : null}
                         <View style={styles.meta}>
                           <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(item.createdAt)}</Text>
                           {route ? (
-                            <Text style={[typography.caption, { color: colors.primaryDark }]}>Open</Text>
+                            <Text style={[typography.caption, { color: colors.primaryDark }]}>{t("ui.open")}</Text>
                           ) : null}
                         </View>
                         <View style={styles.actions}>
@@ -259,7 +259,7 @@ export default function NotificationsScreen() {
               </View>
             ))
           ) : (
-            <EmptyState icon={<Bell size={28} color={colors.primary} />} title={t('notifications.empty')} message="New activity will show up here." />
+            <EmptyState icon={<Bell size={28} color={colors.primary} />} title={t('notifications.empty')} message={t("ui.new-activity-will-show-up")} />
           )}
         </View>
       ) : preferences.isError || settings.isError ? (
@@ -278,7 +278,7 @@ export default function NotificationsScreen() {
             />
           </Card>
           <Card>
-            <SectionHeader title={t('notifications.quietHours')} subtitle="Non-urgent channels are delayed during this window." />
+            <SectionHeader title={t('notifications.quietHours')} subtitle={t("ui.non-urgent-channels-are-delayed")} />
             <View style={styles.prefRow}>
               <Text style={[typography.small, { color: colors.textSecondary }]}>{t('notifications.quietHours')}</Text>
               <Switch
@@ -307,7 +307,7 @@ export default function NotificationsScreen() {
               style={[styles.input, { borderColor: colors.border, color: colors.text }]}
             />
           </Card>
-          <SectionHeader title="Delivery channels" subtitle="Choose how you hear about each kind of activity." />
+          <SectionHeader title={t("ui.delivery-channels")} subtitle={t("ui.choose-how-you-hear-about")} />
           {preferences.data?.map((preference) => (
             <Card key={preference.category}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>
@@ -337,7 +337,7 @@ export default function NotificationsScreen() {
             </Card>
           ))}
           {!preferences.data?.length ? (
-            <EmptyState title="No preferences yet" message="Notification channels will appear once they are configured." />
+            <EmptyState title={t("ui.no-preferences-yet")} message={t("ui.notification-channels-will-appear-once")} />
           ) : null}
         </View>
       )}

@@ -18,7 +18,7 @@ export function QuoteThread({
   onChanged: () => void;
   onAccepted?: (booking: any) => void;
 }) {
-  const { t, translateMessage: tr } = useI18n();
+  const { t, translateMessage: tr, formats } = useI18n();
   const [counterPrice, setCounterPrice] = useState('');
   const [counterMessage, setCounterMessage] = useState('');
   const [counterDate, setCounterDate] = useState('');
@@ -34,8 +34,8 @@ export function QuoteThread({
 
   const terms: [string, string][] = [
     ...(quote.estimatedDuration ? ([[tr('Duration'), quote.estimatedDuration]] as [string, string][]) : []),
-    ...(quote.proposedDate ? ([[tr('Proposed'), new Date(quote.proposedDate).toLocaleDateString()]] as [string, string][]) : []),
-    ...(quote.expiresAt ? ([[tr('Expires'), new Date(quote.expiresAt).toLocaleDateString()]] as [string, string][]) : []),
+    ...(quote.proposedDate ? ([[tr('Proposed'), formats.date(quote.proposedDate)]] as [string, string][]) : []),
+    ...(quote.expiresAt ? ([[tr('Expires'), formats.date(quote.expiresAt)]] as [string, string][]) : []),
   ];
 
   async function run(action: () => Promise<any>) {
@@ -60,7 +60,7 @@ export function QuoteThread({
             {viewerRole === 'CLIENT' ? quote.provider?.businessName : tr('Your quote')}
           </p>
           <p className="mt-1.5 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
-            {Number(quote.price).toLocaleString()}
+            {formats.number(Number(quote.price))}
             <span className="ml-1.5 text-sm font-bold text-ink-400">{quote.currency}</span>
           </p>
         </div>
@@ -181,9 +181,9 @@ export function QuoteThread({
                       </span>{' '}
                       {tr('proposed')}{' '}
                       <span className="font-bold tabular text-ink-950">
-                        {Number(rev.price).toLocaleString()} {quote.currency}
+                        {formats.number(Number(rev.price))} {quote.currency}
                       </span>
-                      {rev.proposedDate && <span className="text-ink-500"> · {new Date(rev.proposedDate).toLocaleDateString()}</span>}
+                      {rev.proposedDate && <span className="text-ink-500"> · {formats.date(rev.proposedDate)}</span>}
                       {rev.message && <span className="text-ink-500"> — &ldquo;{rev.message}&rdquo;</span>}
                     </span>
                   </span>
@@ -210,7 +210,7 @@ export function QuoteThread({
                 <p className="text-sm font-semibold text-warning-800">
                   {tr('They countered at')}{' '}
                   <span className="tabular">
-                    {Number(latestPendingRevision.price).toLocaleString()} {quote.currency}
+                    {formats.number(Number(latestPendingRevision.price))} {quote.currency}
                   </span>
                 </p>
                 {latestPendingRevision.message && (

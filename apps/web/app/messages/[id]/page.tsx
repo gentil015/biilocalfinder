@@ -27,13 +27,17 @@ function sameDay(a: Date, b: Date) {
   );
 }
 
-function dayLabel(date: Date, tr: (message: string) => string) {
+function dayLabel(
+  date: Date,
+  tr: (message: string) => string,
+  formatDate: (value: Date | string | number, options?: Intl.DateTimeFormatOptions) => string,
+) {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
   if (sameDay(date, today)) return tr('Today');
   if (sameDay(date, yesterday)) return tr('Yesterday');
-  return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 function senderName(m: any, mine: boolean, tr: (message: string) => string) {
@@ -84,7 +88,7 @@ function PriceOfferCard({
   onAccept: () => void;
   onSuggest: (price: string, note: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, formats } = useI18n();
   const money = useMoneyLabel();
   const [suggesting, setSuggesting] = useState(false);
   const [price, setPrice] = useState('');
@@ -211,7 +215,7 @@ function agreementFromMessage(message: any) {
 }
 
 export default function ConversationThreadPage() {
-  const { t, translateMessage: tr } = useI18n();
+  const { t, translateMessage: tr, formats } = useI18n();
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
   const [messages, setMessages] = useState<any[]>([]);
@@ -438,10 +442,10 @@ export default function ConversationThreadPage() {
       const d = new Date(m.createdAt);
       const last = out[out.length - 1];
       if (last && sameDay(new Date(last.items[0].createdAt), d)) last.items.push(m);
-      else out.push({ label: dayLabel(d, tr), items: [m] });
+      else out.push({ label: dayLabel(d, tr, formats.date), items: [m] });
     }
     return out;
-  }, [messages, tr]);
+  }, [messages, tr, formats.date]);
 
   const counterpart = useMemo(() => {
     // Prefer the participant record: it is correct even before the other side

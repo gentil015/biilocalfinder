@@ -51,7 +51,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
     async recomputeProvider(db, providerId, now = new Date()) {
         const provider = await db.provider.findUnique({
             where: { id: providerId },
-            select: { id: true, user: { select: { phoneVerified: true } } },
+            select: { id: true },
         });
         if (!provider)
             return null;
@@ -59,7 +59,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
             where: { providerId, type: { in: verification_constants_1.PROVIDER_LEVEL_TYPES } },
             select: { type: true, status: true, expiresAt: true, updatedAt: true },
         });
-        const state = (0, verification_status_1.computeProviderVerification)(records, { phoneVerified: provider.user.phoneVerified, now });
+        const state = (0, verification_status_1.computeProviderVerification)(records, { now });
         await db.provider.update({
             where: { id: providerId },
             data: {
@@ -82,7 +82,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
             throw new common_1.ForbiddenException('Provider profile not found');
         return this.prisma.provider.findUniqueOrThrow({
             where: { id: resolved.id },
-            include: { user: { select: { emailVerified: true, phoneVerified: true, phone: true } } },
+            include: { user: { select: { emailVerified: true, phone: true } } },
         });
     }
     async uploadDocument(userId, file) {
@@ -203,10 +203,6 @@ let VerificationService = VerificationService_1 = class VerificationService {
         ]);
         const renewalCutoff = (0, verification_constants_1.addDays)(now, verification_constants_1.RENEWAL_WINDOW_DAYS);
         const nextSteps = [];
-        if (!provider.user.phone)
-            nextSteps.push('ADD_PHONE');
-        else if (!provider.user.phoneVerified)
-            nextSteps.push('VERIFY_PHONE');
         if (!provider.user.emailVerified)
             nextSteps.push('VERIFY_EMAIL');
         const forType = (t) => records.filter((r) => r.type === t && r.serviceOfferingId === null);
@@ -222,7 +218,6 @@ let VerificationService = VerificationService_1 = class VerificationService {
             identityVerified: provider.identityVerified,
             businessVerified: provider.businessVerified,
             expiresAt: provider.verificationExpiresAt,
-            phoneVerified: provider.user.phoneVerified,
             emailVerified: provider.user.emailVerified,
             hasPhone: !!provider.user.phone,
             nextSteps,
@@ -262,7 +257,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
                 include: {
                     ...RECORD_INCLUDE,
                     provider: {
-                        select: { id: true, businessName: true, user: { select: { firstName: true, lastName: true, phoneVerified: true, emailVerified: true } } },
+                        select: { id: true, businessName: true, user: { select: { firstName: true, lastName: true, emailVerified: true } } },
                     },
                 },
             }),
@@ -281,7 +276,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
                         id: true,
                         businessName: true,
                         verificationStatus: true,
-                        user: { select: { firstName: true, lastName: true, email: true, phone: true, phoneVerified: true, emailVerified: true } },
+                        user: { select: { firstName: true, lastName: true, email: true, phone: true, emailVerified: true } },
                     },
                 },
             },
@@ -461,13 +456,10 @@ let VerificationService = VerificationService_1 = class VerificationService {
     async adminVerifyProvider(adminId, providerId, note, now = new Date()) {
         const provider = await this.prisma.provider.findUnique({
             where: { id: providerId },
-            select: { id: true, userId: true, user: { select: { phoneVerified: true } } },
+            select: { id: true, userId: true },
         });
         if (!provider)
             throw new common_1.NotFoundException('Provider not found');
-        if (!provider.user.phoneVerified) {
-            throw new common_1.BadRequestException('The provider must verify their phone number before the badge can be granted');
-        }
         const records = await this.prisma.verificationRecord.findMany({
             where: { providerId, type: { in: verification_constants_1.PROVIDER_LEVEL_TYPES }, serviceOfferingId: null },
             orderBy: { submittedAt: 'desc' },

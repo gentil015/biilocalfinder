@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Bookmark, Building2, FileText, Flag, Heart, LogOut, MapPin, Scale, Settings2, ShieldCheck, Sparkles, UserPlus, UserRound } from '@/src/components/icons';
@@ -45,6 +46,7 @@ function MenuSection({ title, subtitle, children }: { title: string; subtitle?: 
 }
 
 export default function CustomerProfileScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -86,8 +88,8 @@ export default function CustomerProfileScreen() {
       await refreshUser();
       await queryClient.invalidateQueries({ queryKey: ['client-profile'] });
       setEditing(false);
-      setNotice({ message: 'Profile updated.', tone: 'success' });
-      showToast('Profile updated.', 'success');
+      setNotice({ message: t("ui.profile-updated"), tone: 'success' });
+      showToast(t("ui.profile-updated"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -101,7 +103,7 @@ export default function CustomerProfileScreen() {
   const confirmSignOut = async () => {
     setSignOutOpen(false);
     await signOut();
-    showToast('Signed out.', 'success');
+    showToast(t("ui.signed-out"), 'success');
   };
 
   const iconColor = colors.primaryDark;
@@ -116,11 +118,11 @@ export default function CustomerProfileScreen() {
           <View style={styles.heroTop}>
             <View style={styles.brandRow}>
               <View style={styles.brandDot} />
-              <Text style={[typography.eyebrow, { color: colors.white }]}>MY PROFILE</Text>
+              <Text style={[typography.eyebrow, { color: colors.white }]}>{t("ui.my-profile")}</Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Account and preferences"
+              accessibilityLabel={t("ui.account-and-preferences")}
               onPress={() => router.push('/account')}
               style={({ pressed }) => [styles.heroAction, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, elevation.subtle, pressed && styles.pressed]}
             >
@@ -135,7 +137,7 @@ export default function CustomerProfileScreen() {
             <View style={styles.identity}>
               <View style={styles.badges}>
                 <Badge label={user?.role ?? 'CLIENT'} tone="accent" />
-                {user?.emailVerified ? <Badge label="Email verified" tone="success" /> : null}
+                {user?.emailVerified ? <Badge label={t("ui.email-verified")} tone="success" /> : null}
               </View>
               <Text style={[typography.h1, { color: colors.white }]} numberOfLines={2}>
                 {user?.firstName} {user?.lastName}
@@ -147,12 +149,12 @@ export default function CustomerProfileScreen() {
           {!editing ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Edit profile"
+              accessibilityLabel={t("ui.edit-profile")}
               onPress={() => setEditing(true)}
               style={({ pressed }) => [styles.heroPrimary, { backgroundColor: colors.gold }, pressed && styles.pressed]}
             >
               <UserRound size={16} color={colors.primaryDark} />
-              <Text style={[typography.button, { color: colors.primaryDark }]}>Edit profile</Text>
+              <Text style={[typography.button, { color: colors.primaryDark }]}>{t("ui.edit-profile")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -162,7 +164,7 @@ export default function CustomerProfileScreen() {
         <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
         {profile.isError ? (
-          <ErrorState message="Your profile could not be loaded." onRetry={() => void profile.refetch()} />
+          <ErrorState message={t("ui.your-profile-could-not-be")} onRetry={() => void profile.refetch()} />
         ) : profile.isPending ? (
           <>
             <ProfileSkeleton />
@@ -173,53 +175,53 @@ export default function CustomerProfileScreen() {
             {editing ? (
               <Card style={styles.editCard}>
                 <View style={styles.form}>
-                  <FormInput label="First name" control={control} name="firstName" />
-                  <FormInput label="Last name" control={control} name="lastName" />
-                  <FormInput label="Phone" control={control} name="phone" keyboardType="phone-pad" />
-                  <FormInput label="Bio" control={control} name="bio" multiline numberOfLines={3} />
+                  <FormInput label={t("ui.first-name")} control={control} name="firstName" />
+                  <FormInput label={t("ui.last-name")} control={control} name="lastName" />
+                  <FormInput label={t("ui.phone")} control={control} name="phone" keyboardType="phone-pad" />
+                  <FormInput label={t("ui.bio")} control={control} name="bio" multiline numberOfLines={3} />
                   <View style={styles.actions}>
-                    <Button label="Save" onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} />
-                    <Button label="Cancel" variant="secondary" onPress={() => setEditing(false)} />
+                    <Button label={t("ui.save")} onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} />
+                    <Button label={t("messaging.cancel")} variant="secondary" onPress={() => setEditing(false)} />
                   </View>
                 </View>
               </Card>
             ) : null}
 
-            <MenuSection title="Saved for later" subtitle="Pick up where you left off.">
-              <MenuRow icon={<Heart size={18} color={iconColor} />} label="Favorites" onPress={() => router.push('/favorites')} />
-              <MenuRow icon={<Bookmark size={18} color={iconColor} />} label="Saved searches" onPress={() => router.push('/saved-searches')} />
-              <MenuRow icon={<Scale size={18} color={iconColor} />} label="Compare providers" onPress={() => router.push('/compare')} />
+            <MenuSection title={t("ui.saved-for-later")} subtitle={t("ui.pick-up-where-you-left")}>
+              <MenuRow icon={<Heart size={18} color={iconColor} />} label={t("ui.favorites")} onPress={() => router.push('/favorites')} />
+              <MenuRow icon={<Bookmark size={18} color={iconColor} />} label={t("ui.saved-searches")} onPress={() => router.push('/saved-searches')} />
+              <MenuRow icon={<Scale size={18} color={iconColor} />} label={t("ui.compare-providers")} onPress={() => router.push('/compare')} />
             </MenuSection>
 
-            <MenuSection title="Support and safety" subtitle="Get help and manage what you send.">
-              <MenuRow icon={<Sparkles size={18} color={iconColor} />} label="Ask BII Assistant" onPress={() => router.push('/assistant')} />
-              <MenuRow icon={<FileText size={18} color={iconColor} />} label="Disputes" onPress={() => router.push('/disputes')} />
-              <MenuRow icon={<Flag size={18} color={iconColor} />} label="My reports" onPress={() => router.push('/reports')} />
+            <MenuSection title={t("ui.support-and-safety")} subtitle={t("ui.get-help-and-manage-what")}>
+              <MenuRow icon={<Sparkles size={18} color={iconColor} />} label={t("ui.ask-bii-assistant")} onPress={() => router.push('/assistant')} />
+              <MenuRow icon={<FileText size={18} color={iconColor} />} label={t("ui.disputes")} onPress={() => router.push('/disputes')} />
+              <MenuRow icon={<Flag size={18} color={iconColor} />} label={t("ui.my-reports")} onPress={() => router.push('/reports')} />
             </MenuSection>
 
-            <MenuSection title="Preferences" subtitle="Account details and how we contact you.">
-              <MenuRow icon={<Settings2 size={18} color={iconColor} />} label="Account & preferences" onPress={() => router.push('/account')} />
-              <MenuRow icon={<Bell size={18} color={iconColor} />} label="Notification settings" value="Preferences" onPress={() => router.push('/notifications?tab=preferences')} />
-              <MenuRow icon={<MapPin size={18} color={iconColor} />} label="Saved location" onPress={() => router.push('/location')} />
-              <MenuRow icon={<ShieldCheck size={18} color={iconColor} />} label="Verify email" onPress={() => router.push('/verify-email')} />
+            <MenuSection title={t("settings.preferences")} subtitle={t("ui.account-details-and-how-we")}>
+              <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t("ui.account-preferences")} onPress={() => router.push('/account')} />
+              <MenuRow icon={<Bell size={18} color={iconColor} />} label={t("ui.notification-settings")} value={t("settings.preferences")} onPress={() => router.push('/notifications?tab=preferences')} />
+              <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t("ui.saved-location")} onPress={() => router.push('/location')} />
+              <MenuRow icon={<ShieldCheck size={18} color={iconColor} />} label={t("ui.verify-email")} onPress={() => router.push('/verify-email')} />
               {user?.role === 'CLIENT' ? (
-                <MenuRow icon={<UserPlus size={18} color={iconColor} />} label="Become a provider" onPress={() => router.push('/become-provider')} />
+                <MenuRow icon={<UserPlus size={18} color={iconColor} />} label={t("ui.become-a-provider")} onPress={() => router.push('/become-provider')} />
               ) : null}
             </MenuSection>
 
             {user?.role === 'PROVIDER' ? (
-              <MenuSection title="Experience">
+              <MenuSection title={t("ui.experience")}>
                 <MenuRow
                   icon={<Building2 size={18} color={iconColor} />}
-                  label={activeExperience === 'provider' ? 'Switch to customer mode' : 'Switch to provider mode'}
-                  value={activeExperience === 'provider' ? 'Provider' : 'Customer'}
+                  label={activeExperience === 'provider' ? t("ui.switch-to-customer-mode") : t("ui.switch-to-provider-mode")}
+                  value={activeExperience === 'provider' ? t("provider.requests.eyebrow") : t("ui.customer")}
                   onPress={() => void switchExperience()}
                 />
               </MenuSection>
             ) : null}
 
             <Button
-              label="Sign out"
+              label={t("ui.sign-out")}
               variant="secondary"
               icon={<LogOut size={16} color={iconColor} />}
               onPress={() => setSignOutOpen(true)}
@@ -231,10 +233,10 @@ export default function CustomerProfileScreen() {
 
       <ConfirmDialog
         visible={signOutOpen}
-        title="Sign out?"
-        message="You will need to sign in again to continue."
-        confirmLabel="Sign out"
-        cancelLabel="Stay signed in"
+        title={t("ui.sign-out-2")}
+        message={t("ui.you-will-need-to-sign")}
+        confirmLabel={t("ui.sign-out")}
+        cancelLabel={t("ui.stay-signed-in")}
         destructive
         onConfirm={() => void confirmSignOut()}
         onCancel={() => setSignOutOpen(false)}

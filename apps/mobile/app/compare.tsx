@@ -1,3 +1,4 @@
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Scale } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -23,15 +24,15 @@ type CompareAvailability = NonNullable<CompareProvider['availability']> & { toda
 
 type CompareRow = {
   key: string;
-  label: string;
-  render: (provider: CompareProvider) => ReactNode;
+  labelKey: TranslationKey;
+  render: (provider: CompareProvider, t: ReturnType<typeof useI18n>['t']) => ReactNode;
 };
 
 const ROWS: CompareRow[] = [
   {
     key: 'rating',
-    label: 'Rating',
-    render: (provider) => (
+    labelKey: 'compare.rating',
+    render: (provider, t) => (
       <CellText>
         {typeof provider.rating === 'number' && Number.isFinite(provider.rating) && provider.rating > 0
           ? `${provider.rating.toFixed(1)}${typeof provider.reviewCount === 'number' ? ` (${provider.reviewCount})` : ''}`
@@ -41,62 +42,62 @@ const ROWS: CompareRow[] = [
   },
   {
     key: 'reviews',
-    label: 'Reviews',
-    render: (provider) => (
+    labelKey: 'compare.reviews',
+    render: (provider, t) => (
       <CellText>{typeof provider.reviewCount === 'number' ? String(provider.reviewCount) : '—'}</CellText>
     ),
   },
   {
     key: 'verifiedReviews',
-    label: 'Verified reviews',
-    render: (provider) => (
+    labelKey: 'compare.verifiedReviews',
+    render: (provider, t) => (
       <CellText>{provider.verifiedReviewCount != null ? String(provider.verifiedReviewCount) : '—'}</CellText>
     ),
   },
   {
     key: 'responseRate',
-    label: 'Response rate',
-    render: (provider) => {
+    labelKey: 'compare.responseRate',
+    render: (provider, t) => {
       const percentage = provider.responseRateSummary?.percentage;
       return <CellText>{percentage != null ? `${Math.round(percentage)}%` : '—'}</CellText>;
     },
   },
   {
     key: 'jobs',
-    label: 'Completed jobs',
-    render: (provider) => (
+    labelKey: 'compare.completedJobs',
+    render: (provider, t) => (
       <CellText>{typeof provider.completedJobCount === 'number' ? String(provider.completedJobCount) : '—'}</CellText>
     ),
   },
   {
     key: 'experience',
-    label: 'Experience',
-    render: (provider) => (
+    labelKey: 'compare.experience',
+    render: (provider, t) => (
       <CellText>{typeof provider.yearsOfExperience === 'number' ? `${provider.yearsOfExperience} yrs` : '—'}</CellText>
     ),
   },
   {
     key: 'verification',
-    label: 'Verification',
-    render: (provider) => (
+    labelKey: 'compare.verification',
+    render: (provider, t) => (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Badge
           label={humanize(provider.verificationStatus ?? 'UNVERIFIED')}
           tone={provider.verificationStatus === 'VERIFIED' ? 'success' : 'neutral'}
         />
-        {provider.adminVerified ? <Badge label="Admin verified" tone="accent" /> : null}
+        {provider.adminVerified ? <Badge label={t('compare.adminVerified')} tone="accent" /> : null}
       </View>
     ),
   },
   {
     key: 'price',
-    label: 'Starting price',
-    render: (provider) => <CellText>{formatMoney(provider.startingPrice, provider.currency ?? DEFAULT_CURRENCY)}</CellText>,
+    labelKey: 'compare.startingPrice',
+    render: (provider, t) => <CellText>{formatMoney(provider.startingPrice, provider.currency ?? DEFAULT_CURRENCY)}</CellText>,
   },
   {
     key: 'availability',
-    label: 'Availability',
-    render: (provider) => {
+    labelKey: 'compare.availability',
+    render: (provider, t) => {
       const availability = provider.availability as CompareAvailability | null | undefined;
       const status = provider.availabilityStatus;
       return (
@@ -125,6 +126,7 @@ function CellText({ children }: { children: ReactNode }) {
 const browseRoute: Href = '/explore';
 
 export default function CompareScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const params = useLocalSearchParams<{ ids?: string }>();
   const router = useRouter();
@@ -144,21 +146,25 @@ export default function CompareScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Compare providers"
-        eyebrow="Side by side"
-        subtitle={ids.length >= 2 ? `${ids.length} providers selected` : 'Choose at least two providers'}
+        title={t("ui.compare-providers")}
+        eyebrow={t("ui.side-by-side")}
+        subtitle={
+          ids.length >= 2
+            ? t('compare.selectedCount', { count: ids.length })
+            : t('ui.choose-at-least-two-providers-2')
+        }
       />
 
       {ids.length < 2 ? (
         <EmptyState
           icon={<Scale size={24} color={colors.primaryDark} />}
-          title="Nothing to compare yet"
-          message="Choose at least two providers from search results to see their details side by side."
-          actionLabel="Browse providers"
+          title={t("ui.nothing-to-compare-yet")}
+          message={t("ui.choose-at-least-two-providers")}
+          actionLabel={t("messaging.browseProviders")}
           onAction={() => router.push(browseRoute)}
         />
       ) : comparison.isError ? (
-        <ErrorState message="Comparison could not be loaded." onRetry={() => void comparison.refetch()} />
+        <ErrorState message={t("ui.comparison-could-not-be-loaded")} onRetry={() => void comparison.refetch()} />
       ) : comparison.isPending ? (
         <View style={{ gap: spacing.sm }}>
           <Skeleton height={64} />
@@ -168,21 +174,21 @@ export default function CompareScreen() {
         </View>
       ) : !comparison.data?.length ? (
         <EmptyState
-          title="No providers to compare"
-          message="One of these providers is no longer available."
-          actionLabel="Browse providers"
+          title={t("ui.no-providers-to-compare")}
+          message={t("ui.one-of-these-providers-is")}
+          actionLabel={t("messaging.browseProviders")}
           onAction={() => router.push(browseRoute)}
         />
       ) : (
         <View style={{ gap: spacing.md }}>
           <Text style={[typography.small, { color: colors.textMuted }]}>
-            {comparison.data.length} providers compared. Scroll sideways to see every column.
+            {comparison.data.length} {t("ui.providers-compared-scroll-sideways-to")}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.table}>
             <Card variant="muted" style={styles.tableCard}>
               <View style={[styles.row, { borderBottomColor: colors.border, borderBottomWidth: borderWidth.thin }]}>
                 <View style={styles.labelCell}>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>Provider</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{t("provider.requests.eyebrow")}</Text>
                 </View>
                 {comparison.data.map((provider) => (
                   <PressableCell
@@ -205,18 +211,18 @@ export default function CompareScreen() {
               {ROWS.map((row) => (
                 <View key={row.key} style={[styles.row, { borderBottomColor: colors.border, borderBottomWidth: borderWidth.thin }]}>
                   <View style={styles.labelCell}>
-                    <Text style={[typography.caption, { color: colors.textSecondary }]}>{row.label}</Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary }]}>{t(row.labelKey)}</Text>
                   </View>
                   {comparison.data.map((provider) => (
                     <View key={provider.id} style={styles.cell}>
-                      {row.render(provider)}
+                      {row.render(provider, t)}
                     </View>
                   ))}
                 </View>
               ))}
             </Card>
           </ScrollView>
-          <Button label="Browse more providers" variant="secondary" onPress={() => router.push(browseRoute)} />
+          <Button label={t("ui.browse-more-providers")} variant="secondary" onPress={() => router.push(browseRoute)} />
         </View>
       )}
     </Screen>

@@ -39,6 +39,17 @@ function safeTimeFormat(date: Date, locales: string[], options: Intl.DateTimeFor
   return date.toISOString().slice(11, 16);
 }
 
+let formattingLocale: string | null = null;
+
+/** Keep shared date/time helpers in sync with the language chosen in the app. */
+export function setFormattingLocale(locale: string | null) {
+  formattingLocale = locale;
+}
+
+function dateLocales(): string[] {
+  return formattingLocale ? [formattingLocale, 'en-RW', 'en-US'] : ['en-RW', 'en-US'];
+}
+
 const CURRENCY_LOCALE: Record<string, string> = {
   RWF: 'en-RW', KES: 'en-KE', UGX: 'en-UG', TZS: 'en-TZ', BIF: 'fr-BI', CDF: 'fr-CD',
   NGN: 'en-NG', GHS: 'en-GH', ZAR: 'en-ZA', USD: 'en-US', GBP: 'en-GB', CAD: 'en-CA',
@@ -62,14 +73,14 @@ export function formatDate(value?: string | null): string {
   if (!value) return 'Not set';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return safeDateFormat(date, ['en-RW', 'en-US'], { day: 'numeric', month: 'short', year: 'numeric' });
+  return safeDateFormat(date, dateLocales(), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatTime(value?: string | null): string {
   if (!value) return '';
   if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '' : safeTimeFormat(date, ['en-RW', 'en-US'], { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(date.getTime()) ? '' : safeTimeFormat(date, dateLocales(), { hour: '2-digit', minute: '2-digit' });
   }
   return value;
 }

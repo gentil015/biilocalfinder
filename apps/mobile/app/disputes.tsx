@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Scale } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
@@ -30,6 +31,7 @@ function tone(status: string): 'warning' | 'success' | 'neutral' {
 }
 
 export default function DisputesScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const router = useRouter();
   const { colors } = useTheme();
@@ -44,12 +46,12 @@ export default function DisputesScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Disputes"
-        eyebrow="Resolution center"
-        subtitle={all.length ? `${openCount} open of ${all.length} total` : 'Structured help when a booking goes wrong'}
+        title={t("ui.disputes")}
+        eyebrow={t("ui.resolution-center")}
+        subtitle={all.length ? `${openCount} open of ${all.length} total` : t("ui.structured-help-when-a-booking-goes-wrong")}
         action={
           <Button
-            label="New"
+            label={t("provider.requests.tab.new")}
             size="sm"
             variant="secondary"
             icon={<Plus size={14} color={colors.primaryDark} />}
@@ -61,13 +63,13 @@ export default function DisputesScreen() {
         value={filter}
         onChange={setFilter}
         options={[
-          { label: 'All', value: 'all', count: all.length || undefined },
-          { label: 'Open', value: 'open', count: openCount || undefined },
+          { label: t("messaging.all"), value: 'all', count: all.length || undefined },
+          { label: t("ui.open"), value: 'open', count: openCount || undefined },
         ]}
       />
 
       {disputes.isError ? (
-        <ErrorState message="Disputes could not be loaded." onRetry={() => void disputes.refetch()} />
+        <ErrorState message={t("ui.disputes-could-not-be-loaded")} onRetry={() => void disputes.refetch()} />
       ) : disputes.isPending ? (
         <ListSkeleton rows={3} />
       ) : items.length ? (
@@ -84,7 +86,7 @@ export default function DisputesScreen() {
                   <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text }]}>
                     {dispute.reason}
                   </Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>Opened {formatDate(dispute.createdAt)}</Text>
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.opened-2")} {formatDate(dispute.createdAt)}</Text>
                 </View>
                 <Badge label={humanize(dispute.status)} tone={tone(dispute.status)} />
               </View>
@@ -94,13 +96,13 @@ export default function DisputesScreen() {
       ) : (
         <EmptyState
           icon={<Scale size={24} color={colors.primaryDark} />}
-          title={filter === 'open' && all.length ? 'No open disputes' : 'No disputes'}
+          title={filter === 'open' && all.length ? t("ui.no-open-disputes") : t("ui.no-disputes")}
           message={
             filter === 'open' && all.length
-              ? 'Every dispute is closed.'
-              : 'If a booking goes wrong, open a dispute to start a structured conversation.'
+              ? t("ui.every-dispute-is-closed")
+              : t("ui.if-a-booking-goes-wrong-open-a-dispute-to-st")
           }
-          actionLabel={filter === 'open' && all.length ? 'Show all' : 'Open a dispute'}
+          actionLabel={filter === 'open' && all.length ? t("messaging.showAll") : t("ui.open-a-dispute")}
           onAction={() => (filter === 'open' && all.length ? setFilter('all') : router.push('/disputes/new'))}
         />
       )}

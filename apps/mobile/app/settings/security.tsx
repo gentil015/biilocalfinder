@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -26,8 +27,9 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 
 function GoogleLogo({ size = 22 }: { size?: number }) {
+  const { t } = useI18n();
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel="Google">
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel={t("ui.google")}>
       <Path
         fill="#4285F4"
         d="M23.52 12.27c0-.82-.07-1.6-.21-2.36H12v4.47h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.73Z"
@@ -49,6 +51,7 @@ function GoogleLogo({ size = 22 }: { size?: number }) {
 }
 
 export default function SecurityScreen() {
+  const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -79,10 +82,10 @@ export default function SecurityScreen() {
       setDisconnectOpen(false);
       setPassword('');
       setNotice({
-        message: 'Google was disconnected. Use your email and password to sign in.',
+        message: t("ui.google-was-disconnected-use-your"),
         tone: 'success',
       });
-      showToast('Google disconnected', 'success');
+      showToast(t("ui.google-disconnected"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -97,11 +100,11 @@ export default function SecurityScreen() {
       await afterChange();
       setNotice({
         message: status.googleEmail
-          ? `Google is now connected as ${status.googleEmail}. You can use it to sign in next time.`
-          : 'Google is now connected to your account.',
+          ? t('security.googleConnectedAs', { email: status.googleEmail })
+          : t("ui.google-is-now-connected-to-your-account"),
         tone: 'success',
       });
-      showToast('Google connected', 'success');
+      showToast(t("ui.google-connected"), 'success');
     } catch (error) {
       const message =
         error instanceof Error && !('status' in error)
@@ -125,21 +128,21 @@ export default function SecurityScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title="Sign-in & security"
-        eyebrow="Account"
-        subtitle="Manage the ways you sign in to Bii LocalFinder"
+        title={t("ui.sign-in-security")}
+        eyebrow={t("notifications.account")}
+        subtitle={t("ui.manage-the-ways-you-sign")}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       {account.isError ? (
         <ErrorState
-          message="Your sign-in methods could not be loaded."
+          message={t("ui.your-sign-in-methods-could")}
           onRetry={() => void account.refetch()}
         />
       ) : !user ? (
         <ErrorState
-          title="Sign in required"
-          message="Sign in to manage your sign-in methods."
+          title={t("ui.sign-in-required")}
+          message={t("ui.sign-in-to-manage-your-2")}
           onRetry={() => router.push('/(auth)/login')}
         />
       ) : account.isPending ? (
@@ -150,14 +153,14 @@ export default function SecurityScreen() {
       ) : (
         <>
           <Card>
-            <SectionHeader title="Sign-in methods" subtitle="Use either method on any device." />
+            <SectionHeader title={t("ui.sign-in-methods")} subtitle={t("ui.use-either-method-on-any")} />
 
             <View style={styles.methodRow}>
               <View style={[styles.iconWrap, { backgroundColor: colors.surfaceAlt }]}>
                 <Mail size={20} color={colors.primaryDark} />
               </View>
               <View style={styles.methodText}>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>Email &amp; password</Text>
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.email-amp-password")}</Text>
                 <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>
                   {user.email}
                 </Text>
@@ -169,7 +172,7 @@ export default function SecurityScreen() {
                 ]}
               >
                 <Text style={[typography.caption, { color: hasPassword ? colors.success : colors.warning }]}>
-                  {hasPassword ? 'Password set' : 'No password'}
+                  {hasPassword ? t("ui.password-set") : t("ui.no-password")}
                 </Text>
               </View>
             </View>
@@ -181,17 +184,19 @@ export default function SecurityScreen() {
                 <GoogleLogo />
               </View>
               <View style={styles.methodText}>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>Google</Text>
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.google")}</Text>
                 <Text numberOfLines={2} style={[typography.caption, { color: colors.textMuted }]}>
                   {linked
-                    ? `Connected${user.googleEmail ? ` as ${user.googleEmail}` : ''}`
-                    : 'Not connected. Sign in faster with your Google account.'}
+                    ? user.googleEmail
+                      ? t('security.connectedAs', { email: user.googleEmail })
+                      : t('security.connected')
+                    : t("ui.not-connected-sign-in-faster-with-your-googl")}
                 </Text>
               </View>
               {linked ? (
                 <View style={[styles.statusPill, { backgroundColor: colors.successSoft }]}>
                   <CheckCircle2 size={13} color={colors.success} />
-                  <Text style={[typography.caption, { color: colors.success }]}>Connected</Text>
+                  <Text style={[typography.caption, { color: colors.success }]}>{t("ui.connected")}</Text>
                 </View>
               ) : null}
             </View>
@@ -199,7 +204,7 @@ export default function SecurityScreen() {
             <View style={{ marginTop: spacing.sm }}>
               {linked ? (
                 <Button
-                  label="Disconnect Google"
+                  label={t("ui.disconnect-google")}
                   variant="secondary"
                   icon={<X size={16} color={colors.primaryDark} />}
                   fullWidth
@@ -211,7 +216,7 @@ export default function SecurityScreen() {
                 />
               ) : googleAvailable ? (
                 <Button
-                  label={connecting ? 'Connecting…' : 'Connect Google'}
+                  label={connecting ? t("ui.connecting") : t("ui.connect-google")}
                   variant="secondary"
                   icon={<GoogleLogo size={16} />}
                   loading={connecting}
@@ -221,7 +226,7 @@ export default function SecurityScreen() {
                 />
               ) : (
                 <Notice
-                  message="Google sign-in needs the installed Bii LocalFinder app. Update to the latest version to link Google."
+                  message={t("ui.google-sign-in-needs-the")}
                   tone="info"
                 />
               )}
@@ -232,8 +237,7 @@ export default function SecurityScreen() {
             <View style={styles.hintRow}>
               <ShieldCheck size={18} color={colors.primaryDark} />
               <Text style={[typography.small, { color: colors.textMuted, flex: 1 }]}>
-                Linking Google never changes your password. We only use it to confirm you own this
-                account when you choose “Continue with Google”.
+                {t("ui.linking-google-never-changes-your")}
               </Text>
             </View>
           </Card>
@@ -242,7 +246,7 @@ export default function SecurityScreen() {
 
       <BottomSheet
         visible={disconnectOpen}
-        title="Disconnect Google"
+        title={t("ui.disconnect-google")}
         onClose={() => {
           if (!disconnect.isPending) setDisconnectOpen(false);
         }}
@@ -250,7 +254,7 @@ export default function SecurityScreen() {
           <View style={styles.actions}>
             <View style={{ flex: 1 }}>
               <Button
-                label="Cancel"
+                label={t("messaging.cancel")}
                 variant="secondary"
                 disabled={disconnect.isPending}
                 onPress={() => {
@@ -262,7 +266,7 @@ export default function SecurityScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                label="Disconnect"
+                label={t("ui.disconnect")}
                 variant="danger"
                 loading={disconnect.isPending}
                 disabled={!canDisconnect}
@@ -276,21 +280,21 @@ export default function SecurityScreen() {
         {hasPassword ? (
           <>
             <Notice
-              message="You will still be able to sign in with your email and password. Confirm with your password to remove Google."
+              message={t("ui.you-will-still-be-able")}
               tone="warning"
             />
             <Input
-              label="Password"
+              label={t("ui.password")}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
               autoCapitalize="none"
-              placeholder="Your account password"
+              placeholder={t("ui.your-account-password")}
             />
           </>
         ) : (
           <Notice
-            message="Set a password before disconnecting Google, otherwise you would have no way to sign in."
+            message={t("ui.set-a-password-before-disconnecting")}
             tone="warning"
           />
         )}

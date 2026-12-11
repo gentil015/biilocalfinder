@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, BadgeCheck, Check, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, UserRound } from '@/src/components/icons';
 import { Link, useRouter } from 'expo-router';
@@ -34,11 +35,12 @@ import { registerFormSchema } from '@/src/utils/validation';
 type RegisterValues = z.infer<typeof registerFormSchema>;
 
 const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
-  { label: 'I need a service', value: 'CLIENT' },
-  { label: 'I offer services', value: 'PROVIDER' },
+  { label: 'auth.role.client', value: 'CLIENT' },
+  { label: 'auth.role.provider', value: 'PROVIDER' },
 ];
 
 export default function RegisterScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const theme = useTheme();
   const { colors } = theme;
@@ -94,20 +96,20 @@ export default function RegisterScreen() {
         <View style={styles.heroContent}>
           <View style={[styles.heroBadge, { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
             <Sparkles size={13} color={colors.gold} />
-            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>BII LocalFinder</Text>
+            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>{t("ui.bii-localfinder")}</Text>
           </View>
-          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>Create your account</Text>
+          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t("ui.create-your-account")}</Text>
           <Text style={[typography.body, styles.heroSubtitle, { color: 'rgba(255,255,255,0.84)' }]}>
-            Join a trusted marketplace where customers find reliable pros and providers grow their business.
+            {t("ui.join-a-trusted-marketplace-where")}
           </Text>
           <View style={styles.heroPills}>
             <View style={styles.heroPill}>
               <ShieldCheck size={13} color={colors.white} />
-              <Text style={[typography.caption, styles.heroPillText]}>Trusted community</Text>
+              <Text style={[typography.caption, styles.heroPillText]}>{t("ui.trusted-community")}</Text>
             </View>
             <View style={styles.heroPill}>
               <BadgeCheck size={13} color={colors.white} />
-              <Text style={[typography.caption, styles.heroPillText]}>Verified profiles</Text>
+              <Text style={[typography.caption, styles.heroPillText]}>{t("ui.verified-profiles")}</Text>
             </View>
           </View>
         </View>
@@ -119,11 +121,11 @@ export default function RegisterScreen() {
             <UserRound size={18} color={colors.primaryDark} />
           </View>
           <View style={styles.sectionHeadText}>
-            <Text style={[typography.h3, { color: colors.text }]}>Get started</Text>
+            <Text style={[typography.h3, { color: colors.text }]}>{t("ui.get-started")}</Text>
             <Text style={[typography.small, { color: colors.textMuted }]}>
               {isProvider
-                ? 'Create a provider account to reach customers near you.'
-                : 'Create a customer account to find trusted local professionals.'}
+                ? t("ui.create-a-provider-account-to-reach-customers")
+                : t("ui.create-a-customer-account-to-find-trusted-lo")}
             </Text>
           </View>
         </View>
@@ -136,23 +138,23 @@ export default function RegisterScreen() {
 
         <View style={styles.nameRow}>
           <View style={styles.nameField}>
-            <FormInput label="First name" control={control} name="firstName" error={errors.firstName?.message} placeholder="John" />
+            <FormInput label={t("ui.first-name")} control={control} name="firstName" error={errors.firstName?.message} placeholder={t("ui.john")} />
           </View>
           <View style={styles.nameField}>
-            <FormInput label="Last name" control={control} name="lastName" error={errors.lastName?.message} placeholder="Doe" />
+            <FormInput label={t("ui.last-name")} control={control} name="lastName" error={errors.lastName?.message} placeholder={t("ui.doe")} />
           </View>
         </View>
         <FormInput
-          label="Email"
+          label={t("ui.email")}
           control={control}
           name="email"
           error={errors.email?.message}
           autoCapitalize="none"
           keyboardType="email-address"
-          placeholder="you@example.com"
+          placeholder={t("ui.you-example-com")}
         />
         <FormInput
-          label="Country code (ISO-2)"
+          label={t("ui.country-code-iso-2")}
           control={control}
           name="countryCode"
           error={(errors as any).countryCode?.message}
@@ -161,21 +163,21 @@ export default function RegisterScreen() {
           optional
         />
         <FormInput
-          label="Phone"
+          label={t("ui.phone")}
           control={control}
           name="phone"
           error={errors.phone?.message}
           keyboardType="phone-pad"
-          placeholder="Optional"
+          placeholder={t("common.optional")}
           optional
         />
         <PasswordField
-          label="Password"
+          label={t("ui.password")}
           control={control}
           name="password"
           error={errors.password?.message}
-          hint="Use at least 8 characters"
-          placeholder="Create a password"
+          hint={t("ui.use-at-least-8-characters")}
+          placeholder={t("ui.create-a-password")}
         />
       </Card>
 
@@ -198,7 +200,7 @@ export default function RegisterScreen() {
             {termsField.field.value ? <Check size={14} color={colors.textOnPrimary} /> : null}
           </View>
           <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-            I agree to the BII LocalFinder <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Terms and Conditions</Text> and <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>Privacy Policy</Text> (v{CURRENT_TERMS_VERSION}).
+            {t("ui.i-agree-to-the-bii")} <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>{t("ui.terms-and-conditions")}</Text> {t("ui.and")} <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>{t("ui.privacy-policy")}</Text> (v{CURRENT_TERMS_VERSION}).
           </Text>
         </Pressable>
         <Notice message={errors.termsAccepted?.message ?? null} tone="warning" />
@@ -208,7 +210,7 @@ export default function RegisterScreen() {
 
       <View style={styles.actions}>
         <Button
-          label="Create account"
+          label={t("ui.create-account")}
           onPress={handleSubmit(onSubmit)}
           loading={isSubmitting}
           disabled={isSubmitting}
@@ -224,16 +226,16 @@ export default function RegisterScreen() {
       </View>
 
       <View style={styles.footer}>
-        <Text style={[typography.small, { color: colors.textMuted }]}>Already have an account?</Text>
+        <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.already-have-an-account")}</Text>
         <Link href="/login" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
-          Sign in
+          {t("ui.sign-in")}
         </Link>
       </View>
 
       <View style={[styles.secureNote, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
         <LockKeyhole size={14} color={colors.primaryDark} />
         <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>
-          Your details are used to create your account and keep your marketplace experience secure.
+          {t("ui.your-details-are-used-to")}
         </Text>
       </View>
     </Screen>
@@ -255,6 +257,7 @@ function PasswordField<T extends FieldValues>({
   placeholder?: string;
   hint?: string;
 }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const theme = useTheme();
   const { field } = useController<T>({ control, name });
@@ -274,7 +277,7 @@ function PasswordField<T extends FieldValues>({
       <View style={styles.toggle}>
         <IconButton
           icon={visible ? <EyeOff size={18} /> : <Eye size={18} />}
-          label={visible ? 'Hide password' : 'Show password'}
+          label={visible ? t("ui.hide-password-2") : t("ui.show-password-2")}
           variant="ghost"
           size={theme.hit.compact}
           onPress={() => setVisible((current) => !current)}

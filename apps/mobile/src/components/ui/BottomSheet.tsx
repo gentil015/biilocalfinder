@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -17,6 +18,7 @@ interface BottomSheetProps {
 }
 
 export function BottomSheet({ visible, title, onClose, children, footer }: BottomSheetProps) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   return (
@@ -39,7 +41,7 @@ export function BottomSheet({ visible, title, onClose, children, footer }: Botto
             </View>
             <View style={styles.header}>
               <Text accessibilityRole="header" style={[typography.h3, { color: colors.text }]}>{title}</Text>
-              <IconButton icon={<X size={18} />} label="Close sheet" variant="ghost" size={hit.min} onPress={onClose} />
+              <IconButton icon={<X size={18} />} label={t("ui.close-sheet")} variant="ghost" size={hit.min} onPress={onClose} />
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
               {children}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useI18n } from '@/components/locale-provider';
 import Link from 'next/link';
 import { CheckCircle2, Clock, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { ApiError, categoriesApi, providerApplicationsApi } from '@/lib/api';
@@ -50,6 +51,7 @@ function leafCategories(nodes: any[]): { slug: string; name: string; group: stri
 
 export default function ApplyToBecomeProviderPage() {
   const router = useRouter();
+  const { formats } = useI18n();
   const { user, loading: sessionLoading } = useSession();
   const [categories, setCategories] = useState<{ slug: string; name: string; group: string }[]>([]);
   const [applications, setApplications] = useState<any[]>([]);
@@ -184,7 +186,7 @@ export default function ApplyToBecomeProviderPage() {
             <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden="true" />
             <div>
               <p className="font-semibold text-ink-900">
-                {pending.businessName} — submitted {new Date(pending.createdAt).toLocaleDateString()}
+                {pending.businessName} — submitted {formats.date(pending.createdAt)}
               </p>
               <p className="mt-1 text-sm text-ink-500">
                 You applied as a {pending.providerType.toLowerCase()}. Reviews usually take a day or two.

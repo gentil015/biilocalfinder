@@ -17,6 +17,7 @@ import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { categoryImageForText } from '@/src/constants/marketplace';
+import { useStatusLabels } from '@/src/i18n/status';
 import { useI18n } from '@/src/i18n';
 import { queryKeys, useQuotes, useRequest } from '@/src/hooks/queries';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
@@ -24,7 +25,7 @@ import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, formatMoney, statusLabel } from '@/src/utils/format';
+import { formatDate, formatMoney, } from '@/src/utils/format';
 
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,6 +33,7 @@ export default function RequestDetailScreen() {
   const queryClient = useQueryClient();
   const { colors, elevation } = useTheme();
   const { t } = useI18n();
+  const statusLabels = useStatusLabels();
   const pricingLabel = usePricingLabel();
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [revisionPrices, setRevisionPrices] = useState<Record<string, string>>({});
@@ -63,7 +65,7 @@ export default function RequestDetailScreen() {
       if (variables.action === 'accept') {
         if (result && 'id' in result) router.push({ pathname: '/booking/[id]', params: { id: String(result.id) } });
       } else {
-        setNotice({ message: 'Quote declined.', tone: 'success' });
+        setNotice({ message: t("ui.quote-declined"), tone: 'success' });
       }
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -74,7 +76,7 @@ export default function RequestDetailScreen() {
       requestsApi.createRevision(quoteId, price, message),
     onSuccess: async () => {
       await invalidate();
-      setNotice({ message: 'Counter-offer sent.', tone: 'success' });
+      setNotice({ message: t("ui.counter-offer-sent"), tone: 'success' });
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -101,9 +103,9 @@ export default function RequestDetailScreen() {
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
 
-  if (request.isLoading) return <Screen><AppScreenHeader title="Request" /><Text style={[typography.body, { color: colors.textMuted }]}>Loading request…</Text></Screen>;
+  if (request.isLoading) return <Screen><AppScreenHeader title={t("ui.request")} /><Text style={[typography.body, { color: colors.textMuted }]}>{t("provider.requestDetail.loading")}</Text></Screen>;
   if (request.isError || !request.data) {
-    return <Screen><AppScreenHeader title="Request" /><ErrorState message="Request not found." onRetry={() => void request.refetch()} /></Screen>;
+    return <Screen><AppScreenHeader title={t("ui.request")} /><ErrorState message={t("ui.request-not-found")} onRetry={() => void request.refetch()} /></Screen>;
   }
 
   const data = request.data;
@@ -134,18 +136,18 @@ export default function RequestDetailScreen() {
           <View style={styles.heroTop}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Go back"
+              accessibilityLabel={t("requests.simple.goBack")}
               onPress={() => router.back()}
               style={({ pressed }) => [styles.heroAction, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, elevation.subtle, pressed && styles.pressed]}
             >
               <ArrowLeft size={20} color={colors.text} />
             </Pressable>
-            <Badge label={statusLabel.request(data.status)} tone={data.status === 'CANCELLED' ? 'danger' : data.status === 'BOOKED' ? 'success' : 'accent'} />
+            <Badge label={statusLabels.request(data.status)} tone={data.status === 'CANCELLED' ? 'danger' : data.status === 'BOOKED' ? 'success' : 'accent'} />
           </View>
 
           <View style={styles.heroCopy}>
             <Text style={[typography.eyebrow, { color: colors.gold }]}>
-              {data.service?.name ?? data.serviceOffering?.title ?? 'Service request'}
+              {data.service?.name ?? data.serviceOffering?.title ?? t("provider.requestDetail.eyebrow")}
             </Text>
             <Text style={[typography.display, { color: colors.white }]} numberOfLines={3}>{data.title}</Text>
             <View style={styles.heroMeta}>
@@ -163,9 +165,9 @@ export default function RequestDetailScreen() {
           </View>
 
           <View style={styles.heroStats}>
-            <HeroFact label="Budget" value={formatMoney(data.budgetMax ?? data.budgetMin)} />
-            <HeroFact label="Quotes" value={String(quoteCount)} />
-            <HeroFact label="Visibility" value={data.isPublic ? 'Public' : 'Private'} />
+            <HeroFact label={t("ui.budget")} value={formatMoney(data.budgetMax ?? data.budgetMin)} />
+            <HeroFact label={t("ui.quotes")} value={String(quoteCount)} />
+            <HeroFact label={t("ui.visibility")} value={data.isPublic ? t("ui.public") : t("ui.private")} />
           </View>
         </View>
       </View>
@@ -173,17 +175,17 @@ export default function RequestDetailScreen() {
       <View style={styles.body}>
         <Notice message={notice?.message ?? null} tone={notice?.tone} />
         <Card variant="elevated" style={styles.briefCard}>
-          <Text style={[typography.eyebrow, { color: colors.primary }]}>REQUEST BRIEF</Text>
+          <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.request-brief")}</Text>
           <Text style={[typography.body, { color: colors.textSecondary }]}>{data.description}</Text>
         </Card>
 
         {data.serviceOffering ? (
           <Card variant="muted" style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>{data.serviceOffering.title ?? data.service?.name ?? 'Selected offering'}</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{data.serviceOffering.title ?? data.service?.name ?? t("ui.selected-offering")}</Text>
             {data.serviceOffering.description ? <Text style={[typography.small, { color: colors.textSecondary }]}>{data.serviceOffering.description}</Text> : null}
             <View style={styles.details}>
               <Detail label={t('requestDetail.price')} value={pricingLabel(data.serviceOffering)} />
-              {data.serviceOffering.duration != null ? <Detail label="Duration" value={String(data.serviceOffering.duration)} /> : null}
+              {data.serviceOffering.duration != null ? <Detail label={t("provider.services.durationLabel")} value={String(data.serviceOffering.duration)} /> : null}
             </View>
           </Card>
         ) : null}
@@ -191,19 +193,19 @@ export default function RequestDetailScreen() {
         {data.location ? (
           <Card variant="muted">
             <View style={styles.details}>
-              <Detail label="Location" value={data.location.label ?? data.location.city ?? 'Selected location'} />
-              {data.location.label && data.location.city ? <Detail label="City" value={data.location.city} /> : null}
+              <Detail label={t("ui.location")} value={data.location.label ?? data.location.city ?? t("ui.selected-location")} />
+              {data.location.label && data.location.city ? <Detail label={t("ui.city")} value={data.location.city} /> : null}
             </View>
           </Card>
         ) : null}
 
         {snapshots.length ? (
           <Card variant="muted" style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Service details</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("requests.simple.serviceDetails")}</Text>
             {snapshots.map((snapshot, index) => (
               <Detail
                 key={`${snapshot.name ?? snapshot.label ?? snapshot.attributeName ?? 'attribute'}-${index}`}
-                label={snapshot.label ?? snapshot.name ?? snapshot.attributeName ?? 'Attribute'}
+                label={snapshot.label ?? snapshot.name ?? snapshot.attributeName ?? t("ui.attribute")}
                 value={attributeValueText(snapshot.value ?? snapshot.attributeValue)}
               />
             ))}
@@ -212,7 +214,7 @@ export default function RequestDetailScreen() {
 
         {images.length ? (
           <Card variant="muted" style={{ gap: spacing.sm }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Photos ({images.length})</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.photos")}{images.length})</Text>
             {images.some((image) => image.uri) ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.imageRow}>
                 {images.filter((image) => image.uri).map((image, index) => (
@@ -228,7 +230,7 @@ export default function RequestDetailScreen() {
 
         {data.additionalNotes ? (
           <Card variant="muted" style={{ gap: spacing.xs }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>Additional notes</Text>
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("provider.requestDetail.notes")}</Text>
             <Text style={[typography.small, { color: colors.textSecondary }]}>{data.additionalNotes}</Text>
           </Card>
         ) : null}
@@ -236,20 +238,20 @@ export default function RequestDetailScreen() {
         {data.booking ? (
           <Card style={{ gap: spacing.sm }}>
             <View style={styles.details}>
-              <Detail label="Booking" value={statusLabel.booking(data.booking.status)} />
-              <Detail label="Scheduled" value={formatDate(data.booking.scheduledAt ?? data.booking.createdAt)} />
-              <Detail label="Agreed price" value={formatMoney(data.booking.agreedPrice, data.booking.currency)} />
+              <Detail label={t("booking.title")} value={statusLabels.booking(data.booking.status)} />
+              <Detail label={t("provider.requestDetail.scheduled")} value={formatDate(data.booking.scheduledAt ?? data.booking.createdAt)} />
+              <Detail label={t("provider.requestDetail.agreedPrice")} value={formatMoney(data.booking.agreedPrice, data.booking.currency)} />
             </View>
-            <Button label="View booking" variant="secondary" size="sm" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: data.booking!.id } })} />
+            <Button label={t("ui.view-booking")} variant="secondary" size="sm" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: data.booking!.id } })} />
           </Card>
         ) : null}
 
         {data.providerId ? (
-          <Button label="Message provider" variant="secondary" icon={<MessageCircle size={16} />} loading={message.isPending} onPress={() => message.mutate()} />
+          <Button label={t("ui.message-provider")} variant="secondary" icon={<MessageCircle size={16} />} loading={message.isPending} onPress={() => message.mutate()} />
         ) : null}
 
         <View>
-          <SectionHeader title={`Quotes (${quoteCount})`} subtitle="Compare offers and respond" />
+          <SectionHeader title={`Quotes (${quoteCount})`} subtitle={t("ui.compare-offers-and-respond")} />
           {quotes.data?.length ? (
             <View style={{ gap: spacing.md }}>
               {quotes.data.map((quote) => {
@@ -307,21 +309,21 @@ export default function RequestDetailScreen() {
               })}
             </View>
           ) : quotes.isError ? (
-            <ErrorState message="Quotes could not be loaded." onRetry={() => void quotes.refetch()} />
+            <ErrorState message={t("ui.quotes-could-not-be-loaded")} onRetry={() => void quotes.refetch()} />
           ) : quotes.isLoading ? (
-            <Text style={[typography.small, { color: colors.textMuted }]}>Loading quotes…</Text>
+            <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.loading-quotes")}</Text>
           ) : (
-            <EmptyState title="No quotes yet" message="Professionals will send quotes for your request here." />
+            <EmptyState title={t("ui.no-quotes-yet")} message={t("ui.professionals-will-send-quotes-for")} />
           )}
         </View>
 
-        {canCancel ? <Button label="Cancel request" variant="danger" onPress={() => setConfirmCancel(true)} /> : null}
+        {canCancel ? <Button label={t("ui.cancel-request")} variant="danger" onPress={() => setConfirmCancel(true)} /> : null}
       </View>
       <ConfirmDialog
         visible={confirmCancel}
-        title="Cancel request?"
-        message="This will stop providers from sending new quotes for this request."
-        confirmLabel="Cancel request"
+        title={t("ui.cancel-request-2")}
+        message={t("ui.this-will-stop-providers-from")}
+        confirmLabel={t("ui.cancel-request")}
         destructive
         loading={cancel.isPending}
         onConfirm={() => cancel.mutate()}

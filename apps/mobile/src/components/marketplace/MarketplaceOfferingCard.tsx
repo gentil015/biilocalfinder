@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { BadgeCheck, MapPin, Star } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -18,13 +19,14 @@ export function MarketplaceOfferingCard({
   onPress: () => void;
   onBook?: () => void;
 }) {
+  const { t } = useI18n();
   const { colors, elevation } = useTheme();
   const pricing = usePricingLabel();
   const provider = offering.provider;
-  const title = offering.title || offering.service?.name || 'Local service';
+  const title = offering.title || offering.service?.name || t("ui.local-service");
   const category = offering.service?.category?.name || offering.service?.name || title;
   const image = categoryImageForText(`${title} ${category}`);
-  const providerName = provider?.businessName ? formatBusinessName(provider.businessName) : 'Local professional';
+  const providerName = provider?.businessName ? formatBusinessName(provider.businessName) : t('provider.localProfessional');
   const rating = provider?.rating;
   const city = provider?.location?.city;
 
@@ -66,7 +68,7 @@ export function MarketplaceOfferingCard({
           <View style={styles.rating}>
             <Star size={13} color={colors.gold} fill={colors.gold} />
             <Text style={[typography.caption, { color: colors.text }]}>
-              {typeof rating === 'number' && rating > 0 ? rating.toFixed(1) : 'New'}
+              {typeof rating === 'number' && rating > 0 ? rating.toFixed(1) : t("provider.requests.tab.new")}
             </Text>
             {provider?.reviewCount ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>({provider.reviewCount})</Text>
@@ -75,7 +77,7 @@ export function MarketplaceOfferingCard({
           <View style={styles.location}>
             <MapPin size={13} color={colors.textMuted} />
             <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-              {city || 'Rwanda'}
+              {city || t("ui.rwanda-2")}
             </Text>
           </View>
         </View>
@@ -91,7 +93,7 @@ export function MarketplaceOfferingCard({
               onPress={onBook}
               style={({ pressed }) => [styles.bookButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}
             >
-              <Text style={[typography.caption, { color: colors.textOnPrimary, fontWeight: '700' }]}>Book</Text>
+              <Text style={[typography.caption, { color: colors.textOnPrimary, fontWeight: '700' }]}>{t("ui.book")}</Text>
             </Pressable>
           ) : null}
         </View>

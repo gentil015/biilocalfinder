@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { usersApi } from '@/lib/api';
 import {
@@ -18,18 +18,20 @@ import {
 /**
  * Holds the active display language and exposes `t()` for translated copy.
  *
- * The source of truth is the account's `locale` column, fetched by
- * AuthProvider through /users/me. Two things this deliberately does not do:
+ * Resolution order is deliberately: saved preference → browser language →
+ * English. A signed-in account's `locale` column is the durable source of
+ * truth, so it wins over the local copy once /users/me resolves. The local copy
+ * still exists for three reasons:
  *
- * - It does not re-render on route change to read the locale off a server
- *   component. The auth token lives in localStorage, so the server cannot see
- *   it and a layout that read the user's language would render English HTML
- *   and then flip to Kinyarwanda in the browser — a flash, and worse for
- *   anything a screen reader or crawler sees first.
- * - It does not persist to localStorage. A signed-in user's language is
- *   already durable server-side, and a second copy is a third thing to keep in
- *   sync when they disagree. Signed-out visitors keep the default, which is
- *   correct: there is nowhere to save a preference for them yet.
+ * - signed-out visitors need a preference that survives a reload;
+ * - the interface should switch immediately, before the update round-trip;
+ * - mobile and web share the same account value, so a change on either device
+ *   is picked up here through AuthProvider's refresh.
+ *
+ * The local copy is only pushed to the account when it was an explicit choice
+ * and the account is still on the default language. That reconciles a choice
+ * made before signing in without overwriting a language the account already
+ * had.
  */
 interface LocaleContextValue {
   locale: LocaleCode;
@@ -38,9 +40,48 @@ interface LocaleContextValue {
   t: (key: MessageKey, values?: Record<string, string | number>) => string;
   /** Resolve a source message against the existing English/Kinyarwanda catalogs. */
   translateMessage: (message: string) => string;
-  /** Apply a language to the current account. Callers show their own status UI. */
+  /** Apply a language to this device (and to the account when signed in). */
   setLocale: (code: LocaleCode) => Promise<void>;
   formats: ReturnType<typeof createFormatters>;
+}
+
+const LOCALE_STORAGE_KEY = 'bii.locale';
+const LOCALE_CHOSEN_KEY = 'bii.locale.chosen';
+
+function readStoredLocale(): LocaleCode | null {
+  try {
+    const value = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    return value && resolveLocale(value) === value ? (value as LocaleCode) : null;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredChoice(): boolean {
+  try {
+    return window.localStorage.getItem(LOCALE_CHOSEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function detectBrowserLocale(): LocaleCode | null {
+  if (typeof navigator === 'undefined') return null;
+  const candidates = [...(navigator.languages ?? []), navigator.language].filter(Boolean);
+  for (const candidate of candidates) {
+    const base = candidate.split(/[-_]/)[0]?.toLowerCase();
+    if (base && resolveLocale(base) === base) return base as LocaleCode;
+  }
+  return null;
+}
+
+function persistLocale(code: LocaleCode, chosen: boolean) {
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, code);
+    if (chosen) window.localStorage.setItem(LOCALE_CHOSEN_KEY, '1');
+  } catch {
+    // Storage can be unavailable in private browsing; the session still works.
+  }
 }
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
@@ -48,14 +89,40 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const { user, refresh } = useAuth();
   const [locale, setLocaleState] = useState<LocaleCode>(DEFAULT_LOCALE);
+  const chosenRef = useRef(false);
+
+  // On first load: saved preference, then the browser's own languages, then
+  // English. The detected language is saved so it stays stable across reloads.
+  useEffect(() => {
+    const stored = readStoredLocale();
+    const chosen = readStoredChoice();
+    chosenRef.current = chosen;
+    const initial = stored ?? detectBrowserLocale() ?? DEFAULT_LOCALE;
+    setLocaleState(initial);
+    persistLocale(initial, chosen);
+  }, []);
 
   // Follow the account once /users/me resolves. Keyed on the string rather than
   // the user object so a background auth refresh that returns a new object with
   // an unchanged locale doesn't cause an extra render.
   const accountLocale = user?.locale;
   useEffect(() => {
-    if (accountLocale) setLocaleState(resolveLocale(accountLocale));
-  }, [accountLocale]);
+    if (!accountLocale) return;
+    const resolved = resolveLocale(accountLocale);
+    if (resolved !== DEFAULT_LOCALE || !chosenRef.current) {
+      setLocaleState(resolved);
+      persistLocale(resolved, true);
+      return;
+    }
+    // The account is still on English but this browser has an explicit choice
+    // (for example a language picked before signing in). Push it once instead
+    // of silently discarding the visitor's selection.
+    const stored = readStoredLocale();
+    if (stored && stored !== DEFAULT_LOCALE) {
+      setLocaleState(stored);
+      void usersApi.updateLocale(stored).then(refresh).catch(() => undefined);
+    }
+  }, [accountLocale, refresh]);
 
   // <html lang> is rendered by the server layout and can't know the user's
   // language, so it is corrected here on the client. This is what screen
@@ -69,20 +136,23 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const setLocale = useCallback(
     async (code: LocaleCode) => {
       const next = resolveLocale(code);
-      // Applied before the request so the interface switches immediately rather
-      // than waiting on a round trip. Rejected updates roll back to the
-      // account's real value, so a failed save can't leave the screen showing
-      // a language the server never accepted.
+      // Applied and saved before the request so the interface switches
+      // immediately and an offline save still survives the next reload. A
+      // failed account update is surfaced to the caller but does not roll the
+      // device back — the preference is stored locally and retried on the next
+      // explicit change.
+      chosenRef.current = true;
       setLocaleState(next);
+      persistLocale(next, true);
+      if (!user) return;
       try {
         await usersApi.updateLocale(next);
         await refresh();
       } catch (err) {
-        setLocaleState(resolveLocale(accountLocale));
         throw err;
       }
     },
-    [accountLocale, refresh],
+    [refresh, user],
   );
 
   const value = useMemo<LocaleContextValue>(() => {

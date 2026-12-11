@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -27,6 +28,7 @@ export function GoogleAuthButton({
   messageProviderId?: string;
   onError?: (message: string) => void;
 }) {
+  const { t } = useI18n();
   const router = useRouter();
   const { colors } = useTheme();
   const signIn = useAuthStore((s) => s.signIn);
@@ -48,11 +50,11 @@ export function GoogleAuthButton({
     <View style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-        <Text style={[typography.caption, { color: colors.textMuted }]}>or continue with</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.or-continue-with")}</Text>
         <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
       </View>
       <Button
-        label="Continue with Google"
+        label={t("ui.continue-with-google")}
         variant="secondary"
         loading={loading}
         disabled={loading || inFlight}
@@ -91,10 +93,10 @@ export function GoogleAuthButton({
             await finishSignIn(result as any);
           } catch (error: any) {
             const body = error?.body;
-            if (idToken && body?.code === 'GOOGLE_LINK_REQUIRED' && typeof body?.email === 'string') {
+            if (idToken && body?.code === t("ui.google-link-required") && typeof body?.email === 'string') {
               // Keep the Google ID token only in memory for this explicit confirmation step.
               setPendingLink({ idToken, email: body.email });
-              onError?.('An account with this email already exists. Enter your password to link Google.');
+              onError?.(t('auth.google.accountExistsLink'));
               return;
             }
             // Compatibility fallback for older deployed API.
@@ -102,10 +104,10 @@ export function GoogleAuthButton({
             const msg = (err.message || '').toLowerCase();
             if (idToken && (msg.includes('select an account type') || msg.includes('terms and conditions'))) {
               router.replace({ pathname: '/(auth)/complete-google', params: { token: '', email: '', needsGoogleRetry: '1' } } as never);
-              onError?.('Please continue with Google again, then choose your role and accept the Terms.');
+              onError?.(t('auth.google.retryTerms'));
               return;
             }
-            const prefix = err.kind === 'network' || err.kind === 'timeout' ? 'Connection problem: ' : err.kind === 'server' ? 'Server problem: ' : '';
+            const prefix = err.kind === 'network' || err.kind === 'timeout' ? t("ui.connection-problem") : err.kind === 'server' ? t("ui.server-problem") : '';
             onError?.(`${prefix}${err.message}`);
           } finally {
             setLoading(false);
@@ -116,22 +118,22 @@ export function GoogleAuthButton({
 
       {pendingLink ? (
         <View style={{ gap: spacing.sm, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface }}>
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>Link Google to your existing account</Text>
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.link-google-to-your-existing")}</Text>
           <Text style={[typography.small, { color: colors.textMuted }]}>
-            An account for {pendingLink.email} already exists. Enter your BII LocalFinder password to confirm you own this account and link Google. We never link accounts without your confirmation.
+            {t("ui.an-account-for")} {pendingLink.email} {t("ui.already-exists-enter-your-bii")}
           </Text>
           <Input
-            label="Password"
+            label={t("ui.password")}
             value={linkPassword}
             onChangeText={setLinkPassword}
             secureTextEntry
             autoCapitalize="none"
-            placeholder="Your account password"
+            placeholder={t("ui.your-account-password")}
           />
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={{ flex: 1 }}>
               <Button
-                label="Confirm and link"
+                label={t("ui.confirm-and-link")}
                 loading={loading}
                 disabled={loading || !linkPassword}
                 fullWidth
@@ -154,7 +156,7 @@ export function GoogleAuthButton({
             </View>
             <View style={{ flex: 1 }}>
               <Button
-                label="Cancel"
+                label={t("messaging.cancel")}
                 variant="secondary"
                 disabled={loading}
                 fullWidth

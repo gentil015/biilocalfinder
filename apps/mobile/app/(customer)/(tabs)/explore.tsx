@@ -1,3 +1,4 @@
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Bookmark,
@@ -42,14 +43,14 @@ import { discoveryApi, type ProviderSearchParams } from '@/src/services/api/endp
 import { parityCustomerApi } from '@/src/services/api/endpoints/parity-customer';
 import { toApiError } from '@/src/services/api/errors';
 
-const SORTS = [
-  { label: 'Recommended', value: 'recommended' },
-  { label: 'Nearest', value: 'nearest' },
-  { label: 'Top rated', value: 'highest_rated' },
-  { label: 'Lowest price', value: 'lowest_price' },
-  { label: 'Most experienced', value: 'most_experienced' },
-  { label: 'Available now', value: 'available_now' },
-] as const;
+const SORTS: { labelKey: TranslationKey; value: string }[] = [
+  { labelKey: 'explore.sort.recommended', value: 'recommended' },
+  { labelKey: 'explore.sort.nearest', value: 'nearest' },
+  { labelKey: 'explore.sort.topRated', value: 'highest_rated' },
+  { labelKey: 'explore.sort.lowestPrice', value: 'lowest_price' },
+  { labelKey: 'explore.sort.mostExperienced', value: 'most_experienced' },
+  { labelKey: 'explore.sort.availableNow', value: 'available_now' },
+];
 
 type ExploreParams = {
   q?: string;
@@ -137,13 +138,18 @@ function AttributeFilterInput({
   value: string | undefined;
   onChange: (value: string | undefined) => void;
 }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   if (attribute.type === 'BOOLEAN') {
     return (
       <View style={styles.attributeRow}>
         <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>{attribute.name}</Text>
         <View style={styles.sheetChips}>
-          {[{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }].map((option) => (
+          {
+            [
+              { label: t("catalog.yes"), value: 'true' },
+              { label: t('common.no'), value: 'false' },
+            ].map((option) => (
             <Chip
               key={option.value}
               label={option.label}
@@ -184,6 +190,7 @@ function AttributeFilterInput({
 }
 
 export default function ExploreScreen() {
+  const { t } = useI18n();
   const params = useLocalSearchParams<ExploreParams>();
   const router = useRouter();
   const { colors } = useTheme();
@@ -259,7 +266,7 @@ export default function ExploreScreen() {
 
   const lat = selectedLocation?.latitude ?? deviceLocation?.latitude;
   const lng = selectedLocation?.longitude ?? deviceLocation?.longitude;
-  const locationLabel = selectedLocation?.label ?? (deviceLocation ? 'Current location' : 'Set your location');
+  const locationLabel = selectedLocation?.label ?? (deviceLocation ? t("ui.current-location") : t("ui.set-your-location"));
   const searchParams: ProviderSearchParams = useMemo(
     () => ({
       q: debouncedQuery || undefined,
@@ -394,7 +401,7 @@ export default function ExploreScreen() {
     const message = aiMessage.trim();
     if (!message) return;
     if (!aiConsent) {
-      setNotice('Turn on AI processing consent before sending a search.');
+      setNotice(t('explore.aiConsent'));
       return;
     }
     aiSearch.mutate(message);
@@ -403,7 +410,7 @@ export default function ExploreScreen() {
   const toggleCompare = (id: string) => {
     setCompareIds((current) => {
       if (current.includes(id)) return current.filter((item) => item !== id);
-      if (current.length >= 3) { setNotice('You can compare up to three providers.'); return current; }
+      if (current.length >= 3) { setNotice(t('explore.compareLimit')); return current; }
       return [...current, id];
     });
   };
@@ -414,7 +421,9 @@ export default function ExploreScreen() {
   };
 
   const attributeChips = Object.entries(attributes).map(([slug, value]) => ({ key: `attribute:${slug}`, label: `${slug}: ${value}` }));
-  const activeSortLabel = SORTS.find((option) => option.value === sort)?.label ?? 'Recommended';
+  const activeSortLabel = SORTS.find((option) => option.value === sort)
+    ? t(SORTS.find((option) => option.value === sort)!.labelKey)
+    : t('ui.recommended');
   const serviceTotal = serviceResults.data?.total ?? 0;
   const openService = (service: { id: string }) =>
     router.push({ pathname: '/service/[id]', params: { id: service.id } });
@@ -427,13 +436,13 @@ export default function ExploreScreen() {
     sort !== 'recommended' ? { key: 'sort', label: activeSortLabel } : null,
     categoryId ? { key: 'categoryId', label: categories.data?.find((c) => c.id === categoryId)?.name ?? 'Category' } : null,
     serviceId ? { key: 'serviceId', label: services.data?.find((s) => s.id === serviceId)?.name ?? 'Service' } : null,
-    verifiedOnly ? { key: 'verifiedOnly', label: 'Verified only' } : null,
+    verifiedOnly ? { key: 'verifiedOnly', label: t('explore.verifiedOnly') } : null,
     radiusKm !== '15' ? { key: 'radiusKm', label: `${radiusKm} km` } : null,
-    minRating ? { key: 'minRating', label: `${minRating}+ stars` } : null,
-    minPrice ? { key: 'minPrice', label: `From ${minPrice}` } : null,
-    maxPrice ? { key: 'maxPrice', label: `Up to ${maxPrice}` } : null,
-    minExperience ? { key: 'minExperience', label: `${minExperience}+ years` } : null,
-    availableNow ? { key: 'availableNow', label: 'Available now' } : null,
+    minRating ? { key: 'minRating', label: t('explore.minRating', { rating: minRating }) } : null,
+    minPrice ? { key: 'minPrice', label: t('explore.fromPrice', { price: minPrice }) } : null,
+    maxPrice ? { key: 'maxPrice', label: t('explore.upToPrice', { price: maxPrice }) } : null,
+    minExperience ? { key: 'minExperience', label: t('explore.years', { years: minExperience }) } : null,
+    availableNow ? { key: 'availableNow', label: t('explore.sort.availableNow') } : null,
     ...attributeChips,
   ].filter((c): c is { key: string; label: string } => Boolean(c));
 
@@ -538,17 +547,17 @@ export default function ExploreScreen() {
         <View style={styles.heroContent}>
           <View style={styles.brandRow}>
             <View style={styles.brandDot} />
-            <Text style={[typography.eyebrow, { color: colors.white }]}>BII LOCALFINDER</Text>
+            <Text style={[typography.eyebrow, { color: colors.white }]}>{t("welcome.brand")}</Text>
           </View>
           <View style={styles.heroCopy}>
-            <Text style={[typography.h1, { color: colors.white }]}>Find trusted local help</Text>
+            <Text style={[typography.h1, { color: colors.white }]}>{t("ui.find-trusted-local-help")}</Text>
             <Text style={[typography.small, styles.heroSubtitle]}>
-              Search services and compare professionals near you.
+              {t("ui.search-services-and-compare-professionals")}
             </Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Change search location"
+            accessibilityLabel={t("ui.change-search-location")}
             onPress={() => router.push('/location')}
             style={({ pressed }) => [styles.location, pressed && styles.pressed]}
           >
@@ -556,7 +565,7 @@ export default function ExploreScreen() {
               <MapPin size={16} color={colors.primaryDark} />
             </View>
             <View style={styles.locationText}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>Searching near</Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.searching-near")}</Text>
               <Text style={[typography.small, { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
                 {locationLabel}
               </Text>
@@ -568,14 +577,14 @@ export default function ExploreScreen() {
               <SearchBar
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Search providers or services"
+                placeholder={t("ui.search-providers-or-services")}
                 onSubmitEditing={() => syncParams({ q: query.trim() || undefined })}
                 onClear={() => { setQuery(''); setDebouncedQuery(''); router.setParams({ q: '' }); }}
               />
             </View>
             <IconButton
               icon={<SlidersHorizontal size={20} />}
-              label="Search filters and tools"
+              label={t("ui.search-filters-and-tools")}
               variant="surface"
               size={52}
               onPress={() => setShowFilters(true)}
@@ -588,19 +597,19 @@ export default function ExploreScreen() {
       <View style={styles.categorySection}>
         <View style={styles.sectionHeadingRow}>
           <View style={styles.sectionHeadingCopy}>
-            <Text style={[typography.h2, { color: colors.text }]}>Browse categories</Text>
+            <Text style={[typography.h2, { color: colors.text }]}>{t("ui.browse-categories")}</Text>
             <Text style={[typography.caption, { color: colors.textMuted }]}>
-              Start with a category or refine with filters.
+              {t("ui.start-with-a-category-or")}
             </Text>
           </View>
           {activeMarketplaceSlug ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Clear category"
+              accessibilityLabel={t("ui.clear-category")}
               onPress={clearAll}
               hitSlop={8}
             >
-              <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>Clear</Text>
+              <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{t("ui.clear")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -626,16 +635,16 @@ export default function ExploreScreen() {
                   ? serviceSearchEnabled
                     ? `${results.data.total} professional${results.data.total === 1 ? '' : 's'} · ${serviceTotal} service${serviceTotal === 1 ? '' : 's'}`
                     : `${results.data.total} professional${results.data.total === 1 ? '' : 's'} found`
-                  : 'Searching…'}
+                  : t("ui.searching")}
             </Text>
             <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
-              {activeSortLabel} · Within {radiusKm} km · {locationLabel}
+              {activeSortLabel} {t("ui.within")} {radiusKm} {t("ui.km")} {locationLabel}
             </Text>
           </View>
           <View style={[styles.viewToggle, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Show list view"
+              accessibilityLabel={t("ui.show-list-view")}
               accessibilityState={{ selected: viewMode === 'list' }}
               onPress={() => setViewMode('list')}
               style={[styles.viewToggleItem, viewMode === 'list' && { backgroundColor: colors.surface }]}
@@ -644,7 +653,7 @@ export default function ExploreScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Show map view"
+              accessibilityLabel={t("ui.show-map-view")}
               accessibilityState={{ selected: viewMode === 'map' }}
               onPress={() => setViewMode('map')}
               style={[styles.viewToggleItem, viewMode === 'map' && { backgroundColor: colors.surface }]}
@@ -659,9 +668,9 @@ export default function ExploreScreen() {
         <View style={styles.tabsWrap}>
           <SegmentedControl
             options={[
-              { label: 'All', value: 'all' },
-              { label: 'Professionals', value: 'providers' },
-              { label: 'Services', value: 'services' },
+              { label: t("messaging.all"), value: 'all' },
+              { label: t("ui.professionals"), value: 'providers' },
+              { label: t("provider.services.title"), value: 'services' },
             ]}
             value={resultTab}
             onChange={(value) => setResultTab(value as 'all' | 'providers' | 'services')}
@@ -682,7 +691,7 @@ export default function ExploreScreen() {
         <View style={styles.list}>
           {serviceResults.isError ? (
             <ErrorState
-              message="Services could not be loaded. Check your connection and try again."
+              message={t("ui.services-could-not-be-loaded")}
               onRetry={() => void serviceResults.refetch()}
             />
           ) : serviceResults.isLoading ? (
@@ -693,9 +702,9 @@ export default function ExploreScreen() {
             ))
           ) : (
             <EmptyState
-              title="No services found"
-              message="Try a different wording, or pick a category to browse its services."
-              actionLabel="Clear search"
+              title={t("ui.no-services-found")}
+              message={t("ui.try-a-different-wording-or")}
+              actionLabel={t("ui.clear-search")}
               onAction={clearAll}
             />
           )}
@@ -705,9 +714,9 @@ export default function ExploreScreen() {
           {resultTab === 'all' && viewMode === 'list' && serviceTotal > 0 ? (
             <View style={styles.servicesSection}>
               <SectionHeader
-                title="Services"
-                subtitle="Open a service to compare professionals and request quotes"
-                action={<Chip label="See all" tone="neutral" onPress={() => setResultTab('services')} />}
+                title={t("provider.services.title")}
+                subtitle={t("ui.open-a-service-to-compare")}
+                action={<Chip label={t("common.seeAll")} tone="neutral" onPress={() => setResultTab('services')} />}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.serviceRow}>
                 {(serviceResults.data?.items ?? []).slice(0, 8).map((service) => (
@@ -725,7 +734,7 @@ export default function ExploreScreen() {
           {viewMode === 'map' ? (
             results.isError ? (
               <ErrorState
-                message="Search failed. Check your connection and try again."
+                message={t("ui.search-failed-check-your-connection")}
                 onRetry={() => void results.refetch()}
               />
             ) : (
@@ -748,7 +757,7 @@ export default function ExploreScreen() {
             )
           ) : results.isError ? (
             <ErrorState
-              message="Search failed. Check your connection and try again."
+              message={t("ui.search-failed-check-your-connection")}
               onRetry={() => void results.refetch()}
             />
           ) : results.isLoading ? (
@@ -774,7 +783,7 @@ export default function ExploreScreen() {
                   >
                     {selected ? <Check size={14} color={colors.primaryDark} /> : <Scale size={14} color={colors.textMuted} />}
                     <Text style={[typography.caption, { color: selected ? colors.primaryDark : colors.textMuted, fontWeight: '600' }]}>
-                      {selected ? 'Added to compare' : 'Add to compare'}
+                      {selected ? t("ui.added-to-compare") : t("ui.add-to-compare")}
                     </Text>
                   </Pressable>
                 </View>
@@ -782,13 +791,13 @@ export default function ExploreScreen() {
             })
           ) : (
             <EmptyState
-              title={serviceTotal ? 'No professionals match yet' : 'No professionals found'}
+              title={serviceTotal ? t("ui.no-professionals-match-yet") : t("ui.no-professionals-found")}
               message={
                 serviceTotal
-                  ? 'The services above are available — open one to see who offers it, or broaden your filters.'
-                  : 'Try a broader search, a larger radius, or clearing filters.'
+                  ? t("ui.the-services-above-are-available-open-one-to")
+                  : t("ui.try-a-broader-search-a-larger-radius-or-clea")
               }
-              actionLabel="Clear filters"
+              actionLabel={t("ui.clear-filters")}
               onAction={clearAll}
             />
           )}
@@ -798,13 +807,13 @@ export default function ExploreScreen() {
       {compareIds.length ? (
         <View style={[styles.compareBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>COMPARE</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.compare')}</Text>
             <Text style={[typography.caption, { color: colors.text }]}>
-              {compareIds.length} provider{compareIds.length === 1 ? '' : 's'} selected
+              {compareIds.length} {t("ui.provider")}{compareIds.length === 1 ? '' : 's'} {t("ui.selected")}
             </Text>
           </View>
           <Button
-            label="Compare now"
+            label={t("ui.compare-now")}
             icon={<Check size={16} color={colors.white} />}
             disabled={compareIds.length < 2}
             onPress={() => router.push({ pathname: '/compare', params: { ids: compareIds.join(',') } })}
@@ -814,11 +823,11 @@ export default function ExploreScreen() {
 
       <BottomSheet
         visible={showFilters}
-        title="Filters & tools"
+        title={t("ui.filters-tools")}
         onClose={() => setShowFilters(false)}
         footer={
           <Button
-            label="Show results"
+            label={t("ui.show-results")}
             onPress={() => { syncParams({}); setShowFilters(false); }}
             fullWidth
           />
@@ -826,10 +835,10 @@ export default function ExploreScreen() {
       >
         <View style={styles.sheetContent}>
           <Text style={[typography.caption, { color: colors.textMuted }]}>
-            Narrow your results, then use the quick tools without leaving the search.
+            {t("ui.narrow-your-results-then-use")}
           </Text>
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>LOCATION</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.location')}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => { setShowFilters(false); router.push('/location'); }}
@@ -837,11 +846,11 @@ export default function ExploreScreen() {
             >
               <MapPin size={16} color={colors.primary} />
               <Text style={[typography.body, { color: colors.text, flex: 1 }]} numberOfLines={1}>{locationLabel}</Text>
-              <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '600' }]}>Change</Text>
+              <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '600' }]}>{t("ui.change")}</Text>
             </Pressable>
             {!selectedLocation ? (
               <Button
-                label="Use my location"
+                label={t("ui.use-my-location")}
                 icon={<Navigation size={16} color={colors.primaryDark} />}
                 variant="ghost"
                 size="sm"
@@ -850,12 +859,12 @@ export default function ExploreScreen() {
             ) : null}
           </View>
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>SORT</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.sort')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sheetChips}>
               {SORTS.map((option) => (
                 <Chip
                   key={option.value}
-                  label={option.label}
+                  label={t(option.labelKey)}
                   selected={sort === option.value}
                   onPress={() => setSort(option.value)}
                 />
@@ -863,18 +872,18 @@ export default function ExploreScreen() {
             </ScrollView>
           </View>
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>VIEW</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.view')}</Text>
             <SegmentedControl
-              options={[{ label: 'List', value: 'list' }, { label: 'Map', value: 'map' }]}
+              options={[{ label: t("ui.list"), value: 'list' }, { label: t("ui.map"), value: 'map' }]}
               value={viewMode}
               onChange={setViewMode}
             />
           </View>
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>QUICK TOOLS</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.quick-tools")}</Text>
             <View style={styles.toolGrid}>
               <Button
-                label="Ask AI"
+                label={t("ui.ask-ai")}
                 icon={<Sparkles size={16} color={colors.primaryDark} />}
                 variant="secondary"
                 size="sm"
@@ -882,7 +891,7 @@ export default function ExploreScreen() {
                 onPress={() => { setShowFilters(false); setShowAi(true); }}
               />
               <Button
-                label="Save search"
+                label={t("ui.save-search")}
                 icon={<Bookmark size={16} color={colors.primaryDark} />}
                 variant="secondary"
                 size="sm"
@@ -890,7 +899,7 @@ export default function ExploreScreen() {
                 onPress={() => { setShowFilters(false); saveSearch(); }}
               />
               <Button
-                label="Compare"
+                label={t("ui.compare")}
                 icon={<Scale size={16} color={colors.primaryDark} />}
                 variant="secondary"
                 size="sm"
@@ -901,55 +910,55 @@ export default function ExploreScreen() {
             </View>
           </View>
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>CATEGORY</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.category')}</Text>
             <SearchableChips
               options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
               selectedIds={categoryId ? [categoryId] : []}
               onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceId(undefined); }}
               onClear={() => { setCategoryId(undefined); setServiceId(undefined); }}
-              clearLabel="Any"
-              placeholder="Search categories"
-              emptyLabel="No categories match your search."
+              clearLabel={t("ui.any")}
+              placeholder={t("requests.simple.searchCategories")}
+              emptyLabel={t("requests.simple.noCategories")}
             />
           </View>
           {categoryId && services.data?.length ? (
             <View style={styles.filterSection}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>SERVICE</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.service')}</Text>
               <SearchableChips
                 options={services.data.map((service) => ({ id: service.id, label: service.name }))}
                 selectedIds={serviceId ? [serviceId] : []}
                 onSelect={(id) => setServiceId(serviceId === id ? undefined : id)}
                 onClear={() => setServiceId(undefined)}
-                clearLabel="Any"
-                placeholder="Search services"
-                emptyLabel="No services match your search."
+                clearLabel={t("ui.any")}
+                placeholder={t("provider.services.searchPlaceholder")}
+                emptyLabel={t("provider.services.emptySearch")}
               />
             </View>
           ) : null}
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>SEARCH RANGE</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.search-range")}</Text>
             <View style={styles.filterGrid}>
-              <View style={styles.filterField}><Input label="Radius (km)" value={radiusKm} onChangeText={setRadiusKm} keyboardType="numeric" placeholder="15" /></View>
-              <View style={styles.filterField}><Input label="Min rating" value={minRating} onChangeText={setMinRating} keyboardType="numeric" placeholder="4" /></View>
-              <View style={styles.filterField}><Input label="Min price" value={minPrice} onChangeText={setMinPrice} keyboardType="numeric" placeholder="0" /></View>
-              <View style={styles.filterField}><Input label="Max price" value={maxPrice} onChangeText={setMaxPrice} keyboardType="numeric" placeholder="Any" /></View>
-              <View style={styles.filterField}><Input label="Min years exp." value={minExperience} onChangeText={setMinExperience} keyboardType="numeric" placeholder="0" /></View>
+              <View style={styles.filterField}><Input label={t("ui.radius-km")} value={radiusKm} onChangeText={setRadiusKm} keyboardType="numeric" placeholder="15" /></View>
+              <View style={styles.filterField}><Input label={t("ui.min-rating")} value={minRating} onChangeText={setMinRating} keyboardType="numeric" placeholder="4" /></View>
+              <View style={styles.filterField}><Input label={t("ui.min-price")} value={minPrice} onChangeText={setMinPrice} keyboardType="numeric" placeholder="0" /></View>
+              <View style={styles.filterField}><Input label={t("ui.max-price")} value={maxPrice} onChangeText={setMaxPrice} keyboardType="numeric" placeholder={t("ui.any")} /></View>
+              <View style={styles.filterField}><Input label={t("ui.min-years-exp")} value={minExperience} onChangeText={setMinExperience} keyboardType="numeric" placeholder="0" /></View>
             </View>
           </View>
           <View style={styles.filterSection}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>AVAILABILITY</Text>
+            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.availability')}</Text>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: verifiedOnly }} onPress={() => setVerifiedOnly((v) => !v)} style={styles.checkRow}>
-              <Text style={[typography.body, { color: colors.text, flex: 1 }]}>Verified providers only</Text>
+              <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{t("ui.verified-providers-only")}</Text>
               <View style={[styles.checkbox, { backgroundColor: verifiedOnly ? colors.primary : colors.surfaceAlt, borderColor: colors.border }]} />
             </Pressable>
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableNow }} onPress={() => setAvailableNow((v) => !v)} style={styles.checkRow}>
-              <Text style={[typography.body, { color: colors.text, flex: 1 }]}>Available now</Text>
+              <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{t("ui.available-now")}</Text>
               <View style={[styles.checkbox, { backgroundColor: availableNow ? colors.primary : colors.surfaceAlt, borderColor: colors.border }]} />
             </Pressable>
           </View>
           {categoryId && filterableAttributes.length ? (
             <View style={styles.filterSection}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>ATTRIBUTES</Text>
+              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.attributes')}</Text>
               {filterableAttributes.map((attribute) => (
                 <AttributeFilterInput
                   key={attribute.id}
@@ -965,25 +974,25 @@ export default function ExploreScreen() {
               ))}
             </View>
           ) : null}
-          <Button label="Clear filters" variant="ghost" onPress={clearAll} />
+          <Button label={t("ui.clear-filters")} variant="ghost" onPress={clearAll} />
         </View>
       </BottomSheet>
 
-      <BottomSheet visible={showAi} title="AI search" onClose={() => setShowAi(false)}>
+      <BottomSheet visible={showAi} title={t("ui.ai-search")} onClose={() => setShowAi(false)}>
         <View style={styles.sheetContent}>
           <View style={[styles.aiIntro, { backgroundColor: colors.primarySoft }]}>
             <Sparkles size={18} color={colors.primaryDark} />
             <Text style={[typography.caption, { color: colors.primaryDark, flex: 1 }]}>
-              Describe what you need in plain language. AI processing is used to interpret your request.
+              {t("ui.describe-what-you-need-in")}
             </Text>
           </View>
           <Input
-            label="Your search"
+            label={t("ui.your-search")}
             value={aiMessage}
             onChangeText={setAiMessage}
             multiline
             numberOfLines={3}
-            placeholder="I need a plumber in Kigali today"
+            placeholder={t("ui.i-need-a-plumber-in")}
           />
           <Pressable
             accessibilityRole="checkbox"
@@ -992,12 +1001,12 @@ export default function ExploreScreen() {
             style={styles.checkRow}
           >
             <Text style={[typography.body, { color: colors.text, flex: 1 }]}>
-              I consent to AI processing of this search
+              {t("ui.i-consent-to-ai-processing")}
             </Text>
             <View style={[styles.checkbox, { backgroundColor: aiConsent ? colors.primary : colors.surfaceAlt, borderColor: colors.border }]} />
           </Pressable>
           <Button
-            label="Find providers"
+            label={t("ui.find-providers")}
             onPress={submitAiSearch}
             loading={aiSearch.isPending}
             disabled={!aiMessage.trim()}

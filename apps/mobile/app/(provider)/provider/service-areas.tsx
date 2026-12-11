@@ -1,3 +1,4 @@
+import { useI18n } from '@/src/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BriefcaseBusiness, GraduationCap, Images, MapPin, Trash2, TrendingUp } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
@@ -35,6 +36,7 @@ interface AreaErrors {
 }
 
 export default function ProviderServiceAreasScreen() {
+  const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const theme = useTheme();
@@ -64,7 +66,7 @@ export default function ProviderServiceAreasScreen() {
       await invalidate();
       setLabel('');
       setNotice(null);
-      showToast('Coverage area added.', 'success');
+      showToast(t("ui.coverage-area-added"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -74,7 +76,7 @@ export default function ProviderServiceAreasScreen() {
     onSuccess: async () => {
       await invalidate();
       setNotice(null);
-      showToast('Coverage area removed.', 'success');
+      showToast(t("ui.coverage-area-removed"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -87,17 +89,17 @@ export default function ProviderServiceAreasScreen() {
     const lng = Number(longitude);
     const radius = Number(radiusKm);
     const nextErrors: AreaErrors = {};
-    if (name.length === 0) nextErrors.label = 'Give this area a name.';
+    if (name.length === 0) nextErrors.label = t('provider.error.areaName');
     if (latitude.trim() === '' || !Number.isFinite(lat) || lat < -90 || lat > 90) {
-      nextErrors.latitude = 'Latitude must be between -90 and 90.';
+      nextErrors.latitude = t('provider.error.latitude');
     }
     if (longitude.trim() === '' || !Number.isFinite(lng) || lng < -180 || lng > 180) {
-      nextErrors.longitude = 'Longitude must be between -180 and 180.';
+      nextErrors.longitude = t('provider.error.longitude');
     }
-    if (!Number.isFinite(radius) || radius < 1) nextErrors.radiusKm = 'Radius must be at least 1 km.';
+    if (!Number.isFinite(radius) || radius < 1) nextErrors.radiusKm = t('provider.error.radius');
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      setNotice({ message: 'Check the highlighted fields before adding this area.', tone: 'warning' });
+      setNotice({ message: t("ui.check-the-highlighted-fields-before-3"), tone: 'warning' });
       return;
     }
     setNotice(null);
@@ -119,37 +121,37 @@ export default function ProviderServiceAreasScreen() {
       }
     >
       <AppScreenHeader
-        eyebrow="Provider tools"
-        title="Service areas"
-        subtitle="Where you can serve clients"
+        eyebrow={t("ui.provider-tools")}
+        title={t("ui.service-areas")}
+        subtitle={t("ui.where-you-can-serve-clients")}
       />
 
       <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'error'} />
 
       <Card variant="elevated">
         <View style={styles.formGroup}>
-          <Text style={[typography.eyebrow, { color: colors.primary }]}>AREA DETAILS</Text>
+          <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.area-details")}</Text>
           <Input
-            label="Area name"
+            label={t("ui.area-name")}
             value={label}
             onChangeText={setLabel}
-            placeholder="e.g. Kigali city"
+            placeholder={t("ui.e-g-kigali-city")}
             error={errors.label}
           />
         </View>
         <View style={styles.formGroup}>
-          <Text style={[typography.eyebrow, { color: colors.primary }]}>CENTRE POINT</Text>
+          <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.centre-point")}</Text>
           <Input
-            label="Latitude"
+            label={t("ui.latitude")}
             value={latitude}
             onChangeText={setLatitude}
             keyboardType="numeric"
             placeholder="-1.9441"
-            hint="Pre-filled from your saved location when available"
+            hint={t("ui.pre-filled-from-your-saved")}
             error={errors.latitude}
           />
           <Input
-            label="Longitude"
+            label={t("ui.longitude")}
             value={longitude}
             onChangeText={setLongitude}
             keyboardType="numeric"
@@ -158,21 +160,21 @@ export default function ProviderServiceAreasScreen() {
           />
         </View>
         <View style={styles.formGroup}>
-          <Text style={[typography.eyebrow, { color: colors.primary }]}>COVERAGE</Text>
+          <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.coverage')}</Text>
           <Input
-            label="Radius in km"
+            label={t("ui.radius-in-km")}
             value={radiusKm}
             onChangeText={setRadiusKm}
             keyboardType="numeric"
-            hint="Minimum 1 km"
+            hint={t("ui.minimum-1-km")}
             error={errors.radiusKm}
           />
         </View>
-        <Button label="Add area" onPress={submit} loading={add.isPending} fullWidth />
+        <Button label={t("ui.add-area")} onPress={submit} loading={add.isPending} fullWidth />
       </Card>
 
       <View style={{ gap: theme.spacing.sm }}>
-        <SectionHeader title="Your areas" subtitle={`${areas.length} saved`} />
+        <SectionHeader title={t("ui.your-areas")} subtitle={`${areas.length} saved`} />
         {profile.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -186,13 +188,13 @@ export default function ProviderServiceAreasScreen() {
           </View>
         ) : null}
         {profile.isError ? (
-          <ErrorState message="Your service areas could not be loaded." onRetry={() => void profile.refetch()} />
+          <ErrorState message={t("ui.your-service-areas-could-not")} onRetry={() => void profile.refetch()} />
         ) : null}
         {profile.isSuccess && areas.length === 0 ? (
           <EmptyState
             icon={<MapPin size={24} color={colors.primaryDark} />}
-            title="No coverage areas yet"
-            message="Add an area so nearby clients know you can reach them."
+            title={t("ui.no-coverage-areas-yet")}
+            message={t("ui.add-an-area-so-nearby")}
           />
         ) : null}
         {areas.map((area) => (
@@ -221,34 +223,34 @@ export default function ProviderServiceAreasScreen() {
       </View>
 
       <Card variant="muted">
-        <SectionHeader title="More provider tools" />
+        <SectionHeader title={t("ui.more-provider-tools")} />
         <MenuRow
           icon={<Images size={18} color={colors.primaryDark} />}
-          label="Portfolio"
+          label={t("ui.portfolio")}
           onPress={() => router.push('/provider/portfolio')}
         />
         <MenuRow
           icon={<BriefcaseBusiness size={18} color={colors.primaryDark} />}
-          label="Experience"
+          label={t("ui.experience")}
           onPress={() => router.push('/provider/experience')}
         />
         <MenuRow
           icon={<GraduationCap size={18} color={colors.primaryDark} />}
-          label="Education"
+          label={t("ui.education")}
           onPress={() => router.push('/provider/education')}
         />
         <MenuRow
           icon={<TrendingUp size={18} color={colors.primaryDark} />}
-          label="Insights"
+          label={t("ui.insights")}
           onPress={() => router.push('/provider/insights')}
         />
       </Card>
 
       <ConfirmDialog
         visible={Boolean(pendingRemove)}
-        title="Remove service area?"
+        title={t("ui.remove-service-area")}
         message={`Clients will no longer see ${pendingRemove?.label ?? 'this area'} as part of your coverage.`}
-        confirmLabel="Remove area"
+        confirmLabel={t("ui.remove-area")}
         destructive
         loading={remove.isPending}
         onConfirm={confirmRemove}

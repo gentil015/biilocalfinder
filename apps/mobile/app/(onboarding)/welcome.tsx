@@ -113,7 +113,7 @@ export default function WelcomeScreen() {
         <View style={[styles.promise, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
           <ShieldCheck size={18} color={colors.primaryDark} />
           <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-            Built for customers and providers across Rwanda and beyond.
+            Built for customers and providers worldwide.
           </Text>
         </View>
 

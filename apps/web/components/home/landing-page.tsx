@@ -1136,7 +1136,8 @@ export function LandingPage() {
                     Leadership
                   </dt>
                   <dd className="mt-1.5 text-sm font-semibold text-ink-800">
-                    {COMPANY_LEADER}, {COMPANY_LEADER_ROLE}
+                    {COMPANY_LEADER}
+                    <span className="mt-0.5 block text-xs font-medium text-ink-500">{COMPANY_LEADER_ROLE}</span>
                   </dd>
                 </div>
                 <div>

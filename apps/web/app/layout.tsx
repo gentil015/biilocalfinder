@@ -88,6 +88,10 @@ export const metadata: Metadata = {
   category: 'Local services',
   alternates: {
     canonical: '/',
+    languages: {
+      'en': '/',
+      'x-default': '/',
+    },
   },
   openGraph: {
     type: 'website',
@@ -140,7 +144,10 @@ const websiteStructuredData = {
         addressLocality: 'Kigali',
         addressCountry: 'RW',
       },
-      areaServed: { '@type': 'Country', name: 'Rwanda' },
+      areaServed: [
+        { '@type': 'Country', name: 'Rwanda' },
+        { '@type': 'Place', name: 'Worldwide' },
+      ],
       knowsLanguage: ['en', 'rw', 'fr'],
     },
     {

@@ -18,21 +18,21 @@ export const SITE_URL = (
   'http://localhost:3000'
 ).replace(/\/+$/, '');
 
-export const DEFAULT_TITLE = 'BII Localfinder — Find trusted local service providers';
+export const DEFAULT_TITLE = 'BII Localfinder — Trusted Local Services Marketplace';
 export const DEFAULT_DESCRIPTION =
-  'Find verified plumbers, electricians, mechanics, cleaners and more near you. Compare clear quotes and book trusted local professionals.';
+  'Discover and book verified local service professionals worldwide. Compare trusted providers, request clear quotes, and get work done with confidence.';
 
 // Public company and contact details. The phone and email are shown in the
 // landing-page About section, the site footer and the organization JSON-LD.
 // They can still be overridden at deploy time without a code change.
 export const COMPANY_NAME = 'BII Technologies';
 export const COMPANY_LEADER = 'Dushime Gentil';
-export const COMPANY_LEADER_ROLE = 'Co-founder and CEO';
+export const COMPANY_LEADER_ROLE = 'Founder & Chief Executive Officer';
 export const SUPPORT_EMAIL =
   process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@biilocalfinder.com';
 export const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+250 795 946 213';
 export const SERVICE_AREAS = ['Kigali', 'Rubavu', 'Musanze', 'Huye'];
-export const COMPANY_LOCATION = 'Kigali, Rwanda';
+export const COMPANY_LOCATION = 'Kigali, Rwanda · Serving clients worldwide';
 
 export const DEFAULT_KEYWORDS = [
   'local service providers',

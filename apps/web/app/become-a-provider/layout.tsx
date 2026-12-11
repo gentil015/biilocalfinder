@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-const title = 'Become a service provider in Rwanda';
+const title = 'Become a service provider';
 const description =
   'Turn your trade into a steady stream of local work. Create a free provider account, list your services, receive client requests and quote directly on BII Localfinder.';
 

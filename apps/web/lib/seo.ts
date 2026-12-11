@@ -20,7 +20,7 @@ export const SITE_URL = (
 
 export const DEFAULT_TITLE = 'BII Localfinder — Find trusted local service providers';
 export const DEFAULT_DESCRIPTION =
-  'Find verified plumbers, electricians, mechanics, cleaners and more across Rwanda. Compare clear quotes and book trusted local professionals.';
+  'Find verified plumbers, electricians, mechanics, cleaners and more near you. Compare clear quotes and book trusted local professionals.';
 
 // Public company and contact details. The phone and email are shown in the
 // landing-page About section, the site footer and the organization JSON-LD.
@@ -35,14 +35,14 @@ export const SERVICE_AREAS = ['Kigali', 'Rubavu', 'Musanze', 'Huye'];
 export const COMPANY_LOCATION = 'Kigali, Rwanda';
 
 export const DEFAULT_KEYWORDS = [
-  'local service providers Rwanda',
-  'find a plumber in Kigali',
-  'electricians Kigali',
-  'mechanics near me Rwanda',
+  'local service providers',
+  'find a plumber near me',
+  'electricians near me',
+  'mechanics near me',
   'verified service providers',
-  'home services Rwanda',
-  'professional services Kigali',
-  'get a quote Rwanda',
+  'home services',
+  'professional services',
+  'get a quote',
   'hire local professionals',
   'BII Localfinder',
 ];
@@ -82,7 +82,7 @@ export function providerDescription(provider: any) {
     .filter(Boolean)
     .slice(0, 4);
   const city = provider.location?.city;
-  const place = city ? ` in ${city}` : ' in Rwanda';
+  const place = city ? ` in ${city}` : ' near you';
   const offering = services.length ? services.join(', ') : 'local services';
   return truncateText(
     `${provider.businessName} offers ${offering}${place}. View their profile, compare quotes and book directly on BII Localfinder.`,

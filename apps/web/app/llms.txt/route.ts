@@ -27,7 +27,7 @@ export function GET() {
 
 ## Coverage
 
-The marketplace currently serves ${SERVICE_AREAS.join(', ')} in Rwanda, with providers covering nearby areas.
+The marketplace serves local professionals across supported areas, starting in Rwanda and expanding worldwide.
 
 ## Company
 

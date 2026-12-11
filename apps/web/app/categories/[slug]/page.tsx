@@ -157,7 +157,7 @@ export default function CategoryPage() {
               <div className="absolute inset-x-0 bottom-0 p-6">
                 <p className="text-sm font-bold text-home-mint">{category.hint}</p>
                 <p className="mt-1 max-w-lg text-sm text-white/80">
-                  Compare verified local professionals for {category.name.toLowerCase()} services in Rwanda.
+                  Compare verified local professionals for {category.name.toLowerCase()} services near you.
                 </p>
               </div>
             </div>

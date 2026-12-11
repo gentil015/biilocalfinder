@@ -1096,7 +1096,7 @@ export function LandingPage() {
             <Reveal>
               <p className="eyebrow">About BII Localfinder</p>
               <h2 className="mt-2 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-ink-950 sm:text-4xl">
-                Built in Rwanda, for local work.
+                Built for trusted local work, worldwide.
               </h2>
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-600 sm:text-base">
                 BII Localfinder is operated by {COMPANY_NAME}, a Rwandan technology company. It

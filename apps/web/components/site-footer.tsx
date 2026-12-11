@@ -21,7 +21,7 @@ export function SiteFooter() {
         <div className="md:col-span-4">
           <BrandMark />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink-600">
-            BII LocalFinder connects customers with trusted service providers across Rwanda. Discover,
+            BII LocalFinder connects customers with trusted service providers worldwide. Discover,
             compare, contact and book professionals with confidence.
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">

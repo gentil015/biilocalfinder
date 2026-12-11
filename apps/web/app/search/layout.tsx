@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-const title = 'Find verified local service providers in Rwanda';
+const title = 'Find verified local service providers near you';
 const description =
   'Search verified plumbers, electricians, mechanics, cleaners, developers, photographers and more near you in Kigali, Rubavu, Musanze and Huye. Compare profiles and request a free quote.';
 

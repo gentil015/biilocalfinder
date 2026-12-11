@@ -126,7 +126,7 @@ export function MarketplaceHome() {
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-brand-50">
                 <span className="h-1.5 w-1.5 rounded-full bg-rating-400" />
-                Rwanda&apos;s trusted local marketplace
+                Your trusted local services marketplace
               </p>
               <h2 className="mt-5 max-w-2xl font-display text-[clamp(2.25rem,4vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.035em] text-white">
                 Find the right professional for every job.
@@ -267,7 +267,7 @@ export function MarketplaceHome() {
         subtitle={
           verifiedCount > 0
             ? `${verifiedCount} verified ${verifiedCount === 1 ? 'professional' : 'professionals'} ready to help.`
-            : 'Browse trusted professionals across Rwanda.'
+            : 'Browse trusted professionals near you.'
         }
         href="/search?sort=highest_rated"
         state={loadState}

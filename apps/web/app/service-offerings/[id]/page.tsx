@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     const description = truncateText(
       offering.description ||
         `Request ${serviceName} from ${provider?.businessName ?? 'a local provider'}${
-          city ? ` in ${city}` : ' in Rwanda'
+          city ? ` in ${city}` : ' near you'
         }. Compare a clear quote and book directly on ${SITE_NAME}.`,
     );
     const canonical = `/service-offerings/${offering.id}`;

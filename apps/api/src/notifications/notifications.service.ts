@@ -37,6 +37,7 @@ export interface NotificationJobData {
   title: string;
   body?: string;
   data?: Record<string, unknown>;
+  campaignKey?: string;
   dedupeKey?: string;
   eventKey?: string;
   priority?: NotificationPriority;
@@ -114,23 +115,16 @@ export class NotificationsService implements OnModuleInit {
     };
 
     try {
-      await this.prisma.notificationOutbox.upsert({
-        where: { eventKey },
-        create: {
+      await this.prisma.notificationOutbox.create({
+        data: {
           eventKey,
           userId: data.userId,
           type: data.type,
           payload: data as any,
         },
-        update: {
-          status: 'PENDING',
-          attempts: 0,
-          lastError: null,
-          availableAt: new Date(),
-          payload: data as any,
-        },
       });
     } catch (err) {
+      if ((err as { code?: string }).code === 'P2002') return;
       this.logger.warn(`Could not write notification outbox (${data.type}): ${(err as Error).message}`);
       return;
     }
@@ -318,7 +312,20 @@ export class NotificationsService implements OnModuleInit {
   async markRead(id: string, userId: string) {
     const notification = await this.prisma.notification.findUnique({ where: { id } });
     if (!notification || notification.userId !== userId) throw new NotFoundException('Notification not found');
-    return this.prisma.notification.update({ where: { id }, data: { readAt: new Date() } });
+    const now = new Date();
+    return this.prisma.notification.update({
+      where: { id },
+      data: { readAt: notification.readAt ?? now, openedAt: notification.openedAt ?? now },
+    });
+  }
+
+  async trackClick(id: string, userId: string) {
+    const updated = await this.prisma.notification.updateMany({
+      where: { id, userId, archivedAt: null },
+      data: { clickedAt: new Date(), openedAt: new Date() },
+    });
+    if (updated.count === 0) throw new NotFoundException('Notification not found');
+    return this.prisma.notification.findUnique({ where: { id } });
   }
 
   async markAllRead(userId: string) {
@@ -519,6 +526,68 @@ export class NotificationsService implements OnModuleInit {
       byStatus: Object.fromEntries(byStatus.map((row) => [row.status, row._count._all])),
       byChannel: Object.fromEntries(byChannel.map((row) => [row.channel, row._count._all])),
       recent,
+    };
+  }
+
+  async getEngagementAnalytics(days = 30) {
+    const since = new Date(Date.now() - Math.min(Math.max(days, 1), 365) * 24 * 60 * 60 * 1000);
+    const [notifications, optedOut, deliveries] = await Promise.all([
+      this.prisma.notification.findMany({
+        where: { campaignKey: { not: null }, createdAt: { gte: since } },
+        select: { campaignKey: true, openedAt: true, clickedAt: true, returnedAt: true, attributedBookings: true },
+      }),
+      this.prisma.notificationPreference.count({
+        where: {
+          category: 'DISCOVERY',
+          inApp: false,
+          push: false,
+          email: false,
+          sms: false,
+          whatsapp: false,
+        },
+      }),
+      this.prisma.$queryRaw<Array<{ campaignKey: string; delivered: bigint }>>`
+        SELECT o.payload->>'campaignKey' AS "campaignKey", COUNT(DISTINCT d."eventKey") AS delivered
+        FROM "notification_deliveries" d
+        JOIN "notification_outbox" o ON o."eventKey" = d."eventKey"
+        WHERE d."createdAt" >= ${since}
+          AND d.status IN ('ACCEPTED', 'DELIVERED', 'SENT')
+          AND o.payload ? 'campaignKey'
+        GROUP BY o.payload->>'campaignKey'
+      `,
+    ]);
+
+    const byCampaign = new Map<string, { sent: number; opened: number; clicked: number; returned: number; bookings: number; delivered: number }>();
+    const campaignStats = (key: string) => {
+      let stats = byCampaign.get(key);
+      if (!stats) {
+        stats = { sent: 0, opened: 0, clicked: 0, returned: 0, bookings: 0, delivered: 0 };
+        byCampaign.set(key, stats);
+      }
+      return stats;
+    };
+    for (const notification of notifications) {
+      if (!notification.campaignKey) continue;
+      const stats = campaignStats(notification.campaignKey);
+      stats.sent++;
+      if (notification.openedAt) stats.opened++;
+      if (notification.clickedAt) stats.clicked++;
+      if (notification.returnedAt) stats.returned++;
+      stats.bookings += notification.attributedBookings;
+    }
+    for (const row of deliveries) {
+      if (row.campaignKey) campaignStats(row.campaignKey).delivered = Number(row.delivered);
+    }
+
+    return {
+      since: since.toISOString(),
+      optOuts: { discoveryCategory: optedOut },
+      campaigns: Object.fromEntries(
+        [...byCampaign.entries()].map(([key, stats]) => [
+          key,
+          { ...stats, clickThroughRate: stats.sent ? stats.clicked / stats.sent : 0 },
+        ]),
+      ),
     };
   }
 

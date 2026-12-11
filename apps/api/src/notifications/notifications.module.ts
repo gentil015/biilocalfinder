@@ -10,6 +10,8 @@ import { SmtpEmailSender } from './channels/smtp-email-sender';
 import { PUSH_SENDER, WebPushSender } from './channels/push-sender';
 import { SMS_SENDER, ConfiguredSmsSender } from './channels/sms-sender';
 import { WHATSAPP_SENDER, ConfiguredWhatsAppSender } from './channels/whatsapp-sender';
+import { EngagementCampaignService } from './engagement-campaign.service';
+import { UpdateEngagementCampaignDto } from './dto/update-engagement-campaign.dto';
 
 // SMTP_HOST is the switch: with it set, mail really goes out; without it we
 // fall back to the logging sender so the flow (and password reset) stays
@@ -36,10 +38,11 @@ function provideEmailSender(): { provide: string; useFactory: () => EmailSender 
     { provide: PUSH_SENDER, useClass: WebPushSender },
     { provide: SMS_SENDER, useClass: ConfiguredSmsSender },
     { provide: WHATSAPP_SENDER, useClass: ConfiguredWhatsAppSender },
+    EngagementCampaignService,
   ],
   // EMAIL_SENDER is exported so non-notification modules (e.g. AuthModule's
   // password reset) can send mail without importing NotificationsService and
   // coupling themselves to the notification queue.
-  exports: [NotificationsService, EMAIL_SENDER],
+  exports: [NotificationsService, EngagementCampaignService, EMAIL_SENDER],
 })
 export class NotificationsModule {}

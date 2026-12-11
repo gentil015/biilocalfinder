@@ -13,7 +13,7 @@ describe('NotificationsService email defaults', () => {
         ),
       },
       notificationOutbox: {
-        upsert: jest.fn().mockResolvedValue({}),
+        create: jest.fn().mockResolvedValue({}),
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       user: { findUnique: jest.fn().mockResolvedValue({ role }) },
@@ -50,10 +50,32 @@ describe('NotificationsService email defaults', () => {
 });
 
 describe('NotificationsService dedupe', () => {
+  it('does not requeue an event key already persisted in the outbox', async () => {
+    const queue: any = { add: jest.fn(), addBulk: jest.fn() };
+    const duplicate = Object.assign(new Error('duplicate event key'), { code: 'P2002' });
+    const prisma: any = {
+      notificationOutbox: {
+        create: jest.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(duplicate),
+      },
+    };
+    const service = new NotificationsService(prisma, queue);
+    const data = {
+      userId: 'u1',
+      type: NotificationType.NEW_MESSAGE,
+      title: 'New message',
+      eventKey: 'message:m1:u1',
+    };
+
+    await service.notify(data);
+    await service.notify(data);
+
+    expect(queue.add).toHaveBeenCalledTimes(1);
+  });
+
   it('uses a stable BullMQ job id when a dedupe key is supplied', async () => {
     const queue: any = { add: jest.fn(), addBulk: jest.fn() };
     const prisma: any = {
-      notificationOutbox: { upsert: jest.fn().mockResolvedValue({}) },
+      notificationOutbox: { create: jest.fn().mockResolvedValue({}) },
     };
     const service = new NotificationsService(prisma, queue);
     const data = {
@@ -114,13 +136,58 @@ describe('NotificationsService reminder filters', () => {
   });
 });
 
+describe('NotificationsService engagement analytics', () => {
+  it('aggregates opens, clicks, returns, bookings, delivery, and click-through rate', async () => {
+    const prisma: any = {
+      notification: {
+        findMany: jest.fn().mockResolvedValue([
+          { campaignKey: 'weekly_discovery', openedAt: new Date(), clickedAt: new Date(), returnedAt: new Date(), attributedBookings: 1 },
+          { campaignKey: 'weekly_discovery', openedAt: null, clickedAt: null, returnedAt: null, attributedBookings: 0 },
+        ]),
+      },
+      notificationPreference: { count: jest.fn().mockResolvedValue(4) },
+      $queryRaw: jest.fn().mockResolvedValue([{ campaignKey: 'weekly_discovery', delivered: 2n }]),
+    };
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+
+    const result = await service.getEngagementAnalytics(30);
+
+    expect(result.optOuts.discoveryCategory).toBe(4);
+    expect(result.campaigns.weekly_discovery).toMatchObject({
+      sent: 2,
+      opened: 1,
+      clicked: 1,
+      returned: 1,
+      bookings: 1,
+      delivered: 2,
+      clickThroughRate: 0.5,
+    });
+  });
+
+  it('tracks clicks only for the authenticated notification owner', async () => {
+    const prisma: any = {
+      notification: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findUnique: jest.fn().mockResolvedValue({ id: 'n1', userId: 'u1' }),
+      },
+    };
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+
+    await service.trackClick('n1', 'u1');
+
+    expect(prisma.notification.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'n1', userId: 'u1', archivedAt: null } }),
+    );
+  });
+});
+
 describe('NotificationsService queue failures', () => {
   const data = { userId: 'u1', type: NotificationType.NEW_SERVICE_REQUEST, title: 'New service request' };
 
   function prismaMock() {
     return {
       notificationOutbox: {
-        upsert: jest.fn().mockResolvedValue({}),
+        create: jest.fn().mockResolvedValue({}),
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
     } as any;
@@ -144,7 +211,7 @@ describe('NotificationsService queue failures', () => {
 
   it('does not fail the caller when the outbox write fails', async () => {
     const prisma = prismaMock();
-    prisma.notificationOutbox.upsert.mockRejectedValue(new Error('db down'));
+    prisma.notificationOutbox.create.mockRejectedValue(new Error('db down'));
     const queue: any = { add: jest.fn(), addBulk: jest.fn() };
     const service = new NotificationsService(prisma, queue);
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);

@@ -6,9 +6,10 @@ import { PersonalizationModule } from '../personalization/personalization.module
 import { SearchModule } from '../search/search.module';
 import { FilesModule } from '../files/files.module';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [CategoriesModule, PersonalizationModule, SearchModule, FilesModule, SubscriptionsModule],
+  imports: [CategoriesModule, PersonalizationModule, SearchModule, FilesModule, SubscriptionsModule, NotificationsModule],
   controllers: [ServiceOfferingsController],
   providers: [ServiceOfferingsService],
   exports: [ServiceOfferingsService],

@@ -46,6 +46,13 @@ describe('notificationLink', () => {
     });
   });
 
+  it('links discovery and provider performance campaigns to useful destinations', () => {
+    process.env.WEB_URL = 'https://app.bii.example';
+    expect(notificationLink('SERVICE_DISCOVERY_SUMMARY', {})).toEqual({ href: 'https://app.bii.example/search', label: 'Explore services' });
+    expect(notificationLink('ENGAGEMENT_REENGAGEMENT', {})).toEqual({ href: 'https://app.bii.example/search', label: 'Explore services' });
+    expect(notificationLink('PROVIDER_PERFORMANCE_SUMMARY', {})).toEqual({ href: 'https://app.bii.example/provider/analytics', label: 'View performance' });
+  });
+
   it('routes QUOTE_UPDATED by role', () => {
     process.env.WEB_URL = 'https://app.bii.example';
     expect(notificationLink('QUOTE_UPDATED', { requestId: 'r-1' }, UserRole.PROVIDER)?.href).toBe(

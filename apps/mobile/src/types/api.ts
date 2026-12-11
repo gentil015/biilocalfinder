@@ -49,6 +49,10 @@ export interface AuthUser {
   emailVerified: boolean;
   phoneVerified: boolean;
   locale: string;
+  // Sign-in method summary. Optional so an older API/cached payload still parses.
+  googleLinked?: boolean;
+  googleEmail?: string | null;
+  hasPassword?: boolean;
 }
 
 export interface WorkspaceSummary {

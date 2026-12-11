@@ -113,6 +113,7 @@ export class NotificationsProcessor extends WorkerHost {
       const notificationData = {
         userId: data.userId,
         ...(data.eventKey ? { eventKey: data.eventKey } : {}),
+        ...(data.campaignKey ? { campaignKey: data.campaignKey } : {}),
         type: data.type,
         title: copy.title,
         body: copy.body,

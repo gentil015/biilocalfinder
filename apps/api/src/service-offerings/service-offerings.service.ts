@@ -10,6 +10,7 @@ import { CreateOfferingDto } from './dto/create-offering.dto';
 import { UpdateOfferingDto } from './dto/update-offering.dto';
 import { resolvePricing } from './pricing-mode';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 const OFFERING_INCLUDE = {
   service: { include: { category: true } },
@@ -52,6 +53,7 @@ export class ServiceOfferingsService {
     private embeddingIndex: EmbeddingIndexService,
     private providerContext: ProviderContextService,
     private subscriptions: SubscriptionsService,
+    private notifications: NotificationsService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
   ) {}
 
@@ -99,7 +101,25 @@ export class ServiceOfferingsService {
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
     void this.embeddingIndex.enqueueReindex(created.id);
+    await this.notifyFavoriteClients(provider.id, provider.businessName, created.id, created.title ?? service.name);
     return created;
+  }
+
+  private async notifyFavoriteClients(providerId: string, providerName: string, offeringId: string, serviceName: string) {
+    const favorites = await this.prisma.favorite.findMany({
+      where: { providerId },
+      select: { userId: true },
+      take: 1000,
+    });
+    await this.notifications.notifyMany(favorites.map(({ userId }) => ({
+      userId,
+      type: 'FAVORITE_PROVIDER_UPDATE',
+      title: 'A new service from {providerName}',
+      body: '{providerName} added {serviceName}. See the new offering and details.',
+      data: { providerId, offeringId, providerName, serviceName },
+      eventKey: `provider:${providerId}:offering:${offeringId}:favorite:${userId}`,
+      dedupeKey: `provider:${providerId}:offering:${offeringId}:favorite:${userId}`,
+    })));
   }
 
   async findMine(userId: string) {

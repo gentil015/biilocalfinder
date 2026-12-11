@@ -134,6 +134,7 @@ export default function NotificationsScreen() {
 
   const open = (item: NotificationItem, route: Href) => {
     if (!item.readAt) markRead.mutate(item.id);
+    void notificationsApi.trackClick(item.id).catch(() => undefined);
     router.push(route);
   };
 

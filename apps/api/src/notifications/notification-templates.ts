@@ -156,6 +156,11 @@ const COPY: Partial<Record<NotificationType, Record<NotificationLocale, Copy>>> 
     rw: { title: 'Icyifuzo cyawe cyoherejwe!', body: 'Icyifuzo cyawe cya {serviceName} cyoherejwe neza. Turimo kuguhuza n’abatanga serivisi bakwiye. Tegereza igisubizo; tuzakumenyesha nibagusubiza.' },
     fr: { title: 'Votre demande a été envoyée !', body: 'Votre demande de {serviceName} a bien été envoyée. Nous la transmettons aux prestataires adaptés. Attendez une réponse ; nous vous informerons dès qu’ils répondront.' },
   },
+  FAVORITE_PROVIDER_UPDATE: {
+    en: { title: 'A new service from {providerName}', body: '{providerName} added {serviceName}. See the new offering and details.' },
+    rw: { title: 'Serivisi nshya ya {providerName}', body: '{providerName} yongeyeho {serviceName}. Reba amakuru yayo mashya.' },
+    fr: { title: 'Un nouveau service de {providerName}', body: '{providerName} propose {serviceName}. Découvrez cette nouvelle offre.' },
+  },
   PASSWORD_CHANGED: {
     en: { title: 'Password changed', body: 'Your password was changed. Contact support if this was not you.' },
     rw: { title: 'Ijambobanga ryahinduwe', body: 'Ijambobanga ryawe ryahinduwe. Hamagara ubufasha niba atari wowe.' },

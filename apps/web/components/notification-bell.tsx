@@ -167,6 +167,7 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
                         href={href}
                         onClick={() => {
                           markItemRead(n);
+                          void notificationsApi.trackClick(n.id).catch(() => undefined);
                           setOpen(false);
                         }}
                         className={`block px-4 py-3 transition-colors hover:bg-ink-50/70 ${

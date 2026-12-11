@@ -1,0 +1,110 @@
+import { EngagementSweepProcessor } from './engagement-sweep.processor';
+
+describe('EngagementSweepProcessor targeting', () => {
+  const campaign = {
+    key: 'weekly_discovery',
+    frequencyDays: 7,
+    titleTemplate: {},
+    bodyTemplate: {},
+    targetingRules: { minInterestScore: 3, maxRecipients: 20 },
+  };
+
+  function build() {
+    const prisma: any = {
+      userPreference: { findMany: jest.fn().mockResolvedValue([{ userId: 'client-1' }]) },
+      user: { findMany: jest.fn().mockResolvedValue([{ id: 'client-1', locale: 'en' }]) },
+      notification: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
+      },
+      notificationOutbox: { findFirst: jest.fn().mockResolvedValue(null) },
+      userInterest: {
+        findMany: jest.fn().mockResolvedValue([{ serviceId: 'service-1', categoryId: 'category-1' }]),
+      },
+      serviceOffering: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'offer-1', service: { name: 'Plumbing' }, provider: { id: 'provider-1' } },
+        ]),
+      },
+      userInteraction: { findMany: jest.fn() },
+      provider: { findMany: jest.fn() },
+    };
+    const notifications: any = {
+      notify: jest.fn().mockResolvedValue(undefined),
+      getEffectivePreferenceForType: jest.fn().mockResolvedValue({
+        mandatory: false,
+        inApp: true,
+        push: true,
+        email: false,
+        sms: false,
+        whatsapp: false,
+      }),
+    };
+    const campaigns: any = {
+      render: jest.fn().mockReturnValue({ title: 'New local options', body: 'A new plumbing provider is available.' }),
+      ensureDefaults: jest.fn(),
+    };
+    const savedSearches: any = { findNewMatches: jest.fn().mockResolvedValue([]) };
+    const queue: any = { upsertJobScheduler: jest.fn() };
+    const processor = new EngagementSweepProcessor(prisma, notifications, campaigns, savedSearches, queue);
+    return { processor, prisma, notifications, campaigns };
+  }
+
+  it('sends weekly discoveries only from the recipient’s interests and available new offers', async () => {
+    const { processor, notifications, campaigns } = build();
+
+    const sent = await (processor as any).weeklyDiscovery(campaign, new Date());
+
+    expect(sent).toBe(1);
+    expect(campaigns.render).toHaveBeenCalledWith(campaign, 'en', expect.objectContaining({ count: 1, serviceNames: 'Plumbing' }));
+    expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'client-1',
+      type: 'SERVICE_DISCOVERY_SUMMARY',
+      campaignKey: 'weekly_discovery',
+      data: expect.objectContaining({ offeringIds: ['offer-1'], providerIds: ['provider-1'], screen: 'DISCOVERIES' }),
+    }));
+  });
+
+  it('does not send a discovery campaign without a relevant interest', async () => {
+    const { processor, prisma, notifications } = build();
+    prisma.userInterest.findMany.mockResolvedValue([]);
+
+    const sent = await (processor as any).weeklyDiscovery(campaign, new Date());
+
+    expect(sent).toBe(0);
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('respects a user who has disabled all discovery channels', async () => {
+    const { processor, notifications } = build();
+    notifications.getEffectivePreferenceForType.mockResolvedValue({
+      mandatory: false,
+      inApp: false,
+      push: false,
+      email: false,
+      sms: false,
+      whatsapp: false,
+    });
+
+    const sent = await (processor as any).weeklyDiscovery(campaign, new Date());
+
+    expect(sent).toBe(0);
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('keys inactivity campaigns to the last observed activity', async () => {
+    const { processor, notifications } = build();
+    const lastActivity = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+    const campaignRow = { ...campaign, key: 'inactive_7d' };
+    (processor as any).prisma.userInteraction.findMany
+      .mockResolvedValueOnce([{ userId: 'client-1', createdAt: lastActivity }])
+      .mockResolvedValueOnce([]);
+
+    await (processor as any).inactivity(campaignRow, new Date());
+
+    expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'ENGAGEMENT_REENGAGEMENT',
+      eventKey: `engagement:inactive_7d:client-1:${lastActivity.toISOString()}`,
+    }));
+  });
+});

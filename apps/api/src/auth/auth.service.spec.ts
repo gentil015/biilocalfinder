@@ -353,6 +353,77 @@ describe('AuthService', () => {
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1', email: 'a@example.com', passwordHash: hash, googleSub: null, status: 'ACTIVE' });
       await expect(service.linkGoogleToExistingAccount({ sub: 'google-sub', email: 'a@example.com', emailVerified: true, firstName: 'A', lastName: 'B' } as any, 'wrong')).rejects.toBeInstanceOf(UnauthorizedException);
     });
+
+    it('reports the current Google link state for the signed-in account', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce({ googleSub: 'google-sub', googleEmail: 'a@example.com', passwordHash: 'hash' });
+
+      await expect(service.getGoogleLinkStatus('user-1')).resolves.toEqual({
+        linked: true,
+        googleEmail: 'a@example.com',
+        hasPassword: true,
+      });
+    });
+
+    it('connects Google from an authenticated session without a password', async () => {
+      prisma.user.findUnique
+        .mockResolvedValueOnce({ id: 'user-1', email: 'a@example.com', status: 'ACTIVE', googleSub: null, avatarUrl: null }) // account lookup
+        .mockResolvedValueOnce(null) // existing user by google sub
+        .mockResolvedValueOnce(null) // existing user by google email
+        .mockResolvedValueOnce({ googleSub: 'google-sub', googleEmail: 'a@example.com', passwordHash: 'hash' }); // status
+      prisma.user.update = jest.fn().mockResolvedValue({ id: 'user-1' });
+
+      const result = await service.connectGoogleToAccount('user-1', {
+        sub: 'google-sub', email: 'a@example.com', emailVerified: true, firstName: 'A', lastName: 'B',
+      } as any);
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: expect.objectContaining({ googleSub: 'google-sub', googleEmail: 'a@example.com', emailVerified: true }),
+      });
+      expect(result.linked).toBe(true);
+      expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'SECURITY_ALERT' }));
+    });
+
+    it('refuses to connect a Google account that belongs to a different BII account', async () => {
+      prisma.user.update = jest.fn();
+      prisma.user.findUnique
+        .mockResolvedValueOnce({ id: 'user-1', email: 'a@example.com', status: 'ACTIVE', googleSub: null, avatarUrl: null })
+        .mockResolvedValueOnce(null) // no user owns this google sub yet
+        .mockResolvedValueOnce({ id: 'user-2' }); // but another account owns the email
+
+      await expect(
+        service.connectGoogleToAccount('user-1', {
+          sub: 'google-sub', email: 'b@example.com', emailVerified: true, firstName: 'B', lastName: 'User',
+        } as any),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          message: expect.stringContaining('different BII LocalFinder account'),
+        }),
+      });
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('requires the password before disconnecting Google', async () => {
+      const hash = await bcrypt.hash('password123', 4);
+      prisma.user.update = jest.fn();
+      prisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1', googleSub: 'google-sub', googleEmail: 'a@example.com', passwordHash: hash,
+      });
+
+      await expect(service.disconnectGoogleFromAccount('user-1')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.disconnectGoogleFromAccount('user-1', 'wrong')).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('never leaves an account with no usable sign-in method', async () => {
+      prisma.user.update = jest.fn();
+      prisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1', googleSub: 'google-sub', googleEmail: 'a@example.com', passwordHash: null,
+      });
+
+      await expect(service.disconnectGoogleFromAccount('user-1', 'anything')).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('password reset', () => {

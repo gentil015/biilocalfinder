@@ -5,11 +5,15 @@ import { SavedSearchesController } from './saved-searches.controller';
 import { SavedSearchesService } from './saved-searches.service';
 import { SavedSearchSweepProcessor, SAVED_SEARCH_QUEUE } from './saved-search-sweep.processor';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { EngagementSweepProcessor, ENGAGEMENT_QUEUE } from './engagement-sweep.processor';
 
 @Module({
-  imports: [NotificationsModule, BullModule.registerQueue({ name: SAVED_SEARCH_QUEUE })],
+  imports: [
+    NotificationsModule,
+    BullModule.registerQueue({ name: SAVED_SEARCH_QUEUE }, { name: ENGAGEMENT_QUEUE }),
+  ],
   controllers: [SavedSearchesController],
-  providers: [SavedSearchesService, SavedSearchSweepProcessor],
+  providers: [SavedSearchesService, EngagementSweepProcessor],
   exports: [SavedSearchesService],
 })
 export class SavedSearchesModule implements OnModuleInit {
@@ -19,9 +23,9 @@ export class SavedSearchesModule implements OnModuleInit {
 
   async onModuleInit() {
     try {
-      await this.queue.upsertJobScheduler('saved-search-daily-sweep', { pattern: '0 6 * * *' }, { name: 'sweep' });
+      await this.queue.removeJobScheduler('saved-search-daily-sweep');
     } catch (err) {
-      this.logger.error('Could not schedule the daily saved-search sweep', err as Error);
+      this.logger.warn('Could not remove the legacy saved-search scheduler', err as Error);
     }
   }
 }

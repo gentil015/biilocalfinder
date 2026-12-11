@@ -11,13 +11,18 @@ import { RegisterPushSubscriptionDto } from './dto/register-push-subscription.dt
 import { RegisterExpoPushSubscriptionDto } from './dto/register-expo-push-subscription.dto';
 import { UpdateNotificationSettingsDto } from './dto/update-notification-settings.dto';
 import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
+import { UpdateEngagementCampaignDto } from './dto/update-engagement-campaign.dto';
+import { EngagementCampaignService } from './engagement-campaign.service';
 
 @ApiTags('notifications')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('notifications')
 export class NotificationsController {
-  constructor(private notificationsService: NotificationsService) {}
+  constructor(
+    private notificationsService: NotificationsService,
+    private engagementCampaigns: EngagementCampaignService,
+  ) {}
 
   @Get()
   findMine(
@@ -60,6 +65,13 @@ export class NotificationsController {
   @Roles('ADMIN')
   getDeliveries(@Query('userId') userId?: string) {
     return this.notificationsService.getDeliveryAnalytics(userId);
+  }
+
+  @Get('admin/engagement')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  getEngagementAnalytics(@Query('days') days?: string) {
+    return this.notificationsService.getEngagementAnalytics(Number(days) || 30);
   }
 
   @Get('admin/reminders')
@@ -116,6 +128,11 @@ export class NotificationsController {
     return this.notificationsService.markRead(id, user.id);
   }
 
+  @Post(':id/click')
+  trackClick(@CurrentUser() user: { id: string }, @Param('id') id: string) {
+    return this.notificationsService.trackClick(id, user.id);
+  }
+
   @Patch(':id/archive')
   archive(@CurrentUser() user: { id: string }, @Param('id') id: string) {
     return this.notificationsService.archive(id, user.id);
@@ -124,5 +141,19 @@ export class NotificationsController {
   @Delete(':id')
   remove(@CurrentUser() user: { id: string }, @Param('id') id: string) {
     return this.notificationsService.remove(id, user.id);
+  }
+
+  @Get('admin/engagement-campaigns')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  listEngagementCampaigns() {
+    return this.engagementCampaigns.list();
+  }
+
+  @Patch('admin/engagement-campaigns/:key')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  updateEngagementCampaign(@Param('key') key: string, @Body() dto: UpdateEngagementCampaignDto) {
+    return this.engagementCampaigns.update(key, dto);
   }
 }

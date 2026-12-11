@@ -24,6 +24,10 @@ export default function AdminNotificationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<any>(null);
   const [reminders, setReminders] = useState<any>(null);
+  const [engagementAnalytics, setEngagementAnalytics] = useState<any>(null);
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [campaignDrafts, setCampaignDrafts] = useState<Record<string, any>>({});
+  const [campaignBusy, setCampaignBusy] = useState<string | null>(null);
 
   async function send() {
     setBusy(true);
@@ -61,6 +65,57 @@ export default function AdminNotificationsPage() {
       setReminders(await notificationsApi.getReminderMonitoring());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Reminder monitoring could not be loaded.');
+    }
+  }
+
+  async function loadCampaigns() {
+    try {
+      const rows = await notificationsApi.getEngagementCampaigns();
+      setCampaigns(rows);
+      setCampaignDrafts(Object.fromEntries(rows.map((campaign) => [campaign.key, {
+        name: campaign.name,
+        enabled: campaign.enabled,
+        frequencyDays: campaign.frequencyDays,
+        scheduleHour: campaign.scheduleHour,
+        titleTemplate: JSON.stringify(campaign.titleTemplate, null, 2),
+        bodyTemplate: JSON.stringify(campaign.bodyTemplate, null, 2),
+        targetingRules: JSON.stringify(campaign.targetingRules, null, 2),
+      }])));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Engagement campaigns could not be loaded.');
+    }
+  }
+
+  async function loadEngagementAnalytics() {
+    try {
+      setEngagementAnalytics(await notificationsApi.getEngagementAnalytics());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Engagement analytics could not be loaded.');
+    }
+  }
+
+  async function saveCampaign(key: string) {
+    const draft = campaignDrafts[key];
+    if (!draft) return;
+    setCampaignBusy(key);
+    setError(null);
+    setResult(null);
+    try {
+      await notificationsApi.updateEngagementCampaign(key, {
+        name: draft.name,
+        enabled: draft.enabled,
+        frequencyDays: Number(draft.frequencyDays),
+        scheduleHour: Number(draft.scheduleHour),
+        titleTemplate: JSON.parse(draft.titleTemplate),
+        bodyTemplate: JSON.parse(draft.bodyTemplate),
+        targetingRules: JSON.parse(draft.targetingRules),
+      });
+      setResult('Campaign saved. The new schedule takes effect on its next run.');
+      await loadCampaigns();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Campaign settings are invalid or could not be saved.');
+    } finally {
+      setCampaignBusy(null);
     }
   }
 
@@ -182,6 +237,82 @@ export default function AdminNotificationsPage() {
             </div>
           ) : (
             <p className="text-sm text-ink-500">Load reminder monitoring to inspect scheduled/sent/failed/cancelled reminder activity.</p>
+          )}
+        </Panel>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
+        <Panel
+          title="Engagement campaigns"
+          description="Manage localized message templates, recipient rules, cadence, and UTC send hour."
+          actions={<button type="button" className="btn btn-secondary btn-sm" onClick={() => void loadCampaigns()}>Load campaigns</button>}
+        >
+          <div className="divide-y divide-ink-100">
+            {campaigns.map((campaign) => {
+              const draft = campaignDrafts[campaign.key];
+              if (!draft) return null;
+              const setDraft = (field: string, value: unknown) =>
+                setCampaignDrafts((current) => ({ ...current, [campaign.key]: { ...current[campaign.key], [field]: value } }));
+              return (
+                <article key={campaign.key} className="space-y-3 py-5 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink-900">{draft.name}</h3>
+                      <p className="text-xs text-ink-500">{campaign.key}</p>
+                    </div>
+                    <label className="flex items-center gap-2 text-sm font-medium">
+                      <input type="checkbox" checked={draft.enabled} onChange={(event) => setDraft('enabled', event.target.checked)} />
+                      Enabled
+                    </label>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-xs font-semibold">Campaign name
+                      <input value={draft.name} onChange={(event) => setDraft('name', event.target.value)} className="h-10 rounded-lg border border-ink-200 px-3" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-semibold">Frequency (days)
+                      <input type="number" min="1" max="90" value={draft.frequencyDays} onChange={(event) => setDraft('frequencyDays', event.target.value)} className="h-10 rounded-lg border border-ink-200 px-3" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-semibold">Send hour (UTC)
+                      <input type="number" min="0" max="23" value={draft.scheduleHour} onChange={(event) => setDraft('scheduleHour', event.target.value)} className="h-10 rounded-lg border border-ink-200 px-3" />
+                    </label>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-xs font-semibold">Localized title templates (JSON)
+                      <textarea rows={4} value={draft.titleTemplate} onChange={(event) => setDraft('titleTemplate', event.target.value)} className="rounded-lg border border-ink-200 px-3 py-2 font-mono text-xs" />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs font-semibold">Localized message templates (JSON)
+                      <textarea rows={4} value={draft.bodyTemplate} onChange={(event) => setDraft('bodyTemplate', event.target.value)} className="rounded-lg border border-ink-200 px-3 py-2 font-mono text-xs" />
+                    </label>
+                  </div>
+                  <label className="flex flex-col gap-1 text-xs font-semibold">Targeting rules (JSON)
+                    <textarea rows={3} value={draft.targetingRules} onChange={(event) => setDraft('targetingRules', event.target.value)} className="rounded-lg border border-ink-200 px-3 py-2 font-mono text-xs" />
+                  </label>
+                  <button type="button" className="btn-secondary btn-sm" disabled={campaignBusy === campaign.key} onClick={() => void saveCampaign(campaign.key)}>
+                    {campaignBusy === campaign.key ? 'Saving…' : 'Save campaign'}
+                  </button>
+                </article>
+              );
+            })}
+            {!campaigns.length ? <p className="py-4 text-sm text-ink-500">Load campaigns to manage engagement schedules.</p> : null}
+          </div>
+        </Panel>
+
+        <Panel title="Engagement results" description="Open rate, click-through, return visits, and attributed bookings over 30 days.">
+          <button type="button" className="btn btn-secondary btn-sm mb-4" onClick={() => void loadEngagementAnalytics()}>Refresh results</button>
+          {engagementAnalytics ? (
+            <div className="space-y-3">
+              <p className="text-xs text-ink-500">Discovery opt-outs: {engagementAnalytics.optOuts?.discoveryCategory ?? 0}</p>
+              {Object.entries(engagementAnalytics.campaigns ?? {}).map(([key, stats]: [string, any]) => (
+                <div key={key} className="border-t border-ink-100 pt-3 text-xs">
+                  <p className="font-semibold text-ink-900">{key}</p>
+                  <p className="mt-1 text-ink-600">Delivered {stats.delivered} · Opened {stats.opened} · Clicks {stats.clicked} · CTR {Math.round(stats.clickThroughRate * 100)}%</p>
+                  <p className="text-ink-500">Returned {stats.returned} · Bookings {stats.bookings}</p>
+                </div>
+              ))}
+              {!Object.keys(engagementAnalytics.campaigns ?? {}).length ? <p className="text-sm text-ink-500">No engagement activity in this period.</p> : null}
+            </div>
+          ) : (
+            <p className="text-sm text-ink-500">Load engagement analytics to see campaign outcomes.</p>
           )}
         </Panel>
       </div>

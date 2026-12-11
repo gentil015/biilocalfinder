@@ -22,6 +22,7 @@ export const notificationsApi = {
     );
   },
   markRead: (id: string) => apiRequest<NotificationItem>(`/notifications/${id}/read`, { method: 'PATCH' }),
+  trackClick: (id: string) => apiRequest<NotificationItem>(`/notifications/${id}/click`, { method: 'POST' }),
   markAllRead: () => apiRequest<{ success: boolean }>('/notifications/read-all', { method: 'PATCH' }),
   archive: (id: string) => apiRequest<NotificationItem>(`/notifications/${id}/archive`, { method: 'PATCH' }),
   remove: (id: string) => apiRequest<{ success: boolean }>(`/notifications/${id}`, { method: 'DELETE' }),

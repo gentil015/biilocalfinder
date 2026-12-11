@@ -24,6 +24,21 @@ export function notificationLink(
   const reviewId = str(data, 'reviewId');
   const providerId = str(data, 'providerId');
 
+  if (type === 'PROVIDER_PERFORMANCE_SUMMARY') {
+    return { href: `${base}/provider/analytics`, label: 'View performance' };
+  }
+  if (type === 'SERVICE_INFORMATION_REMINDER') {
+    return { href: `${base}/provider/offerings`, label: 'Review services' };
+  }
+  if (type === 'FAVORITE_PROVIDER_UPDATE') {
+    const offeringId = str(data, 'offeringId');
+    return offeringId
+      ? { href: `${base}/service-offerings/${offeringId}`, label: 'View new service' }
+      : providerId ? { href: `${base}/providers/${providerId}`, label: 'View provider' } : null;
+  }
+  if (type === 'SERVICE_DISCOVERY_SUMMARY' || type === 'ENGAGEMENT_REENGAGEMENT') {
+    return { href: `${base}/search`, label: 'Explore services' };
+  }
   if (type === 'SERVICE_REQUEST_SUBMITTED' && requestId) {
     return { href: `${base}/requests/${requestId}`, label: 'View request' };
   }

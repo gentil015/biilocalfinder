@@ -184,6 +184,7 @@ export default function NotificationsPage() {
                       <Link
                         href={href}
                         onClick={() => {
+                          void notificationsApi.trackClick(item.id).catch(() => undefined);
                           if (!item.readAt) void mutate(item.id, 'read');
                         }}
                         className="text-sm font-semibold text-ink-900 hover:underline"

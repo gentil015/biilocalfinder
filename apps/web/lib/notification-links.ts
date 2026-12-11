@@ -19,6 +19,17 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
   switch (item.type) {
     case 'SERVICE_REQUEST_SUBMITTED':
       return requestId ? `/requests/${requestId}` : null;
+    case 'SERVICE_DISCOVERY_SUMMARY':
+    case 'ENGAGEMENT_REENGAGEMENT':
+      return '/search';
+    case 'PROVIDER_PERFORMANCE_SUMMARY':
+      return '/provider/analytics';
+    case 'SERVICE_INFORMATION_REMINDER':
+      return '/provider/offerings';
+    case 'FAVORITE_PROVIDER_UPDATE': {
+      const offeringId = stringData(item, 'offeringId');
+      return offeringId ? `/service-offerings/${offeringId}` : providerId ? `/providers/${providerId}` : null;
+    }
     case 'NEW_MESSAGE':
     case 'MESSAGE_UNREAD_REMINDER':
     case 'DISPUTE_RESPONSE':

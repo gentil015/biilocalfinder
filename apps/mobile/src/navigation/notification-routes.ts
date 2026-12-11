@@ -17,6 +17,10 @@ export function routeForNotification(
   activeExperience?: ActiveExperience | null,
 ): Href | null {
   const data = input.data;
+  const screen = stringData(data, 'screen');
+  if (screen === 'DISCOVERIES') return '/search';
+  if (screen === 'PROVIDER_ANALYTICS') return '/provider';
+  if (screen === 'PROVIDER_SERVICES') return '/provider/services';
   const savedSearchId = stringData(data, 'savedSearchId');
   if (savedSearchId) return '/saved-searches';
   const conversationId = stringData(data, 'conversationId');
@@ -35,6 +39,8 @@ export function routeForNotification(
   const providerId = stringData(data, 'providerId');
   if (providerId) return { pathname: '/provider/[id]', params: { id: providerId } };
   const type = input.type ?? stringData(data, 'type') ?? '';
+  if (['SERVICE_DISCOVERY_SUMMARY', 'ENGAGEMENT_REENGAGEMENT'].includes(type)) return '/search';
+  if (type === 'PROVIDER_PERFORMANCE_SUMMARY') return '/provider';
   if (['VERIFICATION_UPDATED', 'VERIFICATION_EXPIRING', 'VERIFICATION_ADDITIONAL_INFO_REQUIRED', 'SERVICE_LISTING_APPROVED', 'SERVICE_LISTING_REJECTED', 'FRAUD_REPORT_SUBMITTED', 'FRAUD_REPORT_UPDATE', 'TRUST_ALERT', 'ACCOUNT_VERIFIED', 'PHONE_VERIFIED'].includes(type)) return '/verification';
   if (['NEW_REVIEW', 'REVIEW_RESPONSE', 'REVIEW_REPORTED', 'REVIEW_MODERATED', 'REVIEW_RATING_CHANGED'].includes(type)) return '/reviews';
   if (['PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED', 'SUBSCRIPTION_EXPIRING', 'SUBSCRIPTION_EXPIRED', 'SUBSCRIPTION_STARTED', 'SUBSCRIPTION_RENEWED', 'SUBSCRIPTION_PAYMENT_FAILED'].includes(type)) return '/account';

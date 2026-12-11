@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Bookmark, Download, Flag, Languages, Scale, ShieldCheck, Sparkles, Trash2, UserRound } from '@/src/components/icons';
+import { Bell, Bookmark, Download, Flag, Languages, LockKeyhole, Scale, ShieldCheck, Sparkles, Trash2, UserRound } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -131,6 +131,12 @@ export default function AccountScreen() {
               }
             />
             <MenuRow icon={<ShieldCheck size={18} color={iconColor} />} label="Verification" onPress={() => router.push('/verification')} />
+            <MenuRow
+              icon={<LockKeyhole size={18} color={iconColor} />}
+              label="Sign-in & security"
+              value={user.googleLinked ? 'Google linked' : undefined}
+              onPress={() => router.push('/settings/security')}
+            />
           </Card>
 
           <View style={{ gap: spacing.sm }}>

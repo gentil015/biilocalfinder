@@ -10,6 +10,7 @@ import { queryKeys } from '@/src/hooks/queries';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { clearQueryCache, setActiveQueryClient, setUnauthorizedHandler } from '@/src/services/api/client';
 import { routeForNotification } from '@/src/navigation/notification-routes';
+import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import {
   bindNotificationEvents,
   configureLocalNotifications,
@@ -107,13 +108,17 @@ export default function RootLayout() {
     ) {
       return;
     }
+    const data = response.notification.request.content.data as Record<string, unknown>;
     const route = routeForNotification(
-      { data: response.notification.request.content.data as Record<string, unknown> },
+      { data },
       role,
       activeExperience,
     );
     if (!route) return;
     handledNotificationId.current = response.notification.request.identifier;
+    if (typeof data.notificationId === 'string') {
+      void notificationsApi.trackClick(data.notificationId).catch(() => undefined);
+    }
     router.push(route);
   }, [activeExperience, authStatus, lastNotificationResponse, role, router]);
 

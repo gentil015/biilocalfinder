@@ -7,6 +7,8 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
 import { GoogleLinkDto } from './dto/google-link.dto';
+import { GoogleConnectDto } from './dto/google-connect.dto';
+import { GoogleDisconnectDto } from './dto/google-disconnect.dto';
 import { GoogleCompleteRegistrationDto } from './dto/google-complete-registration.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
@@ -75,6 +77,35 @@ export class AuthController {
     const identity = await this.googleAuthService.verifyIdToken(dto.idToken);
     const session = await this.authService.linkGoogleToExistingAccount(identity, dto.password, this.deviceLabel(req));
     return this.sendSession(req, res, session);
+  }
+
+  // Signed-in account management for Google. These are session-scoped by the
+  // JWT guard, so they never need to trust an email or user id from the body.
+  @UseGuards(JwtAuthGuard)
+  @Get('google/status')
+  googleStatus(@CurrentUser() user: { id: string }) {
+    return this.authService.getGoogleLinkStatus(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('google/connect')
+  async googleConnect(
+    @CurrentUser() user: { id: string },
+    @Body() dto: GoogleConnectDto,
+  ) {
+    const identity = await this.googleAuthService.verifyIdToken(dto.idToken);
+    return this.authService.connectGoogleToAccount(user.id, identity);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('google/disconnect')
+  googleDisconnect(
+    @CurrentUser() user: { id: string },
+    @Body() dto: GoogleDisconnectDto,
+  ) {
+    return this.authService.disconnectGoogleFromAccount(user.id, dto.password);
   }
 
   // The CSRF cookie is deliberately readable by the web app (double-submit

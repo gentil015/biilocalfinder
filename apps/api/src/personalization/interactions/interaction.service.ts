@@ -40,6 +40,30 @@ export class InteractionService {
         data: { userId, type, entityType, entityId, metadata: metadata as Prisma.InputJsonValue },
       });
 
+      try {
+        const attributionWindow = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+        const now = new Date();
+        await this.prisma.notification.updateMany({
+          where: { userId, campaignKey: { not: null }, returnedAt: null, createdAt: { gte: attributionWindow, lte: now } },
+          data: { returnedAt: now },
+        });
+        if (type === 'CREATE_BOOKING') {
+          const clicked = await this.prisma.notification.findFirst({
+            where: { userId, campaignKey: { not: null }, clickedAt: { gte: attributionWindow }, attributedBookings: 0 },
+            orderBy: { clickedAt: 'desc' },
+            select: { id: true },
+          });
+          if (clicked) {
+            await this.prisma.notification.updateMany({
+              where: { id: clicked.id, attributedBookings: 0 },
+              data: { attributedBookings: { increment: 1 } },
+            });
+          }
+        }
+      } catch (err) {
+        this.logger.warn(`Failed to track engagement attribution: ${(err as Error).message}`);
+      }
+
       const weight = INTERACTION_WEIGHTS[type] ?? 0;
       if (weight !== 0) {
         let refs: CategoryServiceRef[] = [];

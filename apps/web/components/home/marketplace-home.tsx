@@ -30,6 +30,7 @@ import { formatBusinessName } from '@/lib/format';
 import {
   MARKETPLACE_CATEGORIES,
   MARKETPLACE_CATEGORY_IMAGES,
+  MARKETPLACE_HERO_IMAGE,
   isVerified,
   offeringForProvider,
   offeringTitle,
@@ -118,9 +119,9 @@ export function MarketplaceHome() {
 
       <section className="relative hidden overflow-hidden bg-home-night md:block">
         <div className="absolute inset-0">
-          <Image src="/images/categories/hero.webp" alt="" fill priority sizes="100vw" className="object-cover opacity-35" />
+          <Image src={MARKETPLACE_HERO_IMAGE} alt="" fill priority sizes="100vw" className="object-cover object-center opacity-45" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-700/96 via-brand-600/88 to-brand-700/35" />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-700/92 via-brand-600/78 to-brand-700/30" />
         <div className="page-shell relative py-14 lg:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
             <div>
@@ -143,7 +144,7 @@ export function MarketplaceHome() {
               <div className="relative ml-auto w-full max-w-md rounded-[32px] border border-white/10 bg-white/5 p-3 backdrop-blur-md">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[24px]">
                   <Image
-                    src="/images/categories/provider.webp"
+                    src={MARKETPLACE_CATEGORY_IMAGES.cleaning}
                     alt="Professional service provider at work"
                     fill
                     sizes="(max-width: 1024px) 0px, 420px"
@@ -216,7 +217,7 @@ export function MarketplaceHome() {
       <section className="page-shell py-3 md:py-12" aria-labelledby="promo-heading">
         <div className="bg-hero-premium relative overflow-hidden rounded-[32px] text-white shadow-lg">
           <div className="absolute inset-y-0 right-0 hidden w-1/2 md:block">
-            <Image src="/images/categories/provider.webp" alt="" fill sizes="50vw" className="object-cover opacity-90" />
+            <Image src={MARKETPLACE_HERO_IMAGE} alt="" fill sizes="50vw" className="object-cover opacity-90" />
             <div className="absolute inset-0 bg-gradient-to-r from-brand-700 via-brand-700/72 to-transparent" />
           </div>
           <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-2 md:items-center md:p-12">

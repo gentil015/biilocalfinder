@@ -11,17 +11,23 @@ const CLOUDINARY_BASE = 'https://res.cloudinary.com/hwm4as8a/image/upload/f_auto
 
 /** Remote category artwork. */
 export const MARKETPLACE_CATEGORY_IMAGES = {
-  cleaning: `${CLOUDINARY_BASE}/v1796424488/cleaning.png`,
-  plumbing: `${CLOUDINARY_BASE}/v1796425162/plumbing.png`,
-  electrical: `${CLOUDINARY_BASE}/v1796424748/electrical.png`,
+  cleaning: `${CLOUDINARY_BASE}/v1796914250/file_00000000fc5c82118cdbe1e13e01ef04.png`,
+  plumbing: `${CLOUDINARY_BASE}/v1796914265/file_00000000e1608211a647fc97c577a691.png`,
+  electrical: `${CLOUDINARY_BASE}/v1796914265/file_000000004824821188edafd2116c38a3.png`,
   painting: `${CLOUDINARY_BASE}/v1796425140/painting.png`,
-  photography: `${CLOUDINARY_BASE}/v1796425153/photography.png`,
+  photography: `${CLOUDINARY_BASE}/v1796914262/file_000000006f68821186ba34cfd59545b1.png`,
   construction: `${CLOUDINARY_BASE}/v1796424737/construction.png`,
   transport: `${CLOUDINARY_BASE}/v1796425180/transport.png`,
   events: `${CLOUDINARY_BASE}/v1796425129/events.png`,
   beauty: `${CLOUDINARY_BASE}/beauty`,
   technology: `${CLOUDINARY_BASE}/v1796425172/technology.png`,
 } as const;
+
+/** Hero / marketing artwork. */
+export const MARKETPLACE_HERO_IMAGE = `${CLOUDINARY_BASE}/v1796915656/file_00000000610c8211aefbb13d0fcc7566.png`;
+export const MARKETPLACE_NOT_FOUND_IMAGE = `${CLOUDINARY_BASE}/v1796915658/file_00000000199882119582dd79f21bcd96.png`;
+/** Generic service artwork used when no provider/category-specific image is available. */
+export const MARKETPLACE_SERVICE_DEFAULT_IMAGE = `${CLOUDINARY_BASE}/v1796915661/file_0000000087e8821187538c3a3640490b.png`;
 
 export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
   {
@@ -112,7 +118,7 @@ const IMAGE_KEYWORDS: Array<{ match: string[]; image: string }> = [
 export function categoryImageForText(text?: string | null): string {
   const value = (text ?? '').toLowerCase();
   const match = IMAGE_KEYWORDS.find((entry) => entry.match.some((keyword) => value.includes(keyword)));
-  return match?.image ?? '/images/categories/provider.webp';
+  return match?.image ?? MARKETPLACE_SERVICE_DEFAULT_IMAGE;
 }
 
 export function formatMoney(value: number | null | undefined, currency?: string | null, locale?: string): string | null {

@@ -407,7 +407,25 @@ function AssistantTurn({
     <div className="space-y-2">
       <AssistantBubble text={text} />
       <div className="pl-9">
-        <button type="button" onClick={() => { const target=(navigator.language||'en').slice(0,2); const lang=['en','rw','fr','sw','es'].includes(target)?target:'en'; void aiApi.translate({text, targetLanguage: lang}).then((res:any)=>{ const tr=res?.translatedText||res?.raw; if(tr){ (window as any).__biiLastTranslation=tr; navigator.clipboard?.writeText(tr).catch(()=>{}); alert(tr); } }).catch(()=>{}); }} className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2 py-1 text-[10px] font-semibold text-ink-600 hover:bg-ink-50"><Languages className=\"h-3 w-3\" aria-hidden=\"true\" />Translate/copy reply</button>
+        <button
+          type="button"
+          onClick={() => {
+            const target = (navigator.language || 'en').slice(0, 2);
+            const lang = ['en', 'rw', 'fr', 'sw', 'es'].includes(target) ? target : 'en';
+            void aiApi.translate({ text, targetLanguage: lang }).then((res: any) => {
+              const tr = res?.translatedText || res?.raw;
+              if (tr) {
+                (window as any).__biiLastTranslation = tr;
+                navigator.clipboard?.writeText(tr).catch(() => {});
+                alert(tr);
+              }
+            }).catch(() => {});
+          }}
+          className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2 py-1 text-[10px] font-semibold text-ink-600 hover:bg-ink-50"
+        >
+          <Languages className="h-3 w-3" aria-hidden="true" />
+          Translate/copy reply
+        </button>
       </div>
 
       {actions.length > 0 && (

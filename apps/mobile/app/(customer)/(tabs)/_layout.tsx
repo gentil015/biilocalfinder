@@ -1,5 +1,5 @@
 import { Tabs, useFocusEffect } from 'expo-router';
-import { CalendarCheck, Compass, Home, MessageCircle, UserRound } from '@/src/components/icons';
+import { CalendarCheck, Compass, Home, MessageCircle, Sparkles, UserRound } from '@/src/components/icons';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
@@ -26,6 +26,7 @@ export default function CustomerTabsLayout() {
     <Tabs screenOptions={getTabScreenOptions(colors, bottom)}>
       <Tabs.Screen name="home" options={{ title: t('tabs.home'), tabBarIcon: ({ color, size }) => <Home size={size} color={color} /> }} />
       <Tabs.Screen name="explore" options={{ title: t('tabs.explore'), tabBarIcon: ({ color, size }) => <Compass size={size} color={color} /> }} />
+      <Tabs.Screen name="assistant" options={{ title: 'AI', tabBarIcon: ({ color, size }) => <Sparkles size={size} color={color} /> }} />
       <Tabs.Screen name="requests" options={{ title: t('tabs.bookings'), tabBarIcon: ({ color, size }) => <CalendarCheck size={size} color={color} /> }} />
       <Tabs.Screen
         name="messages"

@@ -17,6 +17,7 @@ type NavLink = { href: string; label: string; description?: string };
 const GUEST_LINKS: NavLink[] = [
   { href: '/search', label: 'Find providers' },
   { href: '/requests/new', label: 'Post a request' },
+  { href: '/assistant', label: 'AI Assistant' },
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/register?role=provider', label: 'Become a provider' },
 ];
@@ -24,6 +25,7 @@ const GUEST_LINKS: NavLink[] = [
 const MEMBER_LINKS: NavLink[] = [
   { href: '/search', label: 'Find providers' },
   { href: '/requests/new', label: 'Post a request' },
+  { href: '/assistant', label: 'AI Assistant', description: 'Get help finding services and managing your account.' },
   { href: '/bookings', label: 'Bookings', description: 'Scheduled, active and completed work.' },
   { href: '/messages', label: 'Messages', description: 'Conversations with providers and clients.' },
 ];

@@ -215,6 +215,12 @@ export default function CustomerHomeScreen() {
             </View>
             <View style={styles.headerActions}>
               <IconButton
+                icon={<Sparkles size={19} color={colors.white} />}
+                label="AI Assistant"
+                variant="ghost"
+                onPress={() => router.push('/assistant')}
+              />
+              <IconButton
                 icon={<Bell size={19} color={colors.white} />}
                 label={t("notifications.title")}
                 variant="ghost"

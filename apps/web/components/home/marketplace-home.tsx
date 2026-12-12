@@ -439,6 +439,9 @@ function MobileHomeHeader({
       <div className="flex items-center justify-between">
         <BrandMark compact />
         <div className="flex items-center gap-1.5">
+          <Link href="/assistant" aria-label="Open AI Assistant" className="icon-btn h-9 w-9 rounded-full">
+            <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+          </Link>
           {user ? (
             <NotificationBell />
           ) : (

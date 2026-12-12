@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarCheck, Compass, Home, MessageCircle, UserRound } from 'lucide-react';
+import { CalendarCheck, Compass, Home, MessageCircle, Sparkles, UserRound } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 
 const TABS = [
   { id: 'home', label: 'Home', href: '/', icon: Home },
   { id: 'explore', label: 'Explore', href: '/search', icon: Compass },
+  { id: 'assistant', label: 'AI', href: '/assistant', icon: Sparkles },
   { id: 'bookings', label: 'Bookings', href: '/bookings', icon: CalendarCheck },
   { id: 'messages', label: 'Messages', href: '/messages', icon: MessageCircle },
   { id: 'profile', label: 'Profile', href: '/login', authHref: '/account', icon: UserRound },
@@ -22,7 +23,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label={translateMessage('Primary navigation')}
-      className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg md:hidden"
     >
       <div className="flex items-stretch gap-0.5 rounded-[28px] border border-ink-200/70 bg-surface/96 p-1.5 shadow-[0_16px_40px_-16px_rgba(15,61,46,0.30)] backdrop-blur-xl">
         {TABS.map((tab) => {

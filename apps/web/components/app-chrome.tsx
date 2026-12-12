@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { NavigationHistoryTracker } from '@/components/back-button';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
+import { CustomerAssistWidget } from '@/components/customer-assist/customer-assist-widget';
 
 function isAuthPath(pathname: string) {
   return pathname === '/login' || pathname === '/register' || pathname === '/verify-email';
@@ -54,6 +55,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
 
       {!auth && !appShell && <SiteFooter />}
       {!auth && !appShell && <MobileTabBar />}
+      {!auth && !appShell && pathname !== '/assistant' && <CustomerAssistWidget />}
 
       <PwaInstallPrompt />
     </div>

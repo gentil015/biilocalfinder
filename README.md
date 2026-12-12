@@ -846,3 +846,34 @@ edits, and presses "Send request" themselves.
   date/time/budget extraction, localized follow-up questions), category
   attribute extraction, `filledFields` suppression, 400 on bad input, 401
   unauthenticated, 403 for a provider role, and 429 over the throttle.
+
+## AI provider routing (Gemini first, Groq fallback)
+
+All AI features (customer assistant, search parsing, request/booking assist,
+provider tools) go through `AiGatewayService`, so provider choice and fallback
+are configured in one place.
+
+- **Default provider: Gemini.** `AI_DEFAULT_PROVIDER="gemini"` (also the code
+  default). Every task tries Gemini first.
+- **Automatic fallback: Groq.** `AI_FALLBACK_PROVIDERS="gemini,groq"`. If
+  Gemini is rate-limited (HTTP 429), over quota, or returns any other error,
+  the same request is retried on Groq within the same turn — the user never
+  sees the failure.
+- **Rate-limit cooldown.** When Gemini reports a rate limit it is skipped for
+  `AI_PROVIDER_COOLDOWN_MS` (default 60s), so subsequent turns go straight to
+  Groq instead of waiting on a doomed call. Gemini is tried again automatically
+  after the cooldown.
+- **Structured JSON safety.** Gemini 3 models spend part of the token budget on
+  internal thinking, which can truncate a JSON answer and force an unnecessary
+  fallback. The gateway raises the Gemini output budget and uses the low
+  thinking level for JSON tasks so the answer always parses.
+- Env (backend-only): `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`,
+  `GROQ_MODEL`, `AI_DEFAULT_PROVIDER`, `AI_FALLBACK_PROVIDERS`,
+  `AI_PROVIDER_COOLDOWN_MS`, `AI_RATE_LIMIT_PER_MINUTE`. With no keys the app
+  still runs on the offline mock providers.
+
+The customer assistant prompt is written to answer any question about using
+the app — navigation, account, settings, notifications, languages,
+personalization, security, requests, quotes, bookings, messages, disputes and
+provider onboarding — not just "which service do you need?", and it never
+repeats the welcome greeting after the first turn.

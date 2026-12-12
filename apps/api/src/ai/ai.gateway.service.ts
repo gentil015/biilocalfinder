@@ -17,6 +17,12 @@ export class AiGatewayService {
   private readonly logger = new Logger(AiGatewayService.name);
   private readonly adapters: AiProviderAdapter[];
   private readonly rate = new Map<string, { count: number; resetAt: number }>();
+  // When a provider is rate-limited (Gemini free tier, for example) we skip
+  // it for a short window instead of retrying it on every turn. The request
+  // falls through to the next provider in the chain (Groq) and Gemini comes
+  // back automatically once the cooldown expires.
+  private readonly cooldown = new Map<AiProvider, number>();
+  private readonly cooldownMs = Number(process.env.AI_PROVIDER_COOLDOWN_MS || 60_000);
 
   constructor(private prisma: PrismaService, private settings: AiSettingsService) {
     this.adapters = [
@@ -31,10 +37,32 @@ export class AiGatewayService {
     return this.adapters.map(a => ({ name: a.name, configured: a.isConfigured() }));
   }
 
+  // Provider order for one call: the preferred provider first, then the
+  // configured fallback chain (Gemini → Groq by default), then anything else
+  // that happens to be configured. A provider that is unset or missing its
+  // key is never in the candidate list, so a Groq/Gemini quota error simply
+  // moves the request to the next provider.
   private pickProvider(preferred: AiProvider): AiProviderAdapter[] {
     const configured = this.adapters.filter(a => a.isConfigured());
-    const ordered = [...configured].sort((a,b) => (a.name === preferred ? -1 : b.name === preferred ? 1 : 0));
-    return ordered;
+    const chain = (process.env.AI_FALLBACK_PROVIDERS || 'gemini,groq')
+      .split(',')
+      .map(p => p.trim().toLowerCase())
+      .filter((p): p is AiProvider => !!p && p !== 'mock');
+    const order = [preferred, ...chain.filter(p => p !== preferred)];
+    const rank = (name: AiProvider) => {
+      const i = order.indexOf(name);
+      return i === -1 ? order.length + 1 : i;
+    };
+    const ordered = [...configured].sort((a, b) => rank(a.name) - rank(b.name));
+    const now = Date.now();
+    const ready = ordered.filter(a => (this.cooldown.get(a.name) ?? 0) <= now);
+    // If every provider is cooling down, still try them rather than fail.
+    return ready.length > 0 ? ready : ordered;
+  }
+
+  private isRateLimit(err: unknown): boolean {
+    const message = err instanceof Error ? err.message : String(err ?? '');
+    return /\b429\b|rate.?limit|quota|resource_exhausted/i.test(message);
   }
 
   private checkRate(userId: string | undefined, limit: number) {
@@ -72,7 +100,14 @@ export class AiGatewayService {
         return result;
       } catch (err) {
         lastErr = err;
-        this.logger.warn(`AI ${input.task} failed on ${adapter.name}: ${(err as Error).message}`);
+        if (this.isRateLimit(err)) {
+          this.cooldown.set(adapter.name, Date.now() + this.cooldownMs);
+          this.logger.warn(
+            `AI ${input.task} rate-limited on ${adapter.name}; trying the next provider for ${this.cooldownMs}ms`,
+          );
+        } else {
+          this.logger.warn(`AI ${input.task} failed on ${adapter.name}: ${(err as Error).message}`);
+        }
       }
     }
 

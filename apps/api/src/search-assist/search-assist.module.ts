@@ -26,5 +26,8 @@ import { AiGatewaySearchAssistProvider } from '../ai/ai-search-assist.adapter';
       inject: [AiGatewayService],
     },
   ],
+  // Find For Me reuses this service instead of building a second natural-
+  // language search parser.
+  exports: [SearchAssistService],
 })
 export class SearchAssistModule {}

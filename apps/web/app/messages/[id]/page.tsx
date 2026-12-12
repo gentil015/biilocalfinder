@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useI18n } from '@/components/locale-provider';
-import { Paperclip, Send, X } from 'lucide-react';
+import { Languages, Paperclip, Send, Sparkles, X } from 'lucide-react';
 import { BackButton } from '@/components/back-button';
 import { ReportButton } from '@/components/report-button';
 import {
@@ -215,7 +215,7 @@ function agreementFromMessage(message: any) {
 }
 
 export default function ConversationThreadPage() {
-  const { t, translateMessage: tr, formats } = useI18n();
+  const { t, locale, translateMessage: tr, formats } = useI18n();
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
   const [messages, setMessages] = useState<any[]>([]);
@@ -231,6 +231,14 @@ export default function ConversationThreadPage() {
   const [busy, setBusy] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
   const [agreement, setAgreement] = useState<any>(null);
+  const [translations, setTranslations] = useState<Record<string, any>>({});
+  const [translating, setTranslating] = useState<string | null>(null);
+  const [translationError, setTranslationError] = useState<string | null>(null);
+  const [assistOpen, setAssistOpen] = useState(false);
+  const [assistMode, setAssistMode] = useState<'suggest-reply' | 'summary' | 'clarify' | null>(null);
+  const [assistBusy, setAssistBusy] = useState(false);
+  const [assistResult, setAssistResult] = useState<any>(null);
+  const [assistError, setAssistError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -448,6 +456,50 @@ export default function ConversationThreadPage() {
     }
   }
 
+  // Connect For Me: translation is shown beside the untouched original, and
+  // all drafting help is editable text in the composer — never auto-sent.
+  async function toggleTranslation(m: any) {
+    if (translations[m.id]) {
+      setTranslations((prev) => {
+        const next = { ...prev };
+        delete next[m.id];
+        return next;
+      });
+      return;
+    }
+    setTranslating(m.id);
+    setTranslationError(null);
+    try {
+      const result = await messagingApi.translateMessage(id, m.id, locale);
+      setTranslations((prev) => ({ ...prev, [m.id]: result }));
+    } catch (err) {
+      setTranslationError(
+        err instanceof ApiError ? tr(err.message) : tr('Translation is unavailable right now. Try again.'),
+      );
+    } finally {
+      setTranslating(null);
+    }
+  }
+
+  async function runAssist(mode: 'suggest-reply' | 'summary' | 'clarify') {
+    if (assistBusy) return;
+    setAssistOpen(true);
+    setAssistMode(mode);
+    setAssistBusy(true);
+    setAssistResult(null);
+    setAssistError(null);
+    try {
+      const result = await messagingApi.assist(id, { mode, language: locale });
+      setAssistResult(result);
+    } catch (err) {
+      setAssistError(
+        err instanceof ApiError ? tr(err.message) : tr('The assistant is unavailable right now. Try again.'),
+      );
+    } finally {
+      setAssistBusy(false);
+    }
+  }
+
   // Group into day blocks so long threads stay readable, and keep the
   // header label without a second network call — the counterpart is simply
   // whoever on the other side has sent a message.
@@ -620,7 +672,34 @@ export default function ConversationThreadPage() {
                             {m.body?.trim() && (
                               <p className={`wrap-anywhere ${m.attachments?.length > 0 ? 'px-2 pb-1' : ''}`}>{m.body}</p>
                             )}
+                            {translations[m.id] && (
+                              <div
+                                className={`mt-1.5 border-t pt-1.5 text-sm ${
+                                  mine ? 'border-white/25 text-white/90' : 'border-ink-200 text-ink-700'
+                                }`}
+                              >
+                                <span className="mb-0.5 block text-2xs font-bold uppercase tracking-wider opacity-70">
+                                  {tr('Translation')}
+                                </span>
+                                {translations[m.id].translatedText}
+                              </div>
+                            )}
                           </div>
+                        )}
+                        {m.body?.trim() && (
+                          <button
+                            type="button"
+                            onClick={() => void toggleTranslation(m)}
+                            disabled={translating === m.id}
+                            className="mt-0.5 inline-flex items-center gap-1 px-1 text-2xs font-semibold text-ink-400 transition hover:text-brand-700 disabled:opacity-60"
+                          >
+                            <Languages className="h-3 w-3" aria-hidden="true" />
+                            {translating === m.id
+                              ? tr('Translating…')
+                              : translations[m.id]
+                                ? tr('Hide translation')
+                                : tr('Translate')}
+                          </button>
                         )}
                         <time
                           dateTime={m.createdAt}
@@ -667,6 +746,165 @@ export default function ConversationThreadPage() {
         )}
 
         <div ref={bottomRef} />
+      </div>
+
+      {translationError && (
+        <p className="error-text mt-2 shrink-0" role="alert">
+          {translationError}
+        </p>
+      )}
+
+      {/* Connect For Me: all AI help is optional, editable and never sends on its own. */}
+      <div className="mt-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void runAssist('suggest-reply')}
+            disabled={assistBusy}
+            className="btn-secondary btn-sm"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            {tr('Suggest a reply')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void runAssist('summary')}
+            disabled={assistBusy}
+            className="btn-secondary btn-sm"
+          >
+            {tr('Summarize chat')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void runAssist('clarify')}
+            disabled={assistBusy}
+            className="btn-secondary btn-sm"
+          >
+            {tr('What to ask next')}
+          </button>
+          {assistOpen && (
+            <button
+              type="button"
+              onClick={() => setAssistOpen(false)}
+              className="ml-auto text-2xs font-semibold text-ink-500 hover:text-ink-800"
+            >
+              {tr('Hide assistant')}
+            </button>
+          )}
+        </div>
+
+        {assistOpen && (
+          <div className="mt-2 rounded-2xl border border-brand-200 bg-brand-50/50 p-3" role="status" aria-live="polite">
+            {assistBusy && (
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink-700">
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden="true" />
+                {assistMode === 'summary'
+                  ? tr('Summarizing the conversation…')
+                  : assistMode === 'clarify'
+                    ? tr('Checking what is still unclear…')
+                    : tr('Drafting a reply…')}
+              </p>
+            )}
+            {assistError && !assistBusy && (
+              <p className="text-sm text-danger-700" role="alert">
+                {assistError}
+              </p>
+            )}
+            {assistResult && !assistBusy && assistResult.mode === 'suggest-reply' && (
+              <div>
+                <p className="text-sm leading-relaxed text-ink-900">{assistResult.draft}</p>
+                {assistResult.notes && (
+                  <p className="mt-1 text-xs text-ink-500">
+                    <span className="font-semibold">{tr('Tip')}:</span> {assistResult.notes}
+                  </p>
+                )}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="btn-primary btn-sm"
+                    onClick={() => {
+                      setBody(assistResult.draft ?? '');
+                      setAssistOpen(false);
+                    }}
+                  >
+                    {tr('Use this draft')}
+                  </button>
+                  <span className="self-center text-2xs text-ink-500">
+                    {tr('Edit it in the box below before sending.')}
+                  </span>
+                </div>
+              </div>
+            )}
+            {assistResult && !assistBusy && assistResult.mode === 'summary' && (
+              <div className="space-y-2 text-sm text-ink-800">
+                {assistResult.summary && <p className="leading-relaxed">{assistResult.summary}</p>}
+                {!!assistResult.points?.length && (
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    {assistResult.points.map((point: string) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                )}
+                {!!assistResult.openQuestions?.length && (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                      {tr('Still open')}
+                    </p>
+                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                      {assistResult.openQuestions.map((q: string) => (
+                        <li key={q}>{q}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {!!assistResult.nextSteps?.length && (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                      {tr('Next steps')}
+                    </p>
+                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                      {assistResult.nextSteps.map((step: string) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="text-2xs text-ink-500">
+                  {tr('This summary is for your reference only and does not confirm any agreement.')}
+                </p>
+              </div>
+            )}
+            {assistResult && !assistBusy && assistResult.mode === 'clarify' && (
+              <div className="text-sm text-ink-800">
+                {assistResult.questions?.length ? (
+                  <>
+                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                      {tr('You could ask')}
+                    </p>
+                    <ul className="mt-1 space-y-1.5">
+                      {assistResult.questions.map((question: string) => (
+                        <li key={question}>
+                          <button
+                            type="button"
+                            className="text-left font-semibold text-brand-800 underline-offset-2 hover:underline"
+                            onClick={() => {
+                              setBody(question);
+                              setAssistOpen(false);
+                            }}
+                          >
+                            {question}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p>{tr('Everything important seems clear. No extra questions needed.')}</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <form

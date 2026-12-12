@@ -1547,6 +1547,47 @@ export const searchAssistApi = {
     }),
 };
 
+// Find For Me: the AI interprets the request and the API runs the real
+// marketplace search, returning actual providers plus conversational criteria.
+export interface FindForMeProvider extends ProviderSearchItem {
+  score?: number;
+  matchReasons?: string[];
+}
+
+export interface FindForMeResult {
+  reply: string;
+  language: 'en' | 'rw' | 'fr' | 'sw' | 'es';
+  criteria: SearchChip[];
+  filters: Record<string, unknown>;
+  attributes?: Record<string, string>;
+  total: number;
+  page: number;
+  limit: number;
+  providers: FindForMeProvider[];
+  alternatives: FindForMeProvider[];
+  suggestions: string[];
+  serviceId?: string;
+  serviceLabel?: string;
+  exact: boolean;
+}
+
+export const findForMeApi = {
+  search: (data: {
+    message: string;
+    history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    language?: 'en' | 'rw' | 'fr' | 'sw' | 'es';
+    lat?: number;
+    lng?: number;
+    radiusKm?: number;
+    limit?: number;
+    page?: number;
+  }) =>
+    request<FindForMeResult>('/find-for-me/search', {
+      method: 'POST',
+      body: JSON.stringify({ ...data, consentToProcess: true }),
+    }),
+};
+
 export const requestsApi = {
   create: (data: {
     serviceId?: string;
@@ -1806,6 +1847,40 @@ export const messagingApi = {
     authRequest<any>(`/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify({ body: body.trim() || undefined, attachments }),
+    }),
+  // Connect For Me: translation keeps the original message untouched; these
+  // endpoints only return an extra rendering plus optional drafting help.
+  translateMessage: (conversationId: string, messageId: string, targetLanguage: string) =>
+    authRequest<{
+      messageId: string;
+      originalText: string;
+      translatedText: string;
+      sourceLanguage: string | null;
+      targetLanguage: string;
+      provider: string;
+      cached: boolean;
+    }>(`/conversations/${conversationId}/messages/${messageId}/translate`, {
+      method: 'POST',
+      body: JSON.stringify({ consentToProcess: true, targetLanguage }),
+    }),
+  assist: (
+    conversationId: string,
+    data: { mode: 'suggest-reply' | 'summary' | 'clarify'; language?: string; tone?: string },
+  ) =>
+    authRequest<{
+      mode: 'suggest-reply' | 'summary' | 'clarify';
+      draft?: string;
+      notes?: string;
+      summary?: string;
+      points?: string[];
+      openQuestions?: string[];
+      nextSteps?: string[];
+      questions?: string[];
+      provider: string;
+      model: string;
+    }>(`/conversations/${conversationId}/assist`, {
+      method: 'POST',
+      body: JSON.stringify({ consentToProcess: true, ...data }),
     }),
   markRead: (conversationId: string) =>
     authRequest<any>(`/conversations/${conversationId}/read`, { method: 'PATCH' }),

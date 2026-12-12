@@ -877,3 +877,58 @@ the app — navigation, account, settings, notifications, languages,
 personalization, security, requests, quotes, bookings, messages, disputes and
 provider onboarding — not just "which service do you need?", and it never
 repeats the welcome greeting after the first turn.
+
+## Find For Me (conversational discovery)
+
+`POST /api/find-for-me/search` is a thin orchestration layer, not a second
+search engine. It reuses `SearchAssistService.parse` to turn a plain-language
+request (any of English, French, Swahili, Kinyarwanda, Spanish) into the same
+validated filters `GET /api/search/providers` accepts, then calls the existing
+`PROVIDER_SEARCH_SERVICE` and `AvailabilityService` for the results.
+
+- **Real providers only.** Names, ratings, prices, distances and availability
+  come from the database. The model never invents a provider or an offer; the
+  deterministic reply is built from the actual result count and filters.
+- **Conversational refinement.** The client sends recent turns; the service
+  combines the original request with the latest refinement ("cheaper", "only
+  verified ones"), so follow-ups keep context. History is capped at 8 turns
+  and each turn at 500 characters.
+- **Honest empty state.** When nothing matches exactly, the service retries
+  with relaxed filters and, as a last resort, without the service constraint.
+  Those rows are returned as clearly labelled *closest real matches*, plus
+  localized suggestions and a link to post a request.
+- **Contact with context.** From a result, the client can open a messaging
+  thread with an editable AI-written introduction built from the request; the
+  provider search remains public, and the thread is only created after the
+  client confirms.
+- Web: `/find` (also linked from the header, the homepage hero and the mobile
+  home). Mobile: `apps/mobile/app/find.tsx`.
+
+## Connect For Me (AI help inside an existing chat)
+
+`POST /api/conversations/:id/messages/:messageId/translate` and
+`POST /api/conversations/:id/assist` live on the messaging surface and call
+`MessagingService.assertParticipant` first, so a user can only ever act on a
+thread they belong to.
+
+- **Translation preserves the original.** `Message.body` is never modified;
+  the endpoint returns `{ originalText, translatedText, sourceLanguage }` and
+  the clients render it beneath the untouched message. Results are cached in
+  memory for 30 minutes per message/language.
+- **Suggested replies, summaries and clarification** are proposals only. A
+  draft is returned as editable text in the composer; nothing is sent, and no
+  price, date or booking is ever marked confirmed by the assistant. Summaries
+  explicitly separate what was discussed from what was confirmed.
+- **User language.** The target language defaults to the viewer's locale
+  (English, French, Swahili, Kinyarwanda, Spanish) and can be overridden.
+- **Failure isolation.** All three modes go through the same gateway and fall
+  back to Groq; if AI is unavailable the normal chat still sends and receives
+  messages normally, and the UI shows a retryable error instead of a broken
+  control.
+- Every AI endpoint requires `consentToProcess: true` and is rate-limited per
+  user/IP; no API key is ever exposed to the web or mobile client.
+
+Tests: `apps/api/src/find-for-me/find-for-me.service.spec.ts` (exact matches,
+relaxed/no-result fallback, refinement context, localization) and
+`apps/api/src/messaging/messaging-ai.service.spec.ts` (ownership, consent,
+translation preservation/cache, drafts, summaries, clarification limits).

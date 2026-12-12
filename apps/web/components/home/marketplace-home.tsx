@@ -132,6 +132,14 @@ export function MarketplaceHome() {
               </p>
               <div className="mt-7 max-w-2xl">
                 <HeroSearch />
+                <Link
+                  href="/find"
+                  className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/20"
+                >
+                  <Sparkles className="h-4 w-4 text-rating-400" aria-hidden="true" />
+                  Not sure where to start? Try Find for me
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
             </div>
 
@@ -165,6 +173,13 @@ export function MarketplaceHome() {
 
       <section className="px-5 pb-5 pt-1 md:hidden">
         <HeroSearch compact />
+        <Link
+          href="/find"
+          className="btn-secondary btn-sm mt-3 w-full justify-center"
+        >
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          Try Find for me
+        </Link>
       </section>
 
       <section className="page-shell py-5 md:py-14" aria-labelledby="explore-categories">

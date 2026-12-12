@@ -108,4 +108,38 @@ export const messagingApi = {
     });
   },
   markRead: (id: string) => apiRequest<{ success: boolean }>(`/conversations/${id}/read`, { method: 'PATCH' }),
+  // Connect For Me: translation returns an extra rendering alongside the
+  // untouched original; drafting help never sends anything by itself.
+  translateMessage: (conversationId: string, messageId: string, targetLanguage: string) =>
+    apiRequest<{
+      messageId: string;
+      originalText: string;
+      translatedText: string;
+      sourceLanguage: string | null;
+      targetLanguage: string;
+      provider: string;
+      cached: boolean;
+    }>(`/conversations/${conversationId}/messages/${messageId}/translate`, {
+      method: 'POST',
+      body: JSON.stringify({ consentToProcess: true, targetLanguage }),
+    }),
+  assist: (
+    conversationId: string,
+    data: { mode: 'suggest-reply' | 'summary' | 'clarify'; language?: string; tone?: string },
+  ) =>
+    apiRequest<{
+      mode: 'suggest-reply' | 'summary' | 'clarify';
+      draft?: string;
+      notes?: string;
+      summary?: string;
+      points?: string[];
+      openQuestions?: string[];
+      nextSteps?: string[];
+      questions?: string[];
+      provider: string;
+      model: string;
+    }>(`/conversations/${conversationId}/assist`, {
+      method: 'POST',
+      body: JSON.stringify({ consentToProcess: true, ...data }),
+    }),
 };

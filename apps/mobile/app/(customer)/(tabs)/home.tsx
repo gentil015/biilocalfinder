@@ -135,7 +135,7 @@ export default function CustomerHomeScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors } = useTheme();
+  const { colors, borderWidth } = useTheme();
   const user = useAuthStore((state) => state.user);
   const selectedLocation = useAppStore((state) => state.selectedLocation);
   const [search, setSearch] = useState('');
@@ -299,6 +299,28 @@ export default function CustomerHomeScreen() {
           ))}
         </ScrollView>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('find.title')}
+        onPress={() => router.push('/find')}
+        style={({ pressed }) => [
+          styles.promo,
+          { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: borderWidth.thin },
+          elevation.subtle,
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.promoTop}>
+          <View style={[styles.promoIcon, { backgroundColor: colors.primarySoft }]}>
+            <Sparkles size={22} color={colors.primaryDark} />
+          </View>
+          <View style={styles.promoCopy}>
+            <Text style={[typography.h2, { color: colors.text }]}>{t('find.title')}</Text>
+            <Text style={[typography.small, { color: colors.textMuted }]}>{t('find.subtitle')}</Text>
+          </View>
+        </View>
+      </Pressable>
 
       <Pressable
         accessibilityRole="button"

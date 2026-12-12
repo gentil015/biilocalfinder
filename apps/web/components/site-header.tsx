@@ -15,6 +15,7 @@ import { ThemeSegmentedControl, ThemeToggle } from '@/components/theme-toggle';
 type NavLink = { href: string; label: string; description?: string };
 
 const GUEST_LINKS: NavLink[] = [
+  { href: '/find', label: 'Find for me', description: 'Describe what you need and get real providers.' },
   { href: '/search', label: 'Find providers' },
   { href: '/requests/new', label: 'Post a request' },
   { href: '/assistant', label: 'AI Assistant' },
@@ -23,6 +24,7 @@ const GUEST_LINKS: NavLink[] = [
 ];
 
 const MEMBER_LINKS: NavLink[] = [
+  { href: '/find', label: 'Find for me', description: 'Describe what you need and get real providers.' },
   { href: '/search', label: 'Find providers' },
   { href: '/requests/new', label: 'Post a request' },
   { href: '/assistant', label: 'AI Assistant', description: 'Get help finding services and managing your account.' },

@@ -42,6 +42,7 @@ import { RequestAssistModule } from './request-assist/request-assist.module';
 import { BookingAssistModule } from './booking-assist/booking-assist.module';
 import { SearchAssistModule } from './search-assist/search-assist.module';
 import { CustomerAssistModule } from './customer-assist/customer-assist.module';
+import { FindForMeModule } from './find-for-me/find-for-me.module';
 import { TrustSafetyModule } from './trust-safety/trust-safety.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -113,6 +114,9 @@ function parseRedisUrl(url: string) {
     BookingAssistModule,
     // AI natural-language search: parses a sentence into search filters
     SearchAssistModule,
+    // Find For Me: conversational discovery that runs the real marketplace
+    // search and returns actual providers, with conversational refinement.
+    FindForMeModule,
     // AI marketplace navigation: "Ask BII Assistant" guides a client from a
     // plain-language question to the right service and real providers.
     CustomerAssistModule,

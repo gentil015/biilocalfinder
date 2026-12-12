@@ -65,6 +65,34 @@ export interface PersonalizationHome {
   sections: Record<string, unknown>;
 }
 
+export interface FindForMeCriteria {
+  key: string;
+  name?: string | null;
+  value: string;
+}
+
+export interface FindForMeProvider extends ProviderDetail {
+  matchReasons?: string[];
+  score?: number;
+}
+
+export interface FindForMeResult {
+  reply: string;
+  language: 'en' | 'rw' | 'fr' | 'sw' | 'es';
+  criteria: FindForMeCriteria[];
+  filters: Record<string, unknown>;
+  attributes?: Record<string, string>;
+  total: number;
+  page: number;
+  limit: number;
+  providers: FindForMeProvider[];
+  alternatives: FindForMeProvider[];
+  suggestions: string[];
+  serviceId?: string;
+  serviceLabel?: string;
+  exact: boolean;
+}
+
 export const discoveryApi = {
   categories: (flat = false) => apiRequest<Category[]>(`/categories${flat ? '?flat=true' : ''}`),
   categoryAttributes: (id: string) => apiRequest<unknown[]>(`/categories/${id}/attributes`),
@@ -107,6 +135,27 @@ export const discoveryApi = {
   saveSearch: (dto: Record<string, unknown>) =>
     apiRequest<unknown>('/saved-searches', { method: 'POST', body: JSON.stringify(dto) }),
   deleteSavedSearch: (id: string) => apiRequest<{ success: boolean }>(`/saved-searches/${id}`, { method: 'DELETE' }),
+  findForMe: async (data: {
+    message: string;
+    history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    language?: 'en' | 'rw' | 'fr' | 'sw' | 'es';
+    lat?: number;
+    lng?: number;
+    radiusKm?: number;
+    limit?: number;
+    page?: number;
+  }) => {
+    const result = await apiRequest<FindForMeResult>('/find-for-me/search', {
+      method: 'POST',
+      auth: false,
+      body: JSON.stringify({ ...data, consentToProcess: true }),
+    });
+    return {
+      ...result,
+      providers: result.providers.map(normalizeProvider),
+      alternatives: result.alternatives.map(normalizeProvider),
+    };
+  },
 };
 
 export type { NotificationItem };

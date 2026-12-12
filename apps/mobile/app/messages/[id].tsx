@@ -5,10 +5,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Check,
   CheckCheck,
+  Languages,
   MoreVertical,
   Paperclip,
   Search,
   Send,
+  Sparkles,
   Video,
   X,
 } from '@/src/components/icons';
@@ -21,6 +23,8 @@ import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Avatar } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Card } from '@/src/components/ui/Card';
+import { Button } from '@/src/components/ui/Button';
+import { Chip } from '@/src/components/ui/Chip';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Screen } from '@/src/components/ui/Screen';
 import { Skeleton } from '@/src/components/ui/Skeleton';
@@ -55,7 +59,7 @@ export default function ChatScreen() {
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const router = useRouter();
   const { colors, spacing, typography, borderWidth, hit } = useTheme();
-  const { t, date } = useI18n();
+  const { t, date, locale } = useI18n();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const conversationKey = useMemo(() => ['conversation', id ?? ''] as const, [id]);
@@ -77,6 +81,12 @@ export default function ChatScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [detailsFor, setDetailsFor] = useState<ChatMessage | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [translations, setTranslations] = useState<Record<string, string>>({});
+  const [translating, setTranslating] = useState<string | null>(null);
+  const [assistOpen, setAssistOpen] = useState(false);
+  const [assistBusy, setAssistBusy] = useState(false);
+  const [assistResult, setAssistResult] = useState<Awaited<ReturnType<typeof messagingApi.assist>> | null>(null);
+  const [assistError, setAssistError] = useState<string | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlightSends = useRef<Set<string>>(new Set());
@@ -250,6 +260,44 @@ export default function ChatScreen() {
     }
   };
 
+  // Connect For Me: translations sit beside the untouched original and every
+  // AI draft is just text in the composer — nothing is sent automatically.
+  const toggleTranslation = async (message: ChatMessage) => {
+    if (!id || translating) return;
+    if (translations[message.id]) {
+      setTranslations((current) => {
+        const next = { ...current };
+        delete next[message.id];
+        return next;
+      });
+      return;
+    }
+    setTranslating(message.id);
+    try {
+      const result = await messagingApi.translateMessage(id, message.id, locale);
+      setTranslations((current) => ({ ...current, [message.id]: result.translatedText }));
+    } catch (error) {
+      Alert.alert(t('messaging.title'), toApiError(error).message || t('messaging.translationError'));
+    } finally {
+      setTranslating(null);
+    }
+  };
+
+  const runAssist = async (mode: 'suggest-reply' | 'summary' | 'clarify') => {
+    if (!id || assistBusy) return;
+    setAssistOpen(true);
+    setAssistBusy(true);
+    setAssistResult(null);
+    setAssistError(null);
+    try {
+      setAssistResult(await messagingApi.assist(id, { mode, language: locale }));
+    } catch (error) {
+      setAssistError(toApiError(error).message || t('messaging.assistError'));
+    } finally {
+      setAssistBusy(false);
+    }
+  };
+
   const send = async () => {
     const body = draft.trim();
     if (!body || !id) return;
@@ -260,8 +308,7 @@ export default function ChatScreen() {
   };
 
   const retry = async (item: PendingSend) => {
-    if (item.retrying || inFlightSends.current.has(item.id) || !id) return;
-    setPending((current) => current.map((entry) => (entry.id === item.id ? { ...entry, status: 'pending', retrying: true } : entry)));
+    if (item.retrying || inFlightSends.current.has(item.id) || !id) return;    setPending((current) => current.map((entry) => (entry.id === item.id ? { ...entry, status: 'pending', retrying: true } : entry)));
     await finishSend(item.id, item.body ?? '', item.attachments);
   };
 
@@ -551,6 +598,7 @@ export default function ChatScreen() {
                     />
                   ) : null}
                   {message.kind === 'TEXT' || !message.kind ? (
+                  <>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('messaging.details')}
@@ -578,6 +626,21 @@ export default function ChatScreen() {
                         <Text style={[typography.small, { color: mine ? colors.white : colors.text }]}>
                           {message.body}
                         </Text>
+                      ) : null}
+                      {translations[message.id] ? (
+                        <View style={styles.translationBlock}>
+                          <Text
+                            style={[
+                              typography.caption,
+                              { color: mine ? colors.white : colors.textMuted, textTransform: 'uppercase' },
+                            ]}
+                          >
+                            {t('messaging.translation')}
+                          </Text>
+                          <Text style={[typography.small, { color: mine ? colors.white : colors.textSecondary }]}>
+                            {translations[message.id]}
+                          </Text>
+                        </View>
                       ) : null}
                       {message.attachments?.length ? (
                         <View style={styles.attachments}>
@@ -627,6 +690,27 @@ export default function ChatScreen() {
                       </View>
                     </View>
                   </Pressable>
+                  {message.body ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        translations[message.id] ? t('messaging.hideTranslation') : t('messaging.translate')
+                      }
+                      disabled={translating === message.id}
+                      onPress={() => void toggleTranslation(message)}
+                      style={[styles.translateButton, { alignSelf: mine ? 'flex-end' : 'flex-start' }]}
+                    >
+                      <Languages size={13} color={colors.textMuted} />
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>
+                        {translating === message.id
+                          ? t('messaging.translating')
+                          : translations[message.id]
+                            ? t('messaging.hideTranslation')
+                            : t('messaging.translate')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  </>
                   ) : null}
                 </View>
               );
@@ -701,6 +785,127 @@ export default function ChatScreen() {
             </View>
           ) : null}
         </ScrollView>
+
+        <View style={[styles.assistRow, { borderTopColor: colors.border, borderTopWidth: borderWidth.thin }]}>
+          <Chip
+            label={t('messaging.suggestReply')}
+            icon={<Sparkles size={13} color={colors.primary} />}
+            onPress={() => void runAssist('suggest-reply')}
+            disabled={assistBusy}
+          />
+          <Chip
+            label={t('messaging.summarize')}
+            onPress={() => void runAssist('summary')}
+            disabled={assistBusy}
+          />
+          <Chip
+            label={t('messaging.whatToAsk')}
+            onPress={() => void runAssist('clarify')}
+            disabled={assistBusy}
+          />
+          {assistOpen ? (
+            <Chip label={t('messaging.hideAssistant')} onPress={() => setAssistOpen(false)} />
+          ) : null}
+        </View>
+
+        {assistOpen ? (
+          <View style={[styles.assistCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderWidth: borderWidth.thin }]}>
+            {assistBusy ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={[typography.small, { color: colors.textMuted }]}>
+                  {t('messaging.drafting')}
+                </Text>
+              </View>
+            ) : null}
+            {!assistBusy && assistError ? (
+              <Text style={[typography.small, { color: colors.danger }]}>{assistError}</Text>
+            ) : null}
+            {!assistBusy && assistResult?.mode === 'suggest-reply' ? (
+              <>
+                <Text style={[typography.small, { color: colors.text }]}>{assistResult.draft}</Text>
+                {assistResult.notes ? (
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>
+                    {t('messaging.tip')}: {assistResult.notes}
+                  </Text>
+                ) : null}
+                <Button
+                  label={t('messaging.useDraft')}
+                  size="sm"
+                  onPress={() => {
+                    setDraft(assistResult.draft ?? '');
+                    setAssistOpen(false);
+                  }}
+                />
+                <Text style={[typography.caption, { color: colors.textMuted }]}>{t('messaging.editBeforeSend')}</Text>
+              </>
+            ) : null}
+            {!assistBusy && assistResult?.mode === 'summary' ? (
+              <View style={styles.assistList}>
+                {assistResult.summary ? (
+                  <Text style={[typography.small, { color: colors.text }]}>{assistResult.summary}</Text>
+                ) : null}
+                {assistResult.points?.map((point) => (
+                  <Text key={point} style={[typography.caption, { color: colors.textSecondary }]}>
+                    • {point}
+                  </Text>
+                ))}
+                {assistResult.openQuestions?.length ? (
+                  <>
+                    <Text style={[typography.caption, { color: colors.textMuted, textTransform: 'uppercase' }]}>
+                      {t('messaging.stillOpen')}
+                    </Text>
+                    {assistResult.openQuestions.map((question) => (
+                      <Text key={question} style={[typography.caption, { color: colors.textSecondary }]}>
+                        • {question}
+                      </Text>
+                    ))}
+                  </>
+                ) : null}
+                {assistResult.nextSteps?.length ? (
+                  <>
+                    <Text style={[typography.caption, { color: colors.textMuted, textTransform: 'uppercase' }]}>
+                      {t('messaging.nextSteps')}
+                    </Text>
+                    {assistResult.nextSteps.map((step) => (
+                      <Text key={step} style={[typography.caption, { color: colors.textSecondary }]}>
+                        • {step}
+                      </Text>
+                    ))}
+                  </>
+                ) : null}
+                <Text style={[typography.caption, { color: colors.textMuted }]}>
+                  {t('messaging.summaryDisclaimer')}
+                </Text>
+              </View>
+            ) : null}
+            {!assistBusy && assistResult?.mode === 'clarify' ? (
+              <View style={styles.assistList}>
+                {assistResult.questions?.length ? (
+                  <>
+                    <Text style={[typography.caption, { color: colors.textMuted, textTransform: 'uppercase' }]}>
+                      {t('messaging.youCouldAsk')}
+                    </Text>
+                    {assistResult.questions.map((question) => (
+                      <Pressable
+                        key={question}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setDraft(question);
+                          setAssistOpen(false);
+                        }}
+                      >
+                        <Text style={[typography.small, { color: colors.primary }]}>{question}</Text>
+                      </Pressable>
+                    ))}
+                  </>
+                ) : (
+                  <Text style={[typography.small, { color: colors.text }]}>{t('messaging.allClear')}</Text>
+                )}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
         <View
           style={[
@@ -808,7 +1013,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   bubbleBody: { gap: 6, flexShrink: 1 },
-  attachments: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  translationBlock: { gap: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.35)', paddingTop: 4, marginTop: 2 },
+  translateButton: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4, paddingVertical: 2 },
+  assistRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingTop: 8 },
+  assistCard: { marginHorizontal: 12, marginTop: 6, borderRadius: 12, padding: 10, gap: 6 },
+  assistList: { gap: 4 },  attachments: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   thumbnail: { width: 96, height: 96, borderRadius: 12 },
   fileChip: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 6, borderRadius: 999, maxWidth: 180 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, justifyContent: 'flex-end' },

@@ -89,7 +89,18 @@ export default function AdminCategoryAttributesPage() {
 
       {error && (
         <div className="alert alert-error mb-4" role="alert">
-          {error}
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setError(null);
+              load();
+            }}
+            className="btn-secondary btn-sm shrink-0"
+          >
+            Try again
+          </button>
         </div>
       )}
 
@@ -104,13 +115,15 @@ export default function AdminCategoryAttributesPage() {
           bodyClassName="p-0"
         >
           {attributes.length === 0 ? (
-            <div className="p-5">
-              <EmptyState
-                icon={ListPlus}
-                title="No attributes yet"
-                body="Add the first field to this category — providers will see it on their listing form and clients will see it as a filter."
-              />
-            </div>
+            error ? null : (
+              <div className="p-5">
+                <EmptyState
+                  icon={ListPlus}
+                  title="No attributes yet"
+                  body="Add the first field to this category — providers will see it on their listing form and clients will see it as a filter."
+                />
+              </div>
+            )
           ) : (
             <div className="table-wrap">
               <table className="table">

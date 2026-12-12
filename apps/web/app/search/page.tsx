@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -20,6 +20,7 @@ import {
 import {
   searchApi,
   searchAssistApi,
+  locationsApi,
   interactionsApi,
   isLoggedIn,
   type ProviderSearchItem,
@@ -32,11 +33,27 @@ import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { SaveSearchButton } from '@/components/save-search-button';
 import { CompareTray, useCompareSelection } from '@/components/compare-tray';
 import { SearchResultsMap } from '@/components/search-results-map';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 import { useI18n } from '@/components/locale-provider';
 import { formatCurrency, DEFAULT_CURRENCY } from '@/lib/format';
 import type { MessageKey } from '@/lib/locales';
 
 const RADIUS_OPTIONS_KM = [25, 50, 100];
+
+/**
+ * Price chips are only meaningful relative to the currency providers price
+ * in. Rwanda (RWF) is the only live region today; the other entries keep the
+ * filter sensible if a search is ever run against a waitlist-turned-live
+ * region. Unknown currencies fall back to the RWF steps.
+ */
+const PRICE_FILTER_STEPS: Record<string, number[]> = {
+  RWF: [30000, 50000],
+  KES: [3000, 5000],
+  UGX: [80000, 150000],
+  TZS: [50000, 100000],
+  BIF: [50000, 100000],
+  CDF: [50000, 100000],
+};
 
 type SortOption =
   | 'recommended'
@@ -146,9 +163,13 @@ function SearchResults() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationText, setLocationText] = useState(urlLocation);
+  const [locationCenter, setLocationCenter] = useState<{ lat: number; lng: number; label: string } | null>(null);
+  const [locationLookup, setLocationLookup] = useState<'idle' | 'pending' | 'notfound' | 'error'>('idle');
   const [radiusKm, setRadiusKm] = useState<number | undefined>(25);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const locationFieldId = useId();
 
   // AI natural-language search. `ai=1` in the URL (set by the homepage AI
   // toggle) kicks off a parse of the sentence in `q`; while it is pending no
@@ -164,6 +185,51 @@ function SearchResults() {
   useEffect(() => setQuery(urlQuery), [urlQuery]);
   useEffect(() => setServiceId(urlServiceId), [urlServiceId]);
   useEffect(() => setCategoryId(urlCategoryId), [urlCategoryId]);
+  useEffect(() => setLocationText(urlLocation), [urlLocation]);
+
+  // The homepage "where" field arrives as text. Resolve it once (debounced)
+  // to coordinates so it actually filters the results — previously it was
+  // shown as a caption and silently ignored. Debounced so typing a city does
+  // not fire a geocode request per keystroke.
+  useEffect(() => {
+    const text = locationText.trim();
+    if (!text) {
+      setLocationCenter(null);
+      setLocationLookup('idle');
+      return;
+    }
+    if (text.length < 2) {
+      setLocationCenter(null);
+      setLocationLookup('idle');
+      return;
+    }
+    let cancelled = false;
+    setLocationLookup('pending');
+    const timer = window.setTimeout(() => {
+      locationsApi
+        .search(text)
+        .then((results) => {
+          if (cancelled) return;
+          const first = results[0];
+          if (!first) {
+            setLocationCenter(null);
+            setLocationLookup('notfound');
+            return;
+          }
+          setLocationCenter({ lat: first.latitude, lng: first.longitude, label: first.label });
+          setLocationLookup('idle');
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setLocationCenter(null);
+          setLocationLookup('error');
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [locationText]);
 
   useEffect(() => {
     const requestedSort = searchParams.get('sort');
@@ -188,6 +254,12 @@ function SearchResults() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const filtersRef = useDialogA11y<HTMLDivElement>(filtersOpen, () => setFiltersOpen(false));
+  const mapRef = useDialogA11y<HTMLDivElement>(mapOpen, () => setMapOpen(false));
+  // Tracks the last keyword the request effect actually saw, so only typing is
+  // debounced — filter changes and first paint stay instant.
+  const lastRequestedQuery = useRef(query);
 
   const aiHasCriteria = !!aiParsed && hasAiCriteria(aiParsed.chips);
 
@@ -240,45 +312,61 @@ function SearchResults() {
     }
 
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     // Parsed criteria apply when they exist; manual controls always win
     // over the AI's values (sort is always manual — the parser has none).
     const ai = aiState === 'ready' && aiHasCriteria ? aiParsed : null;
 
-    searchApi
-      .providers({
-        // The user's own keyword (if they typed one) narrows instead of the
-        // AI's tokens; with an empty box the parsed keywords are used.
-        q: (query || ai?.filters.q) || undefined,
-        serviceId: serviceId ?? ai?.filters.serviceId,
-        categoryId: categoryId ?? ai?.filters.categoryId,
-        sort,
-        minRating: minRating ?? ai?.filters.minRating,
-        maxPrice: maxPrice ?? ai?.filters.maxPrice,
-        verifiedOnly: verifiedOnly || ai?.filters.verifiedOnly || undefined,
-        availableNow: availableNow || ai?.filters.availableNow || undefined,
-        minPrice: ai?.filters.minPrice,
-        minExperience: ai?.filters.minExperience,
-        // Coordinates: the searcher's own fix beats the parsed city, so the
-        // map always reflects where the user actually is.
-        lat: userLocation?.lat ?? ai?.filters.lat,
-        lng: userLocation?.lng ?? ai?.filters.lng,
-        radiusKm: userLocation ? radiusKm : ai?.filters.radiusKm,
-        attributes: ai?.attributes,
-        limit: 20,
-      })
-      .then((res) => {
-        if (cancelled) return;
-        setItems(res.items);
-        setTotal(res.total);
-      })
-      .catch(() => !cancelled && setError('Unable to load providers'))
-      .finally(() => !cancelled && setLoading(false));
+    // Typing is debounced by 300ms: one request when the user pauses, not one
+    // per keystroke. On a slow or metered connection that is the difference
+    // between a calm search box and a stream of cancelled requests. A filter
+    // change (query unchanged) still applies immediately.
+    const queryChanged = lastRequestedQuery.current !== query;
+    lastRequestedQuery.current = query;
+    const delay = queryChanged ? 300 : 0;
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      setLoading(true);
+      setError(null);
+
+      searchApi
+        .providers({
+          // The user's own keyword (if they typed one) narrows instead of the
+          // AI's tokens; with an empty box the parsed keywords are used.
+          q: (query || ai?.filters.q) || undefined,
+          serviceId: serviceId ?? ai?.filters.serviceId,
+          categoryId: categoryId ?? ai?.filters.categoryId,
+          sort,
+          minRating: minRating ?? ai?.filters.minRating,
+          maxPrice: maxPrice ?? ai?.filters.maxPrice,
+          verifiedOnly: verifiedOnly || ai?.filters.verifiedOnly || undefined,
+          availableNow: availableNow || ai?.filters.availableNow || undefined,
+          minPrice: ai?.filters.minPrice,
+          minExperience: ai?.filters.minExperience,
+          // Coordinates, in priority order: the searcher's own GPS fix, then
+          // the city they typed (geocoded above), then the parsed AI city.
+          lat: userLocation?.lat ?? locationCenter?.lat ?? ai?.filters.lat,
+          lng: userLocation?.lng ?? locationCenter?.lng ?? ai?.filters.lng,
+          radiusKm:
+            userLocation || locationCenter
+              ? (radiusKm ?? 25)
+              : ai?.filters.radiusKm,
+          attributes: ai?.attributes,
+          limit: 20,
+        })
+        .then((res) => {
+          if (cancelled) return;
+          setItems(res.items);
+          setTotal(res.total);
+        })
+        .catch(() => !cancelled && setError('Unable to load providers'))
+        .finally(() => !cancelled && setLoading(false));
+    }, delay);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [
     query,
@@ -290,10 +378,12 @@ function SearchResults() {
     verifiedOnly,
     availableNow,
     userLocation,
+    locationCenter,
     radiusKm,
     aiState,
     aiParsed,
     aiHasCriteria,
+    reloadKey,
   ]);
 
   function useMyLocation() {
@@ -306,6 +396,10 @@ function SearchResults() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        // A live GPS fix replaces a typed city so the UI and the request agree.
+        setLocationText('');
+        setLocationCenter(null);
+        setLocationLookup('idle');
         setLocating(false);
       },
       () => {
@@ -328,8 +422,19 @@ function SearchResults() {
 
   /** Number of filters narrowing the result set — drives the badge on the
    *  mobile Filters button, so a user who has filtered always knows it. */
+  const resultCurrency = items[0]?.currency ?? DEFAULT_CURRENCY;
+  const priceSteps = PRICE_FILTER_STEPS[resultCurrency] ?? PRICE_FILTER_STEPS.RWF;
   const activeFilterCount =
-    (serviceId ? 1 : 0) + (categoryId ? 1 : 0) + (minRating ? 1 : 0) + (maxPrice ? 1 : 0) + (verifiedOnly ? 1 : 0) + (availableNow ? 1 : 0) + (radiusKm ? 1 : 0);
+    (serviceId ? 1 : 0) +
+    (categoryId ? 1 : 0) +
+    (minRating ? 1 : 0) +
+    (maxPrice ? 1 : 0) +
+    (verifiedOnly ? 1 : 0) +
+    (availableNow ? 1 : 0) +
+    // Radius only affects results once a real centre exists (GPS fix or a
+    // geocoded city); counting the default 25 km made the mobile button say
+    // "1 filter" before the user had touched anything.
+    ((userLocation || locationCenter) && radiusKm ? 1 : 0);
 
   function clearFilters() {
     setServiceId(undefined);
@@ -338,7 +443,12 @@ function SearchResults() {
     setMaxPrice(undefined);
     setVerifiedOnly(false);
     setAvailableNow(false);
-    setRadiusKm(undefined);
+    setRadiusKm(25);
+    setLocationText('');
+    setLocationCenter(null);
+    setLocationLookup('idle');
+    setUserLocation(null);
+    setLocationError(null);
     setSort('recommended');
   }
 
@@ -391,10 +501,57 @@ function SearchResults() {
 
       <div>
         <h3 className="eyebrow-muted mb-3">Location</h3>
+        <label htmlFor={locationFieldId} className="mb-1.5 block text-xs font-medium text-ink-600">
+          City or area
+        </label>
+        <div className="relative">
+          <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-600" aria-hidden="true" />
+          <input
+            id={locationFieldId}
+            type="text"
+            value={locationText}
+            onChange={(event) => setLocationText(event.target.value)}
+            placeholder="e.g. Kigali, Gasabo"
+            autoComplete="address-level2"
+            className="w-full rounded-xl border border-ink-200 bg-surface py-2.5 pl-9 pr-9 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
+          />
+          {locationText && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocationText('');
+                setLocationCenter(null);
+                setLocationLookup('idle');
+              }}
+              aria-label="Clear location"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <p className="mt-1.5 text-xs text-ink-500">
+          {locationLookup === 'pending'
+            ? `Looking up “${locationText}”…`
+            : locationLookup === 'idle' && locationCenter
+              ? `Around ${locationCenter.label}`
+              : 'Type a city, or share your location for exact distance.'}
+        </p>
+        {locationLookup === 'notfound' && (
+          <p className="error-text mt-1.5" role="alert">
+            We couldn’t find “{locationText}”. Try a city such as Kigali.
+          </p>
+        )}
+        {locationLookup === 'error' && (
+          <p className="error-text mt-1.5" role="alert">
+            We couldn’t look that up right now. Try again or use your location.
+          </p>
+        )}
+
         <button
           onClick={useMyLocation}
           disabled={locating}
-          className={`btn btn-sm w-full ${
+          className={`btn btn-sm mt-3 w-full ${
             userLocation
               ? 'border border-success-100 bg-success-50 text-success-700'
               : 'border border-ink-200 bg-surface text-ink-700 shadow-xs hover:bg-ink-50'
@@ -403,8 +560,9 @@ function SearchResults() {
           <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
           {locating ? 'Locating…' : userLocation ? 'Using your location' : 'Use my location'}
         </button>
-        {locationError && <p className="error-text">{locationError}</p>}
-        {userLocation && (
+        {locationError && <p className="error-text" role="alert">{locationError}</p>}
+
+        {(userLocation || locationCenter) && (
           <div className="mt-3">
             <p className="mb-2 text-xs text-ink-500">Within</p>
             <div className="flex flex-wrap gap-1.5">
@@ -447,14 +605,14 @@ function SearchResults() {
       <div>
         <h3 className="eyebrow-muted mb-3">Starting price</h3>
         <div className="flex flex-wrap gap-1.5">
-          {[30000, 50000].map((price) => (
+          {priceSteps.map((price) => (
             <button
               key={price}
               onClick={() => setMaxPrice(maxPrice === price ? undefined : price)}
               aria-pressed={maxPrice === price}
               className={`chip-interactive ${maxPrice === price ? 'chip-active' : ''}`}
             >
-              {`Under ${formatCurrency(price, DEFAULT_CURRENCY)}`}
+              {`Under ${formatCurrency(price, resultCurrency)}`}
             </button>
           ))}
         </div>
@@ -494,10 +652,36 @@ function SearchResults() {
         <p className="eyebrow">{translateMessage('Marketplace')}</p>
         <h1 className="page-title mt-1.5">{translateMessage('Find a provider')}</h1>
         <BookingPath variant="inline" showPayNote={false} className="mt-3" />
-        {urlLocation && (
-          <p className="mt-2 text-xs text-ink-500">
-            Location: <span className="font-bold text-ink-700">{urlLocation}</span>. Use “Use my location” in filters for distance results.
-          </p>
+        {locationText && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-500">
+            {locationLookup === 'pending' && <span>Looking up “{locationText}”…</span>}
+            {locationLookup === 'notfound' && (
+              <span role="alert" className="text-danger-700">
+                We couldn’t find “{locationText}”. Try a city such as Kigali, or use your location.
+              </span>
+            )}
+            {locationLookup === 'error' && (
+              <span role="alert" className="text-danger-700">
+                We couldn’t look up that location right now. Use your location or try again.
+              </span>
+            )}
+            {locationLookup === 'idle' && locationCenter && (
+              <span>
+                Around <span className="font-bold text-ink-700">{locationCenter.label}</span>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setLocationText('');
+                setLocationCenter(null);
+                setLocationLookup('idle');
+              }}
+              className="inline-flex items-center gap-1 font-semibold text-brand-700 underline-offset-2 hover:underline"
+            >
+              <X className="h-3 w-3" aria-hidden="true" /> Clear location
+            </button>
+          </div>
         )}
       </div>
 
@@ -638,7 +822,18 @@ function SearchResults() {
             </p>
           )}
 
-          {error && <div className="alert alert-error">{error}</div>}
+          {error && (
+            <div className="alert alert-error" role="alert">
+              <span className="flex-1">{translateMessage(error)}</span>
+              <button
+                type="button"
+                onClick={() => setReloadKey((key) => key + 1)}
+                className="shrink-0 rounded-lg border border-danger-200 bg-surface px-3 py-1.5 text-xs font-bold text-danger-700 transition hover:bg-danger-50"
+              >
+                {translateMessage('Try again')}
+              </button>
+            </div>
+          )}
 
           {!error && loading && (
             <div className="space-y-3">
@@ -700,7 +895,9 @@ function SearchResults() {
           onClick={() => setFiltersOpen(false)}
         >
           <div
-            className="animate-slide-up-sheet max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5"
+            ref={filtersRef}
+            tabIndex={-1}
+            className="animate-slide-up-sheet max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-ink-200" />
@@ -728,7 +925,9 @@ function SearchResults() {
           onClick={() => setMapOpen(false)}
         >
           <div
-            className="animate-slide-up-sheet h-[80vh] w-full overflow-hidden rounded-t-2xl bg-surface p-4"
+            ref={mapRef}
+            tabIndex={-1}
+            className="animate-slide-up-sheet h-[80vh] w-full overflow-hidden rounded-t-2xl bg-surface p-4 outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-200" />

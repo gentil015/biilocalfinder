@@ -12,6 +12,7 @@ import {
   CalendarClock,
   ArrowRight,
   TrendingUp,
+  AlertCircle,
 } from 'lucide-react';
 import { providerInsightsApi, workspacesApi, type Workspace, type WorkspaceMember } from '@/lib/api';
 import {
@@ -20,7 +21,7 @@ import {
   ProviderQuickStart,
   isQuickStartComplete,
 } from '@/components/provider-getting-started';
-import { PageHeader, Panel, StatCard, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, StatCard, LoadingBlock, EmptyState } from '@/components/ui/page';
 import { HelpHint } from '@/components/help-hint';
 
 interface ProviderInsights {
@@ -39,23 +40,57 @@ export default function WorkspaceOverviewPage({ params }: { params: { workspaceI
   const [insights, setInsights] = useState<ProviderInsights | null>(null);
   const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     setLoading(true);
+    setError(false);
     Promise.all([
       workspacesApi.getContext(workspaceId),
       providerInsightsApi.get().catch(() => null),
-    ]).then(([ws, ins]) => {
-      setWorkspace(ws);
-      setInsights(ins);
-      setLoading(false);
-      if (HAS_ROSTER.has(ws.type)) {
-        workspacesApi.listMembers(workspaceId).then(setMembers).catch(() => setMembers([]));
-      }
-    });
-  }, [workspaceId]);
+    ])
+      .then(([ws, ins]) => {
+        setWorkspace(ws);
+        setInsights(ins);
+        if (HAS_ROSTER.has(ws.type)) {
+          workspacesApi.listMembers(workspaceId).then(setMembers).catch(() => setMembers([]));
+        }
+      })
+      .catch(() => {
+        // Without this the promise rejected silently and the skeleton below
+        // stayed on screen forever.
+        setWorkspace(null);
+        setError(true);
+      })
+      .finally(() => setLoading(false));
+  }, [workspaceId, reloadKey]);
 
-  if (loading || !workspace) return <LoadingBlock label="Loading your overview…" />;
+  if (loading) return <LoadingBlock label="Loading your overview…" />;
+
+  if (error || !workspace) {
+    return (
+      <EmptyState
+        icon={AlertCircle}
+        title="We couldn’t load this workspace"
+        body="Check your connection and try again. If you were removed from this workspace, ask the owner for access."
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-primary btn-sm"
+            >
+              Try again
+            </button>
+            <Link href="/dashboard" className="btn-secondary btn-sm">
+              All workspaces
+            </Link>
+          </div>
+        }
+      />
+    );
+  }
 
   const provider = workspace.provider;
   const activeMemberCount = members?.filter((m) => m.status === 'ACTIVE').length ?? null;

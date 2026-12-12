@@ -22,14 +22,39 @@ import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
-import { humanize } from '@/src/utils/format';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_COUNT = 7;
 type Status = 'AVAILABLE' | 'BUSY' | 'UNAVAILABLE';
 type Slot = { dayOfWeek: number; startTime: string; endTime: string; isActive: boolean };
 type ExceptionItem = { id: string; date: string; isAvailable: boolean; note?: string | null };
 
-const DEFAULT_SLOTS: Slot[] = DAYS.map((_, dayOfWeek) => ({
+const STATUS_LABEL_KEYS = {
+  AVAILABLE: 'ui.available',
+  BUSY: 'ui.busy',
+  UNAVAILABLE: 'ui.unavailable',
+} as const;
+
+const DAY_NAME_KEYS = [
+  'weekday.full.0',
+  'weekday.full.1',
+  'weekday.full.2',
+  'weekday.full.3',
+  'weekday.full.4',
+  'weekday.full.5',
+  'weekday.full.6',
+] as const;
+
+const DAY_SHORT_KEYS = [
+  'weekday.short.0',
+  'weekday.short.1',
+  'weekday.short.2',
+  'weekday.short.3',
+  'weekday.short.4',
+  'weekday.short.5',
+  'weekday.short.6',
+] as const;
+
+const DEFAULT_SLOTS: Slot[] = Array.from({ length: DAY_COUNT }, (_, dayOfWeek) => ({
   dayOfWeek,
   startTime: '09:00',
   endTime: '17:00',
@@ -185,7 +210,7 @@ export default function AvailabilityScreen() {
         title={t("ui.availability")}
         eyebrow={t("ui.provider-settings")}
         subtitle={t("ui.clients-see-this-on-your")}
-        action={<Badge label={humanize(status)} tone={status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral'} />}
+        action={<Badge label={t(STATUS_LABEL_KEYS[status])} tone={status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral'} />}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
@@ -203,7 +228,7 @@ export default function AvailabilityScreen() {
               {(['AVAILABLE', 'BUSY', 'UNAVAILABLE'] as Status[]).map((option) => (
                 <Chip
                   key={option}
-                  label={humanize(option)}
+                  label={t(STATUS_LABEL_KEYS[option])}
                   selected={status === option}
                   disabled={statusMutation.isPending}
                   onPress={() => statusMutation.mutate(option)}
@@ -217,10 +242,10 @@ export default function AvailabilityScreen() {
             {slots.map((slot) => (
               <Card key={slot.dayOfWeek}>
                 <View style={styles.dayRow}>
-                  <Text style={[typography.bodyStrong, { color: colors.text, width: 88 }]}>{DAYS[slot.dayOfWeek].slice(0, 3)}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text, width: 88 }]}>{t(DAY_SHORT_KEYS[slot.dayOfWeek])}</Text>
                   <Switch
                     value={slot.isActive}
-                    accessibilityLabel={`${DAYS[slot.dayOfWeek]} available`}
+                    accessibilityLabel={t('availability.daySwitch', { day: t(DAY_NAME_KEYS[slot.dayOfWeek]) })}
                     onValueChange={(isActive) => updateSlot(slot.dayOfWeek, { isActive })}
                   />
                 </View>

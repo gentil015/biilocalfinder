@@ -1,4 +1,4 @@
-import { UserRole } from '@prisma/client';
+import { NotificationType, UserRole } from '@prisma/client';
 import { notificationLink } from './notification-links';
 
 describe('notificationLink', () => {
@@ -25,9 +25,9 @@ describe('notificationLink', () => {
     );
   });
 
-  it('returns null when the bookingId is missing', () => {
-    expect(notificationLink('BOOKING_UPDATED', {})).toBeNull();
-    expect(notificationLink('BOOKING_UPDATED', undefined)).toBeNull();
+  it('uses a safe notification fallback when the bookingId is missing', () => {
+    expect(notificationLink('BOOKING_UPDATED', {})?.href).toBe('https://biilocalfinder.com/notifications');
+    expect(notificationLink('BOOKING_UPDATED', undefined)?.href).toBe('https://biilocalfinder.com/notifications');
   });
 
   it('links a matching public request to the provider request page', () => {
@@ -81,12 +81,25 @@ describe('notificationLink', () => {
     });
   });
 
-  it('returns null for types with no deep link', () => {
-    expect(notificationLink('NEW_MESSAGE', { bookingId: 'b1' })).toBeNull();
-    expect(notificationLink('NEW_REVIEW', {})).toBeNull();
+  it('uses safe fallbacks for types with no deep link', () => {
+    expect(notificationLink('NEW_MESSAGE', { bookingId: 'b1' })?.href).toBe('https://biilocalfinder.com/notifications');
+    expect(notificationLink('NEW_REVIEW', {})?.label).toBe('View review');
   });
 
   it('ignores a non-string bookingId', () => {
-    expect(notificationLink('BOOKING_CREATED', { bookingId: 42 })).toBeNull();
+    expect(notificationLink('BOOKING_CREATED', { bookingId: 42 })?.href).toBe('https://biilocalfinder.com/notifications');
+  });
+
+  it('always defines a destination for every NotificationType', () => {
+    for (const type of Object.values(NotificationType) as NotificationType[]) {
+      expect(notificationLink(type, {})).toEqual(expect.objectContaining({ href: expect.any(String), label: expect.any(String) }));
+    }
+  });
+
+  it('uses role dashboards and notification-center fallbacks', () => {
+    process.env.WEB_URL = 'https://app.bii.example';
+    expect(notificationLink('SYSTEM_ANNOUNCEMENT', {}, UserRole.ADMIN).href).toBe('https://app.bii.example/notifications');
+    expect(notificationLink('SYSTEM_ANNOUNCEMENT', {}, UserRole.PROVIDER).href).toBe('https://app.bii.example/notifications');
+    expect(notificationLink('UNKNOWN_TYPE' as NotificationType, {}, UserRole.ADMIN).href).toBe('https://app.bii.example/admin');
   });
 });

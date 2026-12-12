@@ -30,7 +30,7 @@ All UI colour comes from the four custom palettes in
 
 | Token | Role |
 | --- | --- |
-| `canvas` | Page background (`#F3F1EB`, warm off-white) |
+| `canvas` | Page background (`#FAF6EC`, warm off-white) |
 | `ink-50…950` | The single neutral ramp: surfaces, borders, body and muted text |
 | `brand-50…900` | Primary actions, links, focus rings |
 | `accent-50…600` | Highlights and the dark-hero mesh only — not a general accent |

@@ -1,7 +1,7 @@
 // The assistant understands the same three languages as the booking
 // assistant: the product UI ships en/rw today, but a client may ask in
 // French and must get an answer in the same language.
-export const CUSTOMER_ASSIST_LANGUAGES = ['en', 'rw', 'fr'] as const;
+export const CUSTOMER_ASSIST_LANGUAGES = ['en', 'rw', 'fr', 'sw', 'es'] as const;
 
 export type CustomerAssistLanguage = (typeof CUSTOMER_ASSIST_LANGUAGES)[number];
 

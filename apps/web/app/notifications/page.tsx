@@ -15,6 +15,8 @@ interface NotificationItem {
   title: string;
   body: string | null;
   data: Record<string, unknown> | null;
+  actionUrl?: string | null;
+  actionLabel?: string | null;
   readAt: string | null;
   archivedAt?: string | null;
   createdAt: string;
@@ -27,7 +29,7 @@ type QuickFilter = (typeof QUICK_FILTERS)[number];
 
 export default function NotificationsPage() {
   const { translateMessage: tr, formats } = useI18n();
-  const { isProvider } = useSession();
+  const { isProvider, isAdmin } = useSession();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -112,7 +114,12 @@ export default function NotificationsPage() {
       />
 
       {error ? (
-        <div className="alert alert-error mb-4" role="alert">{error}</div>
+        <div className="alert alert-error mb-4 flex flex-wrap items-center gap-3" role="alert">
+          <span className="flex-1">{error}</span>
+          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm shrink-0">
+            {tr('Try again')}
+          </button>
+        </div>
       ) : null}
 
       <Panel
@@ -170,12 +177,37 @@ export default function NotificationsPage() {
 
         {loading ? (
           <div className="p-4"><LoadingBlock label={tr('Loading notifications')} /></div>
+        ) : error && filtered.length === 0 ? (
+          <EmptyState
+            icon={Bell}
+            title={tr('We couldn’t load your notifications.')}
+            body={tr('Check your connection and try again.')}
+            action={
+              <button type="button" onClick={() => void load()} className="btn-primary btn-sm">
+                {tr('Try again')}
+              </button>
+            }
+            className="border-0 py-12"
+          />
         ) : filtered.length === 0 ? (
-          <EmptyState icon={Bell} title={tr('You’re all caught up.')} className="border-0 py-12" />
+          <EmptyState
+            icon={Bell}
+            title={tr('You’re all caught up.')}
+            body={
+              search.trim()
+                ? tr('No notifications match your search.')
+                : scope === 'unread'
+                  ? tr('You have read everything here.')
+                  : scope === 'archived'
+                    ? tr('Nothing archived yet.')
+                    : tr('New updates about bookings, messages and payments will appear here.')
+            }
+            className="border-0 py-12"
+          />
         ) : (
           <ul className="divide-y divide-ink-100">
             {filtered.map((item) => {
-              const href = notificationHref(item, isProvider);
+              const href = notificationHref(item, isProvider, isAdmin);
               return (
                 <li key={item.id} className={`flex gap-3 px-4 py-4 ${item.readAt ? '' : 'bg-brand-50/30'}`}>
                   <Bell className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />

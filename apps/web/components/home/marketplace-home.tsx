@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowRight,
   BadgeCheck,
@@ -31,7 +31,6 @@ import {
   MARKETPLACE_CATEGORIES,
   MARKETPLACE_CATEGORY_IMAGES,
   MARKETPLACE_HERO_IMAGE,
-  isVerified,
   offeringForProvider,
   offeringTitle,
   providerLocationLabel,
@@ -75,10 +74,6 @@ export function MarketplaceHome() {
 
   useEffect(() => load(), [load]);
 
-  const verifiedCount = useMemo(
-    () => providers?.filter((provider) => isVerified(provider)).length ?? 0,
-    [providers],
-  );
   const firstName = user?.firstName?.trim().split(' ')[0] ?? 'there';
 
   function findNearby() {
@@ -265,11 +260,7 @@ export function MarketplaceHome() {
       <RailSection
         id="top-professionals"
         title="Top Professionals"
-        subtitle={
-          verifiedCount > 0
-            ? `${verifiedCount} verified ${verifiedCount === 1 ? 'professional' : 'professionals'} ready to help.`
-            : 'Browse trusted professionals near you.'
-        }
+        subtitle="Verified professionals have passed identity checks — open a profile to see their work and reviews."
         href="/search?sort=highest_rated"
         state={loadState}
         count={providers?.length ?? 0}
@@ -451,7 +442,7 @@ function MobileHomeHeader({
           {user ? (
             <NotificationBell />
           ) : (
-            <Link href="/login" aria-label="Notifications" className="icon-btn h-9 w-9 rounded-full">
+            <Link href="/login" aria-label="Sign in to see notifications" className="icon-btn h-9 w-9 rounded-full">
               <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
           )}

@@ -2,9 +2,9 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import { Clock, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, Clock, Plus, Trash2 } from 'lucide-react';
 import { availabilityApi, ApiError } from '@/lib/api';
-import { PageHeader, Panel, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, LoadingBlock, EmptyState } from '@/components/ui/page';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -39,10 +39,12 @@ export default function ProviderAvailabilityPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
-  const load = () =>
-    availabilityApi
+  const load = () => {
+    setLoadError(null);
+    return availabilityApi
       .mine()
       .then((data) => {
         setStatus(data.status);
@@ -56,7 +58,11 @@ export default function ProviderAvailabilityPage() {
         setRows(next);
         setBaseline(next);
       })
+      .catch((err: unknown) =>
+        setLoadError(err instanceof ApiError ? err.message : 'Could not load your schedule'),
+      )
       .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     load();
@@ -139,6 +145,29 @@ export default function ProviderAvailabilityPage() {
     return (
       <main className="page-narrow py-6 md:py-8">
         <LoadingBlock label={tr("Loading your schedule…")} />
+      </main>
+    );
+
+  if (loadError)
+    return (
+      <main className="page-narrow py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title={tr("We couldn’t load your schedule")}
+          body={tr("Check your connection and try again.")}
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void load();
+              }}
+              className="btn-primary btn-sm"
+            >
+              {tr("Try again")}
+            </button>
+          }
+        />
       </main>
     );
 

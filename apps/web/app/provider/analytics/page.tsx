@@ -21,14 +21,16 @@ export default function ProviderAnalyticsPage() {
   const { translateMessage: tr } = useI18n();
   const [data, setData] = useState<ProviderAnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
     providerAnalyticsApi
       .get()
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [reloadKey]);
 
   if (loading)
     return (
@@ -42,7 +44,16 @@ export default function ProviderAnalyticsPage() {
       <main className="page-narrow py-6 md:py-8">
         <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {tr("Couldn't load analytics.")}
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+            <span>{tr("Couldn't load analytics.")}</span>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm"
+            >
+              {tr("Try again")}
+            </button>
+          </div>
         </div>
       </main>
     );

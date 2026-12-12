@@ -18,12 +18,13 @@ interface SearchBarProps {
 export function SearchBar({
   value,
   onChangeText,
-  placeholder = 'Search…',
+  placeholder,
   onSubmitEditing,
   onClear,
 }: SearchBarProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const label = placeholder ?? t('common.search');
   return (
     <View
       style={[
@@ -36,9 +37,9 @@ export function SearchBar({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder={placeholder}
+        placeholder={label}
         placeholderTextColor={colors.textMuted}
-        accessibilityLabel={placeholder}
+        accessibilityLabel={label}
         returnKeyType="search"
         onSubmitEditing={onSubmitEditing}
         style={[typography.body, { color: colors.text, flex: 1 }]}

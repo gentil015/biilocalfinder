@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -60,6 +61,14 @@ export function PwaInstallPrompt() {
   const deferredRef = useRef<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
   const [ios, setIos] = useState(false);
+  const dialogRef = useDialogA11y<HTMLDivElement>(visible, () => {
+    setVisible(false);
+    try {
+      window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    } catch {
+      // Ignore unavailable storage.
+    }
+  });
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
@@ -141,10 +150,12 @@ export function PwaInstallPrompt() {
       onClick={dismiss}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="install-app-title"
-        className="w-full max-w-sm rounded-2xl border border-ink-200 bg-surface p-5 shadow-2xl"
+        className="w-full max-w-sm rounded-2xl border border-ink-200 bg-surface p-5 shadow-2xl outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start gap-3">

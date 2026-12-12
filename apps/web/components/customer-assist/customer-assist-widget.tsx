@@ -10,6 +10,7 @@ import {
   ChevronRight,
   FileText,
   Flag,
+  Languages,
   MapPin,
   MessageSquare,
   Search,
@@ -22,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  aiApi,
   availabilityApi,
   customerAssistApi,
   quotesApi,
@@ -29,6 +31,7 @@ import {
   type CustomerAssistActionKind,
   type CustomerAssistResult,
 } from '@/lib/api';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 
 interface Turn {
   role: 'user' | 'assistant';
@@ -71,6 +74,7 @@ export function CustomerAssistWidget() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useDialogA11y<HTMLElement>(open, () => setOpen(false));
 
   const scrollToBottom = useCallback(() => {
     const el = scrollRef.current;
@@ -80,15 +84,6 @@ export function CustomerAssistWidget() {
   useEffect(() => {
     if (open) scrollToBottom();
   }, [open, turns, busy, scrollToBottom]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open]);
 
   async function send(text: string) {
     const message = text.trim();
@@ -119,6 +114,20 @@ export function CustomerAssistWidget() {
       setBusy(false);
       scrollToBottom();
     }
+  }
+
+  async function translateTurn(index: number) {
+    const turn = turns[index];
+    if (!turn || turn.role !== 'assistant' || busy) return;
+    const target = (navigator.language || 'en').slice(0,2);
+    setBusy(true);
+    try {
+      const res = await (await import('@/lib/api')).aiApi.translate({ text: turn.text, targetLanguage: ['en','rw','fr','sw','es'].includes(target) ? target : 'en' });
+      const translated = res?.translatedText || res?.raw;
+      if (translated) setTurns(prev => prev.map((t,i)=> i===index ? { ...t, text: translated } : t));
+    } catch (e:any) {
+      setError(e?.message || 'Translation unavailable');
+    } finally { setBusy(false); }
   }
 
   function go(href: string) {
@@ -210,10 +219,12 @@ export function CustomerAssistWidget() {
 
       {open && (
         <section
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="BII Assistant"
-          className="fixed inset-x-0 bottom-0 z-[60] flex h-[min(660px,92dvh)] max-h-[92dvh] flex-col overflow-hidden border-t border-ink-200 bg-surface shadow-2xl shadow-ink-950/20 animate-slide-up-sheet sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:w-[400px] sm:rounded-2xl sm:border"
+          className="fixed inset-x-0 bottom-0 z-[60] flex h-[min(660px,92dvh)] max-h-[92dvh] flex-col overflow-hidden border-t border-ink-200 bg-surface shadow-2xl shadow-ink-950/20 animate-slide-up-sheet outline-none sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:w-[400px] sm:rounded-2xl sm:border"
         >
           {/* Header */}
           <header className="relative flex items-center gap-3 bg-brand-gradient px-4 py-3.5 text-white">
@@ -395,6 +406,9 @@ function AssistantTurn({
   return (
     <div className="space-y-2">
       <AssistantBubble text={text} />
+      <div className="pl-9">
+        <button type="button" onClick={() => { const target=(navigator.language||'en').slice(0,2); const lang=['en','rw','fr','sw','es'].includes(target)?target:'en'; void aiApi.translate({text, targetLanguage: lang}).then((res:any)=>{ const tr=res?.translatedText||res?.raw; if(tr){ (window as any).__biiLastTranslation=tr; navigator.clipboard?.writeText(tr).catch(()=>{}); alert(tr); } }).catch(()=>{}); }} className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2 py-1 text-[10px] font-semibold text-ink-600 hover:bg-ink-50"><Languages className=\"h-3 w-3\" aria-hidden=\"true\" />Translate/copy reply</button>
+      </div>
 
       {actions.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pl-9">

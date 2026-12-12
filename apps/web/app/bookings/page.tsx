@@ -22,11 +22,16 @@ export default function BookingsPage() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
     // Try both — the failing one 403s harmlessly depending on the viewer's role.
     Promise.allSettled([bookingsApi.mineAsClient(), bookingsApi.mineAsProvider()])
       .then(([clientRes, providerRes]) => {
+        if (cancelled) return;
         const items = [
           ...(clientRes.status === 'fulfilled' ? clientRes.value : []),
           ...(providerRes.status === 'fulfilled' ? providerRes.value : []),
@@ -36,8 +41,11 @@ export default function BookingsPage() {
           setError('Unable to load your bookings');
         }
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   return (
     <main className="page-narrow py-6 md:py-8">
@@ -50,9 +58,16 @@ export default function BookingsPage() {
       {loading && <LoadingBlock label={tr('Loading your bookings…')} />}
 
       {error && (
-        <div className="alert alert-error">
+        <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {tr(error)}
+          <span className="flex-1">{tr(error)}</span>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="shrink-0 rounded-lg border border-danger-200 bg-surface px-3 py-1.5 text-xs font-bold text-danger-700 transition hover:bg-danger-50"
+          >
+            {tr('Try again')}
+          </button>
         </div>
       )}
 
@@ -61,6 +76,11 @@ export default function BookingsPage() {
           icon={CalendarClock}
           title={tr('No bookings yet')}
           body={tr('Once you accept a quote, the booking appears here with its status and agreed price.')}
+          action={
+            <Link href="/search" className="btn-primary btn-sm">
+              {tr('Find a provider')}
+            </Link>
+          }
         />
       )}
 

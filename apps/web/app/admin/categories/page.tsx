@@ -2,21 +2,26 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { FolderTree, Layers, CornerDownRight, CircleSlash, ArrowRight, Search } from 'lucide-react';
+import { FolderTree, Layers, CornerDownRight, CircleSlash, ArrowRight, Search, AlertCircle } from 'lucide-react';
 import { adminCategoriesApi } from '@/lib/api';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
 
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
     adminCategoriesApi
       .listFlat()
       .then(setCategories)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [reloadKey]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -34,6 +39,27 @@ export default function AdminCategoriesPage() {
     return (
       <main className="page-workspace py-6 md:py-8">
         <LoadingBlock label="Loading categories…" />
+      </main>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main className="page-workspace py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title="Could not load categories"
+          body="Check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-primary btn-sm"
+            >
+              Try again
+            </button>
+          }
+        />
       </main>
     );
   }

@@ -180,6 +180,7 @@ export default function AccountPage() {
   const { user, loading, logout } = useAuth();
   const { isProvider, isAdmin, isClient } = useSession();
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -187,6 +188,7 @@ export default function AccountPage() {
 
   async function downloadExport() {
     setExporting(true);
+    setExportError(null);
     try {
       const data = await usersApi.exportMe();
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -194,7 +196,10 @@ export default function AccountPage() {
       link.href = url;
       link.download = 'bii-account-export.json';
       link.click();
-      URL.revokeObjectURL(url);
+      // Safari needs the URL to survive the click before it is revoked.
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setExportError('We couldn’t prepare your export. Check your connection and try again.');
     } finally {
       setExporting(false);
     }
@@ -303,7 +308,9 @@ export default function AccountPage() {
                 </span>
                 {t('account.activeSession')}
               </span>
-              <span className="badge badge-success">{t('account.goodStanding')}</span>
+              {user.status === 'ACTIVE' && (
+                <span className="badge badge-success">{t('account.goodStanding')}</span>
+              )}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-50 px-3 py-1.5 text-xs font-semibold text-ink-600">
                 <Languages className="h-3.5 w-3.5" aria-hidden="true" />
                 {language}
@@ -502,6 +509,11 @@ export default function AccountPage() {
               <Download className="h-4 w-4" aria-hidden="true" />
               {exporting ? 'Preparing export…' : 'Download my data'}
             </button>
+            {exportError && (
+              <p className="mt-2 text-xs font-medium text-danger-700" role="alert">
+                {exportError}
+              </p>
+            )}
           </div>
           <div>
             <p className="text-sm font-semibold text-ink-900">Delete your account</p>

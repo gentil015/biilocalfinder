@@ -98,7 +98,7 @@ function NearbyProviderCard({ provider, onPress }: { provider: ProviderDetail; o
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`View ${name}`}
+      accessibilityLabel={`${t('ui.view-profile')}: ${name}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.nearbyCard,

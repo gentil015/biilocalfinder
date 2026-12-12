@@ -29,14 +29,16 @@ export function ServiceCard({
     .join(' › ');
   const providerCount = service.providerCount ?? 0;
   const priceLabel =
-    service.startingPrice != null ? `From ${money(service.startingPrice, service.currency)}` : t("ui.get-quotes");
+    service.startingPrice != null
+      ? t('pricing.fromAmount', { amount: money(service.startingPrice, service.currency) })
+      : t("ui.get-quotes");
 
   return (
     <Card
       onPress={onPress}
       variant="elevated"
       style={[styles.card, compact && styles.compact]}
-      accessibilityLabel={`Open ${formatServiceTitle(service.name)}`}
+      accessibilityLabel={`${t('ui.open')}: ${formatServiceTitle(service.name)}`}
     >
       <View style={styles.header}>
         <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
@@ -61,7 +63,10 @@ export function ServiceCard({
       ) : null}
       <View style={styles.footer}>
         <Badge
-          label={`${providerCount} professional${providerCount === 1 ? '' : 's'}`}
+          label={t(
+            providerCount === 1 ? 'catalog.professionalCountOne' : 'catalog.professionalCount',
+            { count: providerCount },
+          )}
           tone={providerCount ? 'success' : 'neutral'}
         />
         <View style={[styles.price, { backgroundColor: colors.primarySoft }]}>

@@ -31,7 +31,7 @@ import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/lib
 /** A booking is an agreement, so the price and the payment arrangement sit at
  *  the top — that is the first thing either party opens this page to check. */
 export default function BookingDetailPage() {
-  const { translateMessage: tr, t } = useI18n();
+  const { translateMessage: tr, t, formats } = useI18n();
   const money = useMoneyLabel();
   const { id } = useParams<{ id: string }>();
   const [booking, setBooking] = useState<any>(null);
@@ -96,9 +96,22 @@ export default function BookingDetailPage() {
           title={tr("We couldn't load this booking")}
           body={tr(error)}
           action={
-            <Link href="/bookings" className="btn-secondary btn-sm">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {tr('Back to bookings')}
-            </Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setError(null);
+                  void load();
+                }}
+                className="btn-primary btn-sm"
+              >
+                {tr('Try again')}
+              </button>
+              <Link href="/bookings" className="btn-secondary btn-sm">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {tr('Back to bookings')}
+              </Link>
+            </div>
           }
         />
       </main>
@@ -186,7 +199,7 @@ export default function BookingDetailPage() {
               <p className="text-xs text-ink-500">{t('booking.page.agreedDate')}</p>
               <p className="mt-0.5 text-sm font-semibold text-ink-900">
                 {scheduled
-                  ? scheduled.toLocaleDateString(undefined, {
+                  ? formats.date(scheduled, {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
@@ -296,7 +309,7 @@ export default function BookingDetailPage() {
                     {h.note && <span className="text-ink-500"> — {h.note}</span>}
                   </p>
                   <p className="shrink-0 text-xs text-ink-400">
-                    <time dateTime={h.createdAt}>{new Date(h.createdAt).toLocaleDateString()}</time>
+                    <time dateTime={h.createdAt}>{formats.date(h.createdAt)}</time>
                   </p>
                 </div>
               </li>

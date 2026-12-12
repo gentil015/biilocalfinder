@@ -257,7 +257,7 @@ export default function ProviderDetailScreen() {
                   <View style={styles.heroPill}>
                     <Star size={14} color={colors.gold} fill={colors.gold} />
                     <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>
-                      {rating.toFixed(1)}{typeof reviewCount === 'number' ? ` · ${reviewCount} reviews` : ''}
+                      {rating.toFixed(1)}{typeof reviewCount === 'number' ? ` · ${t('provider.reviewCount', { count: reviewCount })}` : ''}
                     </Text>
                   </View>
                 ) : (

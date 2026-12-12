@@ -128,19 +128,22 @@ function CompareContent() {
   const [providers, setProviders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (ids.length < 2) {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setError(null);
     providersApi
       .compare(ids)
       .then(setProviders)
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load these providers'))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids.join(',')]);
+  }, [ids.join(','), reloadKey]);
 
   if (ids.length < 2) {
     return (
@@ -178,10 +181,21 @@ function CompareContent() {
   if (error) {
     return (
       <main className="page-narrow py-10">
-        <div className="alert alert-error">{error}</div>
-        <Link href="/search" className="btn-secondary btn-sm mt-4">
-          Back to search
-        </Link>
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="btn-primary btn-sm"
+          >
+            Try again
+          </button>
+          <Link href="/search" className="btn-secondary btn-sm">
+            Back to search
+          </Link>
+        </div>
       </main>
     );
   }

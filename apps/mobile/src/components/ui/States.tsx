@@ -21,10 +21,12 @@ export function EmptyState({
 }) {
   const { colors } = useTheme();
   return (
-    <View accessible accessibilityRole="text" accessibilityLabel={`${title}. ${message}`} style={[styles.container, { borderColor: colors.border }]}>
-      {icon}
-      <Text style={[typography.h3, { color: colors.text, textAlign: 'center' }]}>{title}</Text>
-      <Text style={[typography.small, { color: colors.textMuted, textAlign: 'center' }]}>{message}</Text>
+    <View style={[styles.container, { borderColor: colors.border }]}>
+      <View accessible accessibilityRole="text" accessibilityLabel={`${title}. ${message}`} style={styles.messageGroup}>
+        {icon}
+        <Text style={[typography.h3, { color: colors.text, textAlign: 'center' }]}>{title}</Text>
+        <Text style={[typography.small, { color: colors.textMuted, textAlign: 'center' }]}>{message}</Text>
+      </View>
       {actionLabel && onAction ? (
         <Button label={actionLabel} onPress={onAction} variant="secondary" />
       ) : null}
@@ -57,9 +59,11 @@ export function ErrorState({
   const heading = title ?? t('errors.somethingWentWrong');
   const { colors } = useTheme();
   return (
-    <View accessible accessibilityRole="alert" accessibilityLabel={`${heading}. ${message}`} style={[styles.container, { borderColor: colors.border }]}>
-      <Text style={[typography.h3, { color: colors.danger, textAlign: 'center' }]}>{heading}</Text>
-      <Text style={[typography.small, { color: colors.textMuted, textAlign: 'center' }]}>{message}</Text>
+    <View style={[styles.container, { borderColor: colors.border }]}>
+      <View accessible accessibilityRole="alert" accessibilityLabel={`${heading}. ${message}`} style={styles.messageGroup}>
+        <Text style={[typography.h3, { color: colors.danger, textAlign: 'center' }]}>{heading}</Text>
+        <Text style={[typography.small, { color: colors.textMuted, textAlign: 'center' }]}>{message}</Text>
+      </View>
       {onRetry ? <Button label={t("common.retry")} onPress={onRetry} variant="secondary" /> : null}
     </View>
   );
@@ -73,6 +77,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  messageGroup: {
+    alignItems: 'center',
+    gap: spacing.md,
   },
   loading: {
     minHeight: 120,

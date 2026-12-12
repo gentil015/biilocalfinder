@@ -21,6 +21,7 @@ import {
 } from '@/lib/api';
 import { PageHeader, Panel, EmptyState, LoadingBlock, StatCard } from '@/components/ui/page';
 import { ProviderProfileNav } from '@/components/provider-profile-nav';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const EMPTY_FORM = {
   title: '',
@@ -58,6 +59,7 @@ function rangeLabel(item: ProviderExperience): string {
 
 export default function ProviderExperiencePage() {
   const { translateMessage: tr } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const [items, setItems] = useState<ProviderExperience[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +160,13 @@ export default function ProviderExperiencePage() {
   }
 
   async function onDelete(item: ProviderExperience) {
-    if (!window.confirm(`Remove "${item.title} at ${item.organization}" from your profile?`)) return;
+    const ok = await confirm({
+      title: 'Remove this experience?',
+      body: `“${item.title} at ${item.organization}” will be removed from your public profile.`,
+      confirmLabel: 'Remove',
+      destructive: true,
+    });
+    if (!ok) return;
     setDeletingId(item.id);
     try {
       await professionalProfileApi.removeExperience(item.id);
@@ -409,6 +417,7 @@ export default function ProviderExperiencePage() {
           ))}
         </ol>
       )}
+      {dialog}
     </main>
   );
 }

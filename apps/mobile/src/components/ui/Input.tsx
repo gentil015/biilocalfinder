@@ -60,7 +60,7 @@ export function Input({
       <TextInput
         accessible
         accessibilityLabel={inputAccessibilityLabel}
-        accessibilityHint={error ? `Error: ${error}` : hint}
+        accessibilityHint={error ? t('common.errorHint', { message: error }) : hint}
         accessibilityState={{ disabled: !editable }}
         autoCapitalize={autoCapitalize}
         editable={editable}

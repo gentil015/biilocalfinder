@@ -314,18 +314,20 @@ export default function ProviderProfileScreen() {
           <Card variant="elevated" style={[cardStyle, elevation.subtle]}>
             <SectionHeader title={t("ui.edit-business-profile")} subtitle={t("ui.keep-your-details-accurate-for")} />
             <View style={styles.form}>
-              <View style={styles.identityRow}>
-                <Avatar uri={logoUrl} name={profile.data?.businessName ?? user?.firstName ?? t("provider.requests.eyebrow")} size={48} />
-                <View style={{ flex: 1, gap: spacing.xs }}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.business-logo")}</Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    {logoUrl ? t("ui.a-new-logo-is-ready-to-save") : t("ui.upload-a-logo-clients-will-see-on-your-profi")}
-                  </Text>
+              <View style={[styles.logoPanel, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                <View style={styles.identityRow}>
+                  <Avatar uri={logoUrl} name={profile.data?.businessName ?? user?.firstName ?? t("provider.requests.eyebrow")} size={52} />
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.business-logo")}</Text>
+                    <Text style={[typography.caption, { color: colors.textMuted }]}>
+                      {logoUrl ? t("ui.a-new-logo-is-ready-to-save") : t("ui.upload-a-logo-clients-will-see-on-your-profi")}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-              <View style={styles.actions}>
-                <Button label={t("ui.change-logo")} variant="secondary" loading={pickingLogo} onPress={() => void pickLogo()} />
-                {logoUrl ? <Button label={t("ui.remove-logo")} variant="ghost" onPress={() => setLogoUrl('')} /> : null}
+                <View style={styles.logoActions}>
+                  <Button label={t("ui.change-logo")} variant="secondary" loading={pickingLogo} onPress={() => void pickLogo()} />
+                  {logoUrl ? <Button label={t("ui.remove-logo")} variant="ghost" onPress={() => setLogoUrl('')} /> : null}
+                </View>
               </View>
               <FormInput label={t("ui.business-name")} control={control} name="businessName" />
               <FormInput label={t("provider.services.descriptionLabel")} control={control} name="description" multiline numberOfLines={4} />
@@ -333,8 +335,8 @@ export default function ProviderProfileScreen() {
               <FormInput label={t("ui.years-of-experience")} control={control} name="yearsOfExperience" keyboardType="numeric" />
               <FormInput label={t("ui.service-radius-km")} control={control} name="serviceRadiusKm" keyboardType="numeric" />
               <View style={styles.actions}>
-                <Button label={t("ui.save")} onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} />
-                <Button label={t("messaging.cancel")} variant="secondary" onPress={() => setEditing(false)} />
+                <Button label={t("ui.save")} onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} fullWidth />
+                <Button label={t("messaging.cancel")} variant="secondary" onPress={() => setEditing(false)} fullWidth />
               </View>
             </View>
           </Card>
@@ -407,5 +409,7 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   menuGroup: { gap: 0, paddingVertical: spacing.xs },
   form: { gap: spacing.md },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  logoPanel: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
+  logoActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  actions: { gap: spacing.sm },
 });

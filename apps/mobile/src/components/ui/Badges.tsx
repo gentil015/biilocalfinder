@@ -110,10 +110,11 @@ export function VerificationBadge({
 }
 
 export function AvailabilityBadge({ status }: { status: AvailabilityStatus }) {
+  const { t } = useI18n();
   const label: Record<AvailabilityStatus, string> = {
-    AVAILABLE: 'Available',
-    BUSY: 'Busy',
-    UNAVAILABLE: 'Unavailable',
+    AVAILABLE: t('ui.available'),
+    BUSY: t('ui.busy'),
+    UNAVAILABLE: t('ui.unavailable'),
   };
   const tone = status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral';
   return <Badge label={label[status] ?? label.AVAILABLE} tone={tone} />;
@@ -128,9 +129,9 @@ export function AvailabilityDetails({
 }) {
   const { t } = useI18n();
   const { colors, typography } = useTheme();
-  const lines = [nextAvailableLabel, todayHours ? `Today: ${todayHours}` : null].filter(Boolean);
+  const lines = [nextAvailableLabel, todayHours ? t('availability.today', { hours: todayHours }) : null].filter(Boolean);
   if (!lines.length) {
-    return <Text style={[typography.caption, { color: colors.textMuted }]}>{t("providerCard.noRating")}</Text>;
+    return <Text style={[typography.caption, { color: colors.textMuted }]}>{t('availability.notShared')}</Text>;
   }
   return (
     <View style={styles.row}>

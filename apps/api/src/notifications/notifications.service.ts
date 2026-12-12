@@ -27,6 +27,7 @@ import { UpdateNotificationSettingsDto } from './dto/update-notification-setting
 import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
 import { isSmsConfigured } from './channels/sms-sender';
 import { isWhatsAppConfigured } from './channels/whatsapp-sender';
+import { notificationLink } from './notification-links';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
 export const NOTIFICATION_OUTBOX_RECOVERY_JOB = 'recover-outbox';
@@ -296,7 +297,7 @@ export class NotificationsService implements OnModuleInit {
       ...(types ? { type: { in: types } } : {}),
     };
 
-    const [items, total, unreadCount] = await this.prisma.$transaction([
+    const [items, total, unreadCount, recipient] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -305,8 +306,16 @@ export class NotificationsService implements OnModuleInit {
       }),
       this.prisma.notification.count({ where }),
       this.prisma.notification.count({ where: { userId, archivedAt: null, readAt: null } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } }),
     ]);
-    return { items, total, unreadCount, page: Math.max(page, 1), limit: safeLimit };
+    const resolvedItems = items.map((item) => {
+      const data = item.data && typeof item.data === 'object' && !Array.isArray(item.data)
+        ? item.data as Record<string, unknown>
+        : undefined;
+      const action = notificationLink(item.type, data, recipient?.role);
+      return { ...item, data, actionUrl: action.href, actionLabel: action.label };
+    });
+    return { items: resolvedItems, total, unreadCount, page: Math.max(page, 1), limit: safeLimit };
   }
 
   async markRead(id: string, userId: string) {

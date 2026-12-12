@@ -35,7 +35,9 @@ export default function AccountReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  function load() {
+    setLoading(true);
+    setError(null);
     Promise.all([reportsApi.mine(), trustReportsApi.mine()])
       .then(([existing, trustReports]) => setItems([
         ...existing,
@@ -49,6 +51,10 @@ export default function AccountReportsPage() {
       ]))
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load your reports'))
       .finally(() => setLoading(false));
+  }
+
+  useEffect(() => {
+    void load();
   }, []);
 
   return (
@@ -67,9 +73,12 @@ export default function AccountReportsPage() {
       {loading && <LoadingBlock label="Loading your reports…" />}
 
       {error && (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-error flex flex-wrap items-center gap-3" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          <span className="flex-1">{error}</span>
+          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm shrink-0">
+            Try again
+          </button>
         </div>
       )}
 

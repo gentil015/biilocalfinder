@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Scale, Save, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, Scale, Save, SlidersHorizontal } from 'lucide-react';
 import { adminPersonalizationApi } from '@/lib/api';
-import { PageHeader, Panel, StatCard, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, StatCard, LoadingBlock, EmptyState } from '@/components/ui/page';
 
 const LABELS: Record<string, string> = {
   searchRelevance: 'Search relevance',
@@ -18,22 +18,56 @@ export default function AdminPersonalizationPage() {
   const [weights, setWeights] = useState<Record<string, number> | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    adminPersonalizationApi.getWeights().then(setWeights);
-  }, []);
+    setLoadError(false);
+    adminPersonalizationApi
+      .getWeights()
+      .then(setWeights)
+      .catch(() => setLoadError(true));
+  }, [reloadKey]);
 
   async function save() {
     if (!weights) return;
     setSaving(true);
     setSaved(false);
+    setSaveError(false);
     try {
       const updated = await adminPersonalizationApi.updateWeights(weights);
       setWeights(updated);
       setSaved(true);
+    } catch {
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
+  }
+
+  if (loadError) {
+    return (
+      <main className="page-workspace py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title="Could not load ranking weights"
+          body="Check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setWeights(null);
+                setReloadKey((key) => key + 1);
+              }}
+              className="btn-primary btn-sm"
+            >
+              Try again
+            </button>
+          }
+        />
+      </main>
+    );
   }
 
   if (!weights) {
@@ -106,8 +140,12 @@ export default function AdminPersonalizationPage() {
         </ul>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-5">
-          <p className="text-xs text-ink-500" role="status">
-            {saved ? 'Weights saved and live in ranking.' : 'Changes apply to search and recommendations as soon as you save.'}
+          <p className={`text-xs ${saveError ? 'font-semibold text-danger-700' : 'text-ink-500'}`} role="status">
+            {saveError
+              ? 'Could not save the weights. Check your connection and try again.'
+              : saved
+                ? 'Weights saved and live in ranking.'
+                : 'Changes apply to search and recommendations as soon as you save.'}
           </p>
           <button type="button" onClick={save} disabled={saving} className="btn-primary btn-sm">
             <Save className="h-3.5 w-3.5" aria-hidden="true" />

@@ -17,6 +17,7 @@ import {
   type AdminBadgeUser,
 } from '@/lib/api';
 import { EmptyState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 
 const PAGE_SIZE = 20;
 
@@ -68,6 +69,7 @@ export default function AdminVerificationBadgesPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const [action, setAction] = useState<BadgeTarget | null>(null);
+  const actionDialogRef = useDialogA11y<HTMLDivElement>(!!action, () => setAction(null));
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -243,10 +245,12 @@ export default function AdminVerificationBadgesPage() {
       {action && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/50 p-4 sm:items-center">
           <div
+            ref={actionDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="badge-action-title"
-            className="surface-card w-full max-w-md p-5 sm:p-6"
+            className="surface-card w-full max-w-md p-5 outline-none sm:p-6"
           >
             <h2 id="badge-action-title" className="card-title">
               {action.mode === 'grant' ? 'Grant' : 'Revoke'} admin badge

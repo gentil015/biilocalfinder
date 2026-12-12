@@ -50,6 +50,7 @@ export function localeMeta(code: string) {
 const EN = {
   'common.settings': 'Settings',
   'common.loading': 'Loading…',
+  'common.tryAgain': 'Try again',
   'common.saving': 'Saving…',
   'common.save': 'Save',
   'common.saved': 'Saved',
@@ -256,6 +257,11 @@ const EN = {
   'notifications.center': 'Notification center',
 
   'personalization.loading': 'Loading your settings…',
+  'personalization.loadError':
+    'We couldn’t load your settings. Check your connection and try again.',
+  'personalization.saveError':
+    'That change wasn’t saved. Check your connection and try again.',
+  'personalization.retry': 'Try again',
   'personalization.title': 'Personalization',
   'personalization.description':
     'Control how Bii Localfinder tailors your experience. Each switch saves as soon as you flip it.',
@@ -281,6 +287,7 @@ const EN = {
   'auth.passwordPlaceholder': 'Enter your password',
   'auth.forgotPassword': 'Forgot password?',
   'auth.rememberMe': 'Remember me',
+  'auth.staySignedIn': 'You stay signed in on this device for 30 days. Log out when using a shared device.',
   'auth.showPassword': 'Show password',
   'auth.hidePassword': 'Hide password',
   'auth.secureSignIn': 'Secure sign-in',
@@ -364,6 +371,7 @@ const EN = {
   'register.confirmPasswordPlaceholder': 'Re-enter your password',
   'register.passwordMismatch': 'The two passwords do not match.',
   'register.acceptTermsError': 'Please accept the Terms and Conditions to continue.',
+  'register.contactRequired': 'Enter an email address or phone number.',
   'register.submitClient': 'Create client account',
   'register.submitProvider': 'Create provider account',
   'register.creating': 'Creating account…',
@@ -954,6 +962,7 @@ export function messageKeyForEnglish(message: string): MessageKey | undefined {
 const RW: Record<MessageKey, string> = {
   'common.settings': 'Igenamiterere',
   'common.loading': 'Birimo gufunguka…',
+  'common.tryAgain': 'Gerageza ukundi',
   'common.saving': 'Birimo kubika…',
   'common.save': 'Bika',
   'common.saved': 'Byabitswe',
@@ -1161,6 +1170,11 @@ const RW: Record<MessageKey, string> = {
   'notifications.center': 'Ikigo cy’ubutumwa',
 
   'personalization.loading': 'Birimo gufungura igenamiterere ryawe…',
+  'personalization.loadError':
+    'Ntitwabashije gufungura igenamiterere ryawe. Reba umurongo wa interineti hanyuma ugerageze.',
+  'personalization.saveError':
+    'Iyo mpinduka ntiyabitswe. Reba umurongo wa interineti hanyuma ugerageze.',
+  'personalization.retry': 'Gerageza ukundi',
   'personalization.title': 'Uko porogaramu ihuza n’ibyo ukeneye',
   'personalization.description':
     'Hitamo uko BII Localfinder yagufasha kubona serivisi zijyanye n’ibyo ukenera. Buri mpinduka ibikwa ako kanya.',
@@ -1186,6 +1200,7 @@ const RW: Record<MessageKey, string> = {
   'auth.forgotPassword': 'Wibagiwe ijambo ry’ibanga?',
   'auth.passwordPlaceholder': 'Andika ijambobanga ryawe',
   'auth.rememberMe': 'Nyibuka',
+  'auth.staySignedIn': 'Ukomeza kwinjira kuri iki gikoresho iminsi 30. Sohoka iyo ukoresha telefoni cyangwa mudasobwa isanzwe ikoreshwa n’abandi.',
   'auth.showPassword': 'Erekana ijambobanga',
   'auth.hidePassword': 'Hisha ijambobanga',
   'auth.secureSignIn': 'Kwinjira mu buryo butekanye',
@@ -2282,6 +2297,7 @@ const SW: Record<string, string> = {
   "auth.passwordPlaceholder": "Weka nenosiri lako",
   "auth.forgotPassword": "Umesahau nenosiri?",
   "auth.rememberMe": "Nikumbuke",
+  "auth.staySignedIn": "Utabaki umeingia kwenye kifaa hiki kwa siku 30. Toka ukitumia kifaa kinachotumiwa na wengine.",
   "auth.showPassword": "Onyesha nenosiri",
   "auth.hidePassword": "Ficha nenosiri",
   "auth.secureSignIn": "Salama kuingia",
@@ -3056,6 +3072,7 @@ const ES: Record<string, string> = {
   "auth.passwordPlaceholder": "Introduce tu contraseña",
   "auth.forgotPassword": "¿Olvidaste tu contraseña?",
   "auth.rememberMe": "Recuérdame",
+  "auth.staySignedIn": "Sigues conectado en este dispositivo durante 30 días. Cierra sesión si compartes el dispositivo.",
   "auth.showPassword": "Mostrar contraseña",
   "auth.hidePassword": "Ocultar contraseña",
   "auth.secureSignIn": "Inicio de sesión seguro",
@@ -3657,6 +3674,7 @@ const FR_EXTRA: Record<string, string> = {
   "auth.emailPlaceholder": "vous@entreprise.com",
   "auth.passwordPlaceholder": "Entrez votre mot de passe",
   "auth.rememberMe": "Souviens-toi de moi",
+  "auth.staySignedIn": "Vous restez connecté sur cet appareil pendant 30 jours. Déconnectez-vous si l'appareil est partagé.",
   "auth.showPassword": "Afficher le mot de passe",
   "auth.hidePassword": "Masquer le mot de passe",
   "auth.secureSignIn": "Connexion sécurisée",

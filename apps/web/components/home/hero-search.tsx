@@ -45,6 +45,7 @@ export function HeroSearch({ compact = false }: { compact?: boolean }) {
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [popular, setPopular] = useState<string[]>(FALLBACK_SUGGESTIONS);
   const [recent, setRecent] = useState<string[]>([]);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -112,6 +113,27 @@ export function HeroSearch({ compact = false }: { compact?: boolean }) {
   }
 
   const inputId = `hero-search-${uid}`;
+  const listboxId = `hero-search-suggestions-${uid}`;
+  const optionId = (index: number) => `${listboxId}-option-${index}`;
+  const listOpen = suggestionsOpen && matches.length > 0;
+
+  function onInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (!listOpen) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((index) => (index + 1) % matches.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((index) => (index <= 0 ? matches.length - 1 : index - 1));
+    } else if (event.key === 'Enter' && activeIndex >= 0 && matches[activeIndex]) {
+      event.preventDefault();
+      go(matches[activeIndex]);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setSuggestionsOpen(false);
+      setActiveIndex(-1);
+    }
+  }
 
   return (
     <div className={`relative w-full ${compact ? '' : 'max-w-2xl'}`}>
@@ -128,11 +150,18 @@ export function HeroSearch({ compact = false }: { compact?: boolean }) {
               onChange={(event) => {
                 setQuery(event.target.value);
                 setSuggestionsOpen(true);
+                setActiveIndex(-1);
               }}
               onFocus={() => setSuggestionsOpen(true)}
               onBlur={() => {
                 blurTimer.current = setTimeout(() => setSuggestionsOpen(false), 150);
               }}
+              onKeyDown={onInputKeyDown}
+              role="combobox"
+              aria-expanded={listOpen}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={listOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined}
               placeholder={translateMessage('Search for services, professionals...')}
               autoComplete="off"
               className="bare-input min-w-0 flex-1 py-2 text-[15px] font-medium text-ink-900 placeholder:font-normal placeholder:text-ink-400"
@@ -176,21 +205,25 @@ export function HeroSearch({ compact = false }: { compact?: boolean }) {
           </button>
         </div>
 
-        {suggestionsOpen && matches.length > 0 && (
+        {listOpen && (
           <ul
+            id={listboxId}
             className="absolute left-2 right-2 z-30 mt-2 overflow-hidden rounded-2xl border border-ink-200 bg-surface p-1.5 shadow-xl md:left-0 md:right-0"
             role="listbox"
             aria-label={translateMessage('Search suggestions')}
           >
-            {matches.map((item) => (
-              <li key={item}>
+            {matches.map((item, index) => (
+              <li key={item} id={optionId(index)} role="option" aria-selected={index === activeIndex}>
                 <button
                   type="button"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => go(item)}
-                  role="option"
-                  aria-selected={false}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-ink-800 transition hover:bg-brand-50 hover:text-brand-900"
+                  tabIndex={-1}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+                    index === activeIndex
+                      ? 'bg-brand-50 text-brand-900'
+                      : 'text-ink-800 hover:bg-brand-50 hover:text-brand-900'
+                  }`}
                 >
                   <Search className="h-4 w-4 text-brand-600" aria-hidden="true" />
                   {item}

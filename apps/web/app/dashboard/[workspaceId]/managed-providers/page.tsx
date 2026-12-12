@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mail, Network, PhoneCall, Plus, X } from 'lucide-react';
+import { Mail, Network, PhoneCall, Plus, X, AlertCircle } from 'lucide-react';
 import { ApiError, providerOnboardingApi, type ProviderOnboardingState } from '@/lib/api';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
 
@@ -21,11 +21,17 @@ export default function ManagedProvidersPage() {
   const [phone, setPhone] = useState('');
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    providerOnboardingApi.listTeamMembers().then(setProviders).catch(() => setProviders([]));
-  }, []);
+    setLoadFailed(false);
+    providerOnboardingApi
+      .listTeamMembers()
+      .then(setProviders)
+      .catch(() => setLoadFailed(true));
+  }, [reloadKey]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -47,15 +53,40 @@ export default function ManagedProvidersPage() {
 
   async function remove(id: string) {
     setBusyId(id);
+    setError(null);
     try {
       await providerOnboardingApi.removeTeamMember(id);
       setProviders((prev) => prev!.filter((p) => p.id !== id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not remove this provider');
     } finally {
       setBusyId(null);
     }
   }
 
   if (!providers) return <LoadingBlock label="Loading your providers…" />;
+
+  if (loadFailed) {
+    return (
+      <EmptyState
+        icon={AlertCircle}
+        title="Could not load your providers"
+        body="Check your connection and try again."
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setProviders(null);
+              setReloadKey((key) => key + 1);
+            }}
+            className="btn-primary btn-sm"
+          >
+            Try again
+          </button>
+        }
+      />
+    );
+  }
 
   const withEmail = providers.filter((p) => p.email).length;
   const withPhone = providers.filter((p) => p.phone).length;

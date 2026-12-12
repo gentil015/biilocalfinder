@@ -47,8 +47,11 @@ export default function MyOfferingsPage() {
   const [offerings, setOfferings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   function load() {
+    setLoading(true);
+    setError(null);
     offeringsApi
       .mine()
       .then(setOfferings)
@@ -56,7 +59,7 @@ export default function MyOfferingsPage() {
       .finally(() => setLoading(false));
   }
 
-  useEffect(load, []);
+  useEffect(load, [reloadKey]);
 
   async function remove(id: string) {
     try {
@@ -87,9 +90,14 @@ export default function MyOfferingsPage() {
       {loading && <LoadingBlock label={tr("Loading your services…")} />}
 
       {error && (
-        <div className="alert alert-error">
+        <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {tr(error)}
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+            <span>{tr(error)}</span>
+            <button type="button" onClick={load} className="btn-secondary btn-sm">
+              {tr('Try again')}
+            </button>
+          </div>
         </div>
       )}
 

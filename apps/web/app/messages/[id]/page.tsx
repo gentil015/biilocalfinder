@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useI18n } from '@/components/locale-provider';
 import { Paperclip, Send, X } from 'lucide-react';
@@ -219,6 +219,8 @@ export default function ConversationThreadPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
   const [messages, setMessages] = useState<any[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(true);
+  const [messagesError, setMessagesError] = useState(false);
   const [conversation, setConversation] = useState<any>(null);
   const [body, setBody] = useState('');
   const [othersTyping, setOthersTyping] = useState(false);
@@ -245,8 +247,21 @@ export default function ConversationThreadPage() {
       });
   }
 
+  const loadMessages = useCallback(
+    () =>
+      messagingApi
+        .messages(id)
+        .then((items) => {
+          setMessages(items);
+          setMessagesError(false);
+        })
+        .catch(() => setMessagesError(true)),
+    [id],
+  );
+
   useEffect(() => {
-    messagingApi.messages(id).then(setMessages);
+    setMessagesLoading(true);
+    void loadMessages().finally(() => setMessagesLoading(false));
     // Participants are the source of truth for the header: a brand-new thread
     // contains only the client's own opening message, so deriving the
     // counterpart from incoming messages alone would render a blank title.
@@ -294,7 +309,7 @@ export default function ConversationThreadPage() {
       socket.off('typing', onTyping);
       socket.off('conversation:updated', onConversationUpdated);
     };
-  }, [id, user?.id]);
+  }, [id, user?.id, loadMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -502,7 +517,26 @@ export default function ConversationThreadPage() {
         aria-live="polite"
         aria-label={tr('Messages')}
       >
-        {messages.length === 0 ? (
+        {messagesLoading ? (
+          <div className="py-10 text-center text-sm text-ink-400" aria-live="polite">
+            {tr('Loading messages…')}
+          </div>
+        ) : messagesError ? (
+          <div className="py-10 text-center" role="alert">
+            <p className="text-sm font-semibold text-ink-800">{tr('We couldn’t load this conversation.')}</p>
+            <p className="mt-1 text-xs text-ink-500">{tr('Check your connection and try again.')}</p>
+            <button
+              type="button"
+              className="btn-secondary btn-sm mt-3"
+              onClick={() => {
+                setMessagesLoading(true);
+                void loadMessages().finally(() => setMessagesLoading(false));
+              }}
+            >
+              {tr('Try again')}
+            </button>
+          </div>
+        ) : messages.length === 0 ? (
           <p className="py-10 text-center text-sm text-ink-400">
             {tr('No messages yet. Say hello to get started.')}
           </p>

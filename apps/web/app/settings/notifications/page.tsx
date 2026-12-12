@@ -58,15 +58,18 @@ function ChannelSwitch({
 }
 
 export default function NotificationSettingsPage() {
-  const { t } = useI18n();
+  const { t, translateMessage: tr } = useI18n();
   const [prefs, setPrefs] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
+    setError(null);
     Promise.all([notificationsApi.getPreferences(), notificationsApi.getSettings()])
       .then(([nextPrefs, nextSettings]) => {
         setPrefs(nextPrefs);
@@ -74,7 +77,7 @@ export default function NotificationSettingsPage() {
       })
       .catch(() => setError(t('notifications.error')))
       .finally(() => setLoading(false));
-  }, [t]);
+  }, [t, reloadKey]);
 
   async function toggle(category: string, channel: ChannelKey) {
     const current = prefs.find((p) => p.category === category);
@@ -142,7 +145,16 @@ export default function NotificationSettingsPage() {
       {error && (
         <div className="alert alert-error mb-4" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          <div>
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm mt-2"
+            >
+              {tr('Try again')}
+            </button>
+          </div>
         </div>
       )}
 

@@ -5,20 +5,42 @@ import { API_URL } from '@/lib/api';
 export default function AdminGrowthPage() {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { (async()=>{
-    try {
-      const res = await fetch(`${API_URL}/api/analytics-events/admin/summary?days=30`, { credentials: 'include' });
-      if (!res.ok) throw new Error(`Failed (${res.status})`);
-      setData(await res.json());
-    } catch (e:any) { setError(e?.message || 'Failed'); }
-  })(); }, []);
+  const [reloadKey, setReloadKey] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setError(null);
+    (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/analytics-events/admin/summary?days=30`, { credentials: 'include' });
+        if (!res.ok) throw new Error(`Failed (${res.status})`);
+        const json = await res.json();
+        if (!cancelled) setData(json);
+      } catch (e: any) {
+        if (!cancelled) setError(e?.message || 'Failed');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-ink-950">Growth / Global Expansion</h1>
         <p className="text-sm text-ink-500">Analytics events summary. Feature flags are env-controlled (default off in production).</p>
       </div>
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="btn-secondary btn-sm mt-2"
+          >
+            Try again
+          </button>
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs uppercase tracking-wide text-ink-400">Events (30d)</div><div className="mt-2 text-3xl font-bold">{data?.total ?? '—'}</div></div>
         <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs uppercase tracking-wide text-ink-400">Live region</div><div className="mt-2 text-3xl font-bold">RW</div><p className="mt-1 text-xs text-ink-500">Others waitlist via LaunchRegion config</p></div>

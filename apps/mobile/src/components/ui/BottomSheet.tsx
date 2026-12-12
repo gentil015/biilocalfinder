@@ -35,7 +35,7 @@ export function BottomSheet({ visible, title, onClose, children, footer }: Botto
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.keyboard}
         >
-          <View accessible accessibilityViewIsModal accessibilityLabel={title} style={[styles.sheet, { backgroundColor: colors.surfaceElevated }, elevation.overlay]}>
+          <View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surfaceElevated }, elevation.overlay]}>
             <View style={styles.handleWrap}>
               <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             </View>

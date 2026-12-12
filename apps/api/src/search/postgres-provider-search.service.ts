@@ -458,6 +458,15 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         subscriptionVisibilityMultiplier: Number(r.subscription_visibility_multiplier ?? 1),
         semanticScore,
       });
+      const matchReasons: string[] = [];
+      if (params.q) matchReasons.push('Matches your request');
+      if (distanceKm != null) matchReasons.push(distanceKm <= 5 ? 'Very close to you' : 'Within your selected area');
+      if (r.serves_area) matchReasons.push('Serves your area');
+      if (r.availabilityStatus === 'AVAILABLE') matchReasons.push('Available now');
+      if (r.verificationStatus === 'VERIFIED' || r.admin_verified) matchReasons.push('Verified provider');
+      if (rating >= 4 && r.reviewCount > 0) matchReasons.push(`Rated ${rating.toFixed(1)} (${r.reviewCount})`);
+      if (r.yearsOfExperience >= 3) matchReasons.push(`${r.yearsOfExperience}+ years experience`);
+      if (semanticScore != null && semanticScore >= 0.55) matchReasons.push('Relevant to your service need');
       return {
         id: r.id,
         businessName: r.businessName,
@@ -475,12 +484,15 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         distanceKm,
         servesArea: r.serves_area ?? null,
         startingPrice: r.starting_price != null ? Number(r.starting_price) : null,
-        currency: 'RWF',
+        // Display currency follows the searched launch region (RWF in live
+        // Rwanda, the region's currency elsewhere) instead of assuming RWF.
+        currency: getLaunchRegion(countryCode).currency ?? 'RWF',
         // Approximate coordinates: search results must not reveal a
         // provider's exact home/workshop address before a booking.
         latitude: r.latitude == null ? null : Math.round(r.latitude * 100) / 100,
         longitude: r.longitude == null ? null : Math.round(r.longitude * 100) / 100,
         score,
+        matchReasons: matchReasons.slice(0, 4),
       };
     });
 

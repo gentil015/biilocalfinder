@@ -31,7 +31,6 @@ function LoginForm() {
       : null;
   const { login: adoptSession } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
-  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -164,20 +163,9 @@ function LoginForm() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 pt-0.5">
-              <label className="group inline-flex cursor-pointer items-center gap-2.5 text-[13px] text-ink-600">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded-[5px] border-ink-300 text-brand-600 accent-brand-600 ring-offset-surface focus:ring-2 focus:ring-brand-500/20"
-                />
-                <span className="transition-colors group-hover:text-ink-800">{t('auth.rememberMe')}</span>
-              </label>
-              <span className="hidden items-center gap-1.5 text-[12px] text-ink-400 sm:inline-flex">
-                <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('auth.secureSignIn')}
-              </span>
+            <div className="flex items-start gap-2.5 rounded-xl border border-ink-200/80 bg-ink-25/60 px-3.5 py-3 text-[13px] leading-relaxed text-ink-500">
+              <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-brand-600/80" aria-hidden="true" />
+              <span>{t('auth.staySignedIn')}</span>
             </div>
 
             {error && (

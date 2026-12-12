@@ -100,6 +100,7 @@ export default function AdminBusinessPage() {
   const [data, setData] = useState<AdminBusinessAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,7 +122,7 @@ export default function AdminBusinessPage() {
     return () => {
       cancelled = true;
     };
-  }, [days]);
+  }, [days, reloadKey]);
 
   const complaintsPerHundredConnections =
     data && data.bookings.successfulConnections > 0
@@ -202,7 +203,14 @@ export default function AdminBusinessPage() {
 
       {error && (
         <div className="alert alert-error mb-6" role="alert">
-          <span>{error}</span>
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="btn-secondary btn-sm shrink-0"
+          >
+            Try again
+          </button>
         </div>
       )}
 

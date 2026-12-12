@@ -33,7 +33,7 @@ export function MarketplaceOfferingCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${title}`}
+      accessibilityLabel={`${t('ui.open')}: ${title}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -89,7 +89,7 @@ export function MarketplaceOfferingCard({
           {onBook ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Book ${title}`}
+              accessibilityLabel={`${t('ui.book')}: ${title}`}
               onPress={onBook}
               style={({ pressed }) => [styles.bookButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}
             >

@@ -11,9 +11,11 @@ import {
 } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 export default function WorkspaceMembersPage({ params }: { params: { workspaceId: string } }) {
   const { workspaceId } = params;
+  const { confirm, dialog } = useConfirm();
   const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
   const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([]);
   const [role, setRole] = useState<WorkspaceMemberRole>('MEMBER');
@@ -46,7 +48,10 @@ export default function WorkspaceMembersPage({ params }: { params: { workspaceId
     }
 
     load().catch(() => {
-      if (!cancelled) setMembers([]);
+      if (!cancelled) {
+        setMembers([]);
+        setError('Could not load this workspace’s members. Reload the page to try again.');
+      }
     });
 
     return () => {
@@ -123,7 +128,13 @@ export default function WorkspaceMembersPage({ params }: { params: { workspaceId
   }
 
   async function transfer(membershipId: string, name: string) {
-    if (!window.confirm(`Make ${name} the owner? You will become a manager and lose owner-only controls.`)) return;
+    const ok = await confirm({
+      title: `Make ${name} the owner?`,
+      body: 'You will become a manager and lose owner-only controls. This can only be undone by the new owner.',
+      confirmLabel: 'Transfer ownership',
+      destructive: true,
+    });
+    if (!ok) return;
     setBusyId(membershipId);
     setError(null);
     try {
@@ -342,6 +353,7 @@ export default function WorkspaceMembersPage({ params }: { params: { workspaceId
           </div>
         </Panel>
       )}
+      {dialog}
     </>
   );
 }

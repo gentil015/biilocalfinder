@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Flag, ShieldCheck, X } from 'lucide-react';
 import { reportsApi, trustReportsApi, ApiError } from '@/lib/api';
 import { useAuth } from '@/components/auth-provider';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 
 const CATEGORY_LABELS: Record<string, string> = {
   FRAUD_OR_SCAM: 'Fraud or scam',
@@ -61,6 +62,7 @@ export function ReportButton({
   const categoryFieldId = useId();
   const reasonId = useId();
   const detailsId = useId();
+  const dialogRef = useDialogA11y<HTMLDivElement>(open, () => setOpen(false));
 
   if (loading || !user) return null;
 
@@ -103,10 +105,12 @@ export function ReportButton({
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 backdrop-blur-sm md:items-center md:p-4">
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl md:rounded-2xl md:p-6"
+            className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl outline-none md:rounded-2xl md:p-6"
           >
             {done ? (
               <div className="flex flex-col items-center py-6 text-center">

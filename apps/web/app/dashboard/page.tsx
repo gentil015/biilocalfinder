@@ -19,8 +19,11 @@ export default function DashboardEntryPage() {
   const [memberships, setMemberships] = useState<WorkspaceMembershipSummary[] | null>(null);
   const [accepting, setAccepting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setError(null);
     workspacesApi
       .listMine()
       .then((list) => {
@@ -36,18 +39,22 @@ export default function DashboardEntryPage() {
         setMemberships(list);
       })
       .catch(() => {
-        // Only an unauthenticated call fails here — /dashboard/layout.tsx has
-        // already sent clients home, so a signed-in provider reaching an
-        // empty list genuinely belongs in onboarding.
+        // Settle the list as well as the error: leaving it null kept the
+        // loading skeleton on screen forever and made the error branch below
+        // unreachable.
+        setMemberships([]);
         setError('Could not load your workspaces. Please try again.');
       });
-  }, [router]);
+  }, [router, attempt]);
 
   async function accept(m: WorkspaceMembershipSummary) {
     setAccepting(m.membershipId);
+    setAcceptError(null);
     try {
       await workspacesApi.acceptInvite(m.workspace.id, m.membershipId);
       router.replace(`/dashboard/${m.workspace.id}`);
+    } catch {
+      setAcceptError('We couldn’t accept that invitation. Check your connection and try again.');
     } finally {
       setAccepting(null);
     }
@@ -61,9 +68,9 @@ export default function DashboardEntryPage() {
   // than during the previous render") — and the first render is always the
   // `memberships === null` loading one, so this fired on every visit.
   useEffect(() => {
-    if (!memberships) return;
+    if (!memberships || error) return;
     if (memberships.length === 0) router.replace('/provider/onboarding');
-  }, [memberships, router]);
+  }, [memberships, error, router]);
 
   if (memberships === null) {
     return (
@@ -81,7 +88,23 @@ export default function DashboardEntryPage() {
   if (error) {
     return (
       <main className="page-workspace py-10">
-        <EmptyState icon={AlertCircle} title="Could not load your workspaces" body={error} />
+        <EmptyState
+          icon={AlertCircle}
+          title="Could not load your workspaces"
+          body={error}
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setMemberships(null);
+                setAttempt((value) => value + 1);
+              }}
+              className="btn-primary btn-sm"
+            >
+              Try again
+            </button>
+          }
+        />
       </main>
     );
   }
@@ -110,6 +133,11 @@ export default function DashboardEntryPage() {
       />
 
       <Panel bodyClassName="p-4 sm:p-5">
+        {acceptError && (
+          <div className="alert alert-error mb-3" role="alert">
+            {acceptError}
+          </div>
+        )}
         <ul className="space-y-3">
           {pending.map((m) => (
             <li

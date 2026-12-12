@@ -29,7 +29,7 @@ type LoginValues = z.infer<typeof loginSchema>;
 export default function LoginScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const params = useLocalSearchParams<{ reset?: string; messageProviderId?: string }>();
+  const params = useLocalSearchParams<{ reset?: string; messageProviderId?: string; redirect?: string }>();
   const { colors } = useTheme();
   const signIn = useAuthStore((state) => state.signIn);
   const [formError, setFormError] = useState<string | null>(null);
@@ -52,7 +52,10 @@ export default function LoginScreen() {
       await signIn(tokens);
       const role = useAuthStore.getState().user?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      router.replace(postAuthMessageRoute(role, params.messageProviderId));
+      const safeRedirect = params.redirect?.startsWith('/') && !params.redirect.startsWith('//')
+        ? params.redirect
+        : null;
+      router.replace((safeRedirect ?? postAuthMessageRoute(role, params.messageProviderId)) as never);
     } catch (error) {
       const err = toApiError(error);
       const prefix =

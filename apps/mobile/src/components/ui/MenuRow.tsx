@@ -19,7 +19,7 @@ export function MenuRow({ icon, label, onPress, value, destructive = false }: Me
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={value ? `Current value ${value}` : undefined}
+      accessibilityValue={value ? { text: value } : undefined}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { backgroundColor: colors.surface }, pressed && styles.pressed]}
     >

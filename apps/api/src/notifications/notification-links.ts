@@ -15,7 +15,7 @@ export function notificationLink(
   type: NotificationType,
   data: Record<string, unknown> | undefined,
   role?: UserRole,
-): NotificationLink | null {
+): NotificationLink {
   const base = emailWebBaseUrl();
   const conversationId = str(data, 'conversationId');
   const requestId = str(data, 'requestId');
@@ -23,49 +23,72 @@ export function notificationLink(
   const disputeId = str(data, 'disputeId');
   const reviewId = str(data, 'reviewId');
   const providerId = str(data, 'providerId');
+  const offeringId = str(data, 'offeringId');
+  const verificationId = str(data, 'verificationId');
+  const transactionId = str(data, 'transactionId') ?? str(data, 'paymentId') ?? str(data, 'refundId');
 
-  if (type === 'PROVIDER_PERFORMANCE_SUMMARY') {
-    return { href: `${base}/provider/analytics`, label: 'View performance' };
-  }
-  if (type === 'SERVICE_INFORMATION_REMINDER') {
-    return { href: `${base}/provider/offerings`, label: 'Review services' };
-  }
-  if (type === 'FAVORITE_PROVIDER_UPDATE') {
-    const offeringId = str(data, 'offeringId');
-    return offeringId
-      ? { href: `${base}/service-offerings/${offeringId}`, label: 'View new service' }
-      : providerId ? { href: `${base}/providers/${providerId}`, label: 'View provider' } : null;
-  }
-  if (type === 'SERVICE_DISCOVERY_SUMMARY' || type === 'ENGAGEMENT_REENGAGEMENT') {
-    return { href: `${base}/search`, label: 'Explore services' };
-  }
-  if (type === 'SERVICE_REQUEST_SUBMITTED' && requestId) {
-    return { href: `${base}/requests/${requestId}`, label: 'View request' };
-  }
-  if (conversationId && (type === 'NEW_MESSAGE' || type === 'DISPUTE_RESPONSE')) {
+  const fallbackPath = role === UserRole.ADMIN
+    ? '/admin'
+    : role === UserRole.PROVIDER
+      ? '/provider/dashboard'
+      : '/notifications';
+  const fallback = { href: `${base}${fallbackPath}`, label: 'Open notifications' };
+
+  if (conversationId && ['NEW_MESSAGE', 'DISPUTE_RESPONSE', 'MESSAGE_UNREAD_REMINDER'].includes(type)) {
     return { href: `${base}/messages/${conversationId}`, label: 'View message' };
-  }
-  if (requestId && ['NEW_SERVICE_REQUEST', 'NEW_QUOTE', 'QUOTE_REJECTED', 'QUOTE_UPDATED'].includes(type)) {
-    const path = role !== undefined && role !== UserRole.PROVIDER ? 'requests' : 'provider/requests';
-    return { href: `${base}/${path}/${requestId}`, label: 'View request' };
-  }
-  if (bookingId && ['QUOTE_ACCEPTED', 'BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
-    return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };
   }
   if (disputeId && ['DISPUTE_OPENED', 'DISPUTE_RESPONSE', 'DISPUTE_UNDER_REVIEW', 'DISPUTE_RESOLVED'].includes(type)) {
     return { href: `${base}/disputes/${disputeId}`, label: 'View dispute' };
   }
-  if (reviewId && ['NEW_REVIEW', 'REVIEW_RESPONSE', 'REVIEW_REPORTED', 'REVIEW_MODERATED', 'REVIEW_RATING_CHANGED'].includes(type)) {
-    return { href: providerId ? `${base}/providers/${providerId}#reviews` : `${base}/providers`, label: 'View review' };
+  if (bookingId && ['QUOTE_ACCEPTED', 'BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_PENDING_RESPONSE_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
+    return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };
   }
-  if (['VERIFICATION_UPDATED', 'VERIFICATION_EXPIRING', 'VERIFICATION_ADDITIONAL_INFO_REQUIRED', 'SERVICE_LISTING_APPROVED', 'SERVICE_LISTING_REJECTED', 'ACCOUNT_VERIFIED', 'PHONE_VERIFIED', 'FRAUD_REPORT_SUBMITTED', 'FRAUD_REPORT_UPDATE', 'TRUST_ALERT'].includes(type)) {
-    return { href: `${base}/account/verification`, label: 'View verification' };
+  if (requestId && ['NEW_SERVICE_REQUEST', 'NEW_QUOTE', 'QUOTE_ACCEPTED', 'QUOTE_REJECTED', 'QUOTE_UPDATED', 'SERVICE_REQUEST_SUBMITTED', 'SERVICE_REQUEST_PENDING_REMINDER'].includes(type)) {
+    const path = role === UserRole.CLIENT ? 'requests' : 'provider/requests';
+    return { href: `${base}/${path}/${requestId}`, label: 'View request' };
   }
-  if (['ACCOUNT_WELCOME', 'ACCOUNT_UPDATED', 'ACCOUNT_RESTRICTED', 'ACCOUNT_RESTRICTION_LIFTED', 'PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'NEW_LOGIN', 'SECURITY_ALERT', 'SUBSCRIPTION_EXPIRING', 'SUBSCRIPTION_EXPIRED', 'SUBSCRIPTION_STARTED', 'SUBSCRIPTION_RENEWED', 'SUBSCRIPTION_PAYMENT_FAILED', 'SYSTEM_ANNOUNCEMENT', 'MAINTENANCE_SCHEDULED', 'POLICY_UPDATE', 'FEATURE_AVAILABLE'].includes(type)) {
-    return { href: `${base}/account`, label: 'View account' };
+  if (offeringId && type === 'FAVORITE_PROVIDER_UPDATE') {
+    return { href: `${base}/service-offerings/${offeringId}`, label: 'View service' };
   }
-  if (['FAVORITE_PROVIDER_AVAILABLE', 'NEW_PROVIDER_MATCH'].includes(type)) {
-    return { href: `${base}/saved-searches`, label: 'View saved searches' };
+  if (providerId && ['FAVORITE_PROVIDER_AVAILABLE', 'FAVORITE_PROVIDER_UPDATE', 'NEW_PROVIDER_MATCH'].includes(type)) {
+    return { href: `${base}/providers/${providerId}`, label: 'View provider' };
   }
-  return null;
+  if (providerId && ['NEW_REVIEW', 'REVIEW_REQUEST', 'REVIEW_RESPONSE', 'REVIEW_REPORTED', 'REVIEW_MODERATED', 'REVIEW_RATING_CHANGED'].includes(type)) {
+    return { href: `${base}/providers/${providerId}${type === 'NEW_REVIEW' ? '#reviews' : ''}`, label: 'View review' };
+  }
+  if (['NEW_REVIEW', 'REVIEW_REQUEST', 'REVIEW_RESPONSE', 'REVIEW_REPORTED', 'REVIEW_MODERATED', 'REVIEW_RATING_CHANGED'].includes(type)) {
+    return { href: `${base}${role === UserRole.PROVIDER ? '/provider/reviews' : '/search'}`, label: 'View review' };
+  }
+  if (['VERIFICATION_UPDATED', 'VERIFICATION_EXPIRING', 'VERIFICATION_ADDITIONAL_INFO_REQUIRED', 'VERIFICATION_PENDING_REMINDER', 'ACCOUNT_VERIFIED', 'PHONE_VERIFIED'].includes(type)) {
+    const path = role === UserRole.ADMIN && verificationId
+      ? `/admin/verifications/${verificationId}`
+      : role === UserRole.PROVIDER
+        ? '/provider/verification'
+        : '/account/verification';
+    return { href: `${base}${path}`, label: 'View verification' };
+  }
+  if (['SERVICE_LISTING_APPROVED', 'SERVICE_LISTING_REJECTED'].includes(type)) {
+    return { href: `${base}${offeringId ? `/service-offerings/${offeringId}` : '/provider/offerings'}`, label: 'View service' };
+  }
+  if (['FRAUD_REPORT_SUBMITTED', 'FRAUD_REPORT_UPDATE', 'TRUST_ALERT', 'ACCOUNT_RESTRICTED', 'ACCOUNT_RESTRICTION_LIFTED'].includes(type)) {
+    return { href: `${base}${role === UserRole.ADMIN ? '/admin/trust-safety' : '/account'}`, label: role === UserRole.ADMIN ? 'Review trust and safety' : 'View account status' };
+  }
+  if (['SUBSCRIPTION_EXPIRING', 'SUBSCRIPTION_EXPIRED', 'SUBSCRIPTION_STARTED', 'SUBSCRIPTION_RENEWED', 'SUBSCRIPTION_PAYMENT_FAILED'].includes(type)) {
+    return { href: `${base}${role === UserRole.ADMIN ? '/admin/subscriptions' : '/dashboard'}`, label: 'Manage subscription' };
+  }
+  if (['PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
+    return { href: `${base}${transactionId ? `/account?transaction=${encodeURIComponent(transactionId)}` : '/dashboard'}`, label: 'View transaction' };
+  }
+  if (type === 'PROVIDER_PERFORMANCE_SUMMARY') return { href: `${base}/provider/analytics`, label: 'View performance' };
+  if (type === 'SERVICE_INFORMATION_REMINDER') return { href: `${base}/provider/offerings`, label: 'Review services' };
+  if (type === 'SERVICE_DISCOVERY_SUMMARY' || type === 'ENGAGEMENT_REENGAGEMENT') return { href: `${base}/search`, label: 'Explore services' };
+  if (type === 'NEW_PROVIDER_MATCH') return { href: `${base}/saved-searches`, label: 'View saved searches' };
+  if (type === 'FAVORITE_PROVIDER_AVAILABLE') return providerId ? { href: `${base}/providers/${providerId}`, label: 'View provider' } : { href: `${base}/search`, label: 'Explore providers' };
+  if (type === 'PROFILE_INCOMPLETE_REMINDER') return { href: `${base}/account/profile`, label: 'Complete profile' };
+  if (type === 'PHONE_VERIFICATION_REMINDER' || type === 'PHONE_VERIFIED') return { href: `${base}/verify-email`, label: 'Verify phone' };
+  if (['ACCOUNT_WELCOME', 'ACCOUNT_UPDATED', 'ACCOUNT_RESTRICTION_LIFTED', 'ACCOUNT_RESTRICTED'].includes(type)) return { href: `${base}/account`, label: 'View account' };
+  if (['PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'NEW_LOGIN', 'SECURITY_ALERT'].includes(type)) return { href: `${base}/account`, label: 'Open security settings' };
+  if (['SYSTEM_ANNOUNCEMENT', 'MAINTENANCE_SCHEDULED', 'POLICY_UPDATE', 'FEATURE_AVAILABLE'].includes(type)) return { href: `${base}/notifications`, label: 'View notification' };
+
+  return fallback;
 }

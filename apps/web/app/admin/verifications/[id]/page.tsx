@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -24,11 +24,20 @@ export default function AdminVerificationDetailPage() {
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const load = () => adminVerificationApi.getOne(id).then(setRecord).finally(() => setLoading(false));
-  useEffect(() => {
-    load();
+  const load = useCallback(() => {
+    setLoadError(false);
+    return adminVerificationApi
+      .getOne(id)
+      .then(setRecord)
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false));
   }, [id]);
+  useEffect(() => {
+    void load();
+  }, [load, reloadKey]);
 
   async function act(action: 'approve' | 'reject' | 'suspend' | 'reinstate') {
     if ((action === 'reject' || action === 'suspend') && reason.trim().length < 5) {
@@ -56,7 +65,30 @@ export default function AdminVerificationDetailPage() {
       </main>
     );
   }
-  if (!record) return null;
+
+  if (loadError || !record) {
+    return (
+      <main className="page-workspace py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title="Could not load this submission"
+          body="Check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadKey((key) => key + 1);
+              }}
+              className="btn-primary btn-sm"
+            >
+              Try again
+            </button>
+          }
+        />
+      </main>
+    );
+  }
 
   const needsReason = record.status === 'PENDING' || record.status === 'VERIFIED';
 

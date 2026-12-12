@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileCheck2, IdCard, Building2, Wrench, FileStack, ArrowRight } from 'lucide-react';
+import { FileCheck2, IdCard, Building2, Wrench, FileStack, ArrowRight, AlertCircle } from 'lucide-react';
 import { adminVerificationApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
@@ -23,14 +23,18 @@ export default function AdminVerificationsPage() {
   const [status, setStatus] = useState('PENDING');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     setLoading(true);
+    setLoadError(false);
     adminVerificationApi
       .queue({ status })
       .then(setData)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [status]);
+  }, [status, reloadKey]);
 
   const items: any[] = data?.items ?? [];
   const countOf = (type: string) => items.filter((i) => i.type === type).length;
@@ -74,7 +78,23 @@ export default function AdminVerificationsPage() {
 
       {loading && <LoadingBlock label="Loading the queue…" />}
 
-      {!loading && items.length === 0 && (
+      {!loading && loadError && (
+        <div className="alert alert-error" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p>Could not load the verification queue. Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm mt-2"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!loading && !loadError && items.length === 0 && (
         <EmptyState
           icon={FileStack}
           title={`Nothing ${statusLabel(status).toLowerCase()}`}

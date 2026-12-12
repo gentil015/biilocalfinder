@@ -2,7 +2,7 @@
 // SUPPORTED_LOCALES (common/locales.ts): the product UI itself only ships
 // en/rw today, but a client may describe a job in French — the assistant
 // must extract it and answer back in the same language.
-export const BOOKING_ASSIST_LANGUAGES = ['en', 'rw', 'fr'] as const;
+export const BOOKING_ASSIST_LANGUAGES = ['en', 'rw', 'fr', 'sw', 'es'] as const;
 
 export type BookingAssistLanguage = (typeof BOOKING_ASSIST_LANGUAGES)[number];
 

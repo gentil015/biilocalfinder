@@ -45,6 +45,7 @@ import { CustomerAssistModule } from './customer-assist/customer-assist.module';
 import { TrustSafetyModule } from './trust-safety/trust-safety.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { PaymentsModule } from './payments/payments.module';
+import { AiModule } from './ai/ai.module';
 
 function parseRedisUrl(url: string) {
   const u = new URL(url);
@@ -118,6 +119,7 @@ function parseRedisUrl(url: string) {
     TrustSafetyModule,
     SubscriptionsModule,
     PaymentsModule,
+    AiModule,
   ],
   providers: [
     ThrottlerGuard,

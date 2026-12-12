@@ -1,6 +1,7 @@
 # BII LocalFinder — Mobile UI/UX Audit
 
 **Date:** 2026-11-25
+**Superseded by:** `docs/MOBILE_UX_AUDIT.md` (2026-12-12) for current findings, fixes, and verification. Keep this document for design intent and historical context.
 **Scope:** `apps/mobile` only. Existing Expo Router, React Native, TypeScript, TanStack Query, Zustand, Socket.IO, SecureStore, and backend integration are preserved.
 
 ## Executive summary

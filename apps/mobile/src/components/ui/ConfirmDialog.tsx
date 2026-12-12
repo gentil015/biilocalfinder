@@ -1,6 +1,7 @@
 import { useI18n } from '@/src/i18n';
 import { TriangleAlert } from '@/src/components/icons';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -24,8 +25,8 @@ export function ConfirmDialog({
   visible,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   loading = false,
   onConfirm,
@@ -34,6 +35,16 @@ export function ConfirmDialog({
   const { t } = useI18n();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
+  const confirmText = confirmLabel ?? t('common.confirm');
+  const cancelText = cancelLabel ?? t('common.cancel');
+
+  useEffect(() => {
+    if (!visible) return;
+    // Announce the dialog as one message; the buttons stay individually
+    // focusable, so screen readers can still reach Confirm and Cancel.
+    AccessibilityInfo.announceForAccessibility(`${title}. ${message}`);
+  }, [visible, title, message]);
+
   return (
     <Modal
       visible={visible}
@@ -43,17 +54,17 @@ export function ConfirmDialog({
       onRequestClose={onCancel}
     >
       <View accessible={false} style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <Pressable accessibilityLabel={t("ui.close-dialog")} style={styles.dismiss} onPress={onCancel} />
-        <View accessible accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={`${title}. ${message}`} style={[styles.card, { backgroundColor: colors.surfaceElevated }, elevation.overlay]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("ui.close-dialog")} style={styles.dismiss} onPress={onCancel} />
+        <View accessibilityViewIsModal style={[styles.card, { backgroundColor: colors.surfaceElevated }, elevation.overlay]}>
           <View style={[styles.iconWrap, { backgroundColor: destructive ? colors.dangerSoft : colors.primarySoft }]}>
             <TriangleAlert size={22} color={destructive ? colors.danger : colors.primary} />
           </View>
           <Text accessibilityRole="header" style={[typography.h3, { color: colors.text }]}>{title}</Text>
           <Text style={[typography.small, { color: colors.textSecondary }]}>{message}</Text>
           <View style={styles.actions}>
-            <Button label={cancelLabel} onPress={onCancel} variant="secondary" />
+            <Button label={cancelText} onPress={onCancel} variant="secondary" />
             <Button
-              label={confirmLabel}
+              label={confirmText}
               onPress={onConfirm}
               variant={destructive ? 'danger' : 'primary'}
               loading={loading}

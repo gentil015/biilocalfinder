@@ -29,11 +29,20 @@ export default function ProviderPortfolioPage() {
   const [projects, setProjects] = useState<PortfolioItem[]>([]);
   const [offerings, setOfferings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: '', description: '', serviceId: '', projectDate: '' });
 
-  const load = () => portfolioApi.mine().then(setProjects).catch(() => setProjects([]));
+  const load = () => {
+    setLoading(true);
+    setLoadError(false);
+    return portfolioApi
+      .mine()
+      .then(setProjects)
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false));
+  };
 
   const serviceOptions = useMemo<SearchableOption[]>(
     () => [
@@ -53,7 +62,7 @@ export default function ProviderPortfolioPage() {
         setProjects(p);
         setOfferings(o);
       })
-      .catch(() => undefined)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -170,7 +179,20 @@ export default function ProviderPortfolioPage() {
 
       {loading && <LoadingBlock label={tr("Loading your portfolio…")} />}
 
-      {!loading && projects.length === 0 && (
+      {!loading && loadError && (
+        <EmptyState
+          icon={Images}
+          title={tr("We couldn’t load your portfolio.")}
+          body={tr("Your projects are safe. Check your connection and try again.")}
+          action={
+            <button type="button" onClick={() => void load()} className="btn-primary btn-sm">
+              {tr("Try again")}
+            </button>
+          }
+        />
+      )}
+
+      {!loading && !loadError && projects.length === 0 && (
         <EmptyState
           icon={Images}
           title={tr("No portfolio projects yet")}

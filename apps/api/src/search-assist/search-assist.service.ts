@@ -441,6 +441,8 @@ export class SearchAssistService {
       en: 'Here is what I understood — review the search criteria below.',
       fr: 'Voici ce que j’ai compris — vérifiez les critères de recherche ci-dessous.',
       rw: 'Ibi ndabonye — reba ibikurikizwa bya hasi.',
+      sw: 'Hivi ndivyo nilivyoelewa — kagua vigezo vya utafutaji hapa chini.',
+      es: 'Esto es lo que entendí — revisa los criterios de búsqueda abajo.',
     };
     return copy[language];
   }

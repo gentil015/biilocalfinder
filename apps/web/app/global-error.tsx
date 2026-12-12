@@ -1,0 +1,91 @@
+'use client';
+
+import { useEffect } from 'react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+
+/**
+ * Last-resort boundary: the root layout itself failed, so this replaces the
+ * whole document. No shared components or fonts can be assumed here.
+ */
+export default function GlobalError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
+  return (
+    <html lang="en">
+      <body style={{ margin: 0, background: '#FAF6EC', color: '#12231B', fontFamily: 'system-ui, sans-serif' }}>
+        <main
+          style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+          }}
+        >
+          <div
+            style={{
+              maxWidth: '480px',
+              width: '100%',
+              background: '#FFFFFF',
+              border: '1px solid #E6DFCC',
+              borderRadius: '16px',
+              padding: '32px',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ fontSize: '28px', lineHeight: 1 }} aria-hidden="true">
+              <AlertTriangle style={{ margin: '0 auto', color: '#C77D0A' }} />
+            </div>
+            <h1 style={{ marginTop: '16px', fontSize: '22px' }}>Something went wrong</h1>
+            <p style={{ marginTop: '8px', fontSize: '14px', lineHeight: 1.6, color: '#3C4A42' }}>
+              The page could not load. Try again, or open BII LocalFinder from the start.
+            </p>
+            <div style={{ marginTop: '24px', display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={reset}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: '#0F3D2E',
+                  color: '#FFFFFF',
+                  border: 0,
+                  borderRadius: '12px',
+                  padding: '10px 16px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <RefreshCw size={16} aria-hidden="true" /> Try again
+              </button>
+              <a
+                href="/"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  border: '1px solid #E6DFCC',
+                  borderRadius: '12px',
+                  padding: '10px 16px',
+                  fontWeight: 700,
+                  color: '#0F3D2E',
+                  textDecoration: 'none',
+                }}
+              >
+                Go home
+              </a>
+            </div>
+          </div>
+        </main>
+      </body>
+    </html>
+  );
+}

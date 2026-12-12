@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Chip } from '@/src/components/ui/Chip';
 import { SearchBar } from '@/src/components/ui/SearchBar';
+import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 
@@ -17,8 +18,8 @@ export function SearchableChips({
   onSelect,
   onClear,
   clearLabel,
-  placeholder = 'Search…',
-  emptyLabel = 'No matches found.',
+  placeholder,
+  emptyLabel,
   disabled = false,
 }: {
   options: SearchableChipOption[];
@@ -30,6 +31,7 @@ export function SearchableChips({
   emptyLabel?: string;
   disabled?: boolean;
 }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
   const filtered = useMemo(() => {
@@ -40,7 +42,7 @@ export function SearchableChips({
 
   return (
     <View style={styles.container}>
-      <SearchBar value={query} onChangeText={setQuery} placeholder={placeholder} />
+      <SearchBar value={query} onChangeText={setQuery} placeholder={placeholder ?? t('common.search')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {onClear && clearLabel ? (
           <Chip label={clearLabel} selected={selectedIds.length === 0} disabled={disabled} onPress={onClear} />
@@ -56,7 +58,7 @@ export function SearchableChips({
         ))}
       </ScrollView>
       {!filtered.length ? (
-        <Text style={[typography.caption, { color: colors.textMuted }]}>{emptyLabel}</Text>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>{emptyLabel ?? t('ui.no-matches-found')}</Text>
       ) : null}
     </View>
   );

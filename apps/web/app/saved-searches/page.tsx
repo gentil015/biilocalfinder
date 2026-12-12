@@ -11,15 +11,18 @@ export default function SavedSearchesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = () =>
-    savedSearchesApi
+  const load = () => {
+    setLoading(true);
+    setError(null);
+    return savedSearchesApi
       .list()
       .then(setItems)
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load your saved searches'))
       .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    load();
+    void load();
   }, []);
 
   async function remove(id: string) {
@@ -47,9 +50,12 @@ export default function SavedSearchesPage() {
       {loading && <LoadingBlock label="Loading your saved searches…" />}
 
       {error && (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-error mb-4 flex flex-wrap items-center gap-3" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          <span className="flex-1">{error}</span>
+          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm shrink-0">
+            Try again
+          </button>
         </div>
       )}
 
@@ -69,9 +75,18 @@ export default function SavedSearchesPage() {
       <ul className="space-y-3">
         {items.map((s) => {
           const facets = [s.category?.name, s.service?.name, s.city, s.verifiedOnly ? 'Verified only' : null].filter(Boolean);
-          // The search screen only reads `q` from the URL, so a re-run has to
-          // come back as a text query — the facets above are what we saved.
-          const rerun = s.service?.name ?? s.category?.name ?? s.city;
+          // Re-run every facet we saved, not just one word: the search screen
+          // reads serviceId/categoryId/location/verifiedOnly/maxPrice from the
+          // URL, so restoring them keeps the rerun as narrow as the original.
+          const rerunParams = new URLSearchParams();
+          const rerunText = s.service?.name ?? s.city ?? s.category?.name;
+          if (rerunText) rerunParams.set('q', rerunText);
+          if (s.serviceId) rerunParams.set('serviceId', s.serviceId);
+          if (s.categoryId) rerunParams.set('categoryId', s.categoryId);
+          if (s.city) rerunParams.set('location', s.city);
+          if (s.verifiedOnly) rerunParams.set('verifiedOnly', '1');
+          if (s.maxPrice) rerunParams.set('maxPrice', String(s.maxPrice));
+          const rerun = rerunParams.toString() ? `/search?${rerunParams.toString()}` : null;
 
           return (
             <li key={s.id} className="surface-card flex flex-wrap items-center gap-4 p-4 sm:p-5">
@@ -85,7 +100,7 @@ export default function SavedSearchesPage() {
               <div className="flex shrink-0 items-center gap-2">
                 {rerun && (
                   <Link
-                    href={`/search?q=${encodeURIComponent(rerun)}`}
+                    href={rerun}
                     className="btn-secondary btn-sm"
                     aria-label={`Run ${s.name} again`}
                   >

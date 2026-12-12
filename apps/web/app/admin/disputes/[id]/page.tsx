@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertCircle, Gavel, Paperclip, MessagesSquare, Scale } from 'lucide-react';
 import { disputesApi, adminDisputesApi, ApiError } from '@/lib/api';
@@ -35,11 +35,20 @@ export default function AdminDisputeDetailPage() {
   const [resolutionType, setResolutionType] = useState(RESOLUTION_TYPES[0].value);
   const [resolution, setResolution] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const load = () => disputesApi.getOne(id).then(setDispute).finally(() => setLoading(false));
-  useEffect(() => {
-    load();
+  const load = useCallback(() => {
+    setLoadFailed(false);
+    return disputesApi
+      .getOne(id)
+      .then(setDispute)
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
   }, [id]);
+  useEffect(() => {
+    void load();
+  }, [load, reloadKey]);
 
   async function review() {
     setBusy(true);
@@ -74,7 +83,29 @@ export default function AdminDisputeDetailPage() {
       </main>
     );
   }
-  if (!dispute) return null;
+  if (!dispute) {
+    return (
+      <main className="page-workspace py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title="Could not load this dispute"
+          body="Check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadKey((key) => key + 1);
+              }}
+              className="btn-primary btn-sm"
+            >
+              Try again
+            </button>
+          }
+        />
+      </main>
+    );
+  }
 
   const canReview = dispute.status === 'OPEN' || dispute.status === 'RESPONDED';
   const canResolve = dispute.status === 'UNDER_REVIEW';

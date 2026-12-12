@@ -24,15 +24,7 @@ const verification_constants_1 = require("./verification.constants");
 const verification_service_1 = require("./verification.service");
 const contact_verification_service_1 = require("./contact-verification.service");
 const verification_sweep_processor_1 = require("./verification-sweep.processor");
-const otp_sender_1 = require("./otp-sender");
-const waapi_otp_sender_1 = require("./waapi-otp-sender");
 const verification_controller_1 = require("./verification.controller");
-function getOtpSender() {
-    if (process.env.WAAPI_API_KEY || process.env.WA_API_KEY) {
-        return waapi_otp_sender_1.WaapiOtpSender;
-    }
-    return otp_sender_1.LoggingOtpSender;
-}
 let VerificationModule = VerificationModule_1 = class VerificationModule {
     constructor(queue) {
         this.queue = queue;
@@ -61,8 +53,6 @@ exports.VerificationModule = VerificationModule = VerificationModule_1 = __decor
             verification_service_1.VerificationService,
             contact_verification_service_1.ContactVerificationService,
             verification_sweep_processor_1.VerificationSweepProcessor,
-            waapi_otp_sender_1.WaapiOtpSender,
-            { provide: otp_sender_1.OTP_SENDER, useClass: getOtpSender() },
         ],
         exports: [verification_service_1.VerificationService],
     }),

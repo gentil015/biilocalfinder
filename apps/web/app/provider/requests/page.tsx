@@ -42,20 +42,23 @@ function sectionFor(request: any): RequestSection {
 }
 
 export default function IncomingRequestsPage() {
-  const { t, formats } = useI18n();
+  const { t, formats, translateMessage: tr } = useI18n();
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
+    setError(null);
     requestsApi
       .incoming()
       .then(setRequests)
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t('provider.requests.error')))
       .finally(() => setLoading(false));
-  }, [t]);
+  }, [t, reloadKey]);
 
   async function decline(id: string) {
     if (decliningId) return;
@@ -89,7 +92,16 @@ export default function IncomingRequestsPage() {
       {error && (
         <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          <div>
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm mt-2"
+            >
+              {tr('Try again')}
+            </button>
+          </div>
         </div>
       )}
 

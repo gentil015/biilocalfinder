@@ -16,13 +16,15 @@ interface NotificationItem {
   title: string;
   body: string | null;
   data: Record<string, unknown> | null;
+  actionUrl?: string | null;
+  actionLabel?: string | null;
   readAt: string | null;
   createdAt: string;
 }
 
 export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right' }) {
   const { translateMessage: tr, formats } = useI18n();
-  const { isProvider } = useSession();
+  const { isProvider, isAdmin } = useSession();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
@@ -150,7 +152,7 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
           ) : (
             <ul className="max-h-96 divide-y divide-ink-100 overflow-y-auto">
               {items.map((n) => {
-                const href = notificationHref(n, isProvider);
+                const href = notificationHref(n, isProvider, isAdmin);
                 const content = (
                   <>
                     <p className="text-sm font-semibold text-ink-900">{tr(n.title)}</p>

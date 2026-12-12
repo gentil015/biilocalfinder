@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, ExternalLink, Flag, MessageSquareWarning, ShieldAlert, User, Check } from 'lucide-react';
 import { adminReportsApi, ApiError } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
@@ -103,17 +103,25 @@ export default function AdminReportsPage() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [resolution, setResolution] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const load = () =>
-    adminReportsApi
-      .list({ status })
-      .then(setData)
-      .finally(() => setLoading(false));
+  const load = useCallback(
+    () => {
+      setLoadError(false);
+      return adminReportsApi
+        .list({ status })
+        .then(setData)
+        .catch(() => setLoadError(true))
+        .finally(() => setLoading(false));
+    },
+    [status],
+  );
 
   useEffect(() => {
     setLoading(true);
-    load();
-  }, [status]);
+    void load();
+  }, [load, reloadKey]);
 
   async function toggleExpanded(id: string) {
     if (expanded === id) {
@@ -196,7 +204,23 @@ export default function AdminReportsPage() {
 
       {loading && <LoadingBlock label="Loading reports…" />}
 
-      {!loading && items.length === 0 && (
+      {!loading && loadError && (
+        <div className="alert alert-error" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p>Could not load reports. Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm mt-2"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!loading && !loadError && items.length === 0 && (
         <EmptyState
           icon={Flag}
           title={`Nothing ${statusLabel(status)}`}

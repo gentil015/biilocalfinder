@@ -32,7 +32,15 @@ import { providerOnboardingFormSchema } from '@/src/utils/validation';
 type Values = z.infer<typeof providerOnboardingFormSchema>;
 type NoticeState = { message: string; tone: NoticeTone } | null;
 
-const providerTypes: Values['providerType'][] = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
+const providerTypes: Values['providerType'][] = [
+  'INDIVIDUAL',
+  'TEAM',
+  'BUSINESS',
+  'AGENCY',
+  'FREELANCER',
+  'TECHNICIAN',
+  'MOBILE_SERVICE',
+];
 
 export default function ProviderOnboardingScreen() {
   const { t } = useI18n();

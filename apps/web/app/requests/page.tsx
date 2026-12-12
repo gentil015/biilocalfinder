@@ -10,18 +10,27 @@ import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { formatServiceTitle } from '@/lib/format';
 
 export default function MyRequestsPage() {
-  const { t } = useI18n();
+  const { t, translateMessage } = useI18n();
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
     requestsApi
       .mine()
-      .then(setRequests)
-      .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t('requests.list.error')))
-      .finally(() => setLoading(false));
-  }, [t]);
+      .then((data) => !cancelled && setRequests(data))
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof ApiError ? err.message : t('requests.list.error'));
+      })
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [t, reloadKey]);
 
   return (
     <main className="page-narrow py-6 md:py-8">
@@ -39,9 +48,16 @@ export default function MyRequestsPage() {
       {loading && <LoadingBlock label={t('requests.list.loading')} />}
 
       {error && (
-        <div className="alert alert-error">
+        <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="shrink-0 rounded-lg border border-danger-200 bg-surface px-3 py-1.5 text-xs font-bold text-danger-700 transition hover:bg-danger-50"
+          >
+            {translateMessage('Try again')}
+          </button>
         </div>
       )}
 

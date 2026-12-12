@@ -2,7 +2,7 @@ import { apiRequest } from '../client';
 import type { AuthTokens } from '@/src/types/api';
 
 export interface RegisterDto {
-  email: string;
+  email?: string;
   password: string;
   firstName: string;
   lastName: string;
@@ -14,7 +14,9 @@ export interface RegisterDto {
 }
 
 export interface LoginDto {
-  email: string;
+  email?: string;
+  phone?: string;
+  countryCode?: string;
   password: string;
 }
 

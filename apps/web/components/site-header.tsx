@@ -9,6 +9,7 @@ import { BackButton, useCanGoBack } from '@/components/back-button';
 import { useAuth, useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { NotificationBell } from '@/components/notification-bell';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 import { ThemeSegmentedControl, ThemeToggle } from '@/components/theme-toggle';
 
 type NavLink = { href: string; label: string; description?: string };
@@ -42,15 +43,7 @@ export function SiteHeader() {
 
   const links = navLinks(!!user);
   const close = () => setMenuOpen(false);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [menuOpen]);
+  const menuRef = useDialogA11y<HTMLDivElement>(menuOpen, close);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -196,7 +189,11 @@ export function SiteHeader() {
             aria-label="Close menu"
             onClick={close}
           />
-          <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-3xl border-t border-ink-200 bg-surface shadow-2xl animate-slide-up-sheet">
+          <div
+            ref={menuRef}
+            tabIndex={-1}
+            className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-3xl border-t border-ink-200 bg-surface shadow-2xl outline-none animate-slide-up-sheet"
+          >
             <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-ink-300" aria-hidden="true" />
             <div className="flex items-center justify-between px-5 pb-2 pt-3">
               <p className="text-sm font-bold text-ink-950">{tr('Menu')}</p>

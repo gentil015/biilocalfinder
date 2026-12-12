@@ -9,10 +9,34 @@ const enabled = process.env.NEXT_PUBLIC_FEATURE_GLOBAL_LANDING === 'true';
 export default function GlobalPage() {
   if (!enabled) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-16">
-        <h1 className="text-3xl font-bold">Global access is coming soon</h1>
-        <p className="mt-4 text-ink-600">BII LocalFinder is expanding carefully. Rwanda remains fully live today.</p>
-        <Link className="mt-6 inline-block rounded-xl bg-[#0F3D2E] px-5 py-3 text-white" href="/register">Create an account</Link>
+      <main className="bg-canvas">
+        <section className="page-narrow py-12 sm:py-16">
+          <p className="eyebrow">BII LocalFinder</p>
+          <h1 className="page-title mt-3">Rwanda is live. Your country is next.</h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-600">
+            BII LocalFinder is expanding one city at a time, so every new area opens with real,
+            verified providers. Rwanda is fully live today. Join the waitlist and we will email
+            you when providers near you are ready.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/search" className="btn-primary">Find a service in Rwanda</Link>
+            <Link href="/register" className="btn-secondary">Create an account</Link>
+          </div>
+
+          <div id="waitlist" className="mt-10 scroll-mt-24 rounded-2xl border border-ink-200 bg-surface p-5 shadow-xs sm:p-7">
+            <h2 className="card-title">Be first in your city</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-600">
+              Tell us where you are. We only email you when there is something real to share.
+            </p>
+            <GlobalWaitlistForm />
+          </div>
+
+          <p className="mt-8 text-sm text-ink-500">
+            Looking for work as a provider?{' '}
+            <Link href="/register?role=provider" className="text-link">Join as a provider</Link>{' '}
+            and set up your profile now — it will be ready when your area opens.
+          </p>
+        </section>
       </main>
     );
   }

@@ -312,7 +312,7 @@ export default function PersonalizationSettingsScreen() {
                         </Text>
                       </View>
                       <View
-                        accessibilityLabel={`Interest strength ${level} of 5`}
+                        accessibilityLabel={t('ui.interestStrength', { level })}
                         style={styles.strength}
                       >
                         {Array.from({ length: 5 }, (_, position) => (

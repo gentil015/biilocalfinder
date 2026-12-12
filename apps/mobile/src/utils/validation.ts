@@ -13,7 +13,7 @@ export const registerSchema = z
   .object({
     firstName: z.string().trim().min(2, 'Enter your first name'),
     lastName: z.string().trim().min(2, 'Enter your last name'),
-    email: emailSchema,
+    email: z.string().trim().toLowerCase().optional().or(z.literal('')),
     phone: z.string().trim().optional(),
     countryCode: z.string().trim().length(2).optional().default('RW'),
     password: passwordSchema,
@@ -21,11 +21,22 @@ export const registerSchema = z
     termsAccepted: z.literal(true),
   });
 
-export const registerFormSchema = registerSchema.extend({
-  termsAccepted: z.boolean().refine((value) => value, {
-    message: 'You must accept the terms to continue',
-  }),
-});
+export const registerFormSchema = registerSchema
+  .extend({
+    termsAccepted: z.boolean().refine((value) => value, {
+      message: 'You must accept the terms to continue',
+    }),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.email && !data.phone) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: 'Enter an email address or phone number' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['phone'], message: 'Enter an email address or phone number' });
+    }
+    if (data.email) {
+      const parsed = z.string().email().safeParse(data.email);
+      if (!parsed.success) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: 'Enter a valid email address' });
+    }
+  });
 
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
@@ -139,7 +150,7 @@ export const providerProfileSchema = z.object({
 });
 
 export const providerOnboardingFormSchema = z.object({
-  providerType: z.enum(['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY']),
+  providerType: z.enum(['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY', 'FREELANCER', 'TECHNICIAN', 'MOBILE_SERVICE']),
   businessName: z.string().trim().min(2, 'Enter a business or professional name'),
   bio: z.string().trim().max(4000).optional(),
   phone: z.string().trim().max(30).optional(),

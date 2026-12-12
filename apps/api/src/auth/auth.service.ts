@@ -68,9 +68,13 @@ export class AuthService {
 
     const countryCode = normalizeCountryCode((dto as any).countryCode ?? DEFAULT_COUNTRY_CODE);
     const phone = normalizePhone(dto.phone, countryCode);
+    const email = dto.email?.trim().toLowerCase() || undefined;
+    if (!email && !phone) {
+      throw new BadRequestException('Enter an email address or phone number');
+    }
 
     const existing = await this.prisma.user.findFirst({
-      where: { OR: [{ email: dto.email }, ...(phone ? [{ phone }] : [])] },
+      where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
     });
     if (existing) {
       throw new ConflictException('Email or phone already registered');
@@ -88,7 +92,7 @@ export class AuthService {
       user = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
         const created = await tx.user.create({
           data: {
-            email: dto.email,
+            email,
             phone,
             passwordHash,
             firstName: dto.firstName,
@@ -172,7 +176,13 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, deviceName = 'a new device') {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const countryCode = normalizeCountryCode(dto.countryCode ?? DEFAULT_COUNTRY_CODE);
+    const phone = dto.phone ? normalizePhone(dto.phone, countryCode) : undefined;
+    const email = dto.email?.trim().toLowerCase();
+    if (!email && !phone) throw new UnauthorizedException('Invalid credentials');
+    const user = email
+      ? await this.prisma.user.findUnique({ where: { email } })
+      : await this.prisma.user.findFirst({ where: { phone } });
     if (!user || !user.passwordHash) throw new UnauthorizedException('Invalid credentials');
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
@@ -600,7 +610,8 @@ export class AuthService {
     if (suspension) throw new UnauthorizedException('Account access is temporarily restricted');
   }
 
-  private async acceptPendingInvites(tx: Prisma.TransactionClient, userId: string, email: string) {
+  private async acceptPendingInvites(tx: Prisma.TransactionClient, userId: string, email: string | null) {
+    if (!email) return;
     const pendingInvites = await tx.workspaceInvitation.findMany({
       where: { email: email.toLowerCase(), acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
       select: { workspaceId: true, role: true },
@@ -776,7 +787,7 @@ export class AuthService {
     return { success: true };
   }
 
-  private async issueTokens(userId: string, email: string, role: string) {
+  private async issueTokens(userId: string, email: string | null, role: string) {
     const accessToken = this.jwt.sign(
       { sub: userId, email, role },
       { secret: process.env.JWT_SECRET, expiresIn: ACCESS_EXPIRES_IN },

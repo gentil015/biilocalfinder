@@ -321,11 +321,29 @@ export interface ProviderSearchResponse {
   limit: number;
 }
 
+export interface GeocodeResult {
+  label: string;
+  latitude: number;
+  longitude: number;
+  city?: string;
+  country?: string;
+}
+
+export const locationsApi = {
+  /**
+   * Public geocoding used by the homepage search. The API already exposes
+   * `/locations/search`; this wrapper turns the free-text "where" field into
+   * coordinates so it actually narrows results instead of being display-only.
+   * Returns an empty list when nothing matches — callers must say so.
+   */
+  search: (query: string) =>
+    request<GeocodeResult[]>(`/locations/search?q=${encodeURIComponent(query)}`),
+};
+
 export const searchApi = {
   // `attributes` is the one nested param: attribute filters travel as
   // attributes[slug]=value (see below); everything else is flat.
-  providers: (params: Record<string, string | number | boolean | Record<string, string> | undefined>) => {
-    const qs = new URLSearchParams();
+  providers: (params: Record<string, string | number | boolean | Record<string, string> | undefined>) => {    const qs = new URLSearchParams();
     if (!params.countryCode) params.countryCode = 'RW';
     Object.entries(params).forEach(([k, v]) => {
       // Nested attribute filters → attributes[slug]=value, the shape
@@ -728,6 +746,20 @@ export interface AdminSubscriptionsPage {
     billingIssues: number;
   };
 }
+
+export const aiApi = {
+  status: () => request<any>('/ai/status'),
+  providerDescription: (data: any) => authRequest<any>('/ai/provider/description', { method: 'POST', body: JSON.stringify(data) }),
+  providerProfileTips: () => authRequest<any>('/ai/provider/profile-tips', { method: 'POST' }),
+  providerReplyDraft: (data: any) => authRequest<any>('/ai/provider/reply-draft', { method: 'POST', body: JSON.stringify(data) }),
+  providerQuoteDraft: (data: any) => authRequest<any>('/ai/provider/quote-draft', { method: 'POST', body: JSON.stringify(data) }),
+  providerBusinessInsights: () => authRequest<any>('/ai/provider/business-insights'),
+  translate: (data: { text: string; targetLanguage: string; sourceLanguage?: string }) =>
+    authRequest<any>('/ai/translate', { method: 'POST', body: JSON.stringify(data) }),
+  adminSettings: () => authRequest<any>('/admin/ai/settings'),
+  adminUpdateSettings: (data: any) => authRequest<any>('/admin/ai/settings', { method: 'PATCH', body: JSON.stringify(data) }),
+  adminUsage: (days = 30) => authRequest<any>(`/admin/ai/usage?days=${days}`),
+};
 
 export const adminApi = {
   dashboard: () => authRequest<AdminDashboardStats>('/admin/dashboard'),
@@ -1338,7 +1370,7 @@ export const subscriptionsApi = {
   paymentHistory: () => authRequest<any[]>('/payments/history'),
 };
 
-export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY';
+export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY' | 'FREELANCER' | 'TECHNICIAN' | 'MOBILE_SERVICE';
 export type ProviderOnboardingStep =
   | 'TYPE_SELECTION'
   | 'PROFILE_DETAILS'
@@ -1362,7 +1394,7 @@ export interface ProviderOnboardingState {
   hasActiveOffering: boolean;
   teamMembers: { id: string; name: string | null; email: string | null; phone: string | null; role: string | null }[];
   accountPhone: string | null;
-  accountEmail: string;
+  accountEmail: string | null;
   accountAvatarUrl: string | null;
 }
 
@@ -1954,7 +1986,7 @@ export type GoogleLinkStatus = {
 
 export const authApi = {
   register: (data: {
-    email: string;
+    email?: string;
     password: string;
     firstName: string;
     lastName: string;

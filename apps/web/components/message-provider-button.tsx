@@ -34,7 +34,10 @@ export function MessageProviderButton({
   async function launch() {
     if (loading || pending) return;
     if (!user) {
-      router.push('/login');
+      // Send the visitor back to this profile after signing in instead of
+      // dropping them on the home page with no memory of what they wanted.
+      const current = `${window.location.pathname}${window.location.search}`;
+      router.push(`/login?next=${encodeURIComponent(current)}`);
       return;
     }
 

@@ -20,6 +20,13 @@ import { RequestJourney } from '@/components/request-journey';
 import { EmptyState, PageHeader, Panel, Skeleton } from '@/components/ui/page';
 import { BackButton } from '@/components/back-button';
 
+/** Parse a `YYYY-MM-DD` value as a local calendar date, not UTC midnight. */
+function localDateFromIso(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return new Date(value);
+  return new Date(year, month - 1, day);
+}
+
 export default function RequestDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -65,7 +72,7 @@ export default function RequestDetailPage() {
     );
   }
 
-  if (error || !request) {
+  if (!request) {
     return (
       <main className="page-narrow py-8">
         <EmptyState
@@ -73,9 +80,22 @@ export default function RequestDetailPage() {
           title="We couldn't load this request"
           body={error ?? 'Not found'}
           action={
-            <Link href="/requests" className="btn-secondary btn-sm">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to requests
-            </Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setError(null);
+                  void load();
+                }}
+                className="btn-primary btn-sm"
+              >
+                Try again
+              </button>
+              <Link href="/requests" className="btn-secondary btn-sm">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to requests
+              </Link>
+            </div>
           }
         />
       </main>
@@ -93,7 +113,10 @@ export default function RequestDetailPage() {
     setError(null);
     requestsApi
       .setPrivacy(id, !request.isPublic)
-      .then((updated) => setRequest(updated))
+      .then((updated) => {
+        setError(null);
+        setRequest(updated);
+      })
       .catch((err: unknown) =>
         setError(err instanceof ApiError ? err.message : 'Could not update privacy'),
       )
@@ -103,6 +126,12 @@ export default function RequestDetailPage() {
   return (
     <main className="page-narrow py-8">
       <BackButton variant="link" label="All requests" fallbackHref="/requests" />
+
+      {error && (
+        <div className="alert alert-error mt-4" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -178,7 +207,7 @@ export default function RequestDetailPage() {
                 <div>
                   <p className="text-xs text-ink-500">Preferred</p>
                   <p className="text-sm font-semibold text-ink-900">
-                    {new Date(request.preferredDate).toLocaleDateString()}
+                    {localDateFromIso(request.preferredDate).toLocaleDateString()}
                     {request.preferredTime && (
                       <span className="ml-1.5 font-normal text-ink-500">
                         at <Clock className="inline h-3 w-3" aria-hidden="true" /> {request.preferredTime}

@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   UserCog,
   Users,
+  Bot,
   type LucideIcon,
 } from 'lucide-react';
 import { adminApi, type AdminDashboardStats } from '@/lib/api';
@@ -97,6 +98,12 @@ const QUEUES: { href: string; label: string; description: string; icon: LucideIc
     label: 'Personalization',
     description: 'Tune the ranking weights that decide which providers surface first.',
     icon: SlidersHorizontal,
+  },
+  {
+    href: '/admin/ai',
+    label: 'AI management',
+    description: 'Control AI features, provider availability, usage and safety limits.',
+    icon: Bot,
   },
 ];
 

@@ -28,6 +28,8 @@ import { adminApi, ApiError, type AdminProviderDetail, type AdminUserDetail } fr
 import { BackButton } from '@/components/back-button';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState, LoadingBlock, PageHeader, Panel, StatCard } from '@/components/ui/page';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { usePrompt } from '@/components/ui/prompt-dialog';
 
 const PROVIDER_TYPES = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
 
@@ -246,6 +248,7 @@ function ProviderCard({
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<'verify' | 'unverify' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { prompt, dialog } = usePrompt();
 
   const pendingVerification = provider.verifications.find((record: any) => record.status === 'PENDING');
   const latestVerification = pendingVerification ?? provider.verifications[0];
@@ -268,18 +271,18 @@ function ProviderCard({
   }
 
   async function unverify() {
-    const reason = window.prompt(
-      `Why are you removing the verification badge from ${provider.businessName}? The provider will see this.`,
-    );
-    if (reason === null) return;
-    if (reason.trim().length < 5) {
-      setError('Give a reason of at least 5 characters.');
-      return;
-    }
+    const reason = await prompt({
+      title: 'Remove verification?',
+      body: `The provider will see your reason, so explain what needs fixing before they can be verified again.`,
+      label: `Why are you removing the badge from ${provider.businessName}?`,
+      confirmLabel: 'Remove verification',
+      minLength: 5,
+    });
+    if (!reason) return;
     setBusy('unverify');
     setError(null);
     try {
-      await adminApi.unverifyProvider(provider.id, reason.trim());
+      await adminApi.unverifyProvider(provider.id, reason);
       onNotice(`${provider.businessName} is no longer verified.`);
       onChanged();
     } catch (err) {
@@ -516,6 +519,8 @@ function ProviderCard({
           </div>
         </Panel>
       )}
+
+      {dialog}
     </div>
   );
 }
@@ -523,6 +528,7 @@ function ProviderCard({
 export default function AdminUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { confirm, dialog } = useConfirm();
   const [data, setData] = useState<AdminUserDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -560,11 +566,14 @@ export default function AdminUserDetailPage() {
   async function changeStatus() {
     if (!data) return;
     const nextStatus = data.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
-    if (
-      nextStatus === 'SUSPENDED' &&
-      !window.confirm(`Suspend ${data.firstName} ${data.lastName}? They will lose access to their account.`)
-    ) {
-      return;
+    if (nextStatus === 'SUSPENDED') {
+      const ok = await confirm({
+        title: `Suspend ${data.firstName} ${data.lastName}?`,
+        body: 'They will lose access to their account until you reactivate it.',
+        confirmLabel: 'Suspend account',
+        destructive: true,
+      });
+      if (!ok) return;
     }
     setBusy('status');
     setError(null);
@@ -584,14 +593,18 @@ export default function AdminUserDetailPage() {
 
   async function deleteAccount() {
     if (!data) return;
-    const typed = window.prompt(
-      `Deleting deactivates the account and removes personal details, while keeping booking and payment history. Type the account email to confirm:\n${data.email}`,
-    );
-    if (typed === null) return;
-    if (typed.trim().toLowerCase() !== data.email.toLowerCase()) {
-      setError('The email did not match, so nothing was deleted.');
-      return;
-    }
+    const ok = await confirm({
+      title: 'Delete this account?',
+      body: `Deleting deactivates the account and removes personal details, while keeping booking and payment history. This cannot be undone. Type ${data.email} to confirm.`,
+      confirmLabel: 'Delete account',
+      destructive: true,
+      requireText: {
+        label: 'Account email',
+        expected: data.email,
+        hint: 'Type the exact email shown on this account.',
+      },
+    });
+    if (!ok) return;
     setBusy('delete');
     setError(null);
     setNotice(null);
@@ -858,6 +871,7 @@ export default function AdminUserDetailPage() {
           </Panel>
         </div>
       </div>
+      {dialog}
     </main>
   );
 }

@@ -3,6 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   BadgeCheck,
   Building2,
   CheckCircle2,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { verificationApi, providersApi, ApiError } from '@/lib/api';
 import { ContactVerificationPanel } from '@/components/contact-verification-panel';
-import { PageHeader, Panel, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, LoadingBlock, EmptyState } from '@/components/ui/page';
 import { ProviderProfileNav } from '@/components/provider-profile-nav';
 
 const IDENTITY_DOC_OPTIONS = [
@@ -186,7 +187,15 @@ export default function ProviderVerificationPage() {
   const { translateMessage: tr } = useI18n();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const refresh = () => verificationApi.myStatus().then(setData).finally(() => setLoading(false));
+  const [loadError, setLoadError] = useState(false);
+  const refresh = () => {
+    setLoadError(false);
+    return verificationApi
+      .myStatus()
+      .then(setData)
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     refresh();
@@ -198,7 +207,28 @@ export default function ProviderVerificationPage() {
         <LoadingBlock label={tr("Loading verification status…")} />
       </main>
     );
-  if (!data) return null;
+  if (loadError || !data)
+    return (
+      <main className="page-narrow py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title={tr("We couldn’t load your verification status")}
+          body={tr("Check your connection and try again.")}
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void refresh();
+              }}
+              className="btn-primary btn-sm"
+            >
+              {tr("Try again")}
+            </button>
+          }
+        />
+      </main>
+    );
 
   const identity = data.records.find((r: any) => r.type === 'IDENTITY' && !r.offering);
   const business = data.records.find((r: any) => r.type === 'BUSINESS' && !r.offering);

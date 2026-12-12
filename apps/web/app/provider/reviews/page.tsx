@@ -1,7 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/locale-provider';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Star, BadgeCheck, AlertCircle } from 'lucide-react';
 import { reviewsApi, ApiError } from '@/lib/api';
@@ -16,17 +16,26 @@ export default function ProviderReviewsPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const load = () =>
-    reviewsApi
-      .mine({ unanswered: unansweredOnly })
-      .then(setData)
-      .finally(() => setLoading(false));
+  const load = useCallback(
+    () => {
+      setLoadError(null);
+      return reviewsApi
+        .mine({ unanswered: unansweredOnly })
+        .then(setData)
+        .catch((err: unknown) =>
+          setLoadError(err instanceof ApiError ? err.message : 'Could not load your reviews'),
+        )
+        .finally(() => setLoading(false));
+    },
+    [unansweredOnly],
+  );
 
   useEffect(() => {
     setLoading(true);
-    load();
-  }, [unansweredOnly]);
+    void load();
+  }, [load]);
 
   async function respond(reviewId: string) {
     const text = (drafts[reviewId] ?? '').trim();
@@ -73,7 +82,26 @@ export default function ProviderReviewsPage() {
         </div>
       )}
 
-      {!loading && !error && data?.items?.length === 0 && (
+      {loadError && (
+        <div className="alert alert-error mb-4" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p>{tr(loadError)}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void load();
+              }}
+              className="btn-secondary btn-sm mt-2"
+            >
+              {tr('Try again')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!loading && !error && !loadError && data?.items?.length === 0 && (
         <EmptyState
           icon={Star}
           title={tr("No reviews yet")}

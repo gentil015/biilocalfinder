@@ -115,7 +115,7 @@ export default function ServiceDetailScreen() {
                 icon={<Tag size={15} color={colors.primaryDark} />}
                 label={
                   service.data.startingPrice != null
-                    ? `From ${money(service.data.startingPrice, service.data.currency)}`
+                    ? t('pricing.fromAmount', { amount: money(service.data.startingPrice, service.data.currency) })
                     : t("ui.quotes-on-request")
                 }
               />

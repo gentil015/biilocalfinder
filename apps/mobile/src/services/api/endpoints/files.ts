@@ -3,15 +3,24 @@ import { apiRequest } from '../client';
 export interface PickedFile {
   uri: string;
   name?: string | null;
+  fileName?: string | null;
   type?: string | null;
+  mimeType?: string | null;
 }
 
 function toForm(file: PickedFile): FormData {
   const form = new FormData();
+  const name = file.name ?? file.fileName ?? file.uri.split('/').pop() ?? 'upload.jpg';
+  const lowerName = name.toLowerCase();
+  const mimeType = file.mimeType ?? file.type ?? (
+    lowerName.endsWith('.png') ? 'image/png'
+      : lowerName.endsWith('.webp') ? 'image/webp'
+        : 'image/jpeg'
+  );
   form.append('file', {
     uri: file.uri,
-    name: file.name ?? file.uri.split('/').pop() ?? 'upload.jpg',
-    type: file.type ?? 'image/jpeg',
+    name,
+    type: mimeType,
   } as unknown as Blob);
   return form;
 }

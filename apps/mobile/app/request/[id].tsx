@@ -120,7 +120,7 @@ export default function RequestDetailScreen() {
   const canCancel = !['CANCELLED', 'BOOKED', 'EXPIRED'].includes(data.status);
   const quoteCount = quotes.data?.length ?? 0;
   const locationLabel = data.location?.label ?? data.location?.city ?? data.locationNote;
-  const requestDate = `${formatDate(data.preferredDate)}${data.preferredTime ? ` · ${data.preferredTime}` : ''}`;
+  const requestDate = `${formatDate(data.preferredDate, t('request.noDate'))}${data.preferredTime ? ` · ${data.preferredTime}` : ''}`;
   const heroPhoto = images.find((image) => image.uri)?.uri;
   const heroImage = heroPhoto
     ? { uri: heroPhoto }
@@ -165,7 +165,7 @@ export default function RequestDetailScreen() {
           </View>
 
           <View style={styles.heroStats}>
-            <HeroFact label={t("ui.budget")} value={formatMoney(data.budgetMax ?? data.budgetMin)} />
+            <HeroFact label={t("ui.budget")} value={formatMoney(data.budgetMax ?? data.budgetMin, undefined, t('common.priceOnRequest'))} />
             <HeroFact label={t("ui.quotes")} value={String(quoteCount)} />
             <HeroFact label={t("ui.visibility")} value={data.isPublic ? t("ui.public") : t("ui.private")} />
           </View>

@@ -773,7 +773,7 @@ export default function ExploreScreen() {
                   />
                   <Pressable
                     accessibilityRole="checkbox"
-                    accessibilityLabel={`Add ${provider.businessName} to compare`}
+                    accessibilityLabel={`${t('ui.add-to-compare')}: ${provider.businessName}`}
                     accessibilityState={{ checked: selected }}
                     onPress={() => toggleCompare(provider.id)}
                     style={[styles.compareToggle, {

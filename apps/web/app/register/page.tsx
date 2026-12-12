@@ -40,7 +40,15 @@ const ROLES = [
 ];
 
 function countryByCodeSafe(code:string){return (COUNTRIES.find(c=>c.code===code)?.dialCode)||'+250';}
-function toE164(dial:string, phone:string){ const p=phone.trim(); if(!p) return undefined; if(p.startsWith('+')) return p.replace(/\\s+/g,''); const digits=p.replace(/\D/g,'').replace(/^0+/,''); return dial + digits; }
+function toE164(dial:string, phone:string){
+  const p = phone.trim();
+  if (!p) return undefined;
+  // Keep a leading "+" and strip every non-digit (spaces, dashes, brackets),
+  // otherwise "+250 788 123 456" reached the server with its spaces intact.
+  if (p.startsWith('+')) return `+${p.replace(/\D/g, '')}`;
+  const digits = p.replace(/\D/g, '').replace(/^0+/, '');
+  return `${dial}${digits}`;
+}
 
 function RegisterForm() {
   const { t } = useI18n();
@@ -57,12 +65,10 @@ function RegisterForm() {
     phone: '',
     countryCode: DEFAULT_COUNTRY,
     password: '',
-    confirmPassword: '',
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const justRegistered = useRef(false);
 
@@ -79,10 +85,6 @@ function RegisterForm() {
     e.preventDefault();
     setError(null);
 
-    if (form.password !== form.confirmPassword) {
-      setError(t('register.passwordMismatch'));
-      return;
-    }
     if (!termsAccepted) {
       setError(t('register.acceptTermsError'));
       return;
@@ -93,11 +95,13 @@ function RegisterForm() {
       const ref = new URLSearchParams(window.location.search).get('ref');
       const dial = countryByCodeSafe(form.countryCode || DEFAULT_COUNTRY);
       const phone = toE164(dial, form.phone);
-      if (phone && !/^\\+[1-9]\\d{7,14}$/.test(phone)) { setError('Enter a valid phone number for the selected country.'); return; }
+      if (phone && !/^\+[1-9]\d{7,14}$/.test(phone)) { setError('Enter a valid phone number for the selected country.'); return; }
+      const email = form.email.trim().toLowerCase() || undefined;
+      if (!email && !phone) { setError(t('register.contactRequired')); return; }
       const tokens = await authApi.register({
         firstName: form.firstName,
         lastName: form.lastName,
-        email: form.email,
+        email,
         phone,
         countryCode: form.countryCode || DEFAULT_COUNTRY,
         password: form.password,
@@ -237,7 +241,6 @@ function RegisterForm() {
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                 <input
                   id="email"
-                  required
                   type="email"
                   inputMode="email"
                   autoComplete="email"
@@ -291,33 +294,6 @@ function RegisterForm() {
                 </button>
               </div>
               <p className="mt-2 text-xs text-ink-400">{t('register.passwordSupport')}</p>
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="auth-label">{t('register.confirmPassword')}</label>
-              <div className="group relative">
-                <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
-                <input
-                  id="confirmPassword"
-                  required
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  minLength={8}
-                  placeholder={t('register.confirmPasswordPlaceholder')}
-                  value={form.confirmPassword}
-                  onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                  className="auth-input auth-input-with-toggle"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((v) => !v)}
-                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40"
-                  aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showConfirmPassword}
-                >
-                  {showConfirmPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-                </button>
-              </div>
             </div>
 
             <label className="flex items-start gap-3 rounded-2xl border border-ink-200/80 bg-ink-25/70 px-4 py-3.5 text-sm leading-relaxed text-ink-600">

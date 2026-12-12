@@ -173,15 +173,16 @@ export default function CustomerProfileScreen() {
         ) : (
           <>
             {editing ? (
-              <Card style={styles.editCard}>
+              <Card variant="elevated" style={[styles.editCard, elevation.subtle]}>
+                <SectionHeader title={t("ui.edit-profile")} />
                 <View style={styles.form}>
                   <FormInput label={t("ui.first-name")} control={control} name="firstName" />
                   <FormInput label={t("ui.last-name")} control={control} name="lastName" />
                   <FormInput label={t("ui.phone")} control={control} name="phone" keyboardType="phone-pad" />
                   <FormInput label={t("ui.bio")} control={control} name="bio" multiline numberOfLines={3} />
                   <View style={styles.actions}>
-                    <Button label={t("ui.save")} onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} />
-                    <Button label={t("messaging.cancel")} variant="secondary" onPress={() => setEditing(false)} />
+                    <Button label={t("ui.save")} onPress={handleSubmit((values) => save.mutate(values))} loading={save.isPending} fullWidth />
+                    <Button label={t("messaging.cancel")} variant="secondary" onPress={() => setEditing(false)} fullWidth />
                   </View>
                 </View>
               </Card>
@@ -290,9 +291,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   body: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.lg },
-  editCard: { borderColor: 'transparent' },
+  editCard: { borderColor: 'transparent', gap: spacing.md },
   form: { gap: spacing.md },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  actions: { gap: spacing.sm },
   menuGroup: { gap: 0, paddingVertical: spacing.xs },
   pressed: { opacity: 0.85 },
 });

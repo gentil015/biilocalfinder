@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
+import { useI18n } from '@/src/i18n';
 import type { MarketplaceCategory } from '@/src/constants/marketplace';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
@@ -14,11 +15,12 @@ export function MarketplaceCategoryCard({
   onPress: () => void;
   selected?: boolean;
 }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Explore ${category.name}`}
+      accessibilityLabel={`${t('ui.explore-categories')}: ${category.name}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { CircleCheck, CircleX, Info, X } from '@/src/components/icons';
+import { useI18n } from '@/src/i18n';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { hit, motion, radius, spacing, typography } from '@/src/theme/metrics';
@@ -72,6 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => void }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
@@ -93,16 +95,20 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
 
   return (
     <Animated.View
-      accessible
-      accessibilityRole="alert"
-      accessibilityLabel={toast.message}
+      accessibilityLiveRegion="polite"
       style={[
         styles.card,
         { opacity, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
         elevation.overlay,
       ]}
     >
-      <Pressable accessibilityRole="button" accessibilityLabel={`Dismiss: ${toast.message}`} onPress={onDismiss} style={styles.pressable}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={toast.message}
+        accessibilityHint={t('common.dismiss')}
+        onPress={onDismiss}
+        style={styles.pressable}
+      >
         <Icon size={18} color={foreground} />
         <Text style={[typography.small, { color: colors.text, flex: 1 }]}>{toast.message}</Text>
         <X size={16} color={colors.textMuted} />

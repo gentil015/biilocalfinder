@@ -1,6 +1,6 @@
 export type UserRole = 'CLIENT' | 'PROVIDER' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'PENDING_VERIFICATION';
-export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY';
+export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY' | 'FREELANCER' | 'TECHNICIAN' | 'MOBILE_SERVICE';
 export type WorkspaceRole = 'OWNER' | 'MANAGER' | 'MEMBER';
 export type VerificationStatus =
   | 'UNVERIFIED'
@@ -516,6 +516,8 @@ export interface NotificationItem {
   data?: Record<string, unknown> | null;
   readAt?: string | null;
   archivedAt?: string | null;
+  actionUrl?: string | null;
+  actionLabel?: string | null;
   createdAt: string;
 }
 

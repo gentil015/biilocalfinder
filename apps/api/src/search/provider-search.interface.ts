@@ -25,6 +25,7 @@ export interface ProviderSearchResultItem {
   latitude: number | null;
   longitude: number | null;
   score: number;
+  matchReasons?: string[];
 }
 
 export interface ProviderSearchResult {

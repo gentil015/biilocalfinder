@@ -21,6 +21,7 @@ import {
 } from '@/lib/api';
 import { PageHeader, Panel, EmptyState, LoadingBlock, StatCard } from '@/components/ui/page';
 import { ProviderProfileNav } from '@/components/provider-profile-nav';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   DEGREE_PROGRAMS,
   GENERAL_SKILLS,
@@ -68,6 +69,7 @@ function rangeLabel(item: ProviderEducation): string {
 
 export default function ProviderEducationPage() {
   const { translateMessage: tr } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const [items, setItems] = useState<ProviderEducation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -208,7 +210,13 @@ export default function ProviderEducationPage() {
   }
 
   async function onDelete(item: ProviderEducation) {
-    if (!window.confirm(`Remove "${item.school}" from your profile?`)) return;
+    const ok = await confirm({
+      title: 'Remove this education?',
+      body: `“${item.school}” will be removed from your public profile.`,
+      confirmLabel: 'Remove',
+      destructive: true,
+    });
+    if (!ok) return;
     setDeletingId(item.id);
     try {
       await professionalProfileApi.removeEducation(item.id);
@@ -521,6 +529,7 @@ export default function ProviderEducationPage() {
           ))}
         </div>
       )}
+      {dialog}
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  AlertCircle,
   BarChart3,
   CalendarClock,
   Clock,
@@ -15,6 +16,7 @@ import {
   Star,
   TrendingUp,
   UserCog,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { providerInsightsApi, providerOnboardingApi } from '@/lib/api';
@@ -35,6 +37,7 @@ interface ProviderInsights {
 
 const QUICK_LINKS: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
   { href: '/provider/profile', label: 'Your profile', hint: 'Edit what clients see', icon: UserCog },
+  { href: '/provider/ai', label: 'AI business tools', hint: 'Draft descriptions, replies and quotes', icon: Sparkles },
   { href: '/provider/requests', label: 'Incoming requests', hint: 'Quote work that matches your services', icon: Inbox },
   { href: '/bookings', label: 'Bookings', hint: 'Scheduled, active and completed work', icon: CalendarClock },
   { href: '/provider/portfolio', label: 'Portfolio', hint: 'Show clients your work', icon: ImageIcon },
@@ -86,6 +89,8 @@ export default function ProviderDashboardPage() {
   const [insights, setInsights] = useState<ProviderInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+  const [insightsError, setInsightsError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Resume onboarding automatically if it isn't finished yet — a provider
   // shouldn't be able to land on the dashboard mid-setup and wonder why
@@ -106,12 +111,17 @@ export default function ProviderDashboardPage() {
 
   useEffect(() => {
     if (checkingOnboarding) return;
+    setLoading(true);
+    setInsightsError(false);
     providerInsightsApi
       .get()
       .then(setInsights)
-      .catch(() => setInsights(null))
+      .catch(() => {
+        setInsights(null);
+        setInsightsError(true);
+      })
       .finally(() => setLoading(false));
-  }, [checkingOnboarding]);
+  }, [checkingOnboarding, reloadKey]);
 
   if (checkingOnboarding) {
     return (
@@ -162,6 +172,22 @@ export default function ProviderDashboardPage() {
       </div>
 
       {loading && <LoadingBlock label={tr("Loading insights…")} />}
+
+      {!loading && insightsError && (
+        <div className="alert alert-error mb-4" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+            <span>{tr("We couldn’t load your insights. Check your connection and try again.")}</span>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm"
+            >
+              {tr("Try again")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {!loading && showProfileGuidance && insights?.profileStrength && (
         <Panel

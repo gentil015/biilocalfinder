@@ -3,17 +3,20 @@
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus, AlertCircle } from 'lucide-react';
 import { ApiError, ProviderOnboardingState, ProviderType, providerOnboardingApi } from '@/lib/api';
 import { onboardingStepPath } from '@/lib/onboarding';
 import { OnboardingProgress } from '@/components/onboarding-progress';
-import { LoadingBlock } from '@/components/ui/page';
+import { EmptyState, LoadingBlock } from '@/components/ui/page';
 
 const LABELS: Record<ProviderType, { name: string; namePlaceholder: string; bio: string; photo: string }> = {
   INDIVIDUAL: { name: 'Full name', namePlaceholder: 'e.g. Jean-Paul Habimana', bio: 'Short professional bio', photo: 'Profile photo' },
   TEAM: { name: 'Team or group name', namePlaceholder: 'e.g. Kigali Cleaning Crew', bio: 'About your team', photo: 'Team logo or photo' },
   BUSINESS: { name: 'Registered business name', namePlaceholder: 'e.g. Amahoro Construction Ltd', bio: 'Business description', photo: 'Business logo' },
   AGENCY: { name: 'Agency name', namePlaceholder: 'e.g. Kigali Staffing Agency', bio: 'Agency description', photo: 'Agency logo' },
+  FREELANCER: { name: 'Professional or business name', namePlaceholder: 'e.g. Jean-Paul Photography', bio: 'Short professional bio', photo: 'Profile photo' },
+  TECHNICIAN: { name: 'Professional or business name', namePlaceholder: 'e.g. Kigali Technical Services', bio: 'About your technical services', photo: 'Profile photo or logo' },
+  MOBILE_SERVICE: { name: 'Business or professional name', namePlaceholder: 'e.g. Mobile Barber Kigali', bio: 'About your mobile service', photo: 'Profile photo or logo' },
 };
 
 export default function ProviderOnboardingProfilePage() {
@@ -34,8 +37,12 @@ export default function ProviderOnboardingProfilePage() {
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
+    setLoadError(false);
     providerOnboardingApi
       .getState()
       .then((s) => {
@@ -57,10 +64,14 @@ export default function ProviderOnboardingProfilePage() {
         });
       })
       .catch((err) => {
-        if (err instanceof ApiError && err.status === 401) router.replace('/login');
+        if (err instanceof ApiError && err.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        setLoadError(true);
       })
       .finally(() => setLoading(false));
-  }, [router]);
+  }, [router, reloadKey]);
 
   async function onLogoSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -110,13 +121,36 @@ export default function ProviderOnboardingProfilePage() {
     }
   }
 
-  if (loading || !state?.providerType) {
+  if (loading) {
     return (
       <main className="page-narrow py-6 md:py-8">
         <LoadingBlock label={tr("Loading your profile…")} />
       </main>
     );
   }
+
+  if (loadError) {
+    return (
+      <main className="page-narrow py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title={tr("We couldn’t load your profile")}
+          body={tr("Check your connection and try again.")}
+          action={
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-primary btn-sm"
+            >
+              {tr("Try again")}
+            </button>
+          }
+        />
+      </main>
+    );
+  }
+
+  if (!state?.providerType) return null;
 
   const labels = LABELS[state.providerType];
   const showRepresentative = state.providerType === 'BUSINESS' || state.providerType === 'AGENCY' || state.providerType === 'TEAM';

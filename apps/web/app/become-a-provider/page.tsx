@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@/components/locale-provider';
 import Link from 'next/link';
-import { CheckCircle2, Clock, Search, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Search, ShieldCheck, XCircle, AlertCircle } from 'lucide-react';
 import { ApiError, categoriesApi, providerApplicationsApi } from '@/lib/api';
 import { useSession } from '@/components/auth-provider';
-import { PageHeader, Panel, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, LoadingBlock, EmptyState } from '@/components/ui/page';
 
 const PROVIDER_TYPES = [
   {
@@ -56,6 +56,8 @@ export default function ApplyToBecomeProviderPage() {
   const [categories, setCategories] = useState<{ slug: string; name: string; group: string }[]>([]);
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [appsFailed, setAppsFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -88,12 +90,13 @@ export default function ApplyToBecomeProviderPage() {
       .tree()
       .then((tree) => setCategories(leafCategories(tree)))
       .catch(() => setCategories([]));
+    setAppsFailed(false);
     providerApplicationsApi
       .mine()
       .then(setApplications)
-      .catch(() => setApplications([]))
+      .catch(() => setAppsFailed(true))
       .finally(() => setLoading(false));
-  }, [user, sessionLoading, router]);
+  }, [user, sessionLoading, router, reloadKey]);
 
   // Default the business name to their own name so the common case is one edit.
   useEffect(() => {
@@ -162,6 +165,30 @@ export default function ApplyToBecomeProviderPage() {
           description="Tell us what you do. An admin reviews every application, then your account is upgraded."
         />
         <LoadingBlock label="Loading…" />
+      </main>
+    );
+  }
+
+  if (appsFailed) {
+    return (
+      <main className="page-narrow py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title="We couldn’t check your applications"
+          body="We need this before showing the form, so you don’t submit a duplicate. Check your connection and try again."
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadKey((key) => key + 1);
+              }}
+              className="btn-primary btn-sm"
+            >
+              Try again
+            </button>
+          }
+        />
       </main>
     );
   }

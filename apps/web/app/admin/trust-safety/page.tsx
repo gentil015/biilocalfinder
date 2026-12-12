@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, RefreshCw, ShieldAlert, Users } from 'lucide-react';
 import { PageHeader, Panel, Skeleton, StatCard } from '@/components/ui/page';
+import { usePrompt } from '@/components/ui/prompt-dialog';
 import {
   trustSafetyAdminApi,
   type TrustFlaggedAccount,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/api';
 
 export default function TrustSafetyPage() {
+  const { prompt, dialog } = usePrompt();
   const [overview, setOverview] = useState<TrustOverview | null>(null);
   const [accounts, setAccounts] = useState<TrustFlaggedAccount[]>([]);
   const [reports, setReports] = useState<any[]>([]);
@@ -87,12 +89,18 @@ export default function TrustSafetyPage() {
   }
 
   async function reviewAssessment(id: string, status: 'REVIEWED' | 'DISMISSED' | 'CONFIRMED') {
-    const note = window.prompt('Add an investigation note (required):');
-    if (!note?.trim()) return;
+    const note = await prompt({
+      title: 'Record the investigation decision',
+      body: 'The note is kept with the risk assessment so the next reviewer can see your reasoning.',
+      label: 'Investigation note',
+      confirmLabel: 'Save decision',
+      multiline: true,
+    });
+    if (!note) return;
     setBusy(true);
     setError(null);
     try {
-      await trustSafetyAdminApi.reviewAssessment(id, status, note.trim());
+      await trustSafetyAdminApi.reviewAssessment(id, status, note);
       await load();
       if (selected) setSelected(await trustSafetyAdminApi.account(selected.id));
     } catch (cause) {
@@ -103,14 +111,21 @@ export default function TrustSafetyPage() {
   }
 
   async function updateReport(id: string, status: 'UNDER_INVESTIGATION' | 'RESOLVED' | 'DISMISSED') {
-    const resolution = status === 'RESOLVED' || status === 'DISMISSED'
-      ? window.prompt('Add a resolution note (required):')
+    const needsResolution = status === 'RESOLVED' || status === 'DISMISSED';
+    const resolution = needsResolution
+      ? await prompt({
+          title: status === 'RESOLVED' ? 'Resolve this report' : 'Dismiss this report',
+          body: 'The resolution note is visible to the people involved in the report.',
+          label: 'Resolution note',
+          confirmLabel: status === 'RESOLVED' ? 'Resolve report' : 'Dismiss report',
+          multiline: true,
+        })
       : undefined;
-    if ((status === 'RESOLVED' || status === 'DISMISSED') && !resolution?.trim()) return;
+    if (needsResolution && !resolution) return;
     setBusy(true);
     setError(null);
     try {
-      await trustSafetyAdminApi.updateReport(id, status, resolution?.trim());
+      await trustSafetyAdminApi.updateReport(id, status, resolution ?? undefined);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not update the report');
@@ -120,12 +135,18 @@ export default function TrustSafetyPage() {
   }
 
   async function restrictBookings(userId: string) {
-    const reason = window.prompt('Reason for restricting booking activity:');
-    if (!reason?.trim()) return;
+    const reason = await prompt({
+      title: 'Restrict booking activity',
+      body: 'The account can still sign in and browse, but clients cannot start new bookings with restricted providers. The reason is recorded on the restriction.',
+      label: 'Reason for restricting booking activity',
+      confirmLabel: 'Apply restriction',
+      multiline: true,
+    });
+    if (!reason) return;
     setBusy(true);
     setError(null);
     try {
-      await trustSafetyAdminApi.createRestriction(userId, 'BOOKING_RESTRICTED', reason.trim());
+      await trustSafetyAdminApi.createRestriction(userId, 'BOOKING_RESTRICTED', reason);
       await load();
       setSelected(await trustSafetyAdminApi.account(userId));
     } catch (cause) {
@@ -136,12 +157,18 @@ export default function TrustSafetyPage() {
   }
 
   async function liftRestriction(restrictionId: string, userId: string) {
-    const reason = window.prompt('Reason for restoring this account:');
-    if (!reason?.trim()) return;
+    const reason = await prompt({
+      title: 'Lift this restriction',
+      body: 'Restoring access is recorded in the account history along with your reason.',
+      label: 'Reason for restoring this account',
+      confirmLabel: 'Lift restriction',
+      multiline: true,
+    });
+    if (!reason) return;
     setBusy(true);
     setError(null);
     try {
-      await trustSafetyAdminApi.liftRestriction(restrictionId, reason.trim());
+      await trustSafetyAdminApi.liftRestriction(restrictionId, reason);
       await load();
       setSelected(await trustSafetyAdminApi.account(userId));
     } catch (cause) {
@@ -165,7 +192,18 @@ export default function TrustSafetyPage() {
         }
       />
 
-      {error && <div className="alert alert-error mb-6" role="alert">{error}</div>}
+      {error && (
+        <div className="alert alert-error mb-6" role="alert">
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="btn-secondary btn-sm shrink-0"
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       {overview ? (
         <section aria-label="Trust and safety overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
@@ -365,6 +403,8 @@ export default function TrustSafetyPage() {
           </div>
         </Panel>
       )}
+
+      {dialog}
     </main>
   );
 }

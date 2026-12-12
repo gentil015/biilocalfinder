@@ -9,6 +9,7 @@ import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
+import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { Input } from '@/src/components/ui/Input';
 import { MenuRow } from '@/src/components/ui/MenuRow';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
@@ -35,6 +36,7 @@ export default function AccountScreen() {
   const storeUser = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmText, setConfirmText] = useState('');
   const [exportJson, setExportJson] = useState<string | null>(null);
@@ -240,7 +242,7 @@ export default function AccountScreen() {
             <Button
               label={t('account.signOut')}
               variant="secondary"
-              onPress={() => void signOut()}
+              onPress={() => setSignOutOpen(true)}
               fullWidth
             />
           </Card>
@@ -291,6 +293,20 @@ export default function AccountScreen() {
           placeholder={DELETE_PHRASE}
         />
       </BottomSheet>
+
+      <ConfirmDialog
+        visible={signOutOpen}
+        title={t('ui.sign-out-2')}
+        message={t('ui.you-will-need-to-sign')}
+        confirmLabel={t('ui.sign-out')}
+        cancelLabel={t('ui.stay-signed-in')}
+        destructive
+        onConfirm={() => {
+          setSignOutOpen(false);
+          void signOut();
+        }}
+        onCancel={() => setSignOutOpen(false)}
+      />
     </Screen>
   );
 }

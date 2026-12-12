@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft } from '@/src/components/icons';
+import { useI18n } from '@/src/i18n';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -27,6 +28,7 @@ export function AppScreenHeader({
   large = false,
 }: AppScreenHeaderProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const { colors } = useTheme();
 
   return (
@@ -35,7 +37,7 @@ export function AppScreenHeader({
         {back ? (
           <IconButton
             icon={<ArrowLeft size={20} />}
-            label={`Go back from ${title}`}
+            label={t('common.back')}
             onPress={onBack ?? (() => router.back())}
           />
         ) : null}

@@ -20,17 +20,23 @@ export default function ConversationsPage() {
   const { user } = useSession();
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const refresh = useCallback(() => {
-    messagingApi
-      .conversations()
-      .then(setConversations)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const refresh = useCallback(
+    () =>
+      messagingApi
+        .conversations()
+        .then((items) => {
+          setConversations(items);
+          setError(false);
+        })
+        .catch(() => setError(true)),
+    [],
+  );
 
   useEffect(() => {
-    refresh();
+    setLoading(true);
+    void refresh().finally(() => setLoading(false));
     const socket = getSocket();
     if (!socket) return;
     socket.on('conversation:updated', refresh);
@@ -49,7 +55,27 @@ export default function ConversationsPage() {
 
       {loading && <LoadingBlock label={tr('Loading your inbox…')} />}
 
-      {!loading && conversations.length === 0 && (
+      {!loading && error && (
+        <EmptyState
+          icon={MessagesSquare}
+          title={tr('We couldn’t load your messages.')}
+          body={tr('Check your connection and try again. Your conversations are still safe.')}
+          action={
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              onClick={() => {
+                setLoading(true);
+                void refresh().finally(() => setLoading(false));
+              }}
+            >
+              {tr('Try again')}
+            </button>
+          }
+        />
+      )}
+
+      {!loading && !error && conversations.length === 0 && (
         <EmptyState
           icon={MessagesSquare}
           title={tr('No conversations yet')}
@@ -62,7 +88,8 @@ export default function ConversationsPage() {
         />
       )}
 
-      <ul className="surface-card divide-y divide-ink-100 overflow-hidden">
+      {!loading && !error && (
+        <ul className="surface-card divide-y divide-ink-100 overflow-hidden">
         {conversations.map((c) => {
           const other = c.participants?.find((p: any) => {
             const participantUserId = p.provider?.user?.id ?? p.client?.user?.id;
@@ -122,8 +149,9 @@ export default function ConversationsPage() {
           );
         })}
       </ul>
+      )}
 
-      {!loading && conversations.length > 0 && (
+      {!loading && !error && conversations.length > 0 && (
         <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-400">
           <Search className="h-3.5 w-3.5" aria-hidden="true" />
           {tr('Looking for something specific? Search providers to start a new thread.')}

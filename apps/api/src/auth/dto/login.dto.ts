@@ -1,15 +1,30 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
 
 export class LoginDto {
   // Must mirror RegisterDto.email's normalisation, otherwise an address
   // registered in one casing becomes unloggable in another (login does an
   // exact `findUnique({ email })`).
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @ApiProperty()
+  @Transform(({ value }) => (typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : undefined))
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @ValidateIf((dto) => !dto.phone)
   @IsEmail()
-  email: string;
+  email?: string;
+
+  @Transform(({ value }) => (typeof value === 'string' && value.trim() ? value.trim() : undefined))
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @ApiPropertyOptional({ example: 'RW', description: 'Country used to normalize a phone number' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @Matches(/^[A-Z]{2}$/)
+  countryCode?: string;
 
   @ApiProperty()
   @IsString()

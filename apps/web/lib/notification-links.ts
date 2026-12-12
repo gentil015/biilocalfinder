@@ -1,6 +1,8 @@
 interface NotificationLike {
   type: string;
   data?: Record<string, unknown> | null;
+  actionUrl?: string | null;
+  actionLabel?: string | null;
 }
 
 function stringData(item: NotificationLike, key: string): string | null {
@@ -8,7 +10,16 @@ function stringData(item: NotificationLike, key: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-export function notificationHref(item: NotificationLike, isProvider: boolean): string | null {
+export function notificationHref(item: NotificationLike, isProvider: boolean, isAdmin = false): string {
+  if (item.actionUrl) {
+    try {
+      const url = new URL(item.actionUrl);
+      return `${url.pathname}${url.search}${url.hash}`;
+    } catch {
+      if (item.actionUrl.startsWith('/')) return item.actionUrl;
+    }
+  }
+  const fallback = isAdmin ? '/admin' : isProvider ? '/provider/dashboard' : '/notifications';
   const bookingId = stringData(item, 'bookingId');
   const requestId = stringData(item, 'requestId');
   const conversationId = stringData(item, 'conversationId');
@@ -18,7 +29,7 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
 
   switch (item.type) {
     case 'SERVICE_REQUEST_SUBMITTED':
-      return requestId ? `/requests/${requestId}` : null;
+      return requestId ? `/requests/${requestId}` : fallback;
     case 'SERVICE_DISCOVERY_SUMMARY':
     case 'ENGAGEMENT_REENGAGEMENT':
       return '/search';
@@ -28,15 +39,15 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
       return '/provider/offerings';
     case 'FAVORITE_PROVIDER_UPDATE': {
       const offeringId = stringData(item, 'offeringId');
-      return offeringId ? `/service-offerings/${offeringId}` : providerId ? `/providers/${providerId}` : null;
+      return offeringId ? `/service-offerings/${offeringId}` : providerId ? `/providers/${providerId}` : fallback;
     }
     case 'NEW_MESSAGE':
     case 'MESSAGE_UNREAD_REMINDER':
     case 'DISPUTE_RESPONSE':
-      return conversationId ? `/messages/${conversationId}` : disputeId ? `/disputes/${disputeId}` : null;
+      return conversationId ? `/messages/${conversationId}` : disputeId ? `/disputes/${disputeId}` : fallback;
     case 'NEW_SERVICE_REQUEST':
     case 'SERVICE_REQUEST_PENDING_REMINDER':
-      return requestId ? `/provider/requests/${requestId}` : null;
+      return requestId ? `/provider/requests/${requestId}` : fallback;
     case 'NEW_QUOTE':
     case 'QUOTE_ACCEPTED':
     case 'QUOTE_REJECTED':
@@ -58,15 +69,15 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
     case 'PAYMENT_FAILED':
     case 'REFUND_INITIATED':
     case 'REFUND_COMPLETED':
-      return bookingId ? `/bookings/${bookingId}` : null;
+      return bookingId ? `/bookings/${bookingId}` : fallback;
     case 'NEW_REVIEW':
     case 'REVIEW_REQUEST':
     case 'REVIEW_MODERATED':
     case 'REVIEW_RATING_CHANGED':
     case 'REVIEW_REPORTED':
-      return providerId ? `/providers/${providerId}#reviews` : '/providers';
+      return providerId ? `/providers/${providerId}#reviews` : '/search';
     case 'REVIEW_RESPONSE':
-      return providerId ? `/providers/${providerId}` : null;
+      return providerId ? `/providers/${providerId}` : fallback;
     case 'VERIFICATION_UPDATED':
     case 'VERIFICATION_EXPIRING':
     case 'VERIFICATION_ADDITIONAL_INFO_REQUIRED':
@@ -86,13 +97,13 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
     case 'SUBSCRIPTION_PAYMENT_FAILED':
       return '/dashboard';
     case 'FAVORITE_PROVIDER_AVAILABLE':
-      return providerId ? `/providers/${providerId}` : null;
+      return providerId ? `/providers/${providerId}` : fallback;
     case 'NEW_PROVIDER_MATCH':
       return savedSearchId ? '/saved-searches' : `/saved-searches`;
     case 'DISPUTE_OPENED':
     case 'DISPUTE_UNDER_REVIEW':
     case 'DISPUTE_RESOLVED':
-      return disputeId ? `/disputes/${disputeId}` : null;
+      return disputeId ? `/disputes/${disputeId}` : fallback;
     case 'ACCOUNT_WELCOME':
     case 'ACCOUNT_UPDATED':
     case 'PROFILE_INCOMPLETE_REMINDER':
@@ -109,6 +120,6 @@ export function notificationHref(item: NotificationLike, isProvider: boolean): s
     case 'FEATURE_AVAILABLE':
       return '/account';
     default:
-      return null;
+      return fallback;
   }
 }

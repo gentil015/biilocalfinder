@@ -18,9 +18,11 @@ export default function ServiceAreasPage() {
   const [radiusKm, setRadiusKm] = useState(10);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
-  const load = () =>
-    providersApi
+  const load = () => {
+    setLoadError(false);
+    return providersApi
       .getMe()
       .then((provider) => {
         setAreas(provider.serviceAreas ?? []);
@@ -28,8 +30,12 @@ export default function ServiceAreasPage() {
           setCenter({ lat: provider.location.latitude, lng: provider.location.longitude });
         }
       })
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load your coverage areas'))
+      .catch((err) => {
+        setLoadError(true);
+        setError(err instanceof ApiError ? err.message : 'Could not load your coverage areas');
+      })
       .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
     load();
@@ -66,6 +72,29 @@ export default function ServiceAreasPage() {
     return (
       <main className="page-narrow py-6 md:py-8">
         <LoadingBlock label={tr("Loading coverage areas…")} />
+      </main>
+    );
+
+  if (loadError)
+    return (
+      <main className="page-narrow py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title={tr("We couldn’t load your coverage areas")}
+          body={tr("Check your connection and try again.")}
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void load();
+              }}
+              className="btn-primary btn-sm"
+            >
+              {tr("Try again")}
+            </button>
+          }
+        />
       </main>
     );
 

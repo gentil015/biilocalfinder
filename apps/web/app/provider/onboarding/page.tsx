@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Briefcase, Building, User, Users } from 'lucide-react';
+import { Briefcase, Building, Laptop, Smartphone, User, Users, Wrench } from 'lucide-react';
 import { ApiError, ProviderType, providerOnboardingApi } from '@/lib/api';
 import { onboardingStepPath } from '@/lib/onboarding';
 import { ProviderTypeCard } from '@/components/provider-type-card';
@@ -38,6 +38,27 @@ const OPTIONS: { type: ProviderType; icon: typeof User; title: string; descripti
     title: 'Agency',
     description: 'We connect clients with multiple service providers or manage workers on their behalf.',
     examples: 'Recruitment agency, home-service agency, event staffing agency',
+  },
+  {
+    type: 'FREELANCER',
+    icon: Laptop,
+    title: 'Freelancer',
+    description: 'I work independently on flexible projects or appointments.',
+    examples: 'Designer, writer, photographer, consultant',
+  },
+  {
+    type: 'TECHNICIAN',
+    icon: Wrench,
+    title: 'Technician',
+    description: 'I provide specialist repair, installation, or maintenance services.',
+    examples: 'Electrician, technician, installer',
+  },
+  {
+    type: 'MOBILE_SERVICE',
+    icon: Smartphone,
+    title: 'Mobile service provider',
+    description: 'I travel to customers or serve them at their location.',
+    examples: 'Mobile barber, mechanic, massage therapist',
   },
 ];
 

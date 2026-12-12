@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { AlertCircle, Paperclip, Send, Upload } from 'lucide-react';
 import { disputesApi, ApiError } from '@/lib/api';
@@ -27,16 +27,21 @@ export default function DisputeDetailPage() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const load = () =>
-    disputesApi
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    return disputesApi
       .getOne(id)
       .then(setDispute)
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load this dispute'))
+      .catch((err) => {
+        setError(err instanceof ApiError ? err.message : 'Could not load this dispute');
+      })
       .finally(() => setLoading(false));
+  }, [id]);
 
   useEffect(() => {
-    load();
-  }, [id]);
+    void load();
+  }, [load]);
 
   async function sendMessage() {
     if (!messageBody.trim()) return;
@@ -75,7 +80,21 @@ export default function DisputeDetailPage() {
       </main>
     );
   }
-  if (!dispute) return null;
+  if (!dispute)
+    return (
+      <main className="page-narrow py-6 md:py-8">
+        <EmptyState
+          icon={AlertCircle}
+          title="Could not load this dispute"
+          body="Check your connection and try again."
+          action={
+            <button type="button" onClick={() => void load()} className="btn-primary btn-sm">
+              Try again
+            </button>
+          }
+        />
+      </main>
+    );
 
   const closed = dispute.status === 'RESOLVED' || dispute.status === 'REJECTED';
 

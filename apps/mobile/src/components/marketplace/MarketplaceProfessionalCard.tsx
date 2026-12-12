@@ -34,7 +34,7 @@ export function MarketplaceProfessionalCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`View ${name}`}
+      accessibilityLabel={`${t('ui.view-profile')}: ${name}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -85,12 +85,12 @@ export function MarketplaceProfessionalCard({
 
       <View style={styles.footer}>
         <Text style={[typography.caption, { color: colors.text, fontWeight: '700', flex: 1 }]} numberOfLines={1}>
-          {provider.startingPrice == null ? t("ui.contact-for-pricing") : `From ${money(provider.startingPrice, provider.currency)}`}
+          {provider.startingPrice == null ? t("ui.contact-for-pricing") : t('pricing.fromAmount', { amount: money(provider.startingPrice, provider.currency) })}
         </Text>
         {onBook ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Book ${name}`}
+            accessibilityLabel={`${t('ui.book')}: ${name}`}
             onPress={onBook}
             style={({ pressed }) => [styles.secondary, { backgroundColor: colors.primarySoft }, pressed && styles.pressed]}
           >
@@ -99,7 +99,7 @@ export function MarketplaceProfessionalCard({
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`View profile for ${name}`}
+          accessibilityLabel={`${t('ui.view-profile')}: ${name}`}
           onPress={onPress}
           style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary }, pressed && styles.pressed]}
         >

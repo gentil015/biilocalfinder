@@ -48,27 +48,29 @@ const LINK_HREFS: Record<CustomerAssistLinkKind, string> = {
 };
 
 const LINK_LABELS: Record<CustomerAssistLinkKind, Record<CustomerAssistLanguage, string>> = {
-  'become-provider': { en: 'Become a provider', rw: 'Ba umutanga serivisi', fr: 'Devenir prestataire' },
-  bookings: { en: 'My bookings', rw: 'Ibyo nateganyije', fr: 'Mes réservations' },
-  messages: { en: 'My messages', rw: 'Ubutumwa bwanjye', fr: 'Mes messages' },
-  'saved-searches': { en: 'Saved searches', rw: 'Ibyo nashakishije', fr: 'Recherches enregistrées' },
-  disputes: { en: 'Report a problem', rw: 'Tanga ikirego', fr: 'Signaler un problème' },
-  account: { en: 'My account', rw: 'Konti yanjye', fr: 'Mon compte' },
+  'become-provider': { en: 'Become a provider', rw: 'Ba umutanga serivisi', fr: 'Devenir prestataire', sw: 'Kuwa mtoa huduma', es: 'Convertirse en proveedor' },
+  bookings: { en: 'My bookings', rw: 'Ibyo nateganyije', fr: 'Mes réservations', sw: 'Uhifadhi wangu', es: 'Mis reservas' },
+  messages: { en: 'My messages', rw: 'Ubutumwa bwanjye', fr: 'Mes messages', sw: 'Ujumbe wangu', es: 'Mis mensajes' },
+  'saved-searches': { en: 'Saved searches', rw: 'Ibyo nashakishije', fr: 'Recherches enregistrées', sw: 'Utafutaji uliohifadhiwa', es: 'Búsquedas guardadas' },
+  disputes: { en: 'Report a problem', rw: 'Tanga ikirego', fr: 'Signaler un problème', sw: 'Ripoti tatizo', es: 'Reportar un problema' },
+  account: { en: 'My account', rw: 'Konti yanjye', fr: 'Mon compte', sw: 'Akaunti yangu', es: 'Mi cuenta' },
 };
 
 const SEARCH_LABELS: Record<CustomerAssistLanguage, string> = {
   en: 'Search providers',
   rw: 'Shakisha abatanga serivisi',
   fr: 'Rechercher des prestataires',
+  sw: 'Tafuta watoa huduma',
+  es: 'Buscar proveedores',
 };
 
 const RICH_ACTION_LABELS: Record<CustomerAssistRichActionKind, Record<CustomerAssistLanguage, string>> = {
-  'prefill-request': { en: 'Post this request', rw: 'Tanga ubusabe', fr: 'Publier cette demande' },
-  'open-booking': { en: 'Open booking', rw: 'Fungura iteganyagihe', fr: 'Ouvrir la réservation' },
-  'open-request': { en: 'Open request', rw: 'Fungura ubusabe', fr: 'Ouvrir la demande' },
-  'open-offering': { en: 'Manage offering', rw: 'Genzura serivisi', fr: 'Gérer la prestation' },
-  'send-quote': { en: 'Send this quote', rw: 'Ohereza igiciro', fr: 'Envoyer ce devis' },
-  'toggle-availability': { en: 'Update availability', rw: 'Hindura uko uhari', fr: 'Mettre à jour la disponibilité' },
+  'prefill-request': { en: 'Post this request', rw: 'Tanga ubusabe', fr: 'Publier cette demande', sw: 'Tuma ombi hili', es: 'Publicar esta solicitud' },
+  'open-booking': { en: 'Open booking', rw: 'Fungura iteganyagihe', fr: 'Ouvrir la réservation', sw: 'Fungua uhifadhi', es: 'Abrir reserva' },
+  'open-request': { en: 'Open request', rw: 'Fungura ubusabe', fr: 'Ouvrir la demande', sw: 'Fungua ombi', es: 'Abrir solicitud' },
+  'open-offering': { en: 'Manage offering', rw: 'Genzura serivisi', fr: 'Gérer la prestation', sw: 'Dhibiti huduma', es: 'Gestionar servicio' },
+  'send-quote': { en: 'Send this quote', rw: 'Ohereza igiciro', fr: 'Envoyer ce devis', sw: 'Tuma nukuu hii', es: 'Enviar este presupuesto' },
+  'toggle-availability': { en: 'Update availability', rw: 'Hindura uko uhari', fr: 'Mettre à jour la disponibilité', sw: 'Sasisha upatikanaji', es: 'Actualizar disponibilidad' },
 };
 
 const MAX_ACTION_PRICE = 1_000_000_000;

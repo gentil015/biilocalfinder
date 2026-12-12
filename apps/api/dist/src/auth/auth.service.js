@@ -55,8 +55,12 @@ let AuthService = AuthService_1 = class AuthService {
         }
         const countryCode = (0, country_1.normalizeCountryCode)(dto.countryCode ?? country_1.DEFAULT_COUNTRY_CODE);
         const phone = (0, phone_1.normalizePhone)(dto.phone, countryCode);
+        const email = dto.email?.trim().toLowerCase() || undefined;
+        if (!email && !phone) {
+            throw new common_1.BadRequestException('Enter an email address or phone number');
+        }
         const existing = await this.prisma.user.findFirst({
-            where: { OR: [{ email: dto.email }, ...(phone ? [{ phone }] : [])] },
+            where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
         });
         if (existing) {
             throw new common_1.ConflictException('Email or phone already registered');
@@ -67,7 +71,7 @@ let AuthService = AuthService_1 = class AuthService {
             user = await this.prisma.$transaction(async (tx) => {
                 const created = await tx.user.create({
                     data: {
-                        email: dto.email,
+                        email,
                         phone,
                         passwordHash,
                         firstName: dto.firstName,
@@ -140,7 +144,14 @@ let AuthService = AuthService_1 = class AuthService {
         return candidate;
     }
     async login(dto, deviceName = 'a new device') {
-        const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+        const countryCode = (0, country_1.normalizeCountryCode)(dto.countryCode ?? country_1.DEFAULT_COUNTRY_CODE);
+        const phone = dto.phone ? (0, phone_1.normalizePhone)(dto.phone, countryCode) : undefined;
+        const email = dto.email?.trim().toLowerCase();
+        if (!email && !phone)
+            throw new common_1.UnauthorizedException('Invalid credentials');
+        const user = await this.prisma.user.findFirst({
+            where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
+        });
         if (!user || !user.passwordHash)
             throw new common_1.UnauthorizedException('Invalid credentials');
         const valid = await bcrypt.compare(dto.password, user.passwordHash);
@@ -493,6 +504,8 @@ let AuthService = AuthService_1 = class AuthService {
             throw new common_1.UnauthorizedException('Account access is temporarily restricted');
     }
     async acceptPendingInvites(tx, userId, email) {
+        if (!email)
+            return;
         const pendingInvites = await tx.workspaceInvitation.findMany({
             where: { email: email.toLowerCase(), acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
             select: { workspaceId: true, role: true },

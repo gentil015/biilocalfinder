@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Briefcase, Clock, UserCog } from 'lucide-react';
+import { ArrowRight, Briefcase, Clock, UserCog, AlertCircle } from 'lucide-react';
 import { adminProviderApplicationsApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
@@ -18,9 +18,12 @@ export default function AdminProviderApplicationsPage() {
   const [items, setItems] = useState<any[]>([]);
   const [all, setAll] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     setLoading(true);
+    setLoadError(false);
     // One unfiltered fetch keeps the stat cards accurate no matter which chip
     // is selected; the visible list is filtered client-side.
     adminProviderApplicationsApi
@@ -29,9 +32,10 @@ export default function AdminProviderApplicationsPage() {
         setAll(rows);
         setItems(rows.filter((r) => r.status === status));
       })
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reloadKey]);
 
   // Re-filter when the chip changes without refetching.
   useEffect(() => {
@@ -79,7 +83,23 @@ export default function AdminProviderApplicationsPage() {
 
       {loading && <LoadingBlock label="Loading applications…" />}
 
-      {!loading && items.length === 0 && (
+      {!loading && loadError && (
+        <div className="alert alert-error" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p>Could not load provider applications. Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm mt-2"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!loading && !loadError && items.length === 0 && (
         <EmptyState
           icon={Briefcase}
           title={`Nothing ${statusLabel(status).toLowerCase()}`}

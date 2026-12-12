@@ -6,6 +6,7 @@ import { ArrowRight, MailCheck, Search, Users } from 'lucide-react';
 import { adminApi, type AdminUser, type AdminUsersPage } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const ROLES: { label: string; value: AdminUser['role'] | '' }[] = [
   { label: 'All roles', value: '' },
@@ -25,6 +26,7 @@ const STATUSES: { label: string; value: AdminUser['status'] | '' }[] = [
 const PAGE_SIZE = 20;
 
 export default function AdminUsersPage() {
+  const { confirm, dialog } = useConfirm();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<AdminUser['role'] | ''>('');
@@ -79,11 +81,14 @@ export default function AdminUsersPage() {
 
   async function changeStatus(user: AdminUser) {
     const nextStatus = user.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
-    if (
-      nextStatus === 'SUSPENDED' &&
-      !window.confirm(`Suspend ${user.firstName} ${user.lastName}? They will lose access to their account.`)
-    ) {
-      return;
+    if (nextStatus === 'SUSPENDED') {
+      const ok = await confirm({
+        title: `Suspend ${user.firstName} ${user.lastName}?`,
+        body: 'They will lose access to their account until you reactivate it.',
+        confirmLabel: 'Suspend account',
+        destructive: true,
+      });
+      if (!ok) return;
     }
 
     setBusyUserId(user.id);
@@ -310,6 +315,7 @@ export default function AdminUsersPage() {
           )}
         </Panel>
       )}
+      {dialog}
     </main>
   );
 }

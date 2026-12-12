@@ -31,7 +31,7 @@ export function QuoteCard({
   const { t } = useI18n();
   const statusLabels = useStatusLabels();
   const { colors } = useTheme();
-  const name = formatBusinessName(quote.provider?.businessName ?? 'Professional');
+  const name = formatBusinessName(quote.provider?.businessName ?? t('provider.localProfessional'));
   const tone = quote.status === 'ACCEPTED' ? 'success' : quote.status === 'PENDING' ? 'accent' : quote.status === 'REJECTED' ? 'danger' : 'neutral';
   return (
     <Card variant={selected ? 'elevated' : 'default'} style={selected ? { borderColor: colors.primary } : undefined}>
@@ -40,7 +40,7 @@ export function QuoteCard({
         <View style={styles.identity}>
           <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{name}</Text>
           <Text style={[typography.caption, { color: colors.textMuted }]}>
-            {quote.provider?.rating ? `★ ${Number(quote.provider.rating).toFixed(1)} · ${quote.provider.reviewCount ?? 0} reviews` : t("ui.new-provider")}
+            {quote.provider?.rating ? `★ ${Number(quote.provider.rating).toFixed(1)} · ${t('provider.reviewCount', { count: quote.provider.reviewCount ?? 0 })}` : t("ui.new-provider")}
           </Text>
         </View>
         <Badge label={statusLabels.quote(quote.status)} tone={tone} />
@@ -101,7 +101,7 @@ export function QuoteCard({
               <Pressable
                 key={`${attachment.storageKey}-${index}`}
                 accessibilityRole="link"
-                accessibilityLabel={`Open ${name}`}
+                accessibilityLabel={`${t('ui.open')}: ${name}`}
                 onPress={() => void Linking.openURL(attachment.url!)}
               >
                 <Text style={[typography.caption, { color: colors.primaryDark, textDecorationLine: 'underline' }]} numberOfLines={1}>{name}</Text>

@@ -6,6 +6,15 @@ import type {
   VerificationStatus,
 } from '@/src/types/api';
 
+/**
+ * Normalize the invisible spaces Intl inserts (NBSP / narrow NBSP) so money
+ * strings are byte-identical across JS engines and match the plain spaces
+ * used in the translation catalog.
+ */
+function normalizeSpaces(value: string): string {
+  return value.replace(/[\u00A0\u202F]/g, ' ');
+}
+
 function safeLocaleString(value: number, locales: string[], options?: Intl.NumberFormatOptions) {
   for (const locale of locales) {
     try {
@@ -56,21 +65,35 @@ const CURRENCY_LOCALE: Record<string, string> = {
   EUR: 'en-IE', INR: 'en-IN', JPY: 'ja-JP', AUD: 'en-AU',
 };
 
-export function formatMoney(amount?: number | string | null, currency = DEFAULT_CURRENCY): string {
-  if (amount === null || amount === undefined || amount === '') return 'Price on request';
+export function formatMoney(
+  amount?: number | string | null,
+  currency = DEFAULT_CURRENCY,
+  fallback = 'Price on request',
+): string {
+  if (amount === null || amount === undefined || amount === '') return fallback;
   const value = typeof amount === 'number' ? amount : Number(amount);
-  if (!Number.isFinite(value)) return 'Price on request';
+  if (!Number.isFinite(value)) return fallback;
   const code = (currency || DEFAULT_CURRENCY).toUpperCase();
   const locale = CURRENCY_LOCALE[code] || 'en-US';
   try {
-    return new Intl.NumberFormat(locale, { style: 'currency', currency: code, maximumFractionDigits: 0 }).format(Math.round(value));
+    // Always show the ISO code (RWF 12,500). Currency symbols for regional
+    // currencies are short, ambiguous, and differ between JS engines, which
+    // makes screenshots, support replies and cross-border prices unreliable.
+    return normalizeSpaces(
+      new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: code,
+        currencyDisplay: 'code',
+        maximumFractionDigits: 0,
+      }).format(Math.round(value)),
+    );
   } catch {
-    return `${code} ${safeLocaleString(Math.round(value), [locale, 'en-US'])}`;
+    return `${code} ${normalizeSpaces(safeLocaleString(Math.round(value), [locale, 'en-US']))}`;
   }
 }
 
-export function formatDate(value?: string | null): string {
-  if (!value) return 'Not set';
+export function formatDate(value?: string | null, fallback = 'Not set'): string {
+  if (!value) return fallback;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return safeDateFormat(date, dateLocales(), { day: 'numeric', month: 'short', year: 'numeric' });

@@ -458,37 +458,37 @@ enum InteractionEntityType {
 // ---------- Identity ----------
 
 model User {
-  id                   String     @id @default(uuid())
-  email                String     @unique
-  phone                String?    @unique
-  passwordHash         String?
-  googleSub            String?    @unique
-  googleEmail          String?
-  firstName            String
-  lastName             String
-  avatarUrl            String?
-  role                 UserRole
-  status               UserStatus @default(ACTIVE)
-  emailVerified        Boolean    @default(false)
-  phoneVerified        Boolean    @default(false)
+  id                         String     @id @default(uuid())
+  email                      String?    @unique
+  phone                      String?    @unique
+  passwordHash               String?
+  googleSub                  String?    @unique
+  googleEmail                String?
+  firstName                  String
+  lastName                   String
+  avatarUrl                  String?
+  role                       UserRole
+  status                     UserStatus @default(ACTIVE)
+  emailVerified              Boolean    @default(false)
+  phoneVerified              Boolean    @default(false)
   // BCP-47 tag for the display language the user picked in
   // /settings/languages. A plain String rather than a Prisma enum: the set of
   // languages is product data (it has native names and a UI in
   // apps/web/lib/locales.ts), not a closed database concern, and adding a
   // language should not need a migration. Constrained to SUPPORTED_LOCALES in
   // apps/api/src/common/locales.ts by UpdateLocaleDto.
-  locale               String     @default("en")
-  countryCode          String     @default("RW")
-  displayCurrency      String?
-  quietHoursEnabled    Boolean    @default(false)
-  quietHoursStart      String     @default("22:00")
-  quietHoursEnd        String     @default("07:00")
-  notificationTimezone String     @default("Africa/Kigali")
-  profileReminderSentAt DateTime?
-  phoneReminderSentAt   DateTime?
+  locale                     String     @default("en")
+  countryCode                String     @default("RW")
+  displayCurrency            String?
+  quietHoursEnabled          Boolean    @default(false)
+  quietHoursStart            String     @default("22:00")
+  quietHoursEnd              String     @default("07:00")
+  notificationTimezone       String     @default("Africa/Kigali")
+  profileReminderSentAt      DateTime?
+  phoneReminderSentAt        DateTime?
   verificationReminderSentAt DateTime?
-  createdAt            DateTime   @default(now())
-  updatedAt            DateTime   @updatedAt
+  createdAt                  DateTime   @default(now())
+  updatedAt                  DateTime   @updatedAt
 
   refreshTokens                RefreshToken[]
   passwordResetTokens          PasswordResetToken[]
@@ -538,9 +538,9 @@ model User {
   adminBadgesGranted           AdminVerificationBadge[]  @relation("AdminBadgeGrantedBy")
   adminBadgesRevoked           AdminVerificationBadge[]  @relation("AdminBadgeRevokedBy")
 
-  referralCode                 ReferralCode?
-  referralsMade                Referral[]                @relation("ReferrerUser")
-  referralsReceived            Referral[]                @relation("RefereeUser")
+  referralCode      ReferralCode?
+  referralsMade     Referral[]    @relation("ReferrerUser")
+  referralsReceived Referral[]    @relation("RefereeUser")
 
   @@index([email])
   @@index([phone])
@@ -670,6 +670,9 @@ enum ProviderType {
   TEAM
   BUSINESS
   AGENCY
+  FREELANCER
+  TECHNICIAN
+  MOBILE_SERVICE
 }
 
 // Provider onboarding progression (spec: "Provider Type Selection ... first
@@ -771,7 +774,7 @@ model Provider {
   verifications            VerificationRecord[]
   // Admin-granted provider badge; independent of `verifications` and
   // `verificationStatus` above.
-  adminBadge               AdminVerificationBadge?    @relation("AdminBadgeTargetProvider")
+  adminBadge               AdminVerificationBadge?       @relation("AdminBadgeTargetProvider")
   // Professional history shown on the public profile (Experience / Education
   // tabs). Kept as separate tables rather than columns on Provider because a
   // provider can have any number of entries.
@@ -1323,32 +1326,32 @@ model AvailabilityException {
 // ---------- Service request / quoting / negotiation ----------
 
 model ServiceRequest {
-  id                   String               @id @default(uuid())
-  clientId             String
-  providerId           String?
+  id                    String               @id @default(uuid())
+  clientId              String
+  providerId            String?
   // Client opt-in to open a *direct* (pinned) request to the marketplace so
   // other matching providers can also quote. False = private to the pinned
   // provider. Broadcast requests (providerId null) are public by definition
   // and ignore this flag. See manual-sql/014_open_service_requests.sql.
-  isPublic             Boolean              @default(false)
-  serviceId            String
-  serviceOfferingId    String?
-  locationId           String?
-  locationNote         String?
-  title                String
-  description          String
-  preferredDate        DateTime?
-  preferredTime        String?
-  budgetMin            Decimal?             @db.Decimal(12, 2)
-  budgetMax            Decimal?             @db.Decimal(12, 2)
-  additionalNotes      String?
-  status               ServiceRequestStatus @default(OPEN)
+  isPublic              Boolean              @default(false)
+  serviceId             String
+  serviceOfferingId     String?
+  locationId            String?
+  locationNote          String?
+  title                 String
+  description           String
+  preferredDate         DateTime?
+  preferredTime         String?
+  budgetMin             Decimal?             @db.Decimal(12, 2)
+  budgetMax             Decimal?             @db.Decimal(12, 2)
+  additionalNotes       String?
+  status                ServiceRequestStatus @default(OPEN)
   pendingReminderSentAt DateTime?
-  assignedMembershipId String?
-  assignedAt           DateTime?
-  assignedById         String?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  assignedMembershipId  String?
+  assignedAt            DateTime?
+  assignedById          String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
 
   client             ClientProfile                 @relation(fields: [clientId], references: [id])
   assignedMembership WorkspaceMembership?          @relation("ServiceRequestAssignee", fields: [assignedMembershipId], references: [id], onDelete: SetNull)
@@ -1514,11 +1517,11 @@ model PriceAgreement {
 // ---------- Messaging ----------
 
 model Conversation {
-  id               String   @id @default(uuid())
-  serviceRequestId String?  @unique
+  id                   String    @id @default(uuid())
+  serviceRequestId     String?   @unique
   unreadReminderSentAt DateTime?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   serviceRequest ServiceRequest?           @relation(fields: [serviceRequestId], references: [id])
   participants   ConversationParticipant[]
@@ -1591,33 +1594,33 @@ model MessageAttachment {
 // ---------- Booking ----------
 
 model Booking {
-  id                     String        @id @default(uuid())
-  serviceRequestId       String        @unique
-  quoteId                String        @unique
-  agreementId            String?       @unique
-  clientId               String
-  providerId             String
-  status                 BookingStatus @default(REQUESTED)
-  agreedPrice            Decimal       @db.Decimal(12, 2)
-  currency               String        @default("RWF")
-  paymentArrangementNote String        @default("Payment for this service is handled directly between you and the service provider.")
-  scheduledAt            DateTime?
+  id                            String        @id @default(uuid())
+  serviceRequestId              String        @unique
+  quoteId                       String        @unique
+  agreementId                   String?       @unique
+  clientId                      String
+  providerId                    String
+  status                        BookingStatus @default(REQUESTED)
+  agreedPrice                   Decimal       @db.Decimal(12, 2)
+  currency                      String        @default("RWF")
+  paymentArrangementNote        String        @default("Payment for this service is handled directly between you and the service provider.")
+  scheduledAt                   DateTime?
   // Guards BookingReminderProcessor against sending the reminder twice if
   // two sweep runs overlap.
-  reminderSentAt         DateTime?
-  reminder24hSentAt      DateTime?
-  reminder2hSentAt       DateTime?
-  reminder30mSentAt      DateTime?
+  reminderSentAt                DateTime?
+  reminder24hSentAt             DateTime?
+  reminder2hSentAt              DateTime?
+  reminder30mSentAt             DateTime?
   pendingResponseReminderSentAt DateTime?
-  reviewRequestSentAt    DateTime?
-  reviewFollowUpSentAt   DateTime?
-  completedAt            DateTime?
-  cancelledAt            DateTime?
-  assignedMembershipId   String?
-  assignedAt             DateTime?
-  assignedById           String?
-  createdAt              DateTime      @default(now())
-  updatedAt              DateTime      @updatedAt
+  reviewRequestSentAt           DateTime?
+  reviewFollowUpSentAt          DateTime?
+  completedAt                   DateTime?
+  cancelledAt                   DateTime?
+  assignedMembershipId          String?
+  assignedAt                    DateTime?
+  assignedById                  String?
+  createdAt                     DateTime      @default(now())
+  updatedAt                     DateTime      @updatedAt
 
   serviceRequest     ServiceRequest         @relation(fields: [serviceRequestId], references: [id])
   quote              Quote                  @relation(fields: [quoteId], references: [id])
@@ -1831,17 +1834,17 @@ model Notification {
 }
 
 model EngagementCampaign {
-  key             String   @id
-  name            String
-  enabled         Boolean  @default(true)
-  frequencyDays   Int      @default(7)
-  scheduleHour    Int      @default(6)
-  titleTemplate   Json
-  bodyTemplate    Json
+  key            String    @id
+  name           String
+  enabled        Boolean   @default(true)
+  frequencyDays  Int       @default(7)
+  scheduleHour   Int       @default(6)
+  titleTemplate  Json
+  bodyTemplate   Json
   targetingRules Json
-  lastRunAt       DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  lastRunAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@map("engagement_campaigns")
 }
@@ -2282,22 +2285,22 @@ model PlanEntitlement {
 }
 
 model ProviderSubscription {
-  id          String             @id @default(uuid())
-  providerId  String
-  planId      String
-  status      SubscriptionStatus @default(ACTIVE)
-  startDate   DateTime           @default(now())
-  endDate     DateTime?
-  renewalDate DateTime?
-  autoRenew   Boolean            @default(false)
-  cancelledAt DateTime?
-  reminder7dSentAt DateTime?
-  reminder3dSentAt DateTime?
-  reminder1dSentAt DateTime?
+  id                  String             @id @default(uuid())
+  providerId          String
+  planId              String
+  status              SubscriptionStatus @default(ACTIVE)
+  startDate           DateTime           @default(now())
+  endDate             DateTime?
+  renewalDate         DateTime?
+  autoRenew           Boolean            @default(false)
+  cancelledAt         DateTime?
+  reminder7dSentAt    DateTime?
+  reminder3dSentAt    DateTime?
+  reminder1dSentAt    DateTime?
   expiredNoticeSentAt DateTime?
-  followUpSentAt DateTime?
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  followUpSentAt      DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   provider     Provider                  @relation(fields: [providerId], references: [id])
   plan         SubscriptionPlan          @relation(fields: [planId], references: [id])
@@ -2384,24 +2387,24 @@ model AuditLog {
 // phoneVerified, so the admin badge and the normal verification workflows can
 // never overwrite each other.
 model AdminVerificationBadge {
-  id               String              @id @default(uuid())
+  id               String               @id @default(uuid())
   targetType       AdminBadgeTargetType
-  userId           String?             @unique
-  providerId       String?             @unique
-  status           AdminBadgeStatus    @default(ACTIVE)
-  reason           String              @db.VarChar(500)
-  revocationReason String?             @db.VarChar(500)
+  userId           String?              @unique
+  providerId       String?              @unique
+  status           AdminBadgeStatus     @default(ACTIVE)
+  reason           String               @db.VarChar(500)
+  revocationReason String?              @db.VarChar(500)
   grantedById      String
-  grantedAt        DateTime            @default(now())
+  grantedAt        DateTime             @default(now())
   revokedById      String?
   revokedAt        DateTime?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
 
-  user        User?     @relation("AdminBadgeTargetUser", fields: [userId], references: [id], onDelete: Cascade)
-  provider    Provider? @relation("AdminBadgeTargetProvider", fields: [providerId], references: [id], onDelete: Cascade)
-  grantedBy   User      @relation("AdminBadgeGrantedBy", fields: [grantedById], references: [id], onDelete: Restrict)
-  revokedBy   User?     @relation("AdminBadgeRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  user      User?     @relation("AdminBadgeTargetUser", fields: [userId], references: [id], onDelete: Cascade)
+  provider  Provider? @relation("AdminBadgeTargetProvider", fields: [providerId], references: [id], onDelete: Cascade)
+  grantedBy User      @relation("AdminBadgeGrantedBy", fields: [grantedById], references: [id], onDelete: Restrict)
+  revokedBy User?     @relation("AdminBadgeRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
 
   @@index([targetType, status])
   @@index([status, grantedAt])
@@ -2499,25 +2502,27 @@ model RankingConfig {
 }
 
 model ReferralCode {
-  id        String   @id @default(uuid())
-  userId    String   @unique
-  code      String   @unique
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String     @id @default(uuid())
+  userId    String     @unique
+  code      String     @unique
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   referrals Referral[] @relation("ReferralCodeReferrals")
+
   @@map("referral_codes")
 }
 
 model Referral {
-  id             String   @id @default(uuid())
+  id             String        @id @default(uuid())
   referrerUserId String
-  refereeUserId  String   @unique
+  refereeUserId  String        @unique
   referralCodeId String?
-  status         String   @default("SIGNED_UP")
-  createdAt      DateTime @default(now())
-  referrer       User     @relation("ReferrerUser", fields: [referrerUserId], references: [id], onDelete: Cascade)
-  referee        User     @relation("RefereeUser", fields: [refereeUserId], references: [id], onDelete: Cascade)
+  status         String        @default("SIGNED_UP")
+  createdAt      DateTime      @default(now())
+  referrer       User          @relation("ReferrerUser", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referee        User          @relation("RefereeUser", fields: [refereeUserId], references: [id], onDelete: Cascade)
   referralCode   ReferralCode? @relation("ReferralCodeReferrals", fields: [referralCodeId], references: [id], onDelete: SetNull)
+
   @@index([referrerUserId, createdAt])
   @@map("referrals")
 }
@@ -2530,27 +2535,105 @@ model WaitlistEntry {
   city        String
   role        String
   createdAt   DateTime @default(now())
+
   @@index([countryCode, city])
   @@index([email])
   @@map("waitlist_entries")
 }
 
 model AnalyticsEvent {
-  id        String   @id @default(uuid())
-  name      String
-  userId    String?
+  id          String   @id @default(uuid())
+  name        String
+  userId      String?
   countryCode String?
-  sessionId String?
-  refCode   String?
-  utmSource String?
-  utmMedium String?
+  sessionId   String?
+  refCode     String?
+  utmSource   String?
+  utmMedium   String?
   utmCampaign String?
-  utmContent String?
-  utmTerm   String?
+  utmContent  String?
+  utmTerm     String?
   landingPage String?
-  meta      Json?
-  createdAt DateTime @default(now())
+  meta        Json?
+  createdAt   DateTime @default(now())
+
   @@index([name, createdAt])
   @@index([countryCode, createdAt])
   @@map("analytics_events")
+}
+
+// ---------- AI platform (additive) ----------
+
+enum AiTaskType {
+  ASSISTANT_CHAT
+  SEARCH_PARSE
+  REQUEST_ASSIST
+  BOOKING_ASSIST
+  PROVIDER_DESCRIPTION
+  PROVIDER_PROFILE_TIPS
+  PROVIDER_REPLY
+  QUOTE_DRAFT
+  BUSINESS_INSIGHTS
+  TRANSLATION
+  SUPPORT_ANSWER
+}
+
+enum AiProviderName {
+  GROQ
+  GEMINI
+  ANTHROPIC
+  OPENAI
+  MOCK
+}
+
+model AiSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_settings")
+}
+
+model AiUsageLog {
+  id               String         @id @default(uuid())
+  userId           String?
+  workspaceId      String?
+  taskType         AiTaskType
+  feature          String
+  provider         AiProviderName
+  model            String?
+  status           String // success | error | fallback | blocked
+  latencyMs        Int?
+  inputTokens      Int?
+  outputTokens     Int?
+  estimatedCostUsd Decimal?       @db.Decimal(12, 6)
+  errorCode        String?
+  errorMessage     String?
+  metadata         Json?
+  createdAt        DateTime       @default(now())
+
+  @@index([createdAt])
+  @@index([taskType, createdAt])
+  @@index([provider, createdAt])
+  @@index([userId, createdAt])
+  @@map("ai_usage_logs")
+}
+
+model AiKnowledgeEntry {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  language  String   @default("en")
+  tags      String[] @default([])
+  isActive  Boolean  @default(true)
+  createdBy String?
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, language])
+  @@map("ai_knowledge_entries")
 }

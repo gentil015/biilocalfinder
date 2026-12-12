@@ -21,14 +21,17 @@ export default function MyDisputesPage() {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
+    setError(null);
     disputesApi
       .mine()
       .then(setItems)
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not load your disputes'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [reloadKey]);
 
   const open = items.filter((d) => d.status === 'OPEN' || d.status === 'RESPONDED' || d.status === 'UNDER_REVIEW');
 
@@ -50,7 +53,14 @@ export default function MyDisputesPage() {
       {error && (
         <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="btn-secondary btn-sm shrink-0"
+          >
+            Try again
+          </button>
         </div>
       )}
 

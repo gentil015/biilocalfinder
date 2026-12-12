@@ -7,6 +7,7 @@ import { categoriesApi, servicesApi, savedSearchesApi, ApiError } from '@/lib/ap
 import { categoryGroups, type CategoryNode } from '@/lib/categories';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { useAuth } from '@/components/auth-provider';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 
 export function SaveSearchButton() {
   const router = useRouter();
@@ -35,6 +36,7 @@ export function SaveSearchButton() {
   const categoryIdField = useId();
   const serviceIdField = useId();
   const cityId = useId();
+  const dialogRef = useDialogA11y<HTMLDivElement>(open, () => setOpen(false));
 
   useEffect(() => {
     if (open && categories.length === 0) {
@@ -123,10 +125,12 @@ export function SaveSearchButton() {
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 backdrop-blur-sm md:items-center md:p-4">
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl md:rounded-2xl md:p-6"
+            className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl outline-none md:rounded-2xl md:p-6"
           >
             {done ? (
               <div className="flex flex-col items-center py-6 text-center">

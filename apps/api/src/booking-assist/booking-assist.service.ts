@@ -298,24 +298,29 @@ export class BookingAssistService {
         title: 'Tanga insanganyamatsiko y’iki cyatanzwe kugira abatanga ibikorwa basobanure vuba.',
         description: 'Sobanura ikintu ukeneye mu magambo make kugira abatanga ibikorwa bamenye icyo bagomba gukora.',
       },
+      sw: {
+        service: 'Unahitaji huduma gani? Chagua inayokaribia zaidi au ielezee kwa njia nyingine.',
+        title: 'Tuwekee jina gani ombi hili? Kichwa kifupi husaidia watoa huduma kujibu haraka.',
+        description: 'Tafadhali eleza kazi kwa sentensi moja au mbili ili watoa huduma wajue watarajie nini.',
+      },
+      es: {
+        service: '¿Qué servicio necesitas? Elige la opción más cercana o descríbelo de otra manera.',
+        title: '¿Cómo llamamos esta solicitud? Un título corto ayuda a los proveedores a responder rápido.',
+        description: 'Describe el trabajo en una o dos frases para que los proveedores sepan qué esperar.',
+      },
     };
     return copy[language][field];
   }
 
   private defaultReply(language: BookingAssistLanguage, needsMore: boolean): string {
-    if (language === 'rw') {
-      return needsMore
-        ? 'Nkeneye ibindi bigirwa — reba ibibazo hasi.'
-        : 'Byose biratanzwe. Reba ibicubyo hasi kandi ohereza icyatanzwe niba wemera.';
-    }
-    if (language === 'fr') {
-      return needsMore
-        ? 'J’ai encore besoin de quelques précisions — voir mes questions ci-dessous.'
-        : 'Tout est prêt — vérifiez les champs ci-dessous et envoyez la demande quand vous êtes satisfait.';
-    }
-    return needsMore
-      ? 'I need a little more information — see my questions below.'
-      : "That's everything I need — review the fields below and send the request when you're happy.";
+    const copy: Record<BookingAssistLanguage, { ready: string; more: string }> = {
+      en: { ready: "That's everything I need — review the fields below and send the request when you're happy.", more: 'I need a little more information — see my questions below.' },
+      rw: { ready: 'Byose biratanzwe. Reba ibicubyo hasi kandi ohereza icyatanzwe niba wemera.', more: 'Nkeneye ibindi bigirwa — reba ibibazo hasi.' },
+      fr: { ready: 'Tout est prêt — vérifiez les champs ci-dessous et envoyez la demande quand vous êtes satisfait.', more: 'J’ai encore besoin de quelques précisions — voir mes questions ci-dessous.' },
+      sw: { ready: 'Hiyo ndiyo yote ninayohitaji — kagua sehemu hapa chini na utume ombi ukiwa tayari.', more: 'Nahitaji taarifa kidogo zaidi — angalia maswali yangu hapa chini.' },
+      es: { ready: 'Eso es todo lo que necesito — revisa los campos abajo y envía la solicitud cuando estés listo.', more: 'Necesito un poco más de información — mira mis preguntas abajo.' },
+    };
+    return needsMore ? copy[language].more : copy[language].ready;
   }
 
   private cap(value: string, max: number): string {

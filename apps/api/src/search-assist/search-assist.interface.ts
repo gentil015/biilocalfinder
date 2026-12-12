@@ -1,6 +1,6 @@
 // The languages the search interpreter understands — the same superset as
 // the booking assistant: the UI ships en/rw, but a client may type French.
-export const SEARCH_ASSIST_LANGUAGES = ['en', 'rw', 'fr'] as const;
+export const SEARCH_ASSIST_LANGUAGES = ['en', 'rw', 'fr', 'sw', 'es'] as const;
 
 export type SearchAssistLanguage = (typeof SEARCH_ASSIST_LANGUAGES)[number];
 

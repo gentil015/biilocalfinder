@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { Equals, IsEmail, IsIn, IsOptional, IsString, Matches, MinLength } from 'class-validator';
+import { Equals, IsEmail, IsIn, IsOptional, IsString, Matches, MinLength, ValidateIf } from 'class-validator';
 import { CURRENT_TERMS_VERSION } from '../../legal/terms.constants';
 
 // Only these two roles can ever self-register. ADMIN accounts are
@@ -18,10 +18,11 @@ export class RegisterDto {
   // this, `Dushimegentil0@Gmail.com` and `dushimegentil0@gmail.com` are two
   // distinct accounts for the same mailbox (Gmail itself treats them as one),
   // and the duplicate pre-check in AuthService.register can't see them either.
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @ApiProperty()
+  @Transform(({ value }) => (typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : undefined))
+  @ApiProperty({ required: false })
+  @ValidateIf((dto) => !dto.phone)
   @IsEmail()
-  email: string;
+  email?: string;
 
   // An empty string is not a phone number, but @IsOptional() only skips
   // null/undefined — it happily accepted ''. That stored '' into the

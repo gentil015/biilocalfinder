@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
 import { authApi, ApiError } from '@/lib/api';
 import { AuthShell, AUTH_POINTS_CLIENT } from '@/components/auth-shell';
@@ -10,7 +9,6 @@ import { useI18n } from '@/components/locale-provider';
 
 export default function ForgotPasswordPage() {
   const { t } = useI18n();
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -23,7 +21,6 @@ export default function ForgotPasswordPage() {
     try {
       await authApi.requestPasswordReset(email);
       setSent(true);
-      router.push('/reset-password');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('forgot.failed'));
     } finally {

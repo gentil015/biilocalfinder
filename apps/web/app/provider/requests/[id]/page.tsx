@@ -64,7 +64,22 @@ export default function ProviderRequestDetailPage() {
       <main className="page-narrow py-6 md:py-8">
         <div className="alert alert-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error ?? t('provider.requestDetail.notFound')}
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+            <span>{error ?? t('provider.requestDetail.notFound')}</span>
+            {error && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  setError(null);
+                  void load();
+                }}
+                className="btn-secondary btn-sm"
+              >
+                {t('common.tryAgain')}
+              </button>
+            )}
+          </div>
         </div>
       </main>
     );

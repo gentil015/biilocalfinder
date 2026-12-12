@@ -61,6 +61,7 @@ export default function AdminAuditLogsPage() {
   const [data, setData] = useState<AdminAuditLogsPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -90,7 +91,7 @@ export default function AdminAuditLogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [search, action, entity, page]);
+  }, [search, action, entity, page, reloadKey]);
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
@@ -104,7 +105,14 @@ export default function AdminAuditLogsPage() {
 
       {error && (
         <div className="alert alert-error mb-4" role="alert">
-          {error}
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="btn-secondary btn-sm shrink-0"
+          >
+            Try again
+          </button>
         </div>
       )}
 

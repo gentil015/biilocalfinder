@@ -101,7 +101,7 @@ export default function RootLayout() {
   useEffect(() => {
     const response = lastNotificationResponse;
     if (
-      authStatus !== 'authenticated' ||
+      (authStatus !== 'authenticated' && authStatus !== 'anonymous') ||
       !response ||
       response.actionIdentifier !== DEFAULT_NOTIFICATION_ACTION_IDENTIFIER ||
       handledNotificationId.current === response.notification.request.identifier
@@ -109,6 +109,16 @@ export default function RootLayout() {
       return;
     }
     const data = response.notification.request.content.data as Record<string, unknown>;
+    if (authStatus === 'anonymous') {
+      handledNotificationId.current = response.notification.request.identifier;
+      const actionUrl = typeof data.url === 'string' ? data.url : '/notifications';
+      let redirect = '/notifications';
+      try {
+        redirect = actionUrl.startsWith('/') ? actionUrl : new URL(actionUrl).pathname;
+      } catch {}
+      router.push({ pathname: '/(auth)/login', params: { redirect } });
+      return;
+    }
     const route = routeForNotification(
       { data },
       role,
@@ -117,6 +127,7 @@ export default function RootLayout() {
     if (!route) return;
     handledNotificationId.current = response.notification.request.identifier;
     if (typeof data.notificationId === 'string') {
+      void notificationsApi.markRead(data.notificationId).catch(() => undefined);
       void notificationsApi.trackClick(data.notificationId).catch(() => undefined);
     }
     router.push(route);

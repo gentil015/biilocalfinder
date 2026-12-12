@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
@@ -29,6 +29,13 @@ function localIsoDate(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** Parse a `YYYY-MM-DD` value as a local calendar date, not UTC midnight. */
+function localDateFromIso(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return new Date(value);
+  return new Date(year, month - 1, day);
 }
 
 type RequestStepId = 'what' | 'where' | 'when' | 'review';
@@ -87,7 +94,7 @@ function StepRail({ steps, currentIndex }: { steps: RequestStep[]; currentIndex:
 }
 
 function NewServiceRequestForm() {
-  const { t, translateMessage } = useI18n();
+  const { t, translateMessage, formats } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
@@ -115,17 +122,37 @@ function NewServiceRequestForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [offering, setOffering] = useState<any | null>(null);
+  const [offeringLoading, setOfferingLoading] = useState(false);
+  const [offeringError, setOfferingError] = useState(false);
   const [provider, setProvider] = useState<any | null>(null);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shouldFocusHeading = useRef(false);
 
-  useEffect(() => {
-    servicesApi.list().then(setServices).catch(() => setServices([]));
+  const loadServices = useCallback(() => {
+    setServicesLoading(true);
+    setServicesError(false);
+    servicesApi
+      .list()
+      .then(setServices)
+      .catch(() => setServicesError(true))
+      .finally(() => setServicesLoading(false));
   }, []);
 
   useEffect(() => {
+    loadServices();
+  }, [loadServices]);
+
+  const loadOffering = useCallback(() => {
     if (!serviceOfferingId) {
       setOffering(null);
+      setOfferingLoading(false);
+      setOfferingError(false);
       return;
     }
+    setOfferingLoading(true);
+    setOfferingError(false);
     offeringsApi
       .getPublic(serviceOfferingId)
       .then((o) => {
@@ -137,8 +164,16 @@ function NewServiceRequestForm() {
           serviceId: prev.serviceId || o.serviceId || '',
         }));
       })
-      .catch(() => setOffering(null));
+      .catch(() => {
+        setOffering(null);
+        setOfferingError(true);
+      })
+      .finally(() => setOfferingLoading(false));
   }, [serviceOfferingId]);
+
+  useEffect(() => {
+    loadOffering();
+  }, [loadOffering]);
 
   useEffect(() => {
     if (!providerId) {
@@ -235,6 +270,14 @@ function NewServiceRequestForm() {
     }
   }, [stepId, steps]);
 
+  useEffect(() => {
+    if (!shouldFocusHeading.current) return;
+    shouldFocusHeading.current = false;
+    // Keep the page scroll position from `moveToStep`; only move focus so
+    // screen-reader and keyboard users are told which step they are on.
+    headingRef.current?.focus({ preventScroll: true });
+  }, [stepId]);
+
   function getStepError(id: RequestStepId): string | null {
     if (id === 'what') {
       if (!form.serviceId && !serviceOfferingId) return t('requests.new.errorService');
@@ -255,6 +298,7 @@ function NewServiceRequestForm() {
     (!serviceOfferingId || !!offering);
 
   function moveToStep(id: RequestStepId) {
+    shouldFocusHeading.current = true;
     setStepId(id);
     setStepError(null);
     setError(null);
@@ -280,6 +324,7 @@ function NewServiceRequestForm() {
     setError(null);
     const invalid = (['what', 'where', 'when'] as RequestStepId[]).find((id) => getStepError(id));
     if (invalid) {
+      shouldFocusHeading.current = true;
       setStepId(invalid);
       setStepError(getStepError(invalid));
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -318,7 +363,8 @@ function NewServiceRequestForm() {
   }
 
   const whenLabel = form.preferredDate
-    ? new Date(form.preferredDate).toLocaleDateString() + (form.preferredTime ? `, ${form.preferredTime}` : '')
+    ? formats.date(localDateFromIso(form.preferredDate)) +
+      (form.preferredTime ? `, ${form.preferredTime}` : '')
     : t('requests.new.flexible');
 
   const StepIcon = currentStep.icon;
@@ -347,7 +393,13 @@ function NewServiceRequestForm() {
                 <p className="eyebrow-muted">
                   {t('requestSteps.step', { current: String(currentIndex + 1), total: String(steps.length) })}
                 </p>
-                <h2 className="mt-1 font-display text-lg font-bold text-ink-950">{currentStep.title}</h2>
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-1 font-display text-lg font-bold text-ink-950 focus:outline-none"
+                >
+                  {currentStep.title}
+                </h2>
                 <p className="mt-1 text-sm leading-relaxed text-ink-500">{currentStep.body}</p>
               </div>
             </div>
@@ -364,6 +416,21 @@ function NewServiceRequestForm() {
               <div className="alert alert-error mb-5" role="alert">
                 <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {error}
+              </div>
+            )}
+            {offeringError && (
+              <div className="alert alert-error mb-5" role="alert">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <div>
+                  <p>
+                    {translateMessage(
+                      'We couldn’t load this provider’s details, so the request can’t be sent yet.',
+                    )}
+                  </p>
+                  <button type="button" onClick={loadOffering} className="btn-link mt-1 text-xs font-bold">
+                    {translateMessage('Try again')}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -390,6 +457,35 @@ function NewServiceRequestForm() {
                         ? t('requests.new.noServices')
                         : t('requests.new.onlyServices', { name: providerName ?? t('requests.new.selectedProvider') })}
                     </p>
+                  )}
+                  {servicesLoading && (
+                    <p className="mt-1.5 text-xs text-ink-500" aria-live="polite">
+                      {translateMessage('Loading services…')}
+                    </p>
+                  )}
+                  {offeringLoading && (
+                    <p className="mt-1.5 text-xs text-ink-500" aria-live="polite">
+                      {translateMessage('Loading provider details…')}
+                    </p>
+                  )}
+                  {servicesError && (
+                    <div className="alert alert-error mt-2" role="alert">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <div>
+                        <p>
+                          {translateMessage(
+                            'We couldn’t load the service list. Check your connection and try again.',
+                          )}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={loadServices}
+                          className="btn-link mt-1 text-xs font-bold"
+                        >
+                          {translateMessage('Try again')}
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
                 <div>

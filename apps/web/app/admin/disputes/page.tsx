@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MessageSquareWarning, Paperclip, MessagesSquare, Timer, ArrowRight } from 'lucide-react';
+import { MessageSquareWarning, Paperclip, MessagesSquare, Timer, ArrowRight, AlertCircle } from 'lucide-react';
 import { adminDisputesApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
@@ -30,14 +30,18 @@ export default function AdminDisputesPage() {
   const [status, setStatus] = useState('UNDER_REVIEW');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     setLoading(true);
+    setLoadError(false);
     adminDisputesApi
       .list(status)
       .then(setData)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [status]);
+  }, [status, reloadKey]);
 
   const items: any[] = data?.items ?? [];
   // The queue is ordered oldest first, so the head of the list is the item
@@ -99,7 +103,23 @@ export default function AdminDisputesPage() {
 
       {loading && <LoadingBlock label="Loading disputes…" />}
 
-      {!loading && items.length === 0 && (
+      {!loading && loadError && (
+        <div className="alert alert-error" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p>Could not load disputes. Check your connection and try again.</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="btn-secondary btn-sm mt-2"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!loading && !loadError && items.length === 0 && (
         <EmptyState
           icon={MessageSquareWarning}
           title={`Nothing ${statusLabel(status)}`}

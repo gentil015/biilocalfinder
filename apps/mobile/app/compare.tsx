@@ -17,10 +17,25 @@ import { parityCustomerApi, type CompareProvider } from '@/src/services/api/endp
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
-import { formatMoney, humanize } from '@/src/utils/format';
+import { formatMoney } from '@/src/utils/format';
 import { DEFAULT_CURRENCY } from '@/src/constants/config';
 
 type CompareAvailability = NonNullable<CompareProvider['availability']> & { todayHours?: string | null };
+
+const VERIFICATION_LABEL_KEY: Record<string, TranslationKey> = {
+  UNVERIFIED: 'status.verification.unverified',
+  PENDING: 'status.verification.pending',
+  VERIFIED: 'status.verification.verified',
+  REJECTED: 'status.verification.rejected',
+  SUSPENDED: 'status.verification.suspended',
+  EXPIRED: 'status.verification.expired',
+};
+
+const AVAILABILITY_LABEL_KEY: Record<string, TranslationKey> = {
+  AVAILABLE: 'ui.available',
+  BUSY: 'ui.busy',
+  UNAVAILABLE: 'ui.unavailable',
+};
 
 type CompareRow = {
   key: string;
@@ -73,7 +88,7 @@ const ROWS: CompareRow[] = [
     key: 'experience',
     labelKey: 'compare.experience',
     render: (provider, t) => (
-      <CellText>{typeof provider.yearsOfExperience === 'number' ? `${provider.yearsOfExperience} yrs` : '—'}</CellText>
+      <CellText>{typeof provider.yearsOfExperience === 'number' ? t('compare.years', { count: provider.yearsOfExperience }) : '—'}</CellText>
     ),
   },
   {
@@ -82,7 +97,7 @@ const ROWS: CompareRow[] = [
     render: (provider, t) => (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
         <Badge
-          label={humanize(provider.verificationStatus ?? 'UNVERIFIED')}
+          label={t(VERIFICATION_LABEL_KEY[provider.verificationStatus ?? 'UNVERIFIED'] ?? 'status.verification.unverified')}
           tone={provider.verificationStatus === 'VERIFIED' ? 'success' : 'neutral'}
         />
         {provider.adminVerified ? <Badge label={t('compare.adminVerified')} tone="accent" /> : null}
@@ -92,7 +107,7 @@ const ROWS: CompareRow[] = [
   {
     key: 'price',
     labelKey: 'compare.startingPrice',
-    render: (provider, t) => <CellText>{formatMoney(provider.startingPrice, provider.currency ?? DEFAULT_CURRENCY)}</CellText>,
+    render: (provider, t) => <CellText>{formatMoney(provider.startingPrice, provider.currency ?? DEFAULT_CURRENCY, t('common.priceOnRequest'))}</CellText>,
   },
   {
     key: 'availability',
@@ -104,7 +119,7 @@ const ROWS: CompareRow[] = [
         <View style={styles.availabilityCell}>
           {status ? (
             <Badge
-              label={humanize(status)}
+              label={t(AVAILABILITY_LABEL_KEY[status] ?? 'ui.unavailable')}
               tone={status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral'}
             />
           ) : null}

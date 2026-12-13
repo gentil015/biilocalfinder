@@ -45,9 +45,89 @@ export function buildOrTsQuery(q: string): string | null {
   return tokens.map((t) => `${t}:*`).join(' | ');
 }
 
+// Name matching is deliberately separate from service/keyword matching:
+// "Dushime Gentil" is a person/business name, not a category, and a typo or
+// reversed first/last name must not hide that provider. Normalisation folds
+// case, accents, punctuation and whitespace so the same score works for
+// "DUSHIME  Gentil", "dushime gentil" and "Gentil Dushime".
+function normalizeName(value: string | null | undefined): string {
+  return (value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function bigramDice(a: string, b: string): number {
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  const grams = (value: string) => {
+    const counts = new Map<string, number>();
+    for (let i = 0; i < value.length - 1; i++) {
+      const gram = value.slice(i, i + 2);
+      counts.set(gram, (counts.get(gram) ?? 0) + 1);
+    }
+    return counts;
+  };
+  const left = grams(a);
+  const right = grams(b);
+  let common = 0;
+  for (const [gram, count] of left) common += Math.min(count, right.get(gram) ?? 0);
+  return (2 * common) / (a.length - 1 + (b.length - 1));
+}
+
+/**
+ * 0..1 similarity between a free-text query and any of a provider's names
+ * (business name, owner first/last name, representative). Exact and
+ * word-boundary matches rank highest; token overlap handles reordered names
+ * ("Gentil Dushime"); character bigrams tolerate small typos. Exported for
+ * unit tests because the ranking signal must stay deterministic.
+ */
+export function nameMatchScore(
+  query: string,
+  candidates: Array<string | null | undefined>,
+): number {
+  const q = normalizeName(query);
+  if (!q) return 0;
+  const qTokens = q.split(' ').filter(Boolean);
+  let best = 0;
+  for (const raw of candidates) {
+    const candidate = normalizeName(raw);
+    if (!candidate) continue;
+    if (candidate === q) return 1;
+
+    const cTokens = candidate.split(' ').filter(Boolean);
+    // Whole-name containment: "Dushime" inside "Dushime Gentil".
+    if (` ${candidate} `.includes(` ${q} `) || ` ${q} `.includes(` ${candidate} `)) {
+      best = Math.max(best, 0.9);
+    }
+
+    const common = qTokens.filter((token) => cTokens.includes(token)).length;
+    if (common > 0) {
+      best = Math.max(best, (2 * common) / (qTokens.length + cTokens.length));
+    }
+
+    // Bigrams only for names long enough to be meaningful; two-letter
+    // fragments otherwise make unrelated short names look similar.
+    if (q.length >= 4 && candidate.length >= 4) {
+      best = Math.max(best, bigramDice(q, candidate));
+    }
+  }
+  return Math.max(0, Math.min(1, best));
+}
+
+// A name match only boosts ranking when it is strong enough to be a real
+// name hit, not an incidental substring from an ordinary service query.
+const NAME_SCORE_MIN_FOR_RANKING = 0.6;
+
 interface Row {
   id: string;
   businessName: string;
+  owner_first_name: string | null;
+  owner_last_name: string | null;
+  representative_name: string | null;
   avatarUrl: string | null;
   description: string | null;
   bio: string | null;
@@ -86,6 +166,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
   // reuses it instead of re-querying the catalog.
   private semanticSupportProbe: Promise<boolean> | undefined;
   private geoSupportProbe: Promise<boolean> | undefined;
+  private trigramSupportProbe: Promise<boolean> | undefined;
 
   constructor(
     private prisma: PrismaService,
@@ -193,6 +274,33 @@ export class PostgresProviderSearchService implements ProviderSearchService {
     return this.geoSupportProbe;
   }
 
+  /**
+   * Whether `pg_trgm` is installed, enabling typo-tolerant provider-name
+   * matches ("Dushimee" -> "Dushime Gentil"). This is an optional recall
+   * booster on top of full-text name matching: when the extension is missing
+   * (a plain postgres image), the query must not reference its `%` operator
+   * at all, or every search would fail. Probed once per process.
+   */
+  private async hasTrigramSupport(): Promise<boolean> {
+    if (!this.trigramSupportProbe) {
+      this.trigramSupportProbe = (async () => {
+        try {
+          const rows = await this.prisma.$queryRaw<{ ok: boolean }[]>`
+            SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm') AS ok
+          `;
+          return rows[0]?.ok === true;
+        } catch (err) {
+          // Optional feature: a failed probe must never break search.
+          this.logger.warn(
+            `Trigram name search probe failed, using full-text names only: ${(err as Error).message}`,
+          );
+          return false;
+        }
+      })();
+    }
+    return this.trigramSupportProbe;
+  }
+
   async search(params: SearchProvidersDto): Promise<ProviderSearchResult> {
     const page = params.page ?? 1;
     const limit = params.limit ?? 20;
@@ -241,12 +349,17 @@ export class PostgresProviderSearchService implements ProviderSearchService {
     // the `embedding` column, so keyword search runs exactly as it did before
     // semantic search existed.
     const semanticSupported = params.q ? await this.hasSemanticSupport() : false;
+    // Optional typo tolerance for provider names. Missing pg_trgm simply
+    // leaves exact/prefix full-text name matching in place.
+    const trigramSupported = params.q ? await this.hasTrigramSupport() : false;
 
     if (params.q) {
       const tsQuery = buildOrTsQuery(params.q);
       const textClause = tsQuery
         ? Prisma.sql`(
             to_tsvector('english', p."businessName") @@ to_tsquery('english', ${tsQuery})
+            OR to_tsvector('english', u."firstName" || ' ' || u."lastName") @@ to_tsquery('english', ${tsQuery})
+            OR to_tsvector('english', coalesce(p."representativeName", '')) @@ to_tsquery('english', ${tsQuery})
             OR EXISTS (
               SELECT 1 FROM service_offerings so_q
               JOIN services sv_q ON sv_q.id = so_q."serviceId"
@@ -259,6 +372,18 @@ export class PostgresProviderSearchService implements ProviderSearchService {
                       coalesce(so_q.title, '') || ' ' || coalesce(so_q.description, '')
                     ) @@ to_tsquery('english', ${tsQuery})
             )
+          )`
+        : null;
+
+      // Typo/reordered-name recall, e.g. "Dushimee" or "Gentil Dushime".
+      // Only reachable when pg_trgm exists, so databases without it never
+      // see the `%` operator and keep working unchanged.
+      const trigramClause = trigramSupported
+        ? Prisma.sql`(
+            lower(p."businessName") % lower(${params.q})
+            OR lower(u."firstName" || ' ' || u."lastName") % lower(${params.q})
+            OR lower(u."lastName" || ' ' || u."firstName") % lower(${params.q})
+            OR lower(coalesce(p."representativeName", '')) % lower(${params.q})
           )`
         : null;
 
@@ -283,12 +408,13 @@ export class PostgresProviderSearchService implements ProviderSearchService {
           })()
         : null;
 
-      if (textClause && semanticClause) {
-        conditions.push(Prisma.sql`(${textClause} OR ${semanticClause})`);
-      } else if (textClause) {
-        conditions.push(textClause);
-      } else if (semanticClause) {
-        conditions.push(semanticClause);
+      const clauses = [textClause, trigramClause, semanticClause].filter((clause): clause is Prisma.Sql =>
+        Boolean(clause),
+      );
+      if (clauses.length === 1) {
+        conditions.push(clauses[0]);
+      } else if (clauses.length > 1) {
+        conditions.push(Prisma.sql`(${Prisma.join(clauses, ' OR ')})`);
       }
       // If q was given but neither tsQuery nor an embedding could be
       // built (e.g. "!!!" alone), no condition is pushed at all — same
@@ -397,6 +523,9 @@ export class PostgresProviderSearchService implements ProviderSearchService {
       SELECT
         p.id,
         p."businessName",
+        u."firstName" AS owner_first_name,
+        u."lastName" AS owner_last_name,
+        p."representativeName" AS representative_name,
         COALESCE(p."logoUrl", u."avatarUrl") AS "avatarUrl",
         p.description,
         p.bio,
@@ -433,7 +562,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
       LEFT JOIN locations l ON l.id = p."locationId"
       LEFT JOIN service_offerings ps ON ps."providerId" = p.id AND ps."isActive" = true
       WHERE ${whereClause}
-      GROUP BY p.id, u."avatarUrl", l.latitude, l.longitude, l.geom
+      GROUP BY p.id, u."avatarUrl", u."firstName", u."lastName", p."representativeName", l.latitude, l.longitude, l.geom
       ${havingClause}
       ${orderClause}
       LIMIT ${limit} OFFSET ${offset}
@@ -447,7 +576,14 @@ export class PostgresProviderSearchService implements ProviderSearchService {
       // must stay null/undefined here rather than becoming 0 — RankableProvider's
       // contract is that "no signal" and "no match" are different things.
       const semanticScore =
-        r.semantic_distance != null ? Math.max(0, Math.min(1, 1 - Number(r.semantic_distance) / 2)) : null;
+         r.semantic_distance != null ? Math.max(0, Math.min(1, 1 - Number(r.semantic_distance) / 2)) : null;
+      const ownerName = [r.owner_first_name, r.owner_last_name].filter(Boolean).join(' ');
+      const reversedOwnerName = [r.owner_last_name, r.owner_first_name].filter(Boolean).join(' ');
+      const rawNameScore = params.q
+        ? nameMatchScore(params.q, [r.businessName, ownerName, reversedOwnerName, r.representative_name])
+        : null;
+      const nameScore =
+        rawNameScore != null && rawNameScore >= NAME_SCORE_MIN_FOR_RANKING ? rawNameScore : null;
       const score = this.ranking.score({
         id: r.id,
         distanceKm,
@@ -457,8 +593,10 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         verificationStatus: r.verificationStatus,
         subscriptionVisibilityMultiplier: Number(r.subscription_visibility_multiplier ?? 1),
         semanticScore,
+        nameScore,
       });
       const matchReasons: string[] = [];
+      if (nameScore != null) matchReasons.push('Matches provider name');
       if (params.q) matchReasons.push('Matches your request');
       if (distanceKm != null) matchReasons.push(distanceKm <= 5 ? 'Very close to you' : 'Within your selected area');
       if (r.serves_area) matchReasons.push('Serves your area');

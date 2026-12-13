@@ -18,7 +18,7 @@ plugged in later).
 - **DB:** PostgreSQL + PostGIS via Prisma
 - **Cache/Jobs:** Redis + BullMQ
 - **Storage:** S3-compatible (MinIO locally)
-- **Search (MVP):** Postgres full-text + PostGIS radius search, behind a `ProviderSearchService` interface so OpenSearch can replace it later without touching controllers.
+- **Search (MVP):** Postgres full-text + PostGIS radius search across business/owner names and services (optional `pg_trgm` typo tolerance), behind a `ProviderSearchService` interface so OpenSearch can replace it later without touching controllers.
 - **Ranking:** rule-based `ProviderRankingService`, behind the same interface an ML ranker will implement later.
 
 ## Design system
@@ -589,6 +589,16 @@ Three real bugs were found by review after the above was built, and fixed:
   stripped to alphanumerics before being handed to `to_tsquery`, so it can
   never inject or break tsquery syntax. Covered by unit tests for the
   query-building logic.
+- **Searching a person's name missed their profile.** Providers are often
+  listed under a business name while clients remember the owner ("Dushime
+  Gentil", "Ntakirutimana"), so full-text search now also covers the owner's
+  first + last name and `representativeName`, with a name-match ranking
+  boost. `prisma/manual-sql/019_provider_name_search.sql` adds the matching
+  GIN indexes and, where the database allows it, optional `pg_trgm`
+  typo tolerance ("Dushimee" still finds "Dushime Gentil"). The AI search
+  interpreter emits a `providerName` criterion for name-only requests and
+  has a safe short-name fallback when the model omits it. Search still runs
+  normally when `pg_trgm` is unavailable.
 - **Recommendation ranking saw too few candidates.** `PostgresProviderSearchService`
   returned `LIMIT 30`-ish candidates *before* `RecommendationService`
   applied personalized ranking — so with, say, 500 matching providers, the

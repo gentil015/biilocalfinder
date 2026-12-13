@@ -13,6 +13,11 @@ export interface RankableProvider {
   // offering — callers must treat all three the same as "no signal" rather
   // than as 0 (which would unfairly penalize an unembedded provider).
   semanticScore?: number | null;
+  // 0 (unrelated) to 1 (near-identical) match between the search query and
+  // this provider's business name or owner's name. Only set when the query
+  // actually looks like that provider's name; undefined for ordinary
+  // service/keyword searches so those keep ranking exactly as before.
+  nameScore?: number | null;
 }
 
 // Both the rule-based ranker (Phase 3) and a future ML ranker (Phase "future

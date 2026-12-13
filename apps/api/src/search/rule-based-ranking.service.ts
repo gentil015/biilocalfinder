@@ -38,6 +38,14 @@ export class RuleBasedRankingService implements ProviderRankingService {
       score += provider.semanticScore * 20;
     }
 
+    // A name search ("Dushime Gentil") must surface that provider above
+    // higher-rated strangers. 0-1 -> 0-60pts. Only providers whose name
+    // really matched carry a score, so service/keyword searches are
+    // unaffected.
+    if (provider.nameScore != null) {
+      score += provider.nameScore * 60;
+    }
+
     const visibilityMultiplier = provider.subscriptionVisibilityMultiplier ?? 1;
     return score * visibilityMultiplier;
   }

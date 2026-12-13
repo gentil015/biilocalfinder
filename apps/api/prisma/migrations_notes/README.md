@@ -216,3 +216,16 @@ is the exact failure this feature exists to prevent.
 
 `service_offerings.embedding*` shows as drift in `prisma migrate diff`; that is
 pre-existing (pgvector, manual-sql/006) and unrelated.
+
+## 019 — Provider-name search indexes
+
+```bash
+psql "$DATABASE_URL" -f prisma/manual-sql/019_provider_name_search.sql
+```
+
+Additive only: GIN full-text indexes on business name, representative name
+and owner first+last name; optional `pg_trgm` extension + trigram indexes for
+typo-tolerant name matching. The extension block is guarded, so a restricted
+database user gets a notice and full-text name search still works. The search
+service probes for `pg_trgm` once per process and never references its `%`
+operator when the extension is absent.

@@ -93,6 +93,13 @@ function AiChip({ chip, t }: { chip: SearchChip; t: Translate }) {
           {t('aiSearch.chipService')}: {chip.value}
         </span>
       );
+    case 'provider':
+      return (
+        <span className={base}>
+          <Search className="h-3 w-3 text-brand-600" aria-hidden="true" />
+          {t('aiSearch.chipProvider')}: {chip.value}
+        </span>
+      );
     case 'location':
       return (
         <span className={base} aria-label={t('aiSearch.chipLocation')}>

@@ -1494,6 +1494,7 @@ export const bookingAssistApi = {
 
 export type SearchChipKey =
   | 'service'
+  | 'provider'
   | 'location'
   | 'urgency'
   | 'budget'

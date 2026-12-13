@@ -96,6 +96,31 @@ describe('FindForMeService', () => {
     expect(availability.summariesForProviders).toHaveBeenCalledWith(['p1', 'p2']);
   });
 
+  it('passes a provider-name query through and returns the matching provider', async () => {
+    const search = jest.fn().mockResolvedValue({
+      items: [provider('p-name', { businessName: 'Dushime Gentil' })],
+      total: 1,
+      page: 1,
+      limit: 6,
+    });
+    const { service } = setup(
+      parsed({
+        filters: { q: 'dushime gentil', sort: 'recommended' },
+        chips: [{ key: 'provider', value: 'Dushime Gentil' }],
+      }),
+      search,
+    );
+
+    const result = await service.search({ ...DTO, message: 'Dushime gentil' });
+
+    expect(search).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'dushime gentil', countryCode: 'RW' }),
+    );
+    expect(result.providers[0].businessName).toBe('Dushime Gentil');
+    expect(result.criteria).toContainEqual({ key: 'provider', value: 'Dushime Gentil' });
+    expect(result.reply).toContain('1');
+  });
+
   it('sends the exact structured filters, page and limit to the marketplace search', async () => {
     const search = jest.fn().mockResolvedValue({ items: [provider('p1')], total: 1, page: 1, limit: 4 });
     const { service } = setup(

@@ -67,6 +67,8 @@ export interface SearchAssistOutput {
   minExperience?: number;
   minRating?: number;
   verifiedOnly?: boolean;
+  /** A specific provider/business the client asked for by name (e.g. "Dushime Gentil"). */
+  providerName?: string;
   keywords?: string[];
   values?: Record<string, unknown>; // keyed by attribute slug
   reply?: string;

@@ -240,6 +240,52 @@ describe('SearchAssistService.parse', () => {
     expect(result.filters.q).toBe('cctv security one two three');
   });
 
+  it('turns a named provider into a name query and a provider chip', async () => {
+    const service = makeService(
+      fakeProvider({ providerName: 'find Dushime Gentil', reply: 'Looking for Dushime Gentil.' }),
+    );
+
+    const result = await service.parse({ consentToProcess: true, message: 'find Dushime Gentil' });
+
+    // Intent words are not part of the name; the rest is the full-text query
+    // that now matches business and owner names in the search engine.
+    expect(result.filters.q).toBe('dushime gentil');
+    expect(result.chips).toContainEqual({ key: 'provider', value: 'Dushime Gentil' });
+    expect(result.filters.serviceId).toBeUndefined();
+  });
+
+  it('prefers a provider name over generic keywords', async () => {
+    const service = makeService(
+      fakeProvider({ providerName: 'Dushime Gentil', keywords: ['photographer'], values: {} }),
+    );
+
+    const result = await service.parse({ consentToProcess: true, message: 'Dushime Gentil photographer' });
+
+    expect(result.filters.q).toBe('dushime gentil');
+  });
+
+  it('falls back to the message as a name query when the model returns nothing', async () => {
+    const service = makeService(fakeProvider({}));
+
+    const result = await service.parse({ consentToProcess: true, message: 'Dushime gentil' });
+
+    expect(result.filters.q).toBe('dushime gentil');
+  });
+
+  it('does not turn a long sentence or a location into a name query', async () => {
+    const sentence = await makeService(fakeProvider({})).parse({
+      consentToProcess: true,
+      message: 'I need someone to paint my house in Kigali this weekend',
+    });
+    expect(sentence.filters.q).toBeUndefined();
+
+    const city = await makeService(fakeProvider({})).parse({
+      consentToProcess: true,
+      message: 'Kigali',
+    });
+    expect(city.filters.q).toBeUndefined();
+  });
+
   it('rejects attribute values that fail re-validation, keeping only legal ones', async () => {
     const service = makeService(fakeProvider({ serviceKey: PLUMBING_KEY, values: { urgency: 'High', 'not-a-field': 1 } }));
 

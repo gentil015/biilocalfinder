@@ -51,6 +51,14 @@ describe('RuleBasedRankingService', () => {
     expect(noSignal).toBe(ranking.score(baseProvider()));
   });
 
+  it('ranks a name match above an otherwise-identical provider without one', () => {
+    const named = ranking.score(baseProvider({ nameScore: 1 }));
+    const noName = ranking.score(baseProvider({ nameScore: undefined }));
+    expect(named).toBeGreaterThan(noName);
+    // A plain service/keyword search (no name signal) ranks exactly as before.
+    expect(noName).toBe(ranking.score(baseProvider()));
+  });
+
   it('applies a configurable subscription visibility multiplier after relevance scoring', () => {
     const free = ranking.score(baseProvider({ subscriptionVisibilityMultiplier: 1 }));
     const standard = ranking.score(baseProvider({ subscriptionVisibilityMultiplier: 1.2 }));

@@ -1,4 +1,4 @@
-import { buildOrTsQuery, PostgresProviderSearchService } from './postgres-provider-search.service';
+import { buildOrTsQuery, nameMatchScore, PostgresProviderSearchService } from './postgres-provider-search.service';
 
 describe('buildOrTsQuery', () => {
   it('builds an OR-joined, prefix-matching query from multiple words', () => {
@@ -20,6 +20,31 @@ describe('buildOrTsQuery', () => {
 
   it('handles a single word', () => {
     expect(buildOrTsQuery('plumbing')).toBe('plumbing:*');
+  });
+});
+
+describe('nameMatchScore', () => {
+  it('treats case, accents and extra whitespace as the same name', () => {
+    expect(nameMatchScore('  DUSHIME   Gentil ', ['Dushime Gentil'])).toBe(1);
+    expect(nameMatchScore('josé', ['Jose'])).toBe(1);
+  });
+
+  it('matches a first name inside a full name', () => {
+    expect(nameMatchScore('Dushime', ['Dushime Gentil'])).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it('matches a reversed first/last name', () => {
+    expect(nameMatchScore('Gentil Dushime', ['Dushime Gentil'])).toBe(1);
+  });
+
+  it('tolerates a small typo without matching an unrelated name', () => {
+    expect(nameMatchScore('Dushimee', ['Dushime Gentil'])).toBeGreaterThan(0.5);
+    expect(nameMatchScore('plumbing', ['Dushime Gentil'])).toBeLessThan(0.4);
+  });
+
+  it('returns zero for an empty query or no candidate names', () => {
+    expect(nameMatchScore('   ', ['Dushime Gentil'])).toBe(0);
+    expect(nameMatchScore('Dushime', [null, undefined, ''])).toBe(0);
   });
 });
 
@@ -118,6 +143,28 @@ describe('PostgresProviderSearchService (optional DB capability probes)', () => 
       const { service, queryRaw } = makeService([{ ok: true }]);
       await (service as any).hasGeoSupport();
       await (service as any).hasGeoSupport();
+      expect(queryRaw).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('hasTrigramSupport', () => {
+    it('is true only when pg_trgm is installed', async () => {
+      const { service } = makeService([{ ok: true }]);
+      await expect((service as any).hasTrigramSupport()).resolves.toBe(true);
+    });
+
+    it('is false — and never throws — when the extension is absent or the probe fails', async () => {
+      const missing = makeService([{ ok: false }]);
+      await expect((missing.service as any).hasTrigramSupport()).resolves.toBe(false);
+
+      const failed = makeService(new Error('permission denied'));
+      await expect((failed.service as any).hasTrigramSupport()).resolves.toBe(false);
+    });
+
+    it('probes once and caches, so every search is not an extra round-trip', async () => {
+      const { service, queryRaw } = makeService([{ ok: true }]);
+      await (service as any).hasTrigramSupport();
+      await (service as any).hasTrigramSupport();
       expect(queryRaw).toHaveBeenCalledTimes(1);
     });
   });

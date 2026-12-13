@@ -21,6 +21,7 @@ import {
 // category attribute's own database content for `key: 'attribute'` chips.
 export type SearchChipKey =
   | 'service'
+  | 'provider'
   | 'location'
   | 'urgency'
   | 'budget'
@@ -69,6 +70,7 @@ export interface ParsedSearch {
 const BUDGET_MAX = 10_000_000_000; // Decimal(12,2) ceiling — same bound as booking-assist
 const EXPERIENCE_MAX = 60;
 const SERVICE_NAME_MAX = 60;
+const PROVIDER_NAME_MAX = 80;
 const REPLY_MAX = 500;
 const KEYWORD_MAX = 5;
 const KEYWORD_LENGTH = 40;
@@ -209,6 +211,15 @@ export class SearchAssistService {
     let attributes: Record<string, string> | undefined;
     let skipped = 0;
 
+    // --- provider name ---------------------------------------------------
+    // A client asking for "Dushime Gentil" is naming a provider, not a
+    // service. The name is shown as its own criterion and becomes the search
+    // query below, so the provider/owner-name match in the search engine is
+    // what drives the results. Intent words around the name are dropped here
+    // rather than sent to full-text search.
+    const providerName = this.cleanProviderName(output.providerName);
+    if (providerName) chips.push({ key: 'provider', value: providerName });
+
     // --- service ---------------------------------------------------------
     // An unknown/forged key never resolves to anything; the model is
     // offered a fixed list and may only copy from it.
@@ -308,9 +319,15 @@ export class SearchAssistService {
 
     // --- free-text keywords ---------------------------------------------
     // Short expertise terms the service key does not cover ("cctv",
-    // "security"). The search engine OR's tokens together, so a dropped or
-    // malformed one only ever widens the result set, never breaks it.
-    const q = this.sanitizeKeywords(output.keywords, namedCity ?? ctx.message);
+    // "security") or a provider/business name. The search engine OR's tokens
+    // together, so a dropped or malformed one only ever widens the result
+    // set, never breaks it. A named provider wins over generic keywords: the
+    // client asked for that specific person/business, not a category.
+    const keywordQuery = this.sanitizeKeywords(output.keywords, namedCity ?? ctx.message);
+    const q =
+      (providerName ? this.sanitizeKeywords([providerName], namedCity ?? ctx.message) : undefined) ??
+      keywordQuery ??
+      this.fallbackNameQuery(ctx.message, output, providerName);
     if (q) filters.q = q;
 
     // --- category attribute filters --------------------------------------
@@ -389,6 +406,69 @@ export class SearchAssistService {
     const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
     if (!Number.isFinite(n) || n < min || n > max) return undefined;
     return Math.round(n * 100) / 100;
+  }
+
+  // The model may echo intent words into providerName ("find Dushime Gentil",
+  // "provider called Acme"). Strip only those wrapper words so the search
+  // query is the name itself. Returns undefined for non-strings, empties and
+  // values too long to be a name.
+  private cleanProviderName(raw: unknown): string | undefined {
+    if (typeof raw !== 'string') return undefined;
+    const cleaned = raw
+      .trim()
+      .replace(/^(?:please\s+)?(?:find|search(?:\s+for)?|show(?:\s+me)?|look(?:ing)?\s+for|get)\s+/i, '')
+      .replace(/^(?:the\s+)?(?:provider|business|vendor)\s+(?:called|named)?\s*/i, '')
+      .replace(/^(?:called|named)\s+/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) return undefined;
+    return this.cap(cleaned, PROVIDER_NAME_MAX);
+  }
+
+  // Safety net for a model that understood "Dushime Gentil" as a name search
+  // but omitted both providerName and keywords. Only short, name-like turns
+  // qualify: a sentence, a location, a number or a pure criterion word must
+  // never become a full-text query that silently filters every provider out.
+  private fallbackNameQuery(
+    message: string,
+    output: SearchAssistOutput,
+    providerName: string | undefined,
+  ): string | undefined {
+    if (providerName || output.serviceKey || output.serviceName) return undefined;
+    const trimmed = message.trim();
+    if (!trimmed || trimmed.length > 80) return undefined;
+    if (/\d/.test(trimmed)) return undefined;
+    if (trimmed.split(/\s+/).length > 6) return undefined;
+    if (resolveRwandaLocation(trimmed)) return undefined;
+    const cleaned = trimmed
+      .toLowerCase()
+      .replace(/^(?:please\s+)?(?:find|search(?:\s+for)?|show(?:\s+me)?|look(?:ing)?\s+for|get)\s+/, '')
+      .replace(/^(?:the\s+)?(?:provider|business|vendor)\s+(?:called|named)?\s*/, '')
+      .replace(/^(?:called|named)\s+/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned || cleaned.length < 3) return undefined;
+    // A single criterion word ("urgent", "verified", "cheap") is not a name.
+    const nonNameWords = new Set([
+      'urgent',
+      'urgently',
+      'asap',
+      'now',
+      'today',
+      'tomorrow',
+      'cheap',
+      'cheaper',
+      'verified',
+      'licensed',
+      'certified',
+      'near',
+      'me',
+      'any',
+      'someone',
+      'anyone',
+    ]);
+    if (cleaned.split(' ').every((word) => nonNameWords.has(word))) return undefined;
+    return this.sanitizeKeywords([cleaned], message);
   }
 
   // Terms come back lowercase, deduplicated, city-free, and capped — a

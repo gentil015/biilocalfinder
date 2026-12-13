@@ -240,7 +240,7 @@ export class AiGatewayService {
               break;
             }
             const chunk = step.value;
-            if (!chunk?.delta) continue;
+            if (!chunk || !('delta' in chunk) || !chunk.delta) continue;
             emitted = true;
             if (firstTokenMs == null) firstTokenMs = nowMs() - started;
             text += chunk.delta;

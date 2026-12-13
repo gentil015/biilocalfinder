@@ -1723,7 +1723,7 @@ export type CustomerAssistRole = 'GUEST' | 'CLIENT' | 'PROVIDER' | 'ADMIN';
 
 export interface CustomerAssistResult {
   reply: string;
-  language: 'en' | 'rw' | 'fr';
+  language: 'en' | 'rw' | 'fr' | 'sw' | 'es';
   role: CustomerAssistRole;
   questions: string[];
   suggestions: {
@@ -1740,24 +1740,175 @@ export interface CustomerAssistResult {
  * authRequest so the active workspace header (and token refresh) is applied
  * when signed in.
  */
-export const customerAssistApi = {
-  chat: (
-    message: string,
-    options?: {
-      history?: { role: 'user' | 'assistant'; text: string }[];
-      language?: string;
-    },
-  ) =>
-    authRequest<CustomerAssistResult>('/customer-assist/chat', {
-      method: 'POST',
-      body: JSON.stringify({
-        message,
-        history: options?.history,
-        language: options?.language,
-        consentToProcess: true,
-      }),
-    }),
+type CustomerAssistChatOptions = {
+  history?: { role: 'user' | 'assistant'; text: string }[];
+  language?: string;
 };
+
+function customerAssistPayload(message: string, options?: CustomerAssistChatOptions) {
+  return {
+    message,
+    history: options?.history,
+    language: options?.language,
+    consentToProcess: true,
+  };
+}
+
+export function customerAssistChat(
+  message: string,
+  options?: CustomerAssistChatOptions,
+): Promise<CustomerAssistResult> {
+  return authRequest<CustomerAssistResult>('/customer-assist/chat', {
+    method: 'POST',
+    body: JSON.stringify(customerAssistPayload(message, options)),
+  });
+}
+
+export interface CustomerAssistStreamHandlers {
+  /** Called for every visible reply fragment, in order. */
+  onDelta?: (text: string) => void;
+  /** Abort when the user stops or leaves; the server cancels the AI call. */
+  signal?: AbortSignal;
+}
+
+/**
+ * SSE variant of `chat` (POST /customer-assist/chat/stream). Resolves with the
+ * same result shape once the structured answer is complete. If the deployment
+ * predates the streaming route it transparently falls back to `chat`, so the
+ * UI works against old and new APIs without a feature flag.
+ */
+export async function customerAssistChatStream(
+  message: string,
+  options: CustomerAssistChatOptions | undefined,
+  handlers: CustomerAssistStreamHandlers = {},
+): Promise<CustomerAssistResult> {
+  const url = `${API_URL}/api/customer-assist/chat/stream`;
+  const csrfToken = await ensureCsrfToken();
+  const workspaceId = getActiveWorkspaceId();
+
+  const send = () =>
+    fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      signal: handlers.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+        ...(workspaceId ? { 'x-workspace-id': workspaceId } : {}),
+      },
+      body: JSON.stringify(customerAssistPayload(message, options)),
+    });
+
+  let res: Response;
+  try {
+    res = await send();
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+    throw new ApiError(`Could not reach the server at ${API_URL}.`, 0);
+  }
+
+  // Same session-rotation behaviour as `request`: one refresh, then replay.
+  if (res.status === 401 && isLoggedIn()) {
+    try {
+      await refreshTokens();
+      res = await send();
+    } catch {
+      clearTokens();
+      redirectToLogin();
+    }
+  }
+
+  // An older API without the SSE route still works via the one-shot call.
+  if (res.status === 404 || res.status === 405) return customerAssistChat(message, options);
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({} as any));
+    const text =
+      typeof body?.message === 'string'
+        ? body.message
+        : Array.isArray(body?.message)
+          ? body.message.join(', ')
+          : 'The assistant is temporarily unavailable.';
+    throw new ApiError(text, res.status);
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('text/event-stream') || !res.body) {
+    const text = await res.text();
+    try {
+      return JSON.parse(text) as CustomerAssistResult;
+    } catch {
+      return customerAssistChat(message, options);
+    }
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  const outcome: {
+    final: CustomerAssistResult | null;
+    error: string | null;
+    sawDelta: boolean;
+  } = { final: null, error: null, sawDelta: false };
+  let buffer = '';
+
+  const handleBlock = (block: string) => {
+    let event = 'message';
+    const data: string[] = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) data.push(line.slice(5).trim());
+    }
+    if (data.length === 0) return;
+    let payload: any;
+    try {
+      payload = JSON.parse(data.join('\n'));
+    } catch {
+      return;
+    }
+    if (event === 'delta' && typeof payload?.text === 'string' && payload.text) {
+      outcome.sawDelta = true;
+      handlers.onDelta?.(payload.text);
+    } else if (event === 'done' && payload) {
+      outcome.final = payload as CustomerAssistResult;
+    } else if (event === 'error') {
+      outcome.error =
+        typeof payload?.message === 'string' ? payload.message : 'The assistant is temporarily unavailable.';
+    }
+  };
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let index: number;
+      while ((index = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, index);
+        buffer = buffer.slice(index + 2);
+        if (block.trim()) handleBlock(block);
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) handleBlock(buffer);
+  } finally {
+    reader.releaseLock?.();
+  }
+
+  if (outcome.final) return outcome.final;
+  if (outcome.error) throw new ApiError(outcome.error, 502);
+  // The stream ended after partial text: retrying would duplicate what the
+  // user already saw, so surface an interruption instead.
+  if (outcome.sawDelta) throw new ApiError('The response was interrupted. Please try again.', 502);
+  return customerAssistChat(message, options);
+}
+
+export const customerAssistApi = {
+  chat: customerAssistChat,
+  chatStream: customerAssistChatStream,
+};
+
 
 export interface NotificationQuery {
   limit?: number;

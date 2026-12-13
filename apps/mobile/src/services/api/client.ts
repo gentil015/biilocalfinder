@@ -9,6 +9,8 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'signal'> {
   auth?: boolean;
   timeoutMs?: number;
   retry?: number;
+  /** External cancellation (e.g. the user pressed Stop). */
+  signal?: AbortSignal;
 }
 
 type UnauthorizedHandler = () => void | Promise<void>;
@@ -192,6 +194,62 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   throw new ApiError(0, friendlyStatus(0));
+}
+
+/**
+ * Like `apiRequest`, but returns the raw `Response` so the caller can read a
+ * streaming body (server-sent events). The timeout covers connecting and
+ * receiving headers only; once the stream starts, the server-side deadlines
+ * and the caller's `signal` govern it.
+ */
+export async function apiStreamRequest(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<Response> {
+  const { auth = true, timeoutMs = 60_000, retry: _retry, signal: external, ...init } = options;
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  const url = `${API_URL}/api${cleanPath}`;
+
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort();
+  if (external) {
+    if (external.aborted) controller.abort();
+    else external.addEventListener('abort', forwardAbort, { once: true });
+  }
+  let headersReceived = false;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    let response = await (expoFetch as unknown as typeof fetch)(url, {
+      ...init,
+      headers: await buildHeaders({ ...options, auth }),
+      signal: controller.signal,
+    });
+    headersReceived = true;
+    clearTimeout(timer);
+
+    if (response.status === 401 && auth) {
+      const refreshed = await refreshAccess();
+      if (refreshed) {
+        response = await (expoFetch as unknown as typeof fetch)(url, {
+          ...init,
+          headers: await buildHeaders({ ...options, auth }),
+          signal: controller.signal,
+        });
+      }
+    }
+    return response;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new ApiError(408, friendlyStatus(408));
+    }
+    if (devLogging) console.warn(`[api] stream ${cleanPath} transport failed`, describeError(error));
+    throw new ApiError(0, friendlyStatus(0));
+  } finally {
+    if (!headersReceived) clearTimeout(timer);
+    // Keep the external listener while the body is still streaming; the
+    // component's AbortController is short-lived, so this cannot accumulate.
+  }
 }
 
 export function toQueryString(params: Record<string, unknown>): string {

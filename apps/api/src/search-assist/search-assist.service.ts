@@ -72,6 +72,11 @@ const SERVICE_NAME_MAX = 60;
 const REPLY_MAX = 500;
 const KEYWORD_MAX = 5;
 const KEYWORD_LENGTH = 40;
+// The active catalog and its filterable attributes change rarely, but every
+// parse needs them just to build the prompt. A short in-process cache turns
+// two database round-trips into a map lookup without making a newly created
+// service invisible for long.
+const CATALOG_TTL_MS = Number(process.env.AI_CATALOG_CACHE_MS || 60_000);
 
 interface CatalogEntry {
   serviceId: string;
@@ -82,8 +87,18 @@ interface CatalogEntry {
   name: string;
 }
 
+interface CatalogState {
+  catalog: CatalogEntry[];
+  byKey: Map<string, CatalogEntry>;
+  rowsByCategory: Map<string, CategoryAttribute[]>;
+  schema: SearchAssistAttribute[];
+  expiresAt: number;
+}
+
 @Injectable()
 export class SearchAssistService {
+  private catalogCache: CatalogState | null = null;
+
   constructor(
     private servicesService: ServicesService,
     private categoriesService: CategoriesService,
@@ -102,18 +117,7 @@ export class SearchAssistService {
     // The catalog is loaded fresh from the database: the model may only ever
     // select services that are really active right now, and it only ever sees
     // `${categorySlug}/${serviceSlug}` keys — never row ids.
-    const services = await this.servicesService.findAll();
-    const catalog: CatalogEntry[] = services.map((s) => ({
-      serviceId: s.id,
-      categoryId: s.categoryId,
-      categorySlug: s.category.slug,
-      categoryName: s.category.name,
-      key: `${s.category.slug}/${s.slug}`,
-      name: s.name,
-    }));
-    const byKey = new Map(catalog.map((c) => [c.key, c] as const));
-
-    const { schema, rowsByCategory } = await this.loadAttributeSchema(catalog);
+    const { catalog, byKey, rowsByCategory, schema } = await this.loadCatalog();
 
     const language = isSearchAssistLanguage(dto.language) ? dto.language : DEFAULT_SEARCH_ASSIST_LANGUAGE;
 
@@ -129,6 +133,25 @@ export class SearchAssistService {
     });
 
     return this.validate(output, { byKey, rowsByCategory, message, language, dto });
+  }
+
+  // Catalog + attributes are independent of the user's sentence, so the whole
+  // prompt payload is cached together and reused across parses.
+  private async loadCatalog(): Promise<CatalogState> {
+    if (this.catalogCache && this.catalogCache.expiresAt > Date.now()) return this.catalogCache;
+    const services = await this.servicesService.findAll();
+    const catalog: CatalogEntry[] = services.map((s) => ({
+      serviceId: s.id,
+      categoryId: s.categoryId,
+      categorySlug: s.category.slug,
+      categoryName: s.category.name,
+      key: `${s.category.slug}/${s.slug}`,
+      name: s.name,
+    }));
+    const byKey = new Map(catalog.map((c) => [c.key, c] as const));
+    const { schema, rowsByCategory } = await this.loadAttributeSchema(catalog);
+    this.catalogCache = { catalog, byKey, rowsByCategory, schema, expiresAt: Date.now() + CATALOG_TTL_MS };
+    return this.catalogCache;
   }
 
   // Filterable public attributes for every category in the catalog — one

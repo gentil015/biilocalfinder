@@ -317,4 +317,81 @@ describe('CustomerAssistService', () => {
     ]);
     expect(input.context?.provider).toBeUndefined();
   });
+
+  describe('chatStream', () => {
+    it('streams only the visible reply and validates the final result', async () => {
+      const provider = {
+        suggest: jest.fn(),
+        suggestStream: async function* () {
+          yield '{"reply":"Hello';
+          yield ' there","language":"en","serviceKeys":["' + PLUMBING_KEY + '"]}';
+        },
+      };
+      const { service } = makeService(provider as unknown as CustomerAssistProvider);
+      const deltas: string[] = [];
+
+      const result = await service.chatStream(
+        { consentToProcess: true, message: 'Find a plumber' },
+        (delta) => deltas.push(delta),
+      );
+
+      expect(deltas.join('')).toBe('Hello there');
+      expect(result.reply).toBe('Hello there');
+      expect(result.suggestions.services[0]?.id).toBe('svc-plumbing');
+      expect(provider.suggest).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the one-shot call when the stream fails before any text', async () => {
+      const provider = {
+        suggest: jest.fn().mockResolvedValue({ reply: 'Fallback answer', language: 'en' }),
+        suggestStream: async function* () {
+          throw new Error('SSE unavailable');
+        },
+      };
+      const { service } = makeService(provider as unknown as CustomerAssistProvider);
+      const deltas: string[] = [];
+
+      const result = await service.chatStream(
+        { consentToProcess: true, message: 'Hello' },
+        (delta) => deltas.push(delta),
+      );
+
+      expect(provider.suggest).toHaveBeenCalledTimes(1);
+      expect(deltas.join('')).toBe('Fallback answer');
+      expect(result.reply).toBe('Fallback answer');
+    });
+
+    it('never duplicates text when the stream dies after the first delta', async () => {
+      const provider = {
+        suggest: jest.fn(),
+        suggestStream: async function* () {
+          yield '{"reply":"Partial';
+          throw new Error('connection lost');
+        },
+      };
+      const { service } = makeService(provider as unknown as CustomerAssistProvider);
+
+      await expect(
+        service.chatStream({ consentToProcess: true, message: 'Hello' }, () => {}),
+      ).rejects.toThrow('connection lost');
+      expect(provider.suggest).not.toHaveBeenCalled();
+    });
+
+    it('does not start a fallback call after the client cancelled', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const provider = {
+        suggest: jest.fn(),
+        suggestStream: async function* () {
+          throw new Error('aborted');
+        },
+      };
+      const { service } = makeService(provider as unknown as CustomerAssistProvider);
+
+      await expect(
+        service.chatStream({ consentToProcess: true, message: 'Hello' }, () => {}, undefined, undefined, controller.signal),
+      ).rejects.toThrow('aborted');
+      expect(provider.suggest).not.toHaveBeenCalled();
+    });
+  });
 });

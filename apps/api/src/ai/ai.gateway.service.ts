@@ -1,6 +1,13 @@
 import { Injectable, Logger, ServiceUnavailableException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AiGenerateInput, AiGenerateResult, AiProvider, AiProviderAdapter } from './ai.types';
+import {
+  AiGenerateInput,
+  AiGenerateResult,
+  AiProvider,
+  AiProviderAdapter,
+  AiStreamEvent,
+  AiTask,
+} from './ai.types';
 import { AiSettingsService } from './ai.settings.service';
 import { OpenAiCompatibleProvider } from './providers/openai-compatible.provider';
 import { GeminiProvider } from './providers/gemini.provider';
@@ -11,6 +18,17 @@ const TASK_TO_ENUM: Record<string, string> = {
   provider_description: 'PROVIDER_DESCRIPTION', provider_profile_tips: 'PROVIDER_PROFILE_TIPS', provider_reply: 'PROVIDER_REPLY',
   quote_draft: 'QUOTE_DRAFT', business_insights: 'BUSINESS_INSIGHTS', translation: 'TRANSLATION', support_answer: 'SUPPORT_ANSWER',
 };
+
+// Short, structured tasks get a tighter deadline: if a provider cannot answer
+// a translation or a search parse quickly, falling back is better than making
+// the user wait. Complex chat keeps the longer ceiling.
+const SIMPLE_TASKS = new Set<AiTask>(['translation', 'search_parse', 'provider_reply', 'support_answer']);
+const DEFAULT_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 12_000);
+const SIMPLE_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS_SIMPLE || 8_000);
+
+function nowMs() {
+  return Number(process.hrtime.bigint()) / 1e6;
+}
 
 @Injectable()
 export class AiGatewayService {
@@ -34,7 +52,7 @@ export class AiGatewayService {
   }
 
   listProviders() {
-    return this.adapters.map(a => ({ name: a.name, configured: a.isConfigured() }));
+    return this.adapters.map(a => ({ name: a.name, configured: a.isConfigured(), streaming: !!a.stream }));
   }
 
   // Provider order for one call: the preferred provider first, then the
@@ -75,8 +93,24 @@ export class AiGatewayService {
     else cur.count++;
   }
 
+  private timeoutFor(task: AiTask, override?: number) {
+    if (override && override > 0) return override;
+    return SIMPLE_TASKS.has(task) ? SIMPLE_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+  }
+
+  private modelFor(settings: Awaited<ReturnType<AiSettingsService['getCached']>>, task: AiTask, provider: AiProvider) {
+    // A per-task override wins; otherwise use the provider's configured model.
+    // This lets an operator point, say, translation at a cheaper fast model
+    // without touching the default chat model.
+    return settings.taskModels?.[task]?.trim() || settings.models[provider] || '';
+  }
+
   async generate(input: AiGenerateInput): Promise<AiGenerateResult> {
-    const settings = await this.settings.get();
+    const started = nowMs();
+    const settingsStart = nowMs();
+    const settings = await this.settings.getCached();
+    const settingsMs = nowMs() - settingsStart;
+
     if (!settings.enabled || settings.features[input.feature] === false) {
       throw new ServiceUnavailableException('This AI feature is currently unavailable.');
     }
@@ -88,18 +122,45 @@ export class AiGatewayService {
 
     const maxTokens = Math.min(input.maxTokens ?? 800, settings.limits.maxOutputTokens);
     const messages = input.messages.map(m => ({ ...m, content: m.content.slice(0, settings.limits.maxContextChars) }));
-    const started = Date.now();
+    const timeoutMs = this.timeoutFor(input.task, input.timeoutMs);
     let lastErr: any;
 
     for (const [i, adapter] of candidates.entries()) {
+      const providerStart = nowMs();
       try {
-        const model = settings.models[adapter.name] || '';
-        const out = await adapter.generate({ model, messages, temperature: input.temperature, maxTokens, responseFormat: input.responseFormat });
-        const result = { text: out.text, provider: adapter.name, model: out.model, latencyMs: Date.now() - started, fallbackUsed: i > 0 };
-        await this.log({ ...input, ...result, status: i > 0 ? 'fallback' : 'success', inputTokens: out.inputTokens, outputTokens: out.outputTokens });
+        const model = this.modelFor(settings, input.task, adapter.name);
+        const out = await adapter.generate({
+          model,
+          messages,
+          temperature: input.temperature,
+          maxTokens,
+          responseFormat: input.responseFormat,
+          timeoutMs,
+          signal: input.signal,
+        });
+        const providerMs = nowMs() - providerStart;
+        const result: AiGenerateResult = {
+          text: out.text,
+          provider: adapter.name,
+          model: out.model,
+          latencyMs: Math.round(nowMs() - started),
+          fallbackUsed: i > 0,
+          timings: {
+            settingsMs: Math.round(settingsMs),
+            providerMs: Math.round(providerMs),
+            totalMs: Math.round(nowMs() - started),
+          },
+        };
+        // Usage logging is diagnostics: never make the user wait for it.
+        void this.log({ ...input, ...result, status: i > 0 ? 'fallback' : 'success', inputTokens: out.inputTokens, outputTokens: out.outputTokens });
+        this.logger.debug(
+          `AI ${input.task} ${adapter.name}/${result.model} settings=${result.timings?.settingsMs}ms provider=${result.timings?.providerMs}ms total=${result.timings?.totalMs}ms${i > 0 ? ' (fallback)' : ''}`,
+        );
         return result;
       } catch (err) {
         lastErr = err;
+        // The caller is gone; do not start another paid provider call.
+        if (input.signal?.aborted) break;
         if (this.isRateLimit(err)) {
           this.cooldown.set(adapter.name, Date.now() + this.cooldownMs);
           this.logger.warn(
@@ -111,8 +172,147 @@ export class AiGatewayService {
       }
     }
 
-    await this.log({ ...input, provider: preferred, model: settings.models[preferred] || '', latencyMs: Date.now() - started, status: 'error', errorMessage: (lastErr as Error)?.message?.slice(0, 500) });
+    void this.log({ ...input, provider: preferred, model: settings.models[preferred] || '', latencyMs: Math.round(nowMs() - started), status: 'error', errorMessage: (lastErr as Error)?.message?.slice(0, 500) });
     throw new ServiceUnavailableException('AI service is temporarily unavailable. Please try again later.');
+  }
+
+  /**
+   * Streams user-facing text deltas from the first healthy provider. Errors
+   * before the first token fall through to the next provider exactly like
+   * `generate`; an error mid-stream is reported as an `error` event because
+   * switching providers would duplicate text.
+   */
+  async *stream(input: AiGenerateInput): AsyncGenerator<AiStreamEvent, void, void> {
+    const started = nowMs();
+    const settingsStart = nowMs();
+    const settings = await this.settings.getCached();
+    const settingsMs = nowMs() - settingsStart;
+
+    if (!settings.enabled || settings.features[input.feature] === false) {
+      yield { type: 'error', message: 'This AI feature is currently unavailable.' };
+      return;
+    }
+    try {
+      this.checkRate(input.userId, settings.limits.perUserPerMinute);
+    } catch (err) {
+      yield { type: 'error', message: (err as Error).message };
+      return;
+    }
+
+    const preferred = settings.taskProviders[input.task] || settings.defaultProvider;
+    const candidates = this.pickProvider(preferred);
+    if (candidates.length === 0) {
+      yield { type: 'error', message: 'AI service is not configured.' };
+      return;
+    }
+
+    const maxTokens = Math.min(input.maxTokens ?? 800, settings.limits.maxOutputTokens);
+    const messages = input.messages.map(m => ({ ...m, content: m.content.slice(0, settings.limits.maxContextChars) }));
+    const timeoutMs = this.timeoutFor(input.task, input.timeoutMs);
+    let lastErr: any;
+
+    for (const [i, adapter] of candidates.entries()) {
+      const providerStart = nowMs();
+      let emitted = false;
+      let firstTokenMs: number | undefined;
+      let text = '';
+      let model = '';
+      try {
+        if (adapter.stream) {
+          const generator = adapter.stream({
+            model: this.modelFor(settings, input.task, adapter.name),
+            messages,
+            temperature: input.temperature,
+            maxTokens,
+            responseFormat: input.responseFormat,
+            timeoutMs,
+            signal: input.signal,
+          });
+          // Iterate manually so the generator's return value (the final
+          // text/model) is not lost the way it is with `for await`.
+          for (;;) {
+            const step = await generator.next();
+            if (step.done) {
+              if (step.value) {
+                text = step.value.text || text;
+                model = step.value.model || model;
+              }
+              break;
+            }
+            const chunk = step.value;
+            if (!chunk?.delta) continue;
+            emitted = true;
+            if (firstTokenMs == null) firstTokenMs = nowMs() - started;
+            text += chunk.delta;
+            yield { type: 'delta', delta: chunk.delta };
+          }
+        } else {
+          const out = await adapter.generate({
+            model: this.modelFor(settings, input.task, adapter.name),
+            messages,
+            temperature: input.temperature,
+            maxTokens,
+            responseFormat: input.responseFormat,
+            timeoutMs,
+            signal: input.signal,
+          });
+          text = out.text;
+          model = out.model;
+          if (text) {
+            emitted = true;
+            if (firstTokenMs == null) firstTokenMs = nowMs() - started;
+            yield { type: 'delta', delta: text };
+          }
+        }
+
+        if (!text) throw new Error('AI provider returned empty response');
+        const result: AiGenerateResult = {
+          text,
+          provider: adapter.name,
+          model: model || this.modelFor(settings, input.task, adapter.name),
+          latencyMs: Math.round(nowMs() - started),
+          fallbackUsed: i > 0,
+          timings: {
+            settingsMs: Math.round(settingsMs),
+            providerMs: Math.round(nowMs() - providerStart),
+            firstTokenMs: firstTokenMs == null ? undefined : Math.round(firstTokenMs),
+            totalMs: Math.round(nowMs() - started),
+          },
+        };
+        void this.log({
+          ...input,
+          ...result,
+          status: i > 0 ? 'fallback' : 'success',
+          metadata: { firstTokenMs: result.timings?.firstTokenMs },
+        });
+        this.logger.debug(
+          `AI ${input.task} stream ${adapter.name}/${result.model} first=${result.timings?.firstTokenMs}ms provider=${result.timings?.providerMs}ms total=${result.timings?.totalMs}ms${i > 0 ? ' (fallback)' : ''}`,
+        );
+        yield { type: 'done', result };
+        return;
+      } catch (err) {
+        lastErr = err;
+        if (this.isRateLimit(err)) {
+          this.cooldown.set(adapter.name, Date.now() + this.cooldownMs);
+          this.logger.warn(`AI ${input.task} stream rate-limited on ${adapter.name}`);
+        } else {
+          this.logger.warn(`AI ${input.task} stream failed on ${adapter.name}: ${(err as Error).message}`);
+        }
+        // Once bytes have reached the user we cannot transparently switch
+        // providers without duplicating text. A client cancellation is also
+        // not a provider failure, so stop instead of starting another call.
+        if (emitted || input.signal?.aborted) {
+          if (!input.signal?.aborted) {
+            void this.log({ ...input, provider: adapter.name, model, latencyMs: Math.round(nowMs() - started), status: 'error', errorMessage: (err as Error)?.message?.slice(0, 500) });
+            yield { type: 'error', message: 'The response was interrupted. Please try again.' };
+          }
+          return;
+        }
+      }
+    }
+
+    void this.log({ ...input, provider: preferred, model: settings.models[preferred] || '', latencyMs: Math.round(nowMs() - started), status: 'error', errorMessage: (lastErr as Error)?.message?.slice(0, 500) });
+    yield { type: 'error', message: 'AI service is temporarily unavailable. Please try again later.' };
   }
 
   private async log(data: any) {

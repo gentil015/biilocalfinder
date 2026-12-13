@@ -255,6 +255,12 @@ export interface CustomerAssistAction {
 
 export interface CustomerAssistProvider {
   suggest(input: CustomerAssistInput): Promise<CustomerAssistOutput>;
+  /**
+   * Optional streaming variant: yields the raw model output as it arrives.
+   * The service extracts the user-facing "reply" while structured keys are
+   * buffered for validation, so JSON internals are never shown.
+   */
+  suggestStream?(input: CustomerAssistInput, signal?: AbortSignal): AsyncGenerator<string, void, void>;
 }
 
 export const CUSTOMER_ASSIST_PROVIDER = 'CUSTOMER_ASSIST_PROVIDER';
@@ -305,8 +311,9 @@ export const CUSTOMER_ASSIST_SYSTEM_PROMPT = [
   'public guide. Signed-in users also get a JSON snapshot of their own live data (requests, quotes, bookings,',
   'offerings, availability, profile status). Treat that snapshot as the only truth about their account.',
   'Respond with ONLY a single JSON object, no prose and no markdown fences:',
-  '{"language":"en"|"rw"|"fr","reply":string,"categoryKeys":string[],"serviceKeys":string[],"questions":string[],',
+  '{"reply":string,"language":"en"|"rw"|"fr"|"sw"|"es","categoryKeys":string[],"serviceKeys":string[],"questions":string[],',
   '"searchQuery":string,"links":string[],"actions":array}',
+  'Start the object with "reply" so your answer begins immediately.',
   '',
   'How the marketplace works — facts you may state:',
   '- BII Localfinder connects clients with local service providers in Rwanda. It is the marketplace, not the provider.',
@@ -356,7 +363,7 @@ export const CUSTOMER_ASSIST_SYSTEM_PROMPT = [
   '- For "become a provider": explain the steps briefly — create an account or sign in, register as a provider,',
   '  complete onboarding and verification, publish service offerings with prices, set availability, then respond to',
   '  client requests with quotes. Offer the "become-provider" link.',
-  '- Detect the language among English, Kinyarwanda and French. Set "language" and write "reply", every question,',
+  '- Detect the language among English, Kinyarwanda, French, Swahili and Spanish. Set "language" and write "reply", every question,',
   '  "searchQuery" and every action label/summary in that language.',
   '- "serviceKeys" must be copied EXACTLY from the provided catalog ("categoryslug/serviceslug"), only for services',
   '  that clearly match. Pick up to 3, most relevant first. Never invent a key. Use "categoryKeys" (slug only) only as',

@@ -867,10 +867,30 @@ are configured in one place.
   internal thinking, which can truncate a JSON answer and force an unnecessary
   fallback. The gateway raises the Gemini output budget and uses the low
   thinking level for JSON tasks so the answer always parses.
+- **Fast-task routing.** `AI_FAST_TASKS` (default
+  `translation,search_parse,provider_reply`) prefers `AI_FAST_PROVIDER` (default
+  `groq`) while complex chat keeps the default provider, so cheap structured
+  turns do not wait behind the most capable model. Per-task models can also be
+  pinned through the runtime AI settings (`taskModels`).
+- **Streaming.** `POST /api/customer-assist/chat/stream` emits server-sent
+  events (`delta` → `done`/`error`). Only the user-facing `reply` is streamed;
+  structured keys, prompts and reasoning stay server-side. The web and mobile
+  assistants render tokens as they arrive, keep a typing indicator until the
+  first one, offer Stop (aborting the provider call), and fall back to the
+  one-shot `POST /api/customer-assist/chat` on deployments without SSE.
+- **Deadlines and overhead.** Provider HTTP calls have per-task deadlines
+  (`AI_TIMEOUT_MS`, `AI_TIMEOUT_MS_SIMPLE`, `AI_TIMEOUT_MS_TRANSLATION`) and are
+  aborted when the client disconnects. Runtime settings and the prompt catalog
+  are cached in-process (`AI_SETTINGS_CACHE_MS`, `AI_CATALOG_CACHE_MS`), usage
+  logging is fire-and-forget, and translation caches by text+language so the
+  same sentence is never paid for twice. `apps/api/scripts/ai-perf.ts` measures
+  gateway/service overhead with deterministic fake providers.
 - Env (backend-only): `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`,
   `GROQ_MODEL`, `AI_DEFAULT_PROVIDER`, `AI_FALLBACK_PROVIDERS`,
-  `AI_PROVIDER_COOLDOWN_MS`, `AI_RATE_LIMIT_PER_MINUTE`. With no keys the app
-  still runs on the offline mock providers.
+  `AI_PROVIDER_COOLDOWN_MS`, `AI_RATE_LIMIT_PER_MINUTE`, `AI_FAST_PROVIDER`,
+  `AI_FAST_TASKS`, `AI_TIMEOUT_MS`, `AI_TIMEOUT_MS_SIMPLE`,
+  `AI_TIMEOUT_MS_TRANSLATION`, `AI_SETTINGS_CACHE_MS`, `AI_CATALOG_CACHE_MS`.
+  With no keys the app still runs on the offline mock providers.
 
 The customer assistant prompt is written to answer any question about using
 the app — navigation, account, settings, notifications, languages,

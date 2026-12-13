@@ -73,6 +73,12 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Live text of the assistant turn currently streaming in, or null when
+  // nothing is streaming. Kept separate from `turns` so an aborted or failed
+  // stream never leaves a half turn in the conversation history.
+  const [streamingText, setStreamingText] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const streamedRef = useRef('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const dialogRef = useDialogA11y<HTMLElement>(open, () => setOpen(false));
 
@@ -83,7 +89,15 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
 
   useEffect(() => {
     if (open) scrollToBottom();
-  }, [open, turns, busy, scrollToBottom]);
+  }, [open, turns, busy, streamingText, scrollToBottom]);
+
+  // Leaving the widget cancels an in-flight provider call instead of paying
+  // for a response nobody will read.
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  function stop() {
+    abortRef.current?.abort();
+  }
 
   async function send(text: string) {
     const message = text.trim();
@@ -94,23 +108,52 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
       text: t.text,
     }));
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+    streamedRef.current = '';
+
     setTurns((prev) => [...prev, { role: 'user', text: message }]);
     setInput('');
     setError(null);
     setBusy(true);
+    setStreamingText('');
     scrollToBottom();
 
     try {
-      const result = await customerAssistApi.chat(message, { history: history.slice(-8) });
-      setTurns((prev) => [...prev, { role: 'assistant', text: result.reply, result }]);
+      const result = await customerAssistApi.chatStream(
+        message,
+        { history: history.slice(-8) },
+        {
+          signal: controller.signal,
+          onDelta: (delta) => {
+            streamedRef.current += delta;
+            setStreamingText(streamedRef.current);
+          },
+        },
+      );
+      if (!controller.signal.aborted) {
+        setTurns((prev) => [...prev, { role: 'assistant', text: result.reply, result }]);
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Something went wrong';
-      setTurns((prev) => [
-        ...prev,
-        { role: 'assistant', text: `Sorry — ${msg}. Try again in a moment.` },
-      ]);
-      setError(msg);
+      if (controller.signal.aborted) {
+        // Keep whatever the user already saw, clearly marked as stopped.
+        if (streamedRef.current.trim()) {
+          setTurns((prev) => [
+            ...prev,
+            { role: 'assistant', text: `${streamedRef.current.trim()}\n\n(Stopped)` },
+          ]);
+        }
+      } else {
+        const msg = err instanceof Error ? err.message : 'Something went wrong';
+        setTurns((prev) => [
+          ...prev,
+          { role: 'assistant', text: `Sorry — ${msg}. Try again in a moment.` },
+        ]);
+        setError(msg);
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setStreamingText(null);
       setBusy(false);
       scrollToBottom();
     }
@@ -291,7 +334,9 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
               ),
             )}
 
-            {busy && (
+            {streamingText ? <AssistantBubble text={streamingText} /> : null}
+
+            {busy && !streamingText && (
               <div className="flex items-end gap-2">
                 <AssistantAvatar />
                 <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-ink-200 bg-surface px-4 py-3 shadow-sm">
@@ -333,14 +378,25 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
               <ChevronDown className="h-4 w-4" aria-hidden="true" />
               Hide
             </button>
-            <button
-              type="submit"
-              disabled={busy || !input.trim()}
-              aria-label="Send"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white dark:text-home-night shadow-sm transition hover:bg-brand-800 disabled:opacity-40"
-            >
-              <ArrowUp className="h-4 w-4" aria-hidden="true" />
-            </button>
+            {busy ? (
+              <button
+                type="button"
+                onClick={stop}
+                aria-label="Stop generating"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ink-200 bg-surface text-ink-600 shadow-sm transition hover:bg-ink-50 hover:text-ink-900"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                aria-label="Send"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white dark:text-home-night shadow-sm transition hover:bg-brand-800 disabled:opacity-40"
+              >
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </form>
         </section>
       )}

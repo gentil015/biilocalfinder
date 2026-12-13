@@ -27,17 +27,41 @@ function buildUserTurn(input: CustomerAssistInput): string {
   ].join('\n\n');
 }
 
+function buildSystem() {
+  return CUSTOMER_ASSIST_SYSTEM_PROMPT.replace('{today}', new Date().toISOString().slice(0, 10));
+}
+
 @Injectable()
 export class AiGatewayCustomerAssistProvider implements CustomerAssistProvider {
   constructor(private gateway: AiGatewayService) {}
+
   async suggest(input: CustomerAssistInput): Promise<CustomerAssistOutput> {
     return gatewayJson<CustomerAssistOutput>(this.gateway, {
       task: 'assistant_chat',
       feature: 'assistant_chat',
-      system: CUSTOMER_ASSIST_SYSTEM_PROMPT.replace('{today}', new Date().toISOString().slice(0, 10)),
+      system: buildSystem(),
       user: buildUserTurn(input),
       temperature: 0.2,
       maxTokens: 1000,
     });
+  }
+
+  async *suggestStream(input: CustomerAssistInput, signal?: AbortSignal): AsyncGenerator<string, void, void> {
+    const events = this.gateway.stream({
+      task: 'assistant_chat',
+      feature: 'assistant_chat',
+      temperature: 0.2,
+      maxTokens: 1000,
+      responseFormat: 'json',
+      signal,
+      messages: [
+        { role: 'system', content: buildSystem() },
+        { role: 'user', content: buildUserTurn(input) },
+      ],
+    });
+    for await (const event of events) {
+      if (event.type === 'delta') yield event.delta;
+      else if (event.type === 'error') throw new Error(event.message);
+    }
   }
 }

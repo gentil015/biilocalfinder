@@ -2,6 +2,8 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ServicesService } from '../services/services.service';
 import { redactPII } from '../common/utils/pii-redaction';
+import { extractJsonObject } from '../ai/providers/http-json.util';
+import { ReplyStreamExtractor } from './reply-stream.util';
 import { CustomerAssistDto } from './dto/customer-assist.dto';
 import {
   CUSTOMER_ASSIST_ACCEPTING_REQUEST_STATUSES,
@@ -34,6 +36,7 @@ import {
 } from './customer-assist.interface';
 
 const REPLY_MAX = 1200;
+const CATALOG_TTL_MS = Number(process.env.AI_CATALOG_CACHE_MS || 60_000);
 
 // The fixed page shortcuts the assistant may offer, with their real routes
 // and a label per supported language. Kept server-side (never model output)
@@ -114,6 +117,14 @@ interface ActionResultContext {
 
 @Injectable()
 export class CustomerAssistService {
+  // The active service catalog changes rarely; loading it on every turn adds
+  // a database round-trip to the AI critical path for no benefit.
+  private catalogCache: {
+    value: CustomerAssistCatalogEntry[];
+    byKey: Map<string, CustomerAssistCatalogEntry>;
+    expiresAt: number;
+  } | null = null;
+
   constructor(
     private servicesService: ServicesService,
     private prisma: PrismaService,
@@ -135,30 +146,22 @@ export class CustomerAssistService {
     // The catalog is loaded fresh from the database: the model may only
     // ever route to services that are really active right now, and it only
     // ever sees `${categorySlug}/${serviceSlug}` keys — never row ids.
-    const services = await this.servicesService.findAll();
-    const catalog: CustomerAssistCatalogEntry[] = services.map((s) => ({
-      serviceId: s.id,
-      key: `${s.category.slug}/${s.slug}`,
-      name: s.name,
-      category: s.category.name,
-    }));
-    const byKey = new Map(catalog.map((c) => [c.key, c] as const));
+    // Catalog and caller identity are independent, so fetch them together.
+    const [catalogState, identity] = await Promise.all([
+      this.loadCatalog(),
+      this.resolveIdentity(user, workspaceId),
+    ]);
+    const { value: catalog, byKey } = catalogState;
 
     const language = isCustomerAssistLanguage(dto.language)
       ? dto.language
       : DEFAULT_CUSTOMER_ASSIST_LANGUAGE;
-    const history = (dto.history ?? []).map((m) => ({ role: m.role, text: redactPII(m.text.trim()) }));
-    const messages: CustomerAssistMessage[] = [
-      ...history.filter((m) => m.text),
-      { role: 'user', text: redactPII(dto.message.trim()) },
-    ];
-
-    const identity = await this.resolveIdentity(user, workspaceId);
+    const message = this.buildMessages(dto);
 
     const output = await this.provider.suggest({
       language,
       role: identity.role,
-      messages,
+      messages: message,
       services: catalog.map(({ key, name, category }) => ({ key, name, category })),
       context: identity.context,
     });
@@ -171,6 +174,131 @@ export class CustomerAssistService {
       clientRefs: identity.clientRefs,
       providerRefs: identity.providerRefs,
     });
+  }
+
+  /**
+   * Same pipeline as `chat`, but streams the user-facing `reply` text to
+   * `onDelta` while the JSON continues to arrive. Structured fields are only
+   * read from the complete, validated payload at the end.
+   */
+  async chatStream(
+    dto: CustomerAssistDto,
+    onDelta: (text: string) => void,
+    user?: { id: string; role: string },
+    workspaceId?: string,
+    signal?: AbortSignal,
+  ): Promise<CustomerAssistResult> {
+    if (!dto.message?.trim()) throw new BadRequestException('Ask what you need help with');
+    if (dto.consentToProcess !== true) throw new BadRequestException('Consent to AI processing is required');
+
+    const [catalogState, identity] = await Promise.all([
+      this.loadCatalog(),
+      this.resolveIdentity(user, workspaceId),
+    ]);
+    const { value: catalog, byKey } = catalogState;
+
+    const language = isCustomerAssistLanguage(dto.language)
+      ? dto.language
+      : DEFAULT_CUSTOMER_ASSIST_LANGUAGE;
+    const messages = this.buildMessages(dto);
+    const input = {
+      language,
+      role: identity.role,
+      messages,
+      services: catalog.map(({ key, name, category }) => ({ key, name, category })),
+      context: identity.context,
+    };
+
+    const ctx = {
+      catalog,
+      byKey,
+      language,
+      role: identity.role,
+      clientRefs: identity.clientRefs,
+      providerRefs: identity.providerRefs,
+    };
+
+    const extractor = new ReplyStreamExtractor();
+    let raw = '';
+    let emitted = '';
+    // Never stream more than the final bubble can hold: an over-long model
+    // answer would otherwise shrink visibly when the validated result lands.
+    let visible = 0;
+
+    const emit = (delta: string) => {
+      if (!delta) return;
+      const room = REPLY_MAX - visible;
+      if (room <= 0) return;
+      const slice = delta.slice(0, room);
+      visible += slice.length;
+      emitted += slice;
+      onDelta(slice);
+    };
+
+    try {
+      if (this.provider.suggestStream) {
+        for await (const chunk of this.provider.suggestStream(input, signal)) {
+          raw += chunk;
+          emit(extractor.push(chunk));
+        }
+      } else {
+        const output = await this.provider.suggest(input);
+        raw = JSON.stringify(output);
+        emit(this.text(output.reply, REPLY_MAX));
+      }
+    } catch (err) {
+      // The client left: stop here instead of paying for a fallback call whose
+      // answer nobody will read.
+      if (signal?.aborted) throw err;
+      // If nothing reached the user yet, fall back to the non-streaming path
+      // (a provider may not support SSE on every deployment). If partial text
+      // was already shown, surface the failure rather than duplicating it.
+      if (!emitted) {
+        const output = await this.provider.suggest(input);
+        raw = JSON.stringify(output);
+        emit(this.text(output.reply, REPLY_MAX));
+      } else {
+        throw err;
+      }
+    }
+
+    // The client left: skip result assembly (and its catalog lookups).
+    if (signal?.aborted) throw new Error('Request cancelled');
+
+    let parsed: CustomerAssistOutput = {};
+    try {
+      parsed = extractJsonObject(raw) as CustomerAssistOutput;
+    } catch {
+      // The reply stream can still be useful even if the JSON was truncated;
+      // keep exactly what the user already saw and drop structured extras.
+      parsed = { reply: extractor.value || emitted };
+    }
+
+    // The validated result is authoritative; the stream was only the live
+    // preview, so a malformed or truncated tail can never change the answer.
+    return this.buildResult(parsed, ctx);
+  }
+
+  private buildMessages(dto: CustomerAssistDto): CustomerAssistMessage[] {
+    const history = (dto.history ?? []).map((m) => ({ role: m.role, text: redactPII(m.text.trim()) }));
+    return [
+      ...history.filter((m) => m.text),
+      { role: 'user', text: redactPII(dto.message.trim()) },
+    ];
+  }
+
+  private async loadCatalog() {
+    if (this.catalogCache && this.catalogCache.expiresAt > Date.now()) return this.catalogCache;
+    const services = await this.servicesService.findAll();
+    const value: CustomerAssistCatalogEntry[] = services.map((s) => ({
+      serviceId: s.id,
+      key: `${s.category.slug}/${s.slug}`,
+      name: s.name,
+      category: s.category.name,
+    }));
+    const byKey = new Map(value.map((c) => [c.key, c] as const));
+    this.catalogCache = { value, byKey, expiresAt: Date.now() + CATALOG_TTL_MS };
+    return this.catalogCache;
   }
 
   // Who is asking, and what may they see? A guest gets the public catalog
@@ -751,6 +879,10 @@ export class CustomerAssistService {
   private cap(value: string, max: number): string {
     const trimmed = value.trim();
     return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
+  }
+
+  private text(value: unknown, max: number): string {
+    return typeof value === 'string' && value.trim() ? this.cap(value, max) : '';
   }
 }
 

@@ -2,7 +2,7 @@ import { useI18n } from '@/src/i18n';
 import { useMutation } from '@tanstack/react-query';
 import { Send, Sparkles } from '@/src/components/icons';
 import { type Href, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
@@ -198,20 +198,61 @@ export default function AssistantScreen() {
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [failedPrompt, setFailedPrompt] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<{ action: CustomerAssistAction; route: Href } | null>(null);
+  // Text that has already streamed in for the reply currently being generated.
+  // Null means "not streaming"; an empty string keeps the thinking indicator up.
+  const [streamingText, setStreamingText] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const streamedRef = useRef('');
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   const chat = useMutation({
-    mutationFn: ({ message, history }: { message: string; history: AssistTurn[] }) =>
-      parityCustomerApi.customerAssistChat({ message, history, consentToProcess: true }),
-    onSuccess: (result) => {
+    mutationFn: ({
+      message,
+      history,
+      signal,
+    }: {
+      message: string;
+      history: AssistTurn[];
+      signal: AbortSignal;
+    }) =>
+      parityCustomerApi.customerAssistChatStream(
+        { message, history, consentToProcess: true },
+        {
+          signal,
+          onDelta: (delta) => {
+            streamedRef.current += delta;
+            setStreamingText(streamedRef.current);
+          },
+        },
+      ),
+    onSuccess: (result, variables) => {
+      if (variables.signal.aborted) return;
       setTurns((current) => [...current, { role: 'assistant', text: result.reply, result }]);
       setFailedPrompt(null);
       setNotice(null);
       setInput('');
     },
     onError: (error, variables) => {
+      if (variables.signal.aborted) {
+        // Keep the partial answer visible rather than silently discarding it.
+        const partial = streamedRef.current.trim();
+        if (partial) {
+          setTurns((current) => [...current, { role: 'assistant', text: `${partial}\n\n(${t('common.cancel')})` }]);
+        }
+        return;
+      }
       setNotice({ message: toApiError(error).message, tone: 'error' });
       setFailedPrompt(variables.message);
     },
+    onSettled: () => {
+      setStreamingText(null);
+      abortRef.current = null;
+    },
   });
+
+  const stop = () => abortRef.current?.abort();
 
   const send = (text: string, retry = false) => {
     const message = text.trim();
@@ -224,7 +265,12 @@ export default function AssistantScreen() {
     if (!retry) setTurns((current) => [...current, { role: 'user', text: message }]);
     setNotice(null);
     setFailedPrompt(null);
-    chat.mutate({ message, history });
+    streamedRef.current = '';
+    setStreamingText('');
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    chat.mutate({ message, history, signal: controller.signal });
   };
 
   const runAction = (action: CustomerAssistAction, route: Href) => {
@@ -274,9 +320,11 @@ export default function AssistantScreen() {
         ) : null}
 
         <ScrollView
+          ref={scrollRef}
           style={styles.thread}
           contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.lg }}
           keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
         >
           {turns.length === 0 ? (
             <EmptyState
@@ -313,7 +361,17 @@ export default function AssistantScreen() {
               </View>
             ))
           )}
-          {chat.isPending ? (
+          {streamingText ? (
+            <View
+              style={[
+                styles.bubble,
+                { backgroundColor: colors.surface, borderColor: colors.border, alignSelf: 'flex-start' },
+              ]}
+            >
+              <Text style={[typography.small, { color: colors.text }]}>{streamingText}</Text>
+            </View>
+          ) : null}
+          {chat.isPending && !streamingText ? (
             <View style={styles.pending}>
               <ActivityIndicator color={colors.primaryDark} size="small" />
               <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.assistant-is-thinking")}</Text>
@@ -330,14 +388,22 @@ export default function AssistantScreen() {
             multiline
             numberOfLines={2}
           />
-          <Button
-            label={t("ui.ask")}
-            icon={<Send size={16} color={colors.textOnPrimary} />}
-            disabled={!consent || !input.trim()}
-            loading={chat.isPending}
-            onPress={() => send(input)}
-            fullWidth
-          />
+          {chat.isPending ? (
+            <Button
+              label={t("common.cancel")}
+              variant="secondary"
+              onPress={stop}
+              fullWidth
+            />
+          ) : (
+            <Button
+              label={t("ui.ask")}
+              icon={<Send size={16} color={colors.textOnPrimary} />}
+              disabled={!consent || !input.trim()}
+              onPress={() => send(input)}
+              fullWidth
+            />
+          )}
         </View>
         <ConfirmDialog
           visible={Boolean(pendingAction)}

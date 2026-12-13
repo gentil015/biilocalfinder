@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { createHash } from 'crypto';
 import { MessageKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiGatewayService } from '../ai/ai.gateway.service';
@@ -41,8 +42,22 @@ export interface MessagingAssistResult {
 }
 
 interface CacheEntry {
-  value: TranslatedMessage;
+  /** Only the language-independent part is stored, so identical text reused in
+   * another message (a common greeting, a price line) hits the same entry. */
+  translatedText: string;
+  sourceLanguage: string | null;
+  provider: string;
   expiresAt: number;
+}
+
+interface TranslationState {
+  translatedText: string;
+  sourceLanguage: string | null;
+  provider: string;
+}
+
+function textKey(text: string, target: string) {
+  return `${target}:${createHash('sha1').update(text).digest('base64')}`;
 }
 
 const LANGUAGE_NAMES: Record<Locale, string> = {
@@ -86,10 +101,33 @@ export class MessagingAiService {
     const text = message.body?.trim();
     if (!text) throw new BadRequestException('This message has no text to translate');
 
-    const cacheKey = `${messageId}:${dto.targetLanguage}:${text.length}`;
+    // An explicit source language that already matches the target means there
+    // is nothing to translate: return the original untouched instead of paying
+    // for a model round-trip that would echo it back.
+    if (dto.sourceLanguage && dto.sourceLanguage === dto.targetLanguage) {
+      return {
+        messageId,
+        originalText: text,
+        translatedText: text,
+        sourceLanguage: dto.sourceLanguage,
+        targetLanguage: dto.targetLanguage,
+        provider: 'none',
+        cached: false,
+      };
+    }
+
+    const cacheKey = textKey(text, dto.targetLanguage);
     const cached = this.translations.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
-      return { ...cached.value, cached: true };
+      return {
+        messageId,
+        originalText: text,
+        translatedText: cached.translatedText,
+        sourceLanguage: cached.sourceLanguage,
+        targetLanguage: dto.targetLanguage,
+        provider: cached.provider,
+        cached: true,
+      };
     }
 
     const languageName = LANGUAGE_NAMES[dto.targetLanguage] ?? dto.targetLanguage;
@@ -103,6 +141,9 @@ export class MessagingAiService {
       userId,
       temperature: 0.1,
       maxTokens: 700,
+      // A translation that cannot finish quickly is worth abandoning: the
+      // caller can retry, and the next provider gets a chance sooner.
+      timeoutMs: Number(process.env.AI_TIMEOUT_MS_TRANSLATION || 6_000),
       responseFormat: 'json',
       messages: [
         {
@@ -327,11 +368,16 @@ export class MessagingAiService {
       .map((item) => item.trim().slice(0, 300));
   }
 
-  private remember(key: string, value: TranslatedMessage) {
+  private remember(key: string, value: TranslationState) {
     if (this.translations.size >= TRANSLATION_CACHE_MAX) {
       const oldest = this.translations.keys().next().value;
       if (oldest) this.translations.delete(oldest);
     }
-    this.translations.set(key, { value, expiresAt: Date.now() + TRANSLATION_CACHE_TTL_MS });
+    this.translations.set(key, {
+      translatedText: value.translatedText,
+      sourceLanguage: value.sourceLanguage,
+      provider: value.provider,
+      expiresAt: Date.now() + TRANSLATION_CACHE_TTL_MS,
+    });
   }
 }

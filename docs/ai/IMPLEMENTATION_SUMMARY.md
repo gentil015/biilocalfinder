@@ -22,6 +22,18 @@
 - Rate limits, max tokens/context caps, usage logging, provider fallback.
 - No duplicate DB/server; reuses Nest/Prisma/Redis/Next/Expo stack.
 
+## Performance & streaming follow-up (2026-12-13)
+- Customer assist streams the visible reply over SSE (web + mobile), with
+  cancellation, first-token indicator, one-shot fallback and no exposed
+  reasoning/prompt text.
+- Gateway hot path no longer waits on settings reads or usage logging; runtime
+  settings/catalog are cached, providers have deadlines and abort signals,
+  fast tasks route to Groq when configured, and translation reuses a
+  text+language cache.
+- Measured before/after, root causes and remaining bottlenecks:
+  [`docs/ai/PERFORMANCE.md`](./PERFORMANCE.md). Reproduce with
+  `apps/api/scripts/ai-perf.ts`.
+
 ## Not fully completed / next work
 - Refactor existing assist modules to call AiGateway internally (currently coexist; both safe).
 - Persist assistant conversations with consent/retention policy (currently stateless by design).

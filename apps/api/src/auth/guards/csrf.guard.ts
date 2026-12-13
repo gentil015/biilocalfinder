@@ -20,6 +20,9 @@ const EXEMPT_PATHS = [
   /\/auth\/google$/,
   /\/auth\/password-reset\/request$/,
   /\/auth\/password-reset\/confirm$/,
+  // Find for Me is a public discovery endpoint; it does not change account
+  // state and is protected from abuse by its own per-IP throttle.
+  /\/find-for-me\/search$/,
 ];
 
 @Injectable()

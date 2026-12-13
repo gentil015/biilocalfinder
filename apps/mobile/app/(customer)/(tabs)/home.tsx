@@ -204,7 +204,7 @@ export default function CustomerHomeScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
     >
       <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.subtle]}>
-        <Image source={MARKETPLACE_HERO_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={{ uri: MARKETPLACE_HERO_IMAGE }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <View style={styles.heroOverlay} />
         <View style={styles.heroGlow} />
         <View style={styles.heroContent}>

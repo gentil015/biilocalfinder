@@ -147,7 +147,6 @@ export const discoveryApi = {
   }) => {
     const result = await apiRequest<FindForMeResult>('/find-for-me/search', {
       method: 'POST',
-      auth: false,
       body: JSON.stringify({ ...data, consentToProcess: true }),
     });
     return {

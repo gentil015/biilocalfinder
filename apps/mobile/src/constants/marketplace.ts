@@ -28,7 +28,7 @@ export const MARKETPLACE_CATEGORY_IMAGES = {
   technology: `${CLOUDINARY_BASE}/v1796425172/technology.png`,
 } as const;
 
-export const MARKETPLACE_HERO_IMAGE = require('../../assets/home/categories/hero.jpg');
+export const MARKETPLACE_HERO_IMAGE = `${CLOUDINARY_BASE}/v1796915656/file_00000000610c8211aefbb13d0fcc7566.png`;
 export const MARKETPLACE_DEFAULT_IMAGE = require('../../assets/home/categories/provider.jpg');
 
 export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [

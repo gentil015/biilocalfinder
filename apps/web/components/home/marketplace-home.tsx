@@ -17,10 +17,9 @@ import {
   Sparkles,
   Star,
   Users,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { BrandMark } from '@/components/brand-mark';
-import { NotificationBell } from '@/components/notification-bell';
 import { HeroSearch } from '@/components/home/hero-search';
 import { MarketplaceProfessionalCard } from '@/components/marketplace/marketplace-professional-card';
 import { MarketplaceServiceCard } from '@/components/marketplace/marketplace-service-card';
@@ -110,7 +109,13 @@ export function MarketplaceHome() {
 
   return (
     <main className="overflow-hidden bg-canvas pb-6 text-ink-900">
-      <MobileHomeHeader user={user} firstName={firstName} />
+      <MobileHero
+        user={user}
+        firstName={firstName}
+        locating={locating}
+        locationError={locationError}
+        onLocate={findNearby}
+      />
 
       <section className="relative hidden overflow-hidden bg-home-night md:block">
         <div className="absolute inset-0">
@@ -169,17 +174,6 @@ export function MarketplaceHome() {
             </div>
           </div>
         </div>
-      </section>
-
-      <section className="px-5 pb-5 pt-1 md:hidden">
-        <HeroSearch compact />
-        <Link
-          href="/find"
-          className="btn-secondary btn-sm mt-3 w-full justify-center"
-        >
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-          Try Find for me
-        </Link>
       </section>
 
       <section className="page-shell py-5 md:py-14" aria-labelledby="explore-categories">
@@ -440,53 +434,155 @@ export function MarketplaceHome() {
   );
 }
 
-function MobileHomeHeader({
+/**
+ * Small-screen hero, mirroring the native app's home hero: the same cover
+ * artwork under a deep forest wash, a warm glow in the top corner and rounded
+ * bottom corners. The header, greeting, location pill, search and trust row
+ * all sit on top of that background, so the mobile web home opens exactly the
+ * way the app does. Desktop keeps its own split hero below.
+ */
+function MobileHero({
   user,
   firstName,
+  locating,
+  locationError,
+  onLocate,
 }: {
   user: { avatarUrl?: string | null; firstName?: string; email?: string } | null;
   firstName: string;
+  locating: boolean;
+  locationError: string | null;
+  onLocate: () => void;
 }) {
   const initial = (user?.firstName?.charAt(0) || user?.email?.charAt(0) || 'G').toUpperCase();
 
   return (
-    <header className="px-5 pb-3 pt-4 md:hidden">
-      <div className="flex items-center justify-between">
-        <BrandMark compact />
-        <div className="flex items-center gap-1.5">
-          <Link href="/assistant" aria-label="Open AI Assistant" className="icon-btn h-9 w-9 rounded-full">
-            <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
-          </Link>
-          {user ? (
-            <NotificationBell />
-          ) : (
-            <Link href="/login" aria-label="Sign in to see notifications" className="icon-btn h-9 w-9 rounded-full">
-              <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
-            </Link>
-          )}
-          <Link
-            href={user ? '/account' : '/login'}
-            aria-label={user ? 'Your profile' : 'Sign in'}
-            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-ink-200 bg-surface text-xs font-extrabold text-brand-800 shadow-xs"
-          >
-            {user?.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              initial
-            )}
-          </Link>
-        </div>
+    <section
+      className="relative rounded-b-[32px] bg-home-night text-white md:hidden"
+      aria-labelledby="mobile-hero-title"
+    >
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px]" aria-hidden="true">
+        <Image
+          src={MARKETPLACE_HERO_IMAGE}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-[rgba(4,38,29,0.72)]" />
+        <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-rating-400/20 blur-2xl" />
       </div>
 
-      <div className="pt-5">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-brand-700">BII Technologies</p>
-        <h1 className="mt-1 font-display text-[27px] font-extrabold leading-tight tracking-[-0.03em] text-ink-950">
-          {user ? `Welcome back, ${firstName}` : 'Welcome to BII LocalFinder'}
-        </h1>
-        <p className="mt-1 text-sm text-ink-500">Find trusted professionals near you.</p>
+      <div className="relative px-5 pb-7 pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-rating-400" aria-hidden="true" />
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white">
+              BII Localfinder
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Link
+              href="/assistant"
+              aria-label="Open AI Assistant"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/10"
+            >
+              <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+            </Link>
+            <Link
+              href={user ? '/notifications' : '/login'}
+              aria-label={user ? 'Notifications' : 'Sign in to see notifications'}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/10"
+            >
+              <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+            </Link>
+            <Link
+              href={user ? '/account' : '/login'}
+              aria-label={user ? 'Your profile' : 'Sign in'}
+              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/10 text-xs font-extrabold text-white shadow-xs"
+            >
+              {user?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                initial
+              )}
+            </Link>
+          </div>
+        </div>
+
+        <div className="pt-6">
+          <h1
+            id="mobile-hero-title"
+            className="font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] text-white"
+          >
+            {user ? `Welcome back, ${firstName}` : 'Welcome to BII LocalFinder'}
+          </h1>
+          <p className="mt-2 max-w-[22rem] text-sm leading-relaxed text-white/80">
+            Trusted local professionals for every job, from quick fixes to big projects.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onLocate}
+          disabled={locating}
+          className="mt-5 flex w-full items-center gap-2.5 rounded-2xl bg-white p-2.5 text-left shadow-lg transition active:scale-[0.99] disabled:opacity-80"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-medium text-ink-400">Your location</span>
+            <span className="block truncate text-sm font-semibold text-ink-900">
+              {locating ? 'Finding your location…' : 'Set your location for nearby pros'}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
+        </button>
+
+        <div className="mt-4">
+          <HeroSearch compact />
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Link
+            href="/find"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-rating-400" aria-hidden="true" />
+            Try Find for me
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/requests/new"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
+          >
+            Post a request
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-white/80">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+            Verified providers
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Wallet className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+            Direct payment
+          </span>
+        </div>
+
+        {locationError && (
+          <p className="mt-2 text-xs font-semibold text-rating-400" role="alert">
+            {locationError}
+          </p>
+        )}
       </div>
-    </header>
+    </section>
   );
 }
 

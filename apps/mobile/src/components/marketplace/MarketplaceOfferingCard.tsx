@@ -25,7 +25,9 @@ export function MarketplaceOfferingCard({
   const provider = offering.provider;
   const title = offering.title || offering.service?.name || t("ui.local-service");
   const category = offering.service?.category?.name || offering.service?.name || title;
-  const image = categoryImageForText(`${title} ${category}`);
+  const image = offering.images?.[0]?.url
+    ? { uri: offering.images[0].url }
+    : categoryImageForText(offering.service?.name || provider?.businessName);
   const providerName = provider?.businessName ? formatBusinessName(provider.businessName) : t('provider.localProfessional');
   const rating = provider?.rating;
   const city = provider?.location?.city;

@@ -174,7 +174,10 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
         continue;
       }
       const apiError = await ApiError.fromResponse(response);
-      if (devLogging) console.warn(`[api] ${method} ${cleanPath} -> ${response.status}`, apiError.message);
+      if (devLogging) {
+        const requestId = apiError.requestId ? ` requestId=${apiError.requestId}` : '';
+        console.warn(`[api] ${method} ${cleanPath} -> ${response.status}${requestId}`, apiError.message);
+      }
       throw apiError;
     }
 

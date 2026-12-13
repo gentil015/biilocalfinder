@@ -97,6 +97,27 @@ export class CategoriesService {
     });
   }
 
+  /**
+   * Bulk form of {@link getAttributesForCategory}. The search-assist catalog
+   * spans hundreds of categories; issuing one query per category exhausts the
+   * connection pool and slows the first AI search after each cache refresh.
+   * One `IN` query returns the same rows in a single round-trip.
+   */
+  async getAttributesForCategories(
+    categoryIds: string[],
+    options: { publicOnly?: boolean } = {},
+  ): Promise<CategoryAttribute[]> {
+    if (categoryIds.length === 0) return [];
+    return this.prisma.categoryAttribute.findMany({
+      where: {
+        categoryId: { in: categoryIds },
+        isActive: true,
+        ...(options.publicOnly ? { isPublic: true } : {}),
+      },
+      orderBy: { displayOrder: 'asc' },
+    });
+  }
+
   async createAttribute(categoryId: string, dto: CreateAttributeDto) {
     await this.getOrThrow(categoryId);
     this.assertOptionsValid(dto.type, dto.options);

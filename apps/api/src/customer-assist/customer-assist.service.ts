@@ -115,15 +115,23 @@ interface ActionResultContext {
   providerRefs?: ProviderRefs;
 }
 
+interface CatalogState {
+  value: CustomerAssistCatalogEntry[];
+  byKey: Map<string, CustomerAssistCatalogEntry>;
+  expiresAt: number;
+}
+
 @Injectable()
 export class CustomerAssistService {
   // The active service catalog changes rarely; loading it on every turn adds
   // a database round-trip to the AI critical path for no benefit.
-  private catalogCache: {
-    value: CustomerAssistCatalogEntry[];
-    byKey: Map<string, CustomerAssistCatalogEntry>;
-    expiresAt: number;
-  } | null = null;
+  private catalogCache: CatalogState | null = null;
+  // Shared in-flight load, so a burst of turns (and a background refresh)
+  // never issues duplicate catalog queries.
+  private catalogRefresh: Promise<CatalogState> | null = null;
+  // Rate-limits the background refresh when the database is unavailable, so a
+  // failing refresh cannot be retried once per request.
+  private catalogRefreshAt = 0;
 
   constructor(
     private servicesService: ServicesService,
@@ -287,8 +295,42 @@ export class CustomerAssistService {
     ];
   }
 
-  private async loadCatalog() {
-    if (this.catalogCache && this.catalogCache.expiresAt > Date.now()) return this.catalogCache;
+  // Cache the catalog with stale-while-revalidate. On a cold cache the first
+  // caller waits for the DB; afterwards an expired entry is served instantly
+  // while a single background refresh runs. Without this, every TTL boundary
+  // put a multi-second database load directly in a user's time-to-first-token.
+  private async loadCatalog(): Promise<CatalogState> {
+    const cached = this.catalogCache;
+    if (cached) {
+      if (cached.expiresAt <= Date.now()) this.refreshCatalogInBackground();
+      return cached;
+    }
+    return this.refreshCatalog();
+  }
+
+  private refreshCatalog(): Promise<CatalogState> {
+    if (!this.catalogRefresh) {
+      this.catalogRefresh = this.fetchCatalog()
+        .then((state) => {
+          this.catalogCache = state;
+          return state;
+        })
+        .finally(() => {
+          this.catalogRefresh = null;
+        });
+    }
+    return this.catalogRefresh;
+  }
+
+  private refreshCatalogInBackground(): void {
+    if (this.catalogRefresh || Date.now() < this.catalogRefreshAt) return;
+    this.catalogRefreshAt = Date.now() + 5_000;
+    this.refreshCatalog().catch(() => {
+      // Keep serving the cached catalog; retry is rate-limited.
+    });
+  }
+
+  private async fetchCatalog(): Promise<CatalogState> {
     const services = await this.servicesService.findAll();
     const value: CustomerAssistCatalogEntry[] = services.map((s) => ({
       serviceId: s.id,
@@ -297,8 +339,7 @@ export class CustomerAssistService {
       category: s.category.name,
     }));
     const byKey = new Map(value.map((c) => [c.key, c] as const));
-    this.catalogCache = { value, byKey, expiresAt: Date.now() + CATALOG_TTL_MS };
-    return this.catalogCache;
+    return { value, byKey, expiresAt: Date.now() + CATALOG_TTL_MS };
   }
 
   // Who is asking, and what may they see? A guest gets the public catalog

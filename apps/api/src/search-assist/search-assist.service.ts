@@ -3,6 +3,7 @@ import { CategoryAttribute } from '@prisma/client';
 import { ServicesService } from '../services/services.service';
 import { CategoriesService } from '../categories/categories.service';
 import { redactPII } from '../common/utils/pii-redaction';
+import { rankServiceCandidates } from '../common/utils/service-retrieval';
 import { ParseSearchDto } from './dto/parse-search.dto';
 import { resolveRwandaLocation } from './rwanda-locations';
 import {
@@ -100,6 +101,11 @@ interface CatalogState {
 @Injectable()
 export class SearchAssistService {
   private catalogCache: CatalogState | null = null;
+  // Shared in-flight load, so concurrent parses and a background refresh
+  // never duplicate the catalog queries.
+  private catalogRefresh: Promise<CatalogState> | null = null;
+  // Rate-limits the background refresh when the database is unavailable.
+  private catalogRefreshAt = 0;
 
   constructor(
     private servicesService: ServicesService,
@@ -123,11 +129,22 @@ export class SearchAssistService {
 
     const language = isSearchAssistLanguage(dto.language) ? dto.language : DEFAULT_SEARCH_ASSIST_LANGUAGE;
 
+    // The catalog is large (hundreds of services), so the prompt only gets the
+    // services that plausibly match this sentence plus the attributes of their
+    // categories. A miss is safe: the search engine still receives the raw
+    // query and the model can emit `serviceName`/`keywords` instead of a key.
+    const retrievable = catalog.map((c) => ({ ...c, category: c.categoryName }));
+    const candidates = rankServiceCandidates(retrievable, message);
+    const candidateCategories = new Set(candidates.map((c) => c.categorySlug));
+    const attributes = candidates.length
+      ? schema.filter((a) => candidateCategories.has(a.categoryKey))
+      : [];
+
     const output = await this.provider.parse({
       language,
       message: redactPII(message),
-      services: catalog.map((c) => ({ key: c.key, name: c.name })),
-      attributes: schema,
+      services: candidates.map((c) => ({ key: c.key, name: c.name })),
+      attributes,
       locationHint:
         dto.lat != null && dto.lng != null
           ? { lat: dto.lat, lng: dto.lng, radiusKm: dto.radiusKm }
@@ -138,9 +155,42 @@ export class SearchAssistService {
   }
 
   // Catalog + attributes are independent of the user's sentence, so the whole
-  // prompt payload is cached together and reused across parses.
+  // prompt payload is cached together and reused across parses. Stale entries
+  // are served immediately while one background refresh runs; the DB load is
+  // slow (and the pool is small), so it must never block time-to-first-token
+  // at a TTL boundary.
   private async loadCatalog(): Promise<CatalogState> {
-    if (this.catalogCache && this.catalogCache.expiresAt > Date.now()) return this.catalogCache;
+    const cached = this.catalogCache;
+    if (cached) {
+      if (cached.expiresAt <= Date.now()) this.refreshCatalogInBackground();
+      return cached;
+    }
+    return this.refreshCatalog();
+  }
+
+  private refreshCatalog(): Promise<CatalogState> {
+    if (!this.catalogRefresh) {
+      this.catalogRefresh = this.fetchCatalog()
+        .then((state) => {
+          this.catalogCache = state;
+          return state;
+        })
+        .finally(() => {
+          this.catalogRefresh = null;
+        });
+    }
+    return this.catalogRefresh;
+  }
+
+  private refreshCatalogInBackground(): void {
+    if (this.catalogRefresh || Date.now() < this.catalogRefreshAt) return;
+    this.catalogRefreshAt = Date.now() + 5_000;
+    this.refreshCatalog().catch(() => {
+      // Keep serving the cached catalog; retry is rate-limited.
+    });
+  }
+
+  private async fetchCatalog(): Promise<CatalogState> {
     const services = await this.servicesService.findAll();
     const catalog: CatalogEntry[] = services.map((s) => ({
       serviceId: s.id,
@@ -152,27 +202,26 @@ export class SearchAssistService {
     }));
     const byKey = new Map(catalog.map((c) => [c.key, c] as const));
     const { schema, rowsByCategory } = await this.loadAttributeSchema(catalog);
-    this.catalogCache = { catalog, byKey, rowsByCategory, schema, expiresAt: Date.now() + CATALOG_TTL_MS };
-    return this.catalogCache;
+    return { catalog, byKey, rowsByCategory, schema, expiresAt: Date.now() + CATALOG_TTL_MS };
   }
 
   // Filterable public attributes for every category in the catalog — one
-  // pass, because the model chooses the service and its criteria in the same
-  // turn. Only filterable attributes are shown AND kept: the search engine
-  // rejects non-filterable slugs outright (spec §17), so a dropped value is
-  // a wrong guess, never a broken query.
+  // bulk query, because the model chooses the service and its criteria in the
+  // same turn. Only filterable attributes are shown AND kept: the search
+  // engine rejects non-filterable slugs outright (spec §17), so a dropped
+  // value is a wrong guess, never a broken query.
   private async loadAttributeSchema(catalog: CatalogEntry[]) {
     const categoryIds = [...new Set(catalog.map((c) => c.categoryId))];
+    const rows = await this.categoriesService.getAttributesForCategories(categoryIds, {
+      publicOnly: true,
+    });
     const rowsByCategory = new Map<string, CategoryAttribute[]>();
-    await Promise.all(
-      categoryIds.map(async (categoryId) => {
-        const rows = await this.categoriesService.getAttributesForCategory(categoryId, { publicOnly: true });
-        rowsByCategory.set(
-          categoryId,
-          rows.filter((r) => r.isFilterable),
-        );
-      }),
-    );
+    for (const row of rows) {
+      if (!row.isFilterable) continue;
+      const list = rowsByCategory.get(row.categoryId) ?? [];
+      list.push(row);
+      rowsByCategory.set(row.categoryId, list);
+    }
 
     const slugByCategoryId = new Map(catalog.map((c) => [c.categoryId, c.categorySlug] as const));
     const schema: SearchAssistAttribute[] = [];

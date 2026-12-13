@@ -62,9 +62,11 @@ export function buildSearchSystemPrompt(): string {
 
 // The user-turn payload, built in one shared place so Groq and Gemini send
 // the model byte-identical instructions (only the envelope differs). Plain
-// line-based text rather than a JSON dump: with 36 active services and 87
-// filterable attributes, a verbose JSON shape pushed the request past the
-// free-tier TPM limit and every call came back 429.
+// line-based text rather than a JSON dump. The service list is already
+// narrowed by the caller to the services relevant to this sentence, so the
+// prompt stays small even though the marketplace catalog has hundreds of
+// services; an empty list still lets the model return `serviceName` and
+// `keywords`, which the search engine understands.
 export function buildSearchUserPayload(input: SearchAssistInput): string {
   const lines: string[] = [];
   lines.push(`language: ${input.language}`);
@@ -75,7 +77,11 @@ export function buildSearchUserPayload(input: SearchAssistInput): string {
   }
 
   lines.push('', 'SERVICES (serviceKey: name):');
-  for (const s of input.services) lines.push(`${s.key}: ${s.name}`);
+  if (input.services.length) {
+    for (const s of input.services) lines.push(`${s.key}: ${s.name}`);
+  } else {
+    lines.push('(no catalog service matched this sentence — use "serviceName" and "keywords")');
+  }
 
   if (input.attributes.length) {
     lines.push(

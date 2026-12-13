@@ -52,9 +52,9 @@ function makeService(provider: SearchAssistProvider, attributes: CategoryAttribu
   const servicesService = { findAll: jest.fn().mockResolvedValue(SERVICES) };
   const categoriesService = new CategoriesService({} as any);
   jest
-    .spyOn(categoriesService, 'getAttributesForCategory')
-    .mockImplementation(async (categoryId: string) =>
-      categoryId === 'cat-plumbing' ? (attributes as any) : [],
+    .spyOn(categoriesService, 'getAttributesForCategories')
+    .mockImplementation(async (categoryIds: string[]) =>
+      categoryIds.includes('cat-plumbing') ? (attributes as any) : [],
     );
   return new SearchAssistService(servicesService as any, categoriesService, provider);
 }

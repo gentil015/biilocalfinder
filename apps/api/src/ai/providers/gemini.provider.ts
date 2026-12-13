@@ -14,11 +14,28 @@ export class GeminiProvider implements AiProviderAdapter {
       .filter(m => m.role !== 'system')
       .map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
     const json = input.responseFormat === 'json';
-    // Gemini 3 models spend part of the token budget on internal "thinking".
-    // For structured JSON tasks that silently truncates the answer, the JSON
-    // fails to parse and the gateway has to fall back to Groq. Keep a safe
-    // output budget and use the low thinking level so the JSON always fits.
+    // Gemini 3 "thinking" is on by default and accounted for in the output
+    // budget. Leaving it at the default made first-token latency and cost
+    // several times higher for short chat/search answers. Flash models support
+    // the lowest level ("minimal"); Pro keeps "low". Both are overridable with
+    // GEMINI_THINKING_LEVEL for deployments that need deeper reasoning.
     const isGemini3 = /^gemini-3/i.test(model);
+    const isGemini25Flash = /^gemini-2\.5.*flash/i.test(model);
+    const thinkingConfig = (() => {
+      if (isGemini3) {
+        const preferred = /flash/i.test(model) ? 'minimal' : 'low';
+        const level = (process.env.GEMINI_THINKING_LEVEL || preferred).trim().toLowerCase();
+        return { thinkingLevel: level };
+      }
+      // Gemini 2.5 Flash can disable thinking entirely; these are short,
+      // structured answers where reasoning adds latency without value.
+      if (isGemini25Flash) {
+        const raw = process.env.GEMINI_THINKING_BUDGET;
+        const budget = raw != null && raw.trim() !== '' ? Number(raw) : 0;
+        return Number.isFinite(budget) ? { thinkingBudget: budget } : { thinkingBudget: 0 };
+      }
+      return undefined;
+    })();
     return {
       ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
       contents,
@@ -26,7 +43,7 @@ export class GeminiProvider implements AiProviderAdapter {
         temperature: input.temperature ?? 0.2,
         maxOutputTokens: Math.max(input.maxTokens ?? 800, 2048),
         ...(json ? { responseMimeType: 'application/json' } : {}),
-        ...(json && isGemini3 ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
+        ...(thinkingConfig ? { thinkingConfig } : {}),
       },
     };
   }

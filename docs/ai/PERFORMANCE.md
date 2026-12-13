@@ -200,3 +200,62 @@ Measured on this change:
   deployment in this environment.
 - Live end-to-end provider timings still need a quota-safe measurement run on
   staging.
+
+## 8. Follow-up: prompt payload & retrieval (measured)
+
+The largest remaining latency source was the prompt itself. Both AI services
+serialized the **entire active catalog** into every request: 803 active
+services across 207 categories. That is ~91,876 characters (~25k input tokens)
+before the conversation, on every turn.
+
+Live A/B against Gemini 3 Flash (same system prompt, same question):
+
+| Prompt payload | Approx input tokens | First token | Total |
+|---|---|---|---|
+| Full catalog (previous) | ~25,200 | **9,449 ms** | 9,461 ms |
+| Category index + relevant services | ~5,300 | **1,473 ms** | 1,992 ms |
+
+Changes:
+
+- `apps/api/src/common/utils/service-retrieval.ts` — dependency-free lexical
+  retrieval over the cached catalog: fold/tokenize, multilingual concept
+  expansion (EN/RW/FR/SW/ES), and name/slug/category scoring. Sends the
+  category index plus at most 60 services that plausibly match the sentence; a
+  miss falls back to `serviceName`/`keywords`/`searchQuery`, so it cannot block
+  a search. Runs in microseconds and never touches the DB or network.
+- `apps/api/src/ai/ai-customer-assist.adapter.ts` — sends category lines and
+  candidate `serviceKey: name` lines instead of a JSON dump of all services;
+  history capped at 6 turns.
+- `apps/api/src/search-assist/search-assist.service.ts` — sends only matching
+  services and the attributes of their categories, and loads all attributes in
+  **one bulk query** (`getAttributesForCategories`) instead of one query per
+  category (207 parallel queries previously exhausted the 5-connection pool).
+- `apps/api/src/customer-assist/customer-assist.service.ts` and
+  `search-assist.service.ts` — stale-while-revalidate catalog cache: an expired
+  entry is served instantly while one background refresh runs. The multi-second
+  catalog load no longer lands inside a user's time-to-first-token at a TTL
+  boundary.
+- `apps/api/src/ai/providers/gemini.provider.ts` — Gemini 3 Flash uses
+  `thinkingLevel: "minimal"` (was `low`, and default is `high`); Gemini 2.5
+  Flash uses `thinkingBudget: 0`; `GEMINI_THINKING_LEVEL` /
+  `GEMINI_THINKING_BUDGET` override. Lowercase is required — an omitted or
+  non-lowercase value falls back to high thinking.
+- `apps/api/src/customer-assist/customer-assist.interface.ts` — system prompt
+  trimmed from 8,210 to 7,166 characters (~2,053 → ~1,792 tokens) with no facts
+  or rules removed.
+
+Real adapter, live (Gemini free tier, so single samples and some variance):
+
+| Turn | First streamed delta | Total |
+|---|---|---|
+| Plumbing request | 3,291 ms | 3,481 ms |
+| "How do I post a request…" | 2,105 ms | 2,732 ms |
+| "find Dushime gentil" | 1,506 ms | 1,715 ms |
+
+Search parse, live: provider 1,405 ms; **2,066 ms** warm end-to-end for
+"find Dushime gentil" (correct provider filter), versus a 3,782 ms first call
+that also paid the one-off catalog load.
+
+The retrieval path is covered by `service-retrieval.spec.ts`; the thinking
+configuration by `gemini.provider.spec.ts`.
+

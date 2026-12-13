@@ -19,13 +19,12 @@ import { radius, spacing, typography } from '@/src/theme/metrics';
 import { Check, ShieldCheck, Sparkles, UserRound } from '@/src/components/icons';
 
 
-const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
-  { label: 'auth.role.client', value: 'CLIENT' },
-  { label: 'auth.role.provider', value: 'PROVIDER' },
-];
-
 export default function CompleteGoogleScreen() {
   const { t } = useI18n();
+  const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
+    { label: t('auth.role.client'), value: 'CLIENT' },
+    { label: t('auth.role.provider'), value: 'PROVIDER' },
+  ];
   const router = useRouter();
   const params = useLocalSearchParams<{ token?: string; email?: string; next?: string; role?: string }>();
   const { colors } = useTheme();

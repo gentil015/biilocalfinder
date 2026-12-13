@@ -53,7 +53,7 @@ export default function WelcomeScreen() {
   return (
     <Screen padded={false} contentStyle={styles.content}>
       <View style={[styles.hero, { backgroundColor: colors.primaryDark }]}>
-        <Image source={MARKETPLACE_HERO_IMAGE} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={{ uri: MARKETPLACE_HERO_IMAGE }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <View style={styles.heroOverlay} />
         <View style={styles.heroGlow} />
         <View style={styles.heroContent}>

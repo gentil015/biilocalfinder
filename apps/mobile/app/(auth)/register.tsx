@@ -34,13 +34,12 @@ import { registerFormSchema } from '@/src/utils/validation';
 
 type RegisterValues = z.infer<typeof registerFormSchema>;
 
-const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
-  { label: 'auth.role.client', value: 'CLIENT' },
-  { label: 'auth.role.provider', value: 'PROVIDER' },
-];
-
 export default function RegisterScreen() {
   const { t } = useI18n();
+  const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
+    { label: t('auth.role.client'), value: 'CLIENT' },
+    { label: t('auth.role.provider'), value: 'PROVIDER' },
+  ];
   const router = useRouter();
   const theme = useTheme();
   const { colors } = theme;

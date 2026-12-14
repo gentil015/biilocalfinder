@@ -5,7 +5,7 @@ export const passwordSchema = z.string().min(8, 'Password must be at least 8 cha
 export const uuidSchema = z.string().uuid('Invalid selection');
 
 export const loginSchema = z.object({
-  email: emailSchema,
+  email: z.string().trim().min(3, 'Enter your email or phone number'),
   password: z.string().min(1, 'Enter your password'),
 });
 

@@ -70,6 +70,7 @@ function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [showPhone, setShowPhone] = useState(false);
   const justRegistered = useRef(false);
 
   useEffect(() => {
@@ -241,6 +242,7 @@ function RegisterForm() {
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                 <input
                   id="email"
+                  required
                   type="email"
                   inputMode="email"
                   autoComplete="email"
@@ -253,19 +255,7 @@ function RegisterForm() {
                   className="auth-input"
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="countryCode" className="auth-label">Country</label>
-                <select id="countryCode" value={form.countryCode} onChange={(e)=>setForm({...form,countryCode:e.target.value})} className="auth-input">
-                  {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name} ({c.code})</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="phone" className="auth-label">Phone (optional)</label>
-                <div className="flex gap-2"><span className="inline-flex items-center rounded-xl border border-ink-200 bg-ink-25 px-3 text-sm text-ink-700">{countryByCodeSafe(form.countryCode)}</span><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="7xxxxxxxx" value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} className="auth-input" /></div>
-              </div>
+              <p className="mt-2 text-xs text-ink-400">Use your email to create your account. Phone is optional.</p>
             </div>
 
             <div>
@@ -294,6 +284,30 @@ function RegisterForm() {
                 </button>
               </div>
               <p className="mt-2 text-xs text-ink-400">{t('register.passwordSupport')}</p>
+            </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowPhone((v) => !v)}
+                className="text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline underline-offset-4"
+              >
+                {showPhone ? 'Hide phone number' : 'Add phone number (optional)'}
+              </button>
+              {showPhone && (
+                <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="countryCode" className="auth-label">Country</label>
+                    <select id="countryCode" value={form.countryCode} onChange={(e)=>setForm({...form,countryCode:e.target.value})} className="auth-input">
+                      {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name} ({c.code})</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="phone" className="auth-label">Phone number (optional)</label>
+                    <div className="flex gap-2"><span className="inline-flex items-center rounded-xl border border-ink-200 bg-ink-25 px-3 text-sm text-ink-700">{countryByCodeSafe(form.countryCode)}</span><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="7xxxxxxxx" value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} className="auth-input" /></div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <label className="flex items-start gap-3 rounded-2xl border border-ink-200/80 bg-ink-25/70 px-4 py-3.5 text-sm leading-relaxed text-ink-600">

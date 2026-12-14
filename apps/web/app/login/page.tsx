@@ -30,7 +30,7 @@ function LoginForm() {
       ? requestedNext
       : null;
   const { login: adoptSession } = useAuth();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -38,9 +38,18 @@ function LoginForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const identifier = form.identifier.trim();
+    if (!identifier) {
+      setError('Enter your email or phone number.');
+      return;
+    }
     setLoading(true);
     try {
-      const tokens = await authApi.login(form);
+      const isPhone = /^\+?[\d\s().-]{7,}$/.test(identifier) && !identifier.includes('@');
+      const payload = isPhone
+        ? { phone: identifier, password: form.password }
+        : { email: identifier.toLowerCase(), password: form.password };
+      const tokens = await authApi.login(payload as any);
       const me = await adoptSession(tokens).catch(() => null);
       if (!me) {
         setError(t('login.failed'));
@@ -107,23 +116,23 @@ function LoginForm() {
 
             <div className="space-y-4">
               <div>
-                <label htmlFor="email" className="auth-label">
-                  {t('auth.email')}
+                <label htmlFor="identifier" className="auth-label">
+                  Email or phone number
                 </label>
                 <div className="group relative">
                   <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
-                    id="email"
+                    id="identifier"
                     required
-                    type="email"
+                    type="text"
                     inputMode="email"
-                    autoComplete="email"
+                    autoComplete="username"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    placeholder={t('auth.emailPlaceholder')}
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="you@example.com or +2507..."
+                    value={form.identifier}
+                    onChange={(e) => setForm({ ...form, identifier: e.target.value })}
                     className="auth-input"
                   />
                 </div>

@@ -48,7 +48,12 @@ export default function LoginScreen() {
     submitInFlight.current = true;
     setFormError(null);
     try {
-      const tokens = await authApi.login(values);
+      const identifier = values.email.trim();
+      const isPhone = /^\+?[\d\s().-]{7,}$/.test(identifier) && !identifier.includes('@');
+      const payload = isPhone
+        ? { phone: identifier, password: values.password }
+        : { email: identifier.toLowerCase(), password: values.password };
+      const tokens = await authApi.login(payload as any);
       await signIn(tokens);
       const role = useAuthStore.getState().user?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
@@ -100,13 +105,13 @@ export default function LoginScreen() {
         ) : null}
 
         <FormInput
-          label={t("ui.email")}
+          label={(t as any)('auth.emailOrPhone', { defaultValue: 'Email or phone number' })}
           control={control}
           name="email"
           error={errors.email?.message}
           autoCapitalize="none"
-          keyboardType="email-address"
-          placeholder={t("ui.you-example-com")}
+          keyboardType="default"
+          placeholder={(t as any)('auth.emailOrPhonePlaceholder', { defaultValue: 'you@example.com or +2507...' })}
         />
         <PasswordField
           label={t("ui.password")}

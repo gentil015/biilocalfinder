@@ -45,6 +45,7 @@ export default function RegisterScreen() {
   const { colors } = theme;
   const signIn = useAuthStore((state) => state.signIn);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showPhone, setShowPhone] = useState(false);
   const {
     handleSubmit,
     control,
@@ -152,24 +153,6 @@ export default function RegisterScreen() {
           keyboardType="email-address"
           placeholder={t("ui.you-example-com")}
         />
-        <FormInput
-          label={t("ui.country-code-iso-2")}
-          control={control}
-          name="countryCode"
-          error={(errors as any).countryCode?.message}
-          autoCapitalize="characters"
-          placeholder="RW"
-          optional
-        />
-        <FormInput
-          label={t("ui.phone")}
-          control={control}
-          name="phone"
-          error={errors.phone?.message}
-          keyboardType="phone-pad"
-          placeholder={t("common.optional")}
-          optional
-        />
         <PasswordField
           label={t("ui.password")}
           control={control}
@@ -178,6 +161,33 @@ export default function RegisterScreen() {
           hint={t("ui.use-at-least-8-characters")}
           placeholder={t("ui.create-a-password")}
         />
+        <Pressable onPress={() => setShowPhone((v) => !v)} accessibilityRole="button">
+          <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
+            {showPhone ? (t as any)('auth.hidePhone', { defaultValue: 'Hide phone number' }) : (t as any)('auth.addPhone', { defaultValue: 'Add phone number (optional)' })}
+          </Text>
+        </Pressable>
+        {showPhone ? (
+          <View style={{ gap: spacing.md }}>
+            <FormInput
+              label={(t as any)('auth.countryCode', { defaultValue: 'Country code' })}
+              control={control}
+              name="countryCode"
+              error={(errors as any).countryCode?.message}
+              autoCapitalize="characters"
+              placeholder="RW"
+              optional
+            />
+            <FormInput
+              label={t("ui.phone")}
+              control={control}
+              name="phone"
+              error={errors.phone?.message}
+              keyboardType="phone-pad"
+              placeholder={t("common.optional")}
+              optional
+            />
+          </View>
+        ) : null}
       </Card>
 
       <Card variant="muted" style={styles.termsCard}>

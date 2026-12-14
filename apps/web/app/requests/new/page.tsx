@@ -250,12 +250,12 @@ function NewServiceRequestForm() {
 
   const steps = useMemo<RequestStep[]>(
     () => [
-      { id: 'what', short: t('requests.simple.stepWhat'), title: t('requests.simple.what'), body: t('requests.simple.whatHint'), icon: ClipboardList },
-      { id: 'where', short: t('requests.simple.stepWhere'), title: t('requests.simple.where'), body: t('requests.simple.whereHint'), icon: MapPin },
-      { id: 'when', short: t('requests.simple.stepWhen'), title: t('requests.simple.when'), body: t('requests.new.dateHint'), icon: CalendarDays },
-      { id: 'review', short: t('requests.simple.stepReview'), title: t('requests.simple.review'), body: t('requests.simple.footer'), icon: CheckCircle2 },
+      { id: 'what', short: '1. Service', title: 'What do you need help with?', body: 'Pick the service and explain the job in simple words.', icon: ClipboardList },
+      { id: 'where', short: '2. Location', title: 'Where should the provider come?', body: 'Add an area or a clear place so the provider knows where to go.', icon: MapPin },
+      { id: 'when', short: '3. Time', title: 'When do you need it?', body: 'Choose a preferred date. Time is optional if you are flexible.', icon: CalendarDays },
+      { id: 'review', short: '4. Confirm', title: 'Check and send your request', body: 'Review your details, then send. It is free and not a booking yet.', icon: CheckCircle2 },
     ],
-    [t],
+    [],
   );
 
   const [stepId, setStepId] = useState<RequestStepId>('what');

@@ -178,12 +178,12 @@ export default function RequestDetailPage() {
         <div className="alert alert-success mt-6" role="status">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-bold">Request sent</p>
+            <p className="font-bold">Step 1 done: Your request was sent</p>
             <p className="mt-0.5 leading-relaxed">
               {request.provider
-                ? `${request.provider.businessName} has your request and will reply with a quote. You will be notified here.`
-                : 'Matching providers can now send quotes. You will be notified when the first one arrives.'}{' '}
-              Nothing is booked or paid until you accept a quote.
+                ? `What happens next: ${request.provider.businessName} will review your request and send a price (a quote).`
+                : 'What happens next: matching providers will review your request and send a price (a quote).'}{' '}
+              You will be notified here. No payment now, and nothing is booked until you accept a quote.
             </p>
           </div>
         </div>

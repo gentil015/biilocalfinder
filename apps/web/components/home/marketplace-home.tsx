@@ -458,7 +458,7 @@ function MobileHero({
 
   return (
     <section
-      className="relative rounded-b-[32px] bg-home-night text-white md:hidden"
+      className="relative flex min-h-[min(640px,88svh)] flex-col rounded-b-[32px] bg-home-night text-white md:hidden"
       aria-labelledby="mobile-hero-title"
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px]" aria-hidden="true">
@@ -474,7 +474,7 @@ function MobileHero({
         <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-rating-400/20 blur-2xl" />
       </div>
 
-      <div className="relative px-5 pb-7 pt-4">
+      <div className="relative flex flex-1 flex-col px-5 pb-7 pt-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-rating-400" aria-hidden="true" />

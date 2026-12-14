@@ -782,9 +782,9 @@ const EN = {
   'bookingPath.quote.title': 'Get a quote',
   'bookingPath.quote.body': 'They reply with a price and timing before anything is agreed.',
   'bookingPath.book.title': 'Accept & book',
-  'bookingPath.book.body': 'Only when you accept a quote is the booking confirmed.',
+  'bookingPath.book.body': 'When you accept a quote, it becomes a booking you can track.',
   'bookingPath.pay':
-    'You pay the provider directly after the work — never through the platform.',
+    'No in-app payment for the service. You pay the provider directly after the work is done.',
   'bookingPath.payShort': 'you pay the provider directly after the work',
 
   'pricing.fixedPrice': 'Fixed price',

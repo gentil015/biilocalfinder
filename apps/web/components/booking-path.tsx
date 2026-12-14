@@ -34,7 +34,7 @@ export function BookingPath({
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-extrabold tabular text-brand-700 ring-1 ring-inset ring-brand-200">
               {i + 1}
             </span>
-            <span className="font-semibold text-ink-700">{step.title}</span>
+            <span className="font-semibold text-ink-700">Step {i + 1}: {step.title}</span>
           </span>
         ))}
         {showPayNote && (
@@ -63,7 +63,7 @@ export function BookingPath({
               {i + 1}
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-ink-900">{step.title}</p>
+              <p className="text-sm font-bold text-ink-900">Step {i + 1}: {step.title}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{step.body}</p>
             </div>
           </li>

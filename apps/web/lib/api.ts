@@ -1428,6 +1428,9 @@ export const providerOnboardingApi = {
 export const servicesApi = {
   list: (categoryId?: string) =>
     request<any[]>(`/services${categoryId ? `?categoryId=${categoryId}` : ''}`),
+  search: (q: string, limit = 20) =>
+    request<{ items: any[]; total: number }>(`/services/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+  get: (id: string) => request<any>(`/services/${id}`),
 };
 
 export const requestAssistApi = {

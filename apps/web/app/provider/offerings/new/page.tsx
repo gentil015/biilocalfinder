@@ -13,6 +13,7 @@ import {
   FileText,
   Layers3,
   MapPin,
+  Search as SearchIcon,
   Sparkles,
   UploadCloud,
   X,
@@ -29,9 +30,7 @@ import {
   servicesApi,
   type ProviderOnboardingState,
 } from '@/lib/api';
-import { categoryGroups, type CategoryNode } from '@/lib/categories';
 import { DynamicAttributeForm } from '@/components/attributes/dynamic-attribute-form';
-import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { FieldLabel } from '@/components/ui/field-label';
 import { LocationPickerMap } from '@/components/location-picker-map';
 import { OnboardingProgress } from '@/components/onboarding-progress';
@@ -108,10 +107,8 @@ function NewServiceOfferingForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isOnboarding = searchParams.get('onboarding') === '1';
-  const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [serviceId, setServiceId] = useState('');
-  const [services, setServices] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<any[]>([]);
   const [attributeValues, setAttributeValues] = useState<Record<string, unknown>>({});
   const [form, setForm] = useState({
@@ -144,23 +141,46 @@ function NewServiceOfferingForm() {
       .catch(() => {});
   }, [isOnboarding]);
 
-  useEffect(() => {
-    categoriesApi.tree().then(setCategories).catch(() => setCategories([]));
-  }, []);
+  // Service-first flow: search across all services without requiring a sub-category.
+  const [serviceQuery, setServiceQuery] = useState('');
+  const [serviceResults, setServiceResults] = useState<any[]>([]);
+  const [serviceSearching, setServiceSearching] = useState(false);
+  const [selectedService, setSelectedService] = useState<any | null>(null);
 
   useEffect(() => {
-    setServiceId('');
-    setServices([]);
-    if (!categoryId) return;
-    servicesApi
-      .list(categoryId)
-      .then((list) => {
-        const rows = list ?? [];
-        setServices(rows);
-        if (rows.length === 1) setServiceId(rows[0].id);
-      })
-      .catch(() => setServices([]));
-  }, [categoryId]);
+    let cancelled = false;
+    const q = serviceQuery.trim();
+    if (q.length < 2) {
+      // Show popular services when no query.
+      servicesApi
+        .search('', 20)
+        .then((res) => {
+          if (!cancelled) setServiceResults(res?.items ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setServiceResults([]);
+        });
+      return;
+    }
+    setServiceSearching(true);
+    const t = setTimeout(() => {
+      servicesApi
+        .search(q, 20)
+        .then((res) => {
+          if (!cancelled) setServiceResults(res?.items ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setServiceResults([]);
+        })
+        .finally(() => {
+          if (!cancelled) setServiceSearching(false);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [serviceQuery]);
 
   useEffect(() => {
     setAttributeValues({});
@@ -171,37 +191,25 @@ function NewServiceOfferingForm() {
     categoriesApi.attributes(categoryId).then(setAttributes).catch(() => setAttributes([]));
   }, [categoryId]);
 
-  const categoryOptions = useMemo<SearchableOption[]>(
-    () =>
-      categoryGroups(categories).flatMap((group) =>
-        group.options.map((option) => ({ value: option.id, label: option.name, group: group.group })),
-      ),
-    [categories],
-  );
 
-  const serviceOptions = useMemo<SearchableOption[]>(
-    () => services.map((service) => ({ value: service.id, label: service.name })),
-    [services],
-  );
 
-  const selectedServiceName = services.find((service) => service.id === serviceId)?.name ?? tr('Select service…');
+  const selectedServiceName = selectedService?.name ?? tr('Select a service…');
 
   const checklist = useMemo(
     () => [
-      { label: tr('Choose your service'), done: !!categoryId && !!serviceId },
-      { label: tr('Describe it'), done: !!form.title.trim() || !!form.description.trim() },
+      { label: tr('Choose your service'), done: !!serviceId },
+      { label: tr('Add details (optional)'), done: !!form.title.trim() || !!form.description.trim() },
       {
         label: tr('Pricing & time'),
         done: form.pricingMode === 'DISCUSS' || !!form.basePrice,
       },
       { label: tr('Service photos'), done: images.some((img) => !img.uploading) },
     ],
-    [categoryId, serviceId, form.title, form.description, form.pricingMode, form.basePrice, images, tr],
+    [serviceId, form.title, form.description, form.pricingMode, form.basePrice, images, tr],
   );
 
   const summaryRows = useMemo(
     () => [
-      { label: tr('Sub-category'), value: categoryOptions.find((option) => option.value === categoryId)?.label ?? '—' },
       { label: tr('Service'), value: selectedServiceName },
       {
         label: t('provider.offering.pricingTitle'),
@@ -215,22 +223,14 @@ function NewServiceOfferingForm() {
       { label: tr('Duration'), value: form.duration || '—' },
       { label: tr('Service photos'), value: String(images.filter((img) => !img.uploading).length) },
     ],
-    [categoryOptions, categoryId, selectedServiceName, t, tr, form.pricingMode, form.basePrice, form.duration, images],
+    [selectedServiceName, t, tr, form.pricingMode, form.basePrice, form.duration, images],
   );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!skipOffering && !categoryId) {
-      setError('Please choose a sub-category.');
-      return;
-    }
     if (!skipOffering && !serviceId) {
-      setError(
-        services.length === 0
-          ? 'No service available for this sub-category. Please contact admin to add one.'
-          : 'Please choose a service.',
-      );
+      setError('Please select a service to continue.');
       return;
     }
     if (!skipOffering && form.pricingMode !== 'DISCUSS' && !form.basePrice) {
@@ -288,11 +288,11 @@ function NewServiceOfferingForm() {
         description={
           skipOffering
             ? 'Your first service is already listed. Set your base location to finish setting up your workspace.'
-            : 'Tell clients about this service — the details below adjust automatically based on what you pick.'
+            : 'Search and select the service you offer, then set your price. The details adjust automatically.'
         }
         actions={
           !skipOffering ? (
-            <HelpHint text="Pick a category, describe your service, add price and answer any questions. These details appear when clients request this exact offering." />
+            <HelpHint text="Just search for your service and select it. We’ll fill in the right details for that service — you only add price and any extra info." />
           ) : undefined
         }
       />
@@ -322,44 +322,88 @@ function NewServiceOfferingForm() {
                 id="offering-service"
                 icon={Layers3}
                 title={tr("Choose your service")}
-                description={tr("Start with the category. We’ll show the matching services and questions automatically.")}
-                done={!!categoryId && !!serviceId}
+                description={tr("Search for the service you offer. Select it and you’re ready — no category picking needed.")}
+                done={!!serviceId}
               >
-                <div className="space-y-5">
-                  <div>
-                    <FieldLabel htmlFor="offering-category" label={tr("Sub-category")} required />
-                    <SearchablePicker
-                      id="offering-category"
-                      options={categoryOptions}
-                      value={categoryId}
-                      onChange={(next) => {
-                        setCategoryId(next);
-                        setServiceId('');
-                      }}
-                      placeholder={tr("Select sub-category…")}
-                      searchPlaceholder={tr("Search categories…")}
-                      emptyLabel={tr("No matching sub-category")}
-                    />
-                  </div>
-                  {categoryId && (
+                <div className="space-y-4">
+                  {selectedService ? (
+                    <div className="flex items-start justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50/60 p-4">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold uppercase tracking-wider text-brand-700">{tr('Selected service')}</p>
+                        <p className="mt-1 text-base font-extrabold text-ink-950">{selectedService.name}</p>
+                        {selectedService.category?.name && (
+                          <p className="mt-0.5 text-xs text-ink-500">{selectedService.category.parent?.name ? `${selectedService.category.parent.name} · ` : ''}{selectedService.category.name}</p>
+                        )}
+                        {selectedService.description && (
+                          <p className="mt-2 text-sm leading-relaxed text-ink-600">{selectedService.description}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm shrink-0"
+                        onClick={() => {
+                          setSelectedService(null);
+                          setServiceId('');
+                          setCategoryId('');
+                          setAttributeValues({});
+                          setServiceQuery('');
+                        }}
+                      >
+                        {tr('Change')}
+                      </button>
+                    </div>
+                  ) : (
                     <div>
-                      <FieldLabel htmlFor="offering-service-picker" label={tr("Service")} required />
-                      {services.length === 0 ? (
-                        <div className="alert alert-warning" role="status">
-                          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          {tr("No services available for this sub-category yet.")}
-                        </div>
-                      ) : (
-                        <SearchablePicker
-                          id="offering-service-picker"
-                          options={serviceOptions}
-                          value={serviceId}
-                          onChange={setServiceId}
-                          placeholder={tr("Select service…")}
-                          searchPlaceholder={tr("Search services…")}
-                          emptyLabel={tr("No matching service")}
+                      <FieldLabel htmlFor="offering-service-search" label={tr("Service")} required />
+                      <div className="relative">
+                        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+                        <input
+                          id="offering-service-search"
+                          value={serviceQuery}
+                          onChange={(e) => setServiceQuery(e.target.value)}
+                          placeholder={tr("Search services (e.g. plumber, makeup, electrician)…")}
+                          className="!pl-9"
+                          autoComplete="off"
                         />
-                      )}
+                      </div>
+                      <p className="mt-2 text-xs text-ink-500">
+                        {serviceQuery.trim().length < 2 ? tr('Popular services — type to search all services.') : serviceSearching ? tr('Searching…') : tr('Pick the closest match.')}
+                      </p>
+                      <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-ink-200 bg-surface">
+                        {serviceResults.length === 0 && !serviceSearching ? (
+                          <p className="px-4 py-6 text-center text-sm text-ink-500">{tr('No matching service found. Try a different word.')}</p>
+                        ) : (
+                          <ul className="divide-y divide-ink-100">
+                            {serviceResults.map((service) => (
+                              <li key={service.id}>
+                                <button
+                                  type="button"
+                                  className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition hover:bg-brand-50/40"
+                                  onClick={() => {
+                                    setSelectedService(service);
+                                    setServiceId(service.id);
+                                    setCategoryId(service.categoryId ?? service.category?.id ?? '');
+                                    // Pre-fill title from service name if empty.
+                                    setForm((prev) => ({ ...prev, title: prev.title || service.name }));
+                                  }}
+                                >
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-ink-900">{service.name}</p>
+                                    <p className="mt-0.5 truncate text-xs text-ink-500">
+                                      {service.category?.parent?.name ? `${service.category.parent.name} · ` : ''}
+                                      {service.category?.name ?? tr('Service')}
+                                      {service.providerCount > 0 ? ` · ${service.providerCount} ${service.providerCount === 1 ? tr('provider') : tr('providers')}` : ''}
+                                    </p>
+                                  </div>
+                                  <span className="mt-0.5 shrink-0 rounded-full bg-ink-100 px-2 py-0.5 text-2xs font-semibold text-ink-600">
+                                    {tr('Select')}
+                                  </span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -368,26 +412,27 @@ function NewServiceOfferingForm() {
               <FormSection
                 id="offering-details"
                 icon={FileText}
-                title={tr("Describe it")}
-                description={tr("A clear title and short description help clients know exactly what they’re requesting.")}
+                title={tr("Details (optional)")}
+                description={tr("We’ve named this from the service you picked. Add a short note only if you want.")}
                 done={!!form.title.trim() || !!form.description.trim()}
               >
                 <div className="space-y-5">
                   <div>
-                    <FieldLabel htmlFor="offering-title" label={tr("Title")} optional />
+                    <FieldLabel htmlFor="offering-title" label={tr("Display name")} optional />
                     <input
                       id="offering-title"
-                      placeholder={tr("e.g. Wedding Photography")}
+                      placeholder={selectedService?.name ?? tr("e.g. Wedding Photography")}
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
                     />
+                    <p className="mt-1.5 text-xs text-ink-500">{tr('Leave this as is to use the service name.')}</p>
                   </div>
                   <div>
-                    <FieldLabel htmlFor="offering-description" label={tr("Description")} optional />
+                    <FieldLabel htmlFor="offering-description" label={tr("Short note to clients")} optional />
                     <textarea
                       id="offering-description"
-                      rows={4}
-                      placeholder={tr("Tell clients what’s included, what you need from them, and what makes this service different.")}
+                      rows={3}
+                      placeholder={tr("Anything clients should know (what’s included, what you need from them).")}
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
                     />
@@ -398,8 +443,8 @@ function NewServiceOfferingForm() {
               <FormSection
                 id="offering-pricing"
                 icon={BadgeDollarSign}
-                title={tr("Pricing & time")}
-                description={tr("Choose how clients will see your price, then add timing and photo details.")}
+                title={tr("Price")}
+                description={tr("Pick how you want to charge. You can discuss the exact price with the client later.")}
                 done={form.pricingMode === 'DISCUSS' || !!form.basePrice}
               >
                 <div className="space-y-5">

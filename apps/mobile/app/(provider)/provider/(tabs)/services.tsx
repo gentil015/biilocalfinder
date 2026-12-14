@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2, X } from '@/src/components/icons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { resolvePricingMode, PricingModeCards, pricingModeLabelKey, usePricingLabel } from '@/src/components/domain/Pricing';
@@ -20,20 +20,20 @@ import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { SearchableChips } from '@/src/components/ui/SearchableChips';
+import { SearchBar } from '@/src/components/ui/SearchBar';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
 import { categoryImageForText } from '@/src/constants/marketplace';
 import { useI18n } from '@/src/i18n';
-import { queryKeys, useOfferings, useServices } from '@/src/hooks/queries';
+import { queryKeys, useOfferings } from '@/src/hooks/queries';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/metrics';
 import { offeringFormSchema } from '@/src/utils/validation';
-import type { OfferingItem } from '@/src/types/api';
+import type { OfferingItem, ServiceWithCategory } from '@/src/types/api';
 
 type Values = z.infer<typeof offeringFormSchema>;
 type NoticeState = { message: string; tone: NoticeTone } | null;
@@ -92,8 +92,11 @@ export default function ProviderServicesScreen() {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [notice, setNotice] = useState<NoticeState>(null);
   const [attributeValues, setAttributeValues] = useState<AttributeValues>({});
+  const [serviceQuery, setServiceQuery] = useState('');
+  const [serviceResults, setServiceResults] = useState<ServiceWithCategory[]>([]);
+  const [serviceSearching, setServiceSearching] = useState(false);
+  const [selectedService, setSelectedService] = useState<ServiceWithCategory | null>(null);
   const offerings = useOfferings();
-  const services = useServices();
   const queryClient = useQueryClient();
   const {
     control,
@@ -108,16 +111,37 @@ export default function ProviderServicesScreen() {
   });
   const selectedServiceId = watch('serviceId');
   const selectedPricingMode = watch('pricingMode');
-  const selectedService = services.data?.find((service) => service.id === selectedServiceId);
   const selectedServiceName = selectedService?.name;
+  const selectedCategoryId = selectedService?.categoryId ?? selectedService?.category?.id ?? null;
   const attributesQuery = useQuery({
-    queryKey: ['category-attributes', selectedService?.categoryId ?? null],
-    queryFn: () => discoveryApi.categoryAttributes(selectedService!.categoryId),
-    enabled: Boolean(selectedService?.categoryId),
+    queryKey: ['category-attributes', selectedCategoryId],
+    queryFn: () => discoveryApi.categoryAttributes(selectedCategoryId!),
+    enabled: Boolean(selectedCategoryId),
   });
   const attributes = ((attributesQuery.data ?? []) as CategoryAttribute[]).filter(
     (attribute) => typeof attribute?.id === 'string' && typeof attribute?.name === 'string' && typeof attribute?.type === 'string',
   );
+
+  useEffect(() => {
+    if (!showForm || editingId) return;
+    let cancelled = false;
+    const q = serviceQuery.trim();
+    setServiceSearching(q.length >= 2);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await discoveryApi.searchServices({ q: q.length >= 2 ? q : undefined, limit: 20 });
+        if (!cancelled) setServiceResults(res?.items ?? []);
+      } catch {
+        if (!cancelled) setServiceResults([]);
+      } finally {
+        if (!cancelled) setServiceSearching(false);
+      }
+    }, q.length >= 2 ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [serviceQuery, showForm, editingId]);
 
   const invalidate = async () => queryClient.invalidateQueries({ queryKey: queryKeys.offerings });
   const reportError = (error: unknown) => {
@@ -173,6 +197,9 @@ export default function ProviderServicesScreen() {
   const closeForm = () => {
     reset(emptyValues);
     setAttributeValues({});
+    setSelectedService(null);
+    setServiceQuery('');
+    setServiceResults([]);
     setEditingId(null);
     setShowForm(false);
     setNotice(null);
@@ -180,12 +207,22 @@ export default function ProviderServicesScreen() {
   const openCreate = () => {
     reset(emptyValues);
     setAttributeValues({});
+    setSelectedService(null);
+    setServiceQuery('');
+    setServiceResults([]);
     setEditingId(null);
     setNotice(null);
     setShowForm(true);
   };
-  const selectService = (serviceId: string) => {
-    setValue('serviceId', serviceId, { shouldValidate: true, shouldDirty: true });
+  const selectService = (service: ServiceWithCategory) => {
+    setSelectedService(service);
+    setValue('serviceId', service.id, { shouldValidate: true, shouldDirty: true });
+    if (!watch('title')) setValue('title', service.name);
+    setAttributeValues({});
+  };
+  const clearSelectedService = () => {
+    setSelectedService(null);
+    setValue('serviceId', '', { shouldValidate: true, shouldDirty: true });
     setAttributeValues({});
   };
   const openEdit = (offering: OfferingItem) => {
@@ -198,6 +235,21 @@ export default function ProviderServicesScreen() {
       duration: offering.duration !== null && offering.duration !== undefined ? String(offering.duration) : '',
     });
     setAttributeValues(attributeValuesFromOffering(offering.attributeValues));
+    setSelectedService(
+      offering.service
+        ? ({
+            id: offering.serviceId,
+            name: offering.service.name,
+            categoryId: (offering.service as any).categoryId ?? offering.service.category?.id ?? '',
+            slug: '',
+            description: null,
+            isActive: true,
+            category: offering.service.category ?? undefined,
+          } as ServiceWithCategory)
+        : null,
+    );
+    setServiceQuery('');
+    setServiceResults([]);
     setEditingId(offering.id);
     setNotice(null);
     setShowForm(true);
@@ -489,31 +541,69 @@ export default function ProviderServicesScreen() {
         <View style={{ gap: spacing.md }}>
           <View style={{ gap: spacing.sm }}>
             <FieldLabel label={t('provider.services.service')} required />
-            {services.isError ? (
-              <Notice message={t('provider.services.loadServicesError')} tone="error" />
-            ) : services.isLoading ? (
-              <ListSkeleton rows={2} />
-            ) : services.data?.length ? (
-              <SearchableChips
-                options={services.data.map((service) => ({ id: service.id, label: service.name }))}
-                selectedIds={selectedServiceId ? [selectedServiceId] : []}
-                onSelect={selectService}
-                onClear={() => {
-                  setValue('serviceId', '', { shouldValidate: true, shouldDirty: true });
-                  setAttributeValues({});
-                }}
-                clearLabel={t('requests.simple.all')}
-                placeholder={t('provider.services.searchPlaceholder')}
-                emptyLabel={t('provider.services.emptySearch')}
-              />
+            {selectedService ? (
+              <View style={{ borderWidth: borderWidth.thin, borderColor: colors.primary, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs }}>
+                <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700', textTransform: 'uppercase' }]}>{(t as any)('provider.services.selectedServiceLabel', { defaultValue: 'Selected service' })}</Text>
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>{selectedService.name}</Text>
+                {selectedService.category?.name ? (
+                  <Text style={[typography.caption, { color: colors.textMuted }]}>
+                    {selectedService.category.parent?.name ? `${selectedService.category.parent.name} · ` : ''}{selectedService.category.name}
+                  </Text>
+                ) : null}
+                {!editingId ? (
+                  <Pressable onPress={clearSelectedService} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
+                    <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{(t as any)('common.change', { defaultValue: 'Change' })}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             ) : (
-              <Notice message={t('provider.services.noCatalog')} tone="info" />
+              <View style={{ gap: spacing.sm }}>
+                <SearchBar
+                  value={serviceQuery}
+                  onChangeText={setServiceQuery}
+                  placeholder={(t as any)('provider.services.searchPlaceholder', { defaultValue: 'Search services (e.g. plumber, makeup)…' })}
+                />
+                <Text style={[typography.caption, { color: colors.textMuted }]}>
+                  {serviceQuery.trim().length < 2
+                    ? (t as any)('provider.services.popularHint', { defaultValue: 'Popular services — type to search all services.' })
+                    : serviceSearching
+                      ? (t as any)('common.searching', { defaultValue: 'Searching…' })
+                      : (t as any)('provider.services.pickHint', { defaultValue: 'Pick the closest match.' })}
+                </Text>
+                {serviceSearching && serviceResults.length === 0 ? <ListSkeleton rows={2} /> : null}
+                <View style={{ gap: spacing.xs }}>
+                  {serviceResults.map((service) => (
+                    <Pressable
+                      key={service.id}
+                      onPress={() => selectService(service)}
+                      accessibilityRole="button"
+                      style={({ pressed }) => ({
+                        borderWidth: borderWidth.thin,
+                        borderColor: colors.border,
+                        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+                        borderRadius: radius.md,
+                        paddingHorizontal: spacing.md,
+                        paddingVertical: spacing.sm,
+                        gap: 2,
+                      })}
+                    >
+                      <Text style={[typography.bodyStrong, { color: colors.text }]}>{service.name}</Text>
+                      <Text style={[typography.caption, { color: colors.textMuted }]}>
+                        {service.category?.parent?.name ? `${service.category.parent.name} · ` : ''}
+                        {service.category?.name ?? t('provider.services.serviceFallback')}
+                        {typeof (service as any).providerCount === 'number' && (service as any).providerCount > 0
+                          ? ` · ${(service as any).providerCount}`
+                          : ''}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {!serviceSearching && serviceResults.length === 0 ? (
+                    <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.services.emptySearch')}</Text>
+                  ) : null}
+                </View>
+              </View>
             )}
-            <Text style={[typography.caption, { color: selectedServiceName ? colors.success : colors.textMuted }]}>
-              {selectedServiceName
-                ? t('provider.services.selectedService', { name: selectedServiceName })
-                : t('provider.services.chooseService')}
-            </Text>
+            {errors.serviceId?.message ? <Notice message={errors.serviceId.message} tone="error" /> : null}
           </View>
 
           {selectedServiceId ? (

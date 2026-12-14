@@ -14,6 +14,7 @@ type Copy = {
   found: (count: number, service: string, place: string) => string;
   none: string;
   alternatives: string;
+  clarify: string;
   suggestions: {
     widen: string;
     relax: string;
@@ -29,6 +30,8 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
       `I found ${count} ${service || 'provider'}${count === 1 ? '' : 's'}${place ? ` in ${place}` : ''} matching your request. The best matches are below — compare rating, distance and availability, then contact the one you prefer.`,
     none: 'I could not find a provider that matches every requirement yet.',
     alternatives: 'These are the closest real matches on the marketplace.',
+    clarify:
+      'I can help you find the right provider. Tell me what service you need, where, and any details like budget, urgency, or rating.',
     suggestions: {
       widen: 'Widen the search area or try a nearby city.',
       relax: 'Relax the rating, experience, verification or availability filters.',
@@ -42,6 +45,8 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
       `J’ai trouvé ${count} ${service || 'prestataire'}${count === 1 ? '' : 's'}${place ? ` à ${place}` : ''} correspondant à votre demande. Les meilleurs résultats sont ci-dessous — comparez la note, la distance et la disponibilité, puis contactez celui que vous préférez.`,
     none: 'Je n’ai pas encore trouvé de prestataire qui corresponde à toutes les exigences.',
     alternatives: 'Voici les correspondances réelles les plus proches sur la plateforme.',
+    clarify:
+      'Je peux vous aider à trouver le bon prestataire. Dites-moi quel service vous cherchez, où, et des détails comme le budget, l’urgence ou la note.',
     suggestions: {
       widen: 'Élargissez la zone de recherche ou essayez une ville voisine.',
       relax: 'Assouplissez les filtres de note, d’expérience, de vérification ou de disponibilité.',
@@ -55,6 +60,8 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
       `Nabonye ${count} ${service || 'abatanga serivisi'}${count === 1 ? '' : ''}${place ? ` i ${place}` : ''} bahuye n’ibyo usabye. Abeza kurusha abandi ni aba hepfo — gereranya amanota, intera n’uko bahari, hanyuma uhamagare uwo ushaka.`,
     none: 'Ntabwo nabonye utanga serivisi uhuye n’ibisabwa byose muri iki gihe.',
     alternatives: 'Aba ni abatanga serivisi nyabo bo hafi y’ibyo usabye ku isoko.',
+    clarify:
+      'Ndagufasha kubona utanga serivisi ukwiriye. Mbwira serivisi ukeneye, aho uyikeneye, n’ibindi bisobanuro nko ku ngengo y’imari, byihutirwa, cyangwa amanota.',
     suggestions: {
       widen: 'Uganisha ahantu ushakisha cyangwa ugerageze umujyi uri hafi.',
       relax: 'Rekera ku mipimo y’amanota, uburambe, kwemeza cyangwa uko bahari.',
@@ -68,6 +75,8 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
       `Nimepata ${count} ${service || 'mtoa huduma'}${count === 1 ? '' : 's'}${place ? ` ${place}` : ''} wanaolingana na ombi lako. Wapendwa zaidi wapo hapa chini — linganisha ukadiriaji, umbali na upatikanaji, kisha wasiliana na yule unaempenda.`,
     none: 'Sijapata mtoa huduma anayelingana na mahitaji yote kwa sasa.',
     alternatives: 'Hawa ni watoa huduma halisi walio karibu zaidi kwenye soko.',
+    clarify:
+      'Ninaweza kukusaidia kupata mtoa huduma anayefaa. Niambie huduma unayohitaji, wapi, na maelezo kama bajeti, uharaka, au ukadiriaji.',
     suggestions: {
       widen: 'Panua eneo la utafutaji au jaribu mji wa karibu.',
       relax: 'Legeza vichujio vya ukadiriaji, uzoefu, uthibitisho au upatikanaji.',
@@ -81,6 +90,8 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
       `Encontré ${count} ${service || 'proveedor'}${count === 1 ? '' : 'es'}${place ? ` en ${place}` : ''} que coincide con tu solicitud. Las mejores coincidencias están abajo — compara valoración, distancia y disponibilidad, y contacta con la que prefieras.`,
     none: 'Todavía no encontré un proveedor que cumpla todos los requisitos.',
     alternatives: 'Estos son los proveedores reales más cercanos del mercado.',
+    clarify:
+      'Puedo ayudarte a encontrar el proveedor adecuado. Dime qué servicio necesitas, dónde y cualquier detalle como presupuesto, urgencia o valoración.',
     suggestions: {
       widen: 'Amplía la zona de búsqueda o prueba una ciudad cercana.',
       relax: 'Relaja los filtros de valoración, experiencia, verificación o disponibilidad.',
@@ -104,6 +115,24 @@ export class FindForMeService {
     const language = dto.language ?? 'en';
     const limit = dto.limit ?? 6;
     const page = dto.page ?? 1;
+    const copy = COPY[language] ?? COPY.en;
+
+    // Small-talk / greetings should not trigger a marketplace search.
+    if (this.isSmallTalk(message)) {
+      return {
+        reply: copy.clarify,
+        language,
+        criteria: [],
+        filters: { sort: 'recommended' },
+        total: 0,
+        page,
+        limit,
+        providers: [],
+        alternatives: [],
+        suggestions: [copy.suggestions.otherService, copy.suggestions.postRequest],
+        exact: false,
+      };
+    }
 
     // The interpreter understands one sentence at a time, so the original
     // request and the latest refinement are combined into a compact turn.
@@ -118,12 +147,30 @@ export class FindForMeService {
       radiusKm: dto.radiusKm,
     });
 
-    const exact = await this.runSearch(interpreted.filters, interpreted.attributes, page, limit);
-
     const criteria = interpreted.chips;
     const service = criteria.find((chip) => chip.key === 'service')?.value ?? '';
     const place = criteria.find((chip) => chip.key === 'location')?.value ?? '';
-    const copy = COPY[language] ?? COPY.en;
+
+    // Vague messages that the AI could not map to any real search intent
+    // (no service/provider/keyword/location/attribute/price signal) should
+    // not dump the whole marketplace. Ask the user to clarify instead.
+    if (!this.hasSearchIntent(interpreted)) {
+      return {
+        reply: copy.clarify,
+        language,
+        criteria: [],
+        filters: { sort: 'recommended' },
+        total: 0,
+        page,
+        limit,
+        providers: [],
+        alternatives: [],
+        suggestions: [copy.suggestions.otherService, copy.suggestions.postRequest],
+        exact: false,
+      };
+    }
+
+    const exact = await this.runSearch(interpreted.filters, interpreted.attributes, page, limit);
 
     if (exact.total > 0) {
       return {
@@ -232,6 +279,50 @@ export class FindForMeService {
       ...item,
       availability: summaries.get(item.id) ?? null,
     }));
+  }
+
+  private isSmallTalk(message: string): boolean {
+    const normalized = message
+      .trim()
+      .toLowerCase()
+      .replace(/[!?.,"'`()\[\]{}]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!normalized) return true;
+    const greetings = new Set([
+      'hi', 'hello', 'hey', 'yo', 'hola', 'salut', 'bonjour', 'muraho', 'bite', 'mwaramutse', 'mwiriwe',
+      'habari', 'hujambo', 'sasa', 'thanks', 'thank you', 'murakoze', 'asante', 'merci', 'ok', 'okay',
+      'test', 'help', 'start',
+    ]);
+    if (greetings.has(normalized)) return true;
+    // Very short non-specific messages ("hi there", "hello bro") are small talk.
+    const words = normalized.split(' ').filter(Boolean);
+    const filler = new Set(['there','bro','friend','dear','sir','madam','please','pls','man','guys','team']);
+    const meaningful = words.filter((w) => !greetings.has(w) && !filler.has(w));
+    return meaningful.length === 0 && words.length <= 4;
+  }
+
+  private hasSearchIntent(interpreted: { filters: SearchFilters; attributes?: Record<string, string>; chips: Array<{ key: string }> }): boolean {
+    const f = interpreted.filters;
+    const hasMeaningfulChip = interpreted.chips.some((chip) =>
+      ['service', 'provider', 'location', 'budget', 'experience', 'rating', 'verified', 'attribute'].includes(chip.key),
+    );
+    const hasAttributes = Boolean(interpreted.attributes && Object.keys(interpreted.attributes).length);
+    return Boolean(
+      hasMeaningfulChip ||
+        f.q ||
+        f.serviceId ||
+        f.categoryId ||
+        f.lat != null ||
+        f.lng != null ||
+        f.minRating != null ||
+        f.minPrice != null ||
+        f.maxPrice != null ||
+        f.minExperience != null ||
+        f.availableNow ||
+        f.verifiedOnly ||
+        hasAttributes,
+    );
   }
 
   private buildSuggestions(

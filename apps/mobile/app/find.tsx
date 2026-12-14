@@ -407,7 +407,7 @@ export default function FindForMeScreen() {
                     ))}
                   </View>
                 ) : null}
-                {refineQuery ? (
+                {refineQuery && (result.providers.length > 0 || result.alternatives.length > 0 || result.criteria.length > 0) ? (
                   <Pressable
                     accessibilityRole="link"
                     onPress={() =>
@@ -451,7 +451,7 @@ export default function FindForMeScreen() {
                 </>
               ) : null}
 
-              {!result.exact ? (
+              {!result.exact && (result.providers.length > 0 || result.alternatives.length > 0 || result.criteria.length > 0) ? (
                 <Card style={styles.noExact}>
                   <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('find.noExactMatch')}</Text>
                   {result.suggestions.map((suggestion) => (
@@ -470,7 +470,7 @@ export default function FindForMeScreen() {
                     onPress={openRequest}
                   />
                 </Card>
-              ) : (
+              ) : result.exact ? (
                 <Button
                   label={t('find.postRequestToProviders')}
                   variant="secondary"
@@ -478,6 +478,13 @@ export default function FindForMeScreen() {
                   icon={<FileText size={16} color={colors.primaryDark} />}
                   onPress={openRequest}
                 />
+              ) : (
+                <Card style={styles.noExact}>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('find.describe')}</Text>
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>
+                    {t('find.subtitle')}
+                  </Text>
+                </Card>
               )}
 
               <Text style={[typography.caption, styles.contactNote, { color: colors.textMuted }]}>

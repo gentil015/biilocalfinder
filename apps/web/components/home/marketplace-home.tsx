@@ -435,11 +435,11 @@ export function MarketplaceHome() {
 }
 
 /**
- * Small-screen hero, mirroring the native app's home hero: the same cover
- * artwork under a deep forest wash, a warm glow in the top corner and rounded
- * bottom corners. The header, greeting, location pill, search and trust row
- * all sit on top of that background, so the mobile web home opens exactly the
- * way the app does. Desktop keeps its own split hero below.
+ * Small-screen hero: a focused, app-like command centre. The cover art and
+ * forest wash stay, but the content is now a tidy vertical stack — brand bar,
+ * greeting, one elevated search card, two quick actions, a location control
+ * and a pinned trust strip — so every control lines up cleanly on phones and
+ * small tablets. Desktop keeps its own split hero below.
  */
 function MobileHero({
   user,
@@ -458,50 +458,56 @@ function MobileHero({
 
   return (
     <section
-      className="relative flex min-h-[min(640px,88svh)] flex-col rounded-b-[32px] bg-home-night text-white md:hidden"
+      className="relative isolate flex min-h-[min(680px,92svh)] flex-col overflow-hidden rounded-b-[36px] bg-home-night text-white md:hidden"
       aria-labelledby="mobile-hero-title"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px]" aria-hidden="true">
+      <div className="absolute inset-0 -z-10" aria-hidden="true">
         <Image
           src={MARKETPLACE_HERO_IMAGE}
           alt=""
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center"
+          className="object-cover object-[54%_center]"
         />
-        <div className="absolute inset-0 bg-[rgba(4,38,29,0.72)]" />
-        <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-rating-400/20 blur-2xl" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,36,27,0.88)_0%,rgba(4,38,29,0.82)_42%,rgba(8,24,18,0.96)_100%)]" />
+        <div className="animate-float absolute -right-24 -top-28 h-72 w-72 rounded-full bg-home-mint/20 blur-[80px]" />
+        <div className="absolute -left-28 bottom-16 h-64 w-64 rounded-full bg-brand-500/20 blur-[90px]" />
+        <div className="hero-grid absolute inset-0 opacity-70" />
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-home-night/80" />
       </div>
 
-      <div className="relative flex flex-1 flex-col px-5 pb-7 pt-4">
+      <div className="relative flex flex-1 flex-col px-5 pb-7 pt-5 sm:px-6 sm:pb-8">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-rating-400" aria-hidden="true" />
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white">
-              BII Localfinder
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[13px] border border-white/15 bg-white/10 backdrop-blur">
+              <span className="font-display text-[13px] font-black tracking-[-0.04em] text-home-mint">BII</span>
             </span>
+            <div className="leading-tight">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-white">Localfinder</p>
+              <p className="mt-0.5 text-[10px] font-medium text-white/60">Trusted help, close to home</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 p-1 backdrop-blur">
             <Link
               href="/assistant"
               aria-label="Open AI Assistant"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/10"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white"
             >
-              <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href={user ? '/notifications' : '/login'}
               aria-label={user ? 'Notifications' : 'Sign in to see notifications'}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/10"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white"
             >
-              <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+              <Bell className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
               href={user ? '/account' : '/login'}
               aria-label={user ? 'Your profile' : 'Sign in'}
-              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-white/10 text-xs font-extrabold text-white shadow-xs"
+              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white/10 text-[10px] font-extrabold text-white"
             >
               {user?.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -513,74 +519,129 @@ function MobileHero({
           </div>
         </div>
 
-        <div className="pt-6">
+        <div className="mt-8 sm:mt-10">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/80 backdrop-blur">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-home-mint shadow-[0_0_0_4px_rgba(134,220,172,0.16)]"
+              aria-hidden="true"
+            />
+            Local services, simplified
+          </p>
+
           <h1
             id="mobile-hero-title"
-            className="font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] text-white"
+            className="mt-4 font-display text-[clamp(1.9rem,8.5vw,2.65rem)] font-extrabold leading-[1.05] tracking-[-0.04em] text-white"
           >
-            {user ? `Welcome back, ${firstName}` : 'Welcome to BII LocalFinder'}
+            {user ? (
+              <>
+                Welcome back,
+                <span className="block text-home-mint">{firstName}</span>
+              </>
+            ) : (
+              <>
+                Welcome to
+                <span className="block text-home-mint">BII LocalFinder</span>
+              </>
+            )}
           </h1>
-          <p className="mt-2 max-w-[22rem] text-sm leading-relaxed text-white/80">
-            Trusted local professionals for every job, from quick fixes to big projects.
+          <p className="mt-3 max-w-[21rem] text-[13px] leading-relaxed text-white/75 sm:text-sm">
+            Compare verified local pros, check real reviews and book the right help with confidence.
           </p>
+        </div>
+
+        <div className="mt-6 rounded-[28px] border border-white/20 bg-canvas/95 p-3 shadow-[0_30px_70px_-35px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-3 px-1 pb-2 pt-0.5">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500">
+              Search local services
+            </p>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[10px] font-bold text-brand-700">
+              <MapPin className="h-3 w-3" aria-hidden="true" />
+              Near you
+            </span>
+          </div>
+          <HeroSearch compact />
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <Link
+            href="/find"
+            aria-label="Try Find for me"
+            className="group flex items-center gap-2 rounded-2xl border border-home-mint/25 bg-home-mint/10 p-2.5 backdrop-blur transition hover:bg-home-mint/20 active:scale-[0.98]"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-home-mint text-home-night shadow-[0_10px_24px_-12px_rgba(134,220,172,0.9)]">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-bold leading-tight text-white">Find for me</span>
+              <span className="block truncate text-[10px] leading-tight text-white/60">AI picks the best pro</span>
+            </span>
+            <ArrowRight
+              className="h-3.5 w-3.5 shrink-0 text-home-mint transition group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+          <Link
+            href="/requests/new"
+            className="group flex items-center gap-2 rounded-2xl border border-white/[0.12] bg-white/[0.07] p-2.5 backdrop-blur transition hover:bg-white/15 active:scale-[0.98]"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white">
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-bold leading-tight text-white">Post a request</span>
+              <span className="block truncate text-[10px] leading-tight text-white/60">Let pros come to you</span>
+            </span>
+            <ArrowRight
+              className="h-3.5 w-3.5 shrink-0 text-white/60 transition group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
 
         <button
           type="button"
           onClick={onLocate}
           disabled={locating}
-          className="mt-5 flex w-full items-center gap-2.5 rounded-2xl bg-white p-2.5 text-left shadow-lg transition active:scale-[0.99] disabled:opacity-80"
+          className="mt-2.5 flex w-full items-center gap-3 rounded-2xl bg-surface/95 p-3 text-left text-ink-900 shadow-lg backdrop-blur transition active:scale-[0.99] disabled:opacity-80"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-            <MapPin className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+            <LocateFixed className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-medium text-ink-400">Your location</span>
-            <span className="block truncate text-sm font-semibold text-ink-900">
-              {locating ? 'Finding your location…' : 'Set your location for nearby pros'}
+            <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-400">
+              Your location
+            </span>
+            <span className="block truncate text-[13px] font-bold text-ink-900">
+              {locating ? 'Finding your location…' : 'Use my current location'}
             </span>
           </span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-canvas text-brand-700">
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </span>
         </button>
-
-        <div className="mt-4">
-          <HeroSearch compact />
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Link
-            href="/find"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-rating-400" aria-hidden="true" />
-            Try Find for me
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/requests/new"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20"
-          >
-            Post a request
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-white/80">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-white" aria-hidden="true" />
-            Verified providers
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Wallet className="h-3.5 w-3.5 text-white" aria-hidden="true" />
-            Direct payment
-          </span>
-        </div>
 
         {locationError && (
           <p className="mt-2 text-xs font-semibold text-rating-400" role="alert">
             {locationError}
           </p>
         )}
+
+        <div className="mt-auto pt-6">
+          <div className="grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-home-night/40 p-3 backdrop-blur">
+            <div className="flex flex-col items-center gap-1 px-1 text-center">
+              <BadgeCheck className="h-4 w-4 text-home-mint" aria-hidden="true" />
+              <span className="text-[10px] font-semibold leading-tight text-white/75">Verified pros</span>
+            </div>
+            <div className="flex flex-col items-center gap-1 px-1 text-center">
+              <ShieldCheck className="h-4 w-4 text-home-mint" aria-hidden="true" />
+              <span className="text-[10px] font-semibold leading-tight text-white/75">Secure payment</span>
+            </div>
+            <div className="flex flex-col items-center gap-1 px-1 text-center">
+              <Users className="h-4 w-4 text-home-mint" aria-hidden="true" />
+              <span className="text-[10px] font-semibold leading-tight text-white/75">Local experts</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

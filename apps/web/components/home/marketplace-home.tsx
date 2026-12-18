@@ -399,7 +399,7 @@ export function MarketplaceHome() {
           <div className="grid md:grid-cols-2">
             <div className="relative min-h-[230px] md:min-h-full">
               <Image
-                src={MARKETPLACE_CATEGORY_IMAGES.construction}
+                src={MARKETPLACE_CATEGORY_IMAGES.events}
                 alt="Professional service provider working"
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"

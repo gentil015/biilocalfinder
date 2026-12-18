@@ -16,7 +16,11 @@ export class ServicesService {
 
   findAll(categoryId?: string) {
     return this.prisma.service.findMany({
-      where: { isActive: true, ...(categoryId ? { categoryId } : {}) },
+      where: {
+        isActive: true,
+        category: { isActive: true },
+        ...(categoryId ? { categoryId } : {}),
+      },
       include: { category: true },
       orderBy: { name: 'asc' },
     });
@@ -27,6 +31,7 @@ export class ServicesService {
     const limit = dto.limit ?? 12;
     const where: Prisma.ServiceWhereInput = {
       isActive: true,
+      category: { isActive: true },
       ...(dto.categoryId ? { categoryId: dto.categoryId } : {}),
     };
     if (q) {
@@ -129,7 +134,7 @@ export class ServicesService {
 
   async create(dto: CreateServiceDto) {
     const category = await this.prisma.serviceCategory.findUnique({ where: { id: dto.categoryId } });
-    if (!category) throw new BadRequestException('Category not found');
+    if (!category || !category.isActive) throw new BadRequestException('Category not found');
 
     const slug = slugify(dto.name);
     const existing = await this.prisma.service.findUnique({

@@ -855,7 +855,7 @@
   }
 
   .auth-input {
-    @apply h-12 w-full rounded-xl border border-ink-200 bg-surface/70 pl-11 pr-4 text-[15px] text-ink-900 shadow-[0_1px_2px_rgba(11,23,18,0.04)] outline-none transition duration-200 placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-600 focus:bg-surface focus:ring-4 focus:ring-brand-500/10;
+    @apply h-12 w-full rounded-xl border border-ink-200 bg-surface/70 px-4 text-[15px] text-ink-900 shadow-[0_1px_2px_rgba(11,23,18,0.04)] outline-none transition duration-200 placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-600 focus:bg-surface focus:ring-4 focus:ring-brand-500/10;
   }
 
   .auth-input-with-toggle {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, LoaderCircle, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { authApi, ApiError } from '@/lib/api';
 import { AuthShell, AUTH_POINTS_CLIENT } from '@/components/auth-shell';
 import { useI18n } from '@/components/locale-provider';
@@ -85,7 +85,6 @@ export default function ForgotPasswordPage() {
                   {t('auth.email')}
                 </label>
                 <div className="group relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
                     id="email"
                     required

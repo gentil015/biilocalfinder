@@ -55,4 +55,9 @@ export class CustomerAssistDto {
   @IsOptional()
   @IsIn(CUSTOMER_ASSIST_LANGUAGES)
   language?: CustomerAssistLanguage;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  conversationId?: string;
 }

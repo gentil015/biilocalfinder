@@ -247,6 +247,7 @@ type CustomerAssistChatDto = {
   message: string;
   history?: AssistTurn[];
   language?: string;
+  conversationId?: string;
   consentToProcess: boolean;
 };
 
@@ -437,6 +438,15 @@ export const parityCustomerApi = {
   }) => post<BookingAssistSuggestion>('/booking-assist/suggest', { ...dto, consentToProcess: dto.consentToProcess === true }),
   customerAssistChat,
   customerAssistChatStream,
+  aiConversations: {
+    list: () => apiRequest<{ conversations: Array<{ id: string; title: string; language: string; createdAt: string; updatedAt: string }> }>('/ai/conversations'),
+    get: (conversationId: string) => apiRequest<{ conversation: any; messages: Array<{ id: string; role: 'user' | 'assistant' | 'tool'; content: string; createdAt: string }> }>(`/ai/conversations/${conversationId}`),
+    create: (title = 'New conversation') => apiRequest<{ conversation: any }>('/ai/conversations', {
+      method: 'POST',
+      body: JSON.stringify({ title }),
+    }),
+    deleteAll: () => apiRequest<{ deleted: number; all: boolean }>('/ai/conversations', { method: 'DELETE' }),
+  },
   myDisputes: () => apiRequest<Dispute[]>('/disputes/mine'),
   getDispute: (id: string) => apiRequest<Dispute>(`/disputes/${id}`),
   createDispute: (dto: CreateDisputeDto) => post<Dispute>('/disputes', dto),

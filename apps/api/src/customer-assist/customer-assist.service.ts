@@ -5,6 +5,7 @@ import { redactPII } from '../common/utils/pii-redaction';
 import { extractJsonObject } from '../ai/providers/http-json.util';
 import { ReplyStreamExtractor } from './reply-stream.util';
 import { CustomerAssistDto } from './dto/customer-assist.dto';
+import { AiConversationsService } from '../ai/conversations/ai-conversations.service';
 import {
   CUSTOMER_ASSIST_ACCEPTING_REQUEST_STATUSES,
   CUSTOMER_ASSIST_LINK_KINDS,
@@ -136,6 +137,7 @@ export class CustomerAssistService {
   constructor(
     private servicesService: ServicesService,
     private prisma: PrismaService,
+    private aiConversations: AiConversationsService,
     @Inject(CUSTOMER_ASSIST_PROVIDER) private provider: CustomerAssistProvider,
   ) {}
 
@@ -174,7 +176,7 @@ export class CustomerAssistService {
       context: identity.context,
     });
 
-    return this.buildResult(output, {
+    const result = await this.buildResult(output, {
       catalog,
       byKey,
       language,
@@ -182,6 +184,15 @@ export class CustomerAssistService {
       clientRefs: identity.clientRefs,
       providerRefs: identity.providerRefs,
     });
+    if (user && dto.conversationId) {
+      await this.aiConversations.addMessage(user.id, dto.conversationId, { role: 'user', content: dto.message });
+      await this.aiConversations.addMessage(user.id, dto.conversationId, {
+        role: 'assistant',
+        content: result.reply,
+        uiBlocks: result,
+      });
+    }
+    return result;
   }
 
   /**
@@ -284,7 +295,16 @@ export class CustomerAssistService {
 
     // The validated result is authoritative; the stream was only the live
     // preview, so a malformed or truncated tail can never change the answer.
-    return this.buildResult(parsed, ctx);
+    const result = await this.buildResult(parsed, ctx);
+    if (user && dto.conversationId) {
+      await this.aiConversations.addMessage(user.id, dto.conversationId, { role: 'user', content: dto.message });
+      await this.aiConversations.addMessage(user.id, dto.conversationId, {
+        role: 'assistant',
+        content: result.reply,
+        uiBlocks: result,
+      });
+    }
+    return result;
   }
 
   private buildMessages(dto: CustomerAssistDto): CustomerAssistMessage[] {

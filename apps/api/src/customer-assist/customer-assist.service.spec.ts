@@ -37,8 +37,9 @@ function makePrisma() {
 
 function makeService(provider: CustomerAssistProvider, prisma = makePrisma()) {
   const servicesService = { findAll: jest.fn().mockResolvedValue(SERVICES) };
+  const aiConversations = { addMessage: jest.fn().mockResolvedValue(null) };
   return {
-    service: new CustomerAssistService(servicesService as any, prisma as any, provider),
+    service: new CustomerAssistService(servicesService as any, prisma as any, aiConversations as any, provider),
     prisma,
   };
 }

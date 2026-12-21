@@ -12,5 +12,6 @@ import { FindForMeService } from './find-for-me.service';
   imports: [SearchModule, SearchAssistModule, AvailabilityModule],
   controllers: [FindForMeController],
   providers: [FindForMeService],
+  exports: [FindForMeService],
 })
 export class FindForMeModule {}

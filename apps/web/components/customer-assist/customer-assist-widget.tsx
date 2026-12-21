@@ -19,6 +19,7 @@ import {
   Star,
   Store,
   ToggleLeft,
+  Trash2,
   UserCog,
   X,
 } from 'lucide-react';
@@ -73,6 +74,7 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   // Live text of the assistant turn currently streaming in, or null when
   // nothing is streaming. Kept separate from `turns` so an aborted or failed
   // stream never leaves a half turn in the conversation history.
@@ -91,6 +93,26 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
     if (open) scrollToBottom();
   }, [open, turns, busy, streamingText, scrollToBottom]);
 
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void aiApi.conversations()
+      .then(async ({ conversations }) => {
+        if (cancelled || conversations.length === 0) return;
+        const latest = conversations[0];
+        const detail = await aiApi.conversation(latest.id);
+        if (cancelled) return;
+        setActiveConversationId(latest.id);
+        setTurns(detail.messages
+          .filter((message) => message.role === 'user' || message.role === 'assistant')
+          .map((message) => ({ role: message.role as 'user' | 'assistant', text: message.content })));
+      })
+      .catch(() => {
+        // Guests and unauthenticated sessions keep this widget in-memory only.
+      });
+    return () => { cancelled = true; };
+  }, [open]);
+
   // Leaving the widget cancels an in-flight provider call instead of paying
   // for a response nobody will read.
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -108,6 +130,17 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
       text: t.text,
     }));
 
+    let conversationId = activeConversationId;
+    if (!conversationId) {
+      try {
+        const created = await aiApi.createConversation(message.slice(0, 80));
+        conversationId = created.conversation.id;
+        setActiveConversationId(conversationId);
+      } catch {
+        conversationId = null;
+      }
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
     streamedRef.current = '';
@@ -122,7 +155,7 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
     try {
       const result = await customerAssistApi.chatStream(
         message,
-        { history: history.slice(-8) },
+        { history: history.slice(-8), conversationId: conversationId ?? undefined },
         {
           signal: controller.signal,
           onDelta: (delta) => {
@@ -171,6 +204,18 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
     } catch (e:any) {
       setError(e?.message || 'Translation unavailable');
     } finally { setBusy(false); }
+  }
+
+  async function clearHistory() {
+    if (busy) return;
+    try {
+      await aiApi.deleteAllConversations();
+    } catch {
+      // Local clearing still works if the session is unavailable.
+    }
+    setActiveConversationId(null);
+    setTurns([]);
+    setError(null);
   }
 
   function go(href: string) {
@@ -281,6 +326,16 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
                 Guide &amp; tasks · English, Kinyarwanda &amp; Français
               </p>
             </div>
+            {turns.length > 0 && (
+              <button
+                type="button"
+                onClick={clearHistory}
+                aria-label="Clear assistant history"
+                className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/85 transition hover:bg-white/15 hover:text-white"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setOpen(false)}

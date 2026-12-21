@@ -749,6 +749,11 @@ export interface AdminSubscriptionsPage {
 
 export const aiApi = {
   status: () => request<any>('/ai/status'),
+  conversations: () => authRequest<{ conversations: Array<{ id: string; title: string; language: string; createdAt: string; updatedAt: string }> }>('/ai/conversations'),
+  conversation: (conversationId: string) => authRequest<{ conversation: any; messages: Array<{ id: string; role: 'user' | 'assistant' | 'tool'; content: string; createdAt: string }> }>(`/ai/conversations/${conversationId}`),
+  createConversation: (title = 'New conversation') => authRequest<{ conversation: any }>('/ai/conversations', { method: 'POST', body: JSON.stringify({ title }) }),
+  deleteConversation: (conversationId: string) => authRequest<{ id: string; deleted: boolean }>(`/ai/conversations/${conversationId}`, { method: 'DELETE' }),
+  deleteAllConversations: () => authRequest<{ deleted: number; all: boolean }>('/ai/conversations', { method: 'DELETE' }),
   providerDescription: (data: any) => authRequest<any>('/ai/provider/description', { method: 'POST', body: JSON.stringify(data) }),
   providerProfileTips: () => authRequest<any>('/ai/provider/profile-tips', { method: 'POST' }),
   providerReplyDraft: (data: any) => authRequest<any>('/ai/provider/reply-draft', { method: 'POST', body: JSON.stringify(data) }),
@@ -1747,6 +1752,7 @@ export interface CustomerAssistResult {
 type CustomerAssistChatOptions = {
   history?: { role: 'user' | 'assistant'; text: string }[];
   language?: string;
+  conversationId?: string;
 };
 
 function customerAssistPayload(message: string, options?: CustomerAssistChatOptions) {
@@ -1754,6 +1760,7 @@ function customerAssistPayload(message: string, options?: CustomerAssistChatOpti
     message,
     history: options?.history,
     language: options?.language,
+    conversationId: options?.conversationId,
     consentToProcess: true,
   };
 }

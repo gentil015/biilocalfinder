@@ -138,7 +138,7 @@ async function benchCustomerAssist() {
       };
     },
   } as any;
-  const service = new CustomerAssistService(fakeServices(), prisma, provider);
+  const service = new CustomerAssistService(fakeServices(), prisma, { addMessage: async () => null } as any, provider);
   const runs: number[] = [];
   for (let i = 0; i < 5; i++) {
     const r = await time(() =>

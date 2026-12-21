@@ -22,6 +22,10 @@ import {
   Trash2,
   UserCog,
   X,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   aiApi,
@@ -33,6 +37,7 @@ import {
   type CustomerAssistResult,
 } from '@/lib/api';
 import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { useI18n } from '@/components/locale-provider';
 
 interface Turn {
   role: 'user' | 'assistant';
@@ -67,20 +72,25 @@ const ACTION_ICONS: Record<CustomerAssistActionKind, typeof Search> = {
 const WELCOME =
   "Bite? I'm BII Assistant. Ask me to find a service or provider, explain how BII Localfinder works, or — when you're signed in — help with your requests, quotes, bookings, offerings and availability. I can prepare things for you, and anything that changes your account asks you to confirm first. English, Kinyarwanda or Français.";
 
-export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: boolean }) {
+export function CustomerAssistWidget({ defaultOpen = false, conversationId, onConversationCreated }: { defaultOpen?: boolean; conversationId?: string | null; onConversationCreated?: (id: string) => void }) {
   const router = useRouter();
+  const { locale, translateMessage: tr } = useI18n();
   const [open, setOpen] = useState(defaultOpen);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(conversationId ?? null);
   // Live text of the assistant turn currently streaming in, or null when
   // nothing is streaming. Kept separate from `turns` so an aborted or failed
   // stream never leaves a half turn in the conversation history.
   const [streamingText, setStreamingText] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const streamedRef = useRef('');
+  const recognitionRef = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const dialogRef = useDialogA11y<HTMLElement>(open, () => setOpen(false));
 
@@ -94,24 +104,37 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   }, [open, turns, busy, streamingText, scrollToBottom]);
 
   useEffect(() => {
+    if (conversationId !== undefined) {
+      setActiveConversationId(conversationId);
+      if (conversationId === null) setTurns([]);
+    }
+  }, [conversationId]);
+
+  useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void aiApi.conversations()
-      .then(async ({ conversations }) => {
-        if (cancelled || conversations.length === 0) return;
-        const latest = conversations[0];
-        const detail = await aiApi.conversation(latest.id);
+    const load = async () => {
+      try {
+        let id = conversationId !== undefined ? conversationId : activeConversationId;
+        if (!id) {
+          if (conversationId === null) { if (!cancelled) setTurns([]); return; }
+          const { conversations } = await aiApi.conversations();
+          id = conversations?.[0]?.id ?? null;
+        }
+        if (!id) { if (!cancelled) setTurns([]); return; }
+        const detail = await aiApi.conversation(id);
         if (cancelled) return;
-        setActiveConversationId(latest.id);
+        setActiveConversationId(id);
         setTurns(detail.messages
           .filter((message) => message.role === 'user' || message.role === 'assistant')
           .map((message) => ({ role: message.role as 'user' | 'assistant', text: message.content })));
-      })
-      .catch(() => {
+      } catch {
         // Guests and unauthenticated sessions keep this widget in-memory only.
-      });
+      }
+    };
+    void load();
     return () => { cancelled = true; };
-  }, [open]);
+  }, [open, conversationId, activeConversationId]);
 
   // Leaving the widget cancels an in-flight provider call instead of paying
   // for a response nobody will read.
@@ -119,6 +142,37 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
 
   function stop() {
     abortRef.current?.abort();
+  }
+
+  function speak(text: string) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = locale || navigator.language || 'en-US';
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(u);
+  }
+
+  function toggleVoiceInput() {
+    if (typeof window === 'undefined') return;
+    const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { setError(tr('Voice input is not supported in this browser.')); return; }
+    if (listening) { recognitionRef.current?.stop?.(); setListening(false); return; }
+    const rec = new SR();
+    recognitionRef.current = rec;
+    rec.lang = locale || navigator.language || 'en-US';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (event: any) => {
+      const transcript = Array.from(event.results).map((r: any) => r[0]?.transcript ?? '').join(' ');
+      setInput(transcript);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    setListening(true);
+    rec.start();
   }
 
   async function send(text: string) {
@@ -136,6 +190,7 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
         const created = await aiApi.createConversation(message.slice(0, 80));
         conversationId = created.conversation.id;
         setActiveConversationId(conversationId);
+        if (conversationId) onConversationCreated?.(conversationId);
       } catch {
         conversationId = null;
       }
@@ -155,7 +210,7 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
     try {
       const result = await customerAssistApi.chatStream(
         message,
-        { history: history.slice(-8), conversationId: conversationId ?? undefined },
+        { history: history.slice(-8), conversationId: conversationId ?? undefined, language: (locale as any) },
         {
           signal: controller.signal,
           onDelta: (delta) => {
@@ -166,6 +221,7 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
       );
       if (!controller.signal.aborted) {
         setTurns((prev) => [...prev, { role: 'assistant', text: result.reply, result }]);
+        if (voiceEnabled) speak(result.reply);
       }
     } catch (err) {
       if (controller.signal.aborted) {
@@ -229,7 +285,10 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   // executed straight from model output.
   async function runAction(action: CustomerAssistAction) {
     if (action.href) {
-      go(action.href);
+      // The server resolves the offering ref to a real id but keeps the
+      // canonical route; pass the id through so the page can open on it.
+      const offeringId = action.kind === 'open-offering' ? action.payload?.offeringId : undefined;
+      go(offeringId ? `${action.href}?offeringId=${encodeURIComponent(String(offeringId))}` : action.href);
       return;
     }
     if (busy) return;
@@ -415,43 +474,33 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
               e.preventDefault();
               send(input);
             }}
-            className="flex items-center gap-2 border-t border-ink-200 bg-surface px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3"
+            className="border-t border-ink-200 bg-surface px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3"
           >
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask in English or Kinyarwanda…"
-              aria-label="Message BII Assistant"
-              className="min-w-0 flex-1 rounded-xl border border-ink-200 bg-ink-50/50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:bg-surface"
-            />
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Hide BII Assistant"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-ink-200 px-3 text-xs font-bold text-ink-600 transition hover:bg-ink-50 hover:text-ink-900 sm:hidden"
-            >
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              Hide
-            </button>
-            {busy ? (
-              <button
-                type="button"
-                onClick={stop}
-                aria-label="Stop generating"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ink-200 bg-surface text-ink-600 shadow-sm transition hover:bg-ink-50 hover:text-ink-900"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={toggleVoiceInput} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${listening ? 'border-red-300 bg-red-50 text-red-700' : 'border-ink-200 bg-surface text-ink-600 hover:bg-ink-50'}`} aria-label={listening ? 'Stop voice input' : 'Voice input'} title="Voice input">
+                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!input.trim()}
-                aria-label="Send"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white dark:text-home-night shadow-sm transition hover:bg-brand-800 disabled:opacity-40"
-              >
-                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={tr('Ask in your language…')}
+                aria-label={tr('Message BII Assistant')}
+                className="min-w-0 flex-1 rounded-xl border border-ink-200 bg-ink-50/50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:bg-surface"
+              />
+              <button type="button" onClick={() => { const next=!voiceEnabled; setVoiceEnabled(next); if(!next && typeof window!=='undefined') window.speechSynthesis?.cancel(); }} className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border sm:flex ${voiceEnabled ? 'border-brand-200 bg-brand-50 text-brand-700' : 'border-ink-200 bg-surface text-ink-600 hover:bg-ink-50'}`} aria-label={voiceEnabled ? 'Disable voice replies' : 'Enable voice replies'} title="Voice replies">
+                {voiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
               </button>
-            )}
+              {busy ? (
+                <button type="button" onClick={stop} aria-label="Stop generating" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ink-200 bg-surface text-ink-600 shadow-sm transition hover:bg-ink-50 hover:text-ink-900">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <button type="submit" disabled={!input.trim()} aria-label="Send" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white dark:text-home-night shadow-sm transition hover:bg-brand-800 disabled:opacity-40">
+                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-[11px] leading-5 text-ink-400">{tr('Text or voice. Uses real LocalFinder data and asks before important actions.')}</p>
           </form>
         </section>
       )}

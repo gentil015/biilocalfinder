@@ -8,6 +8,7 @@ import { bookingsApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { bookingStatusMeta } from '@/components/booking-flow';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
 import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/lib/format';
 
 function counterpart(b: any): string {
@@ -19,12 +20,14 @@ function counterpart(b: any): string {
 
 export default function BookingsPage() {
   const { translateMessage: tr, t } = useI18n();
+  const { allowed, loading: authLoading } = useAuthGate();
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (!allowed) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -45,7 +48,18 @@ export default function BookingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [allowed, reloadKey]);
+
+  if (authLoading) return <main className="page-narrow py-6 md:py-8"><AuthLoading /></main>;
+  if (!allowed) {
+    return (
+      <SignInRequired
+        eyebrow={tr('Schedule')}
+        title={tr('Your bookings')}
+        description={tr("Every job you've agreed — as a client or a provider. Open one to see its stage and exactly what happens next.")}
+      />
+    );
+  }
 
   return (
     <main className="page-narrow py-6 md:py-8">

@@ -48,6 +48,7 @@ export default function MyOfferingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
 
   function load() {
     setLoading(true);
@@ -60,6 +61,16 @@ export default function MyOfferingsPage() {
   }
 
   useEffect(load, [reloadKey]);
+
+  // Assistant "manage offering" actions deep-link here with the resolved id.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('offeringId');
+    if (!id) return;
+    setHighlightId(id);
+    const element = Array.from(document.querySelectorAll<HTMLElement>('[data-offering-id]'))
+      .find((node) => node.dataset.offeringId === id && node.offsetParent !== null);
+    element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [offerings]);
 
   async function remove(id: string) {
     try {
@@ -123,7 +134,7 @@ export default function MyOfferingsPage() {
         <>
           <div className="space-y-3 sm:hidden">
             {offerings.map((o) => (
-              <article key={o.id} className="surface-card p-4">
+              <article key={o.id} data-offering-id={o.id} className={highlightId === o.id ? 'surface-card border-brand-400 p-4 ring-2 ring-brand-200' : 'surface-card p-4'}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-ink-900">{o.title || o.service?.name}</p>
@@ -164,7 +175,7 @@ export default function MyOfferingsPage() {
               </thead>
               <tbody>
                 {offerings.map((o) => (
-                  <tr key={o.id}>
+                  <tr key={o.id} data-offering-id={o.id} className={highlightId === o.id ? 'bg-brand-50/60' : undefined}>
                     <td className="max-w-[16rem]">
                       <p className="truncate text-sm font-bold text-ink-900">{o.title || o.service?.name}</p>
                       {o.service?.category?.name && (

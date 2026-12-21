@@ -61,6 +61,33 @@ describe('email normalisation', () => {
     expect(dto.email).toBe('mixed@case.com');
   });
 
+  it('accepts a phone-only registration with no email', async () => {
+    const dto = await normalize(RegisterDto, {
+      phone: '+250788123456',
+      password: 'password123',
+      firstName: 'A',
+      lastName: 'B',
+      role: 'CLIENT',
+      ...termsAcceptance,
+    });
+
+    expect(dto.email).toBeUndefined();
+    expect(dto.phone).toBe('+250788123456');
+  });
+
+  it('requires an email when no phone was supplied', async () => {
+    const dto = plainToInstance(RegisterDto, {
+      password: 'password123',
+      firstName: 'A',
+      lastName: 'B',
+      role: 'CLIENT',
+      ...termsAcceptance,
+    });
+
+    const errors = await validate(dto);
+    expect(errors.map((error) => error.property)).toContain('email');
+  });
+
   it('treats an empty phone as absent, not as a value that collides on the unique index', async () => {
     const dto = await normalize(RegisterDto, {
       email: 'a@example.com',

@@ -31,6 +31,7 @@ describe('AuthService', () => {
         update: jest.fn(),
         updateMany: jest.fn(),
       },
+      $transaction: jest.fn(),
       termsAcceptance: { create: jest.fn().mockResolvedValue({}) },
       passwordResetToken: {
         create: jest.fn(),
@@ -64,6 +65,53 @@ describe('AuthService', () => {
         ...termsAcceptance,
       }),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('registers a phone-only client without persisting an email', async () => {
+    prisma.user.findFirst.mockResolvedValue(null);
+    const createdUser = { id: 'user-phone', email: null, phone: '+250788123456', role: 'CLIENT' };
+    const tx = {
+      user: { create: jest.fn().mockResolvedValue(createdUser) },
+      securityEvent: { create: jest.fn().mockResolvedValue({ id: 'event-phone' }) },
+      riskAssessment: { create: jest.fn().mockResolvedValue({}) },
+      termsAcceptance: { create: jest.fn().mockResolvedValue({}) },
+      workspaceInvitation: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    prisma.$transaction = jest.fn((cb: any) => cb(tx));
+    jest.spyOn(service as any, 'issueTokens').mockResolvedValue({ accessToken: 'a', refreshToken: 'r' });
+
+    await service.register({
+      phone: '0788123456',
+      countryCode: 'RW',
+      password: 'password123',
+      firstName: 'A',
+      lastName: 'B',
+      role: 'CLIENT',
+      ...termsAcceptance,
+    } as any);
+
+    expect(prisma.user.findFirst).toHaveBeenCalledWith({ where: { OR: [{ phone: '+250788123456' }] } });
+    expect(tx.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ email: undefined, phone: '+250788123456' }),
+      }),
+    );
+    expect(tx.workspaceInvitation.findMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects registration when neither email nor phone is provided', async () => {
+    await expect(
+      service.register({
+        password: 'password123',
+        firstName: 'A',
+        lastName: 'B',
+        role: 'CLIENT',
+        ...termsAcceptance,
+      } as any),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('never allows self-registration as ADMIN, even if a caller bypasses DTO validation', async () => {
@@ -560,7 +608,7 @@ describe('AuthService', () => {
       await expect(service.resetPassword('whatever', 'newpassword123')).rejects.toBeInstanceOf(
         BadRequestException,
       );
-      expect(prisma.$transaction).toBeUndefined();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
 
       // The filter that makes an already-used or expired token unreachable.
       expect(prisma.passwordResetToken.findFirst.mock.calls[0][0].where).toEqual({

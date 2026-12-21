@@ -6,6 +6,7 @@ import { Archive, Bell, CheckCheck, Search, Settings, Trash2 } from 'lucide-reac
 import { useI18n } from '@/components/locale-provider';
 import { useSession } from '@/components/auth-provider';
 import { EmptyState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
+import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
 import { notificationsApi } from '@/lib/api';
 import { notificationHref } from '@/lib/notification-links';
 
@@ -30,6 +31,7 @@ type QuickFilter = (typeof QUICK_FILTERS)[number];
 export default function NotificationsPage() {
   const { translateMessage: tr, formats } = useI18n();
   const { isProvider, isAdmin } = useSession();
+  const { allowed, loading: authLoading } = useAuthGate();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -41,6 +43,7 @@ export default function NotificationsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!allowed) return;
     setLoading(true);
     setError(null);
     try {
@@ -59,7 +62,7 @@ export default function NotificationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, scope, tr]);
+  }, [allowed, filter, scope, tr]);
 
   useEffect(() => {
     void load();
@@ -97,6 +100,17 @@ export default function NotificationsPage() {
     } finally {
       setBusyId(null);
     }
+  }
+
+  if (authLoading) return <main className="page-narrow py-6 md:py-8"><AuthLoading /></main>;
+  if (!allowed) {
+    return (
+      <SignInRequired
+        eyebrow={tr('Inbox')}
+        title={tr('Notification center')}
+        description={tr('Review updates, open the right page, and manage what you receive.')}
+      />
+    );
   }
 
   return (

@@ -26,6 +26,7 @@ describe('ServiceOfferingsService.validateAttributeValues', () => {
       { assertCanAdd: jest.fn().mockResolvedValue(undefined) } as any,
       { resolveForUser: jest.fn() } as any,
       {} as any,
+      {} as any,
     );
   });
 

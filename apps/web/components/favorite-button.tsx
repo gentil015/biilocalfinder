@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
-import { favoritesApi } from '@/lib/api';
+import { favoritesApi, isLoggedIn } from '@/lib/api';
 import { useAuth } from '@/components/auth-provider';
 
 export function FavoriteButton({ providerId, className }: { providerId: string; className?: string }) {
@@ -11,6 +11,16 @@ export function FavoriteButton({ providerId, className }: { providerId: string; 
   const { user, loading } = useAuth();
   const [favorited, setFavorited] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user || !isLoggedIn()) return;
+    let cancelled = false;
+    favoritesApi.list().then((rows: any[]) => {
+      if (cancelled) return;
+      setFavorited(rows.some((r: any) => r?.provider?.id === providerId || r?.providerId === providerId));
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [user, providerId]);
 
   async function toggle() {
     if (loading) return;
@@ -42,6 +52,7 @@ export function FavoriteButton({ providerId, className }: { providerId: string; 
       onClick={toggle}
       disabled={busy}
       aria-pressed={favorited}
+      aria-label={favorited ? 'Remove from saved providers' : 'Save provider'}
       className={
         className ??
         `btn w-full ${favorited ? 'border border-danger-200 bg-danger-50 text-danger-700' : 'btn-secondary'}`

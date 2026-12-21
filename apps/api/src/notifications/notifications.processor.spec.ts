@@ -88,7 +88,7 @@ describe('NotificationsProcessor.dispatchEmail', () => {
     expect(sent[0].html).toContain('Hi Aline,');
   });
 
-  it('falls back to plain subject/body for a type with no deep link', async () => {
+  it('uses the notifications fallback link for a type with no deep link', async () => {
     const { processor, user } = build();
     await (processor as any).dispatchEmail(
       { userId: 'u1', type: 'NEW_MESSAGE', title: 'New message', body: 'You have a new message.', data: {} },
@@ -99,8 +99,9 @@ describe('NotificationsProcessor.dispatchEmail', () => {
     );
 
     expect(sent).toHaveLength(1);
-    expect(sent[0].html).toBeUndefined();
-    expect(sent[0].body).toBe('You have a new message.');
+    expect(sent[0].html).toContain('href="https://app.bii.example/notifications"');
+    expect(sent[0].body).toContain('You have a new message.');
+    expect(sent[0].body).toContain('https://app.bii.example/notifications');
   });
 
   it('never emails an unverified address', async () => {

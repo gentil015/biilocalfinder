@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/auth-provider';
 import { MarketplaceHome } from '@/components/home/marketplace-home';
 import { Skeleton } from '@/components/ui/page';
+import { isLoggedIn } from '@/lib/api';
 
 /**
  * Homepage dispatch.
@@ -14,13 +15,17 @@ import { Skeleton } from '@/components/ui/page';
  * the transition from marketing to product is an actual hand-off, not a
  * decorated landing page.
  *
- * `loading` gates the render so a signed-in user on a hard refresh never
- * flashes the anonymous hero while /users/me resolves.
+ * A remembered session gates the render so a signed-in user on a hard refresh
+ * never flashes the anonymous hero while /users/me resolves. Guests with no
+ * session render the public marketplace immediately.
  */
 export default function HomePage() {
   const { loading } = useAuth();
 
-  if (loading) {
+  // Guests need no /users/me probe: show real public marketplace data while
+  // the session would still be resolving. Only a remembered session waits, so
+  // a signed-in hard refresh never flashes the anonymous hero.
+  if (loading && isLoggedIn()) {
     return (
       <main className="bg-canvas">
         <h1 className="sr-only">Find trusted local service providers near you</h1>

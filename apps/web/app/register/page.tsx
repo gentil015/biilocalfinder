@@ -98,7 +98,7 @@ function RegisterForm() {
       const phone = toE164(dial, form.phone);
       if (phone && !/^\+[1-9]\d{7,14}$/.test(phone)) { setError('Enter a valid phone number for the selected country.'); return; }
       const email = form.email.trim().toLowerCase() || undefined;
-      if (!email && !phone) { setError(t('register.contactRequired')); return; }
+      if (!email && !phone) { setError('Enter an email address or a phone number to continue.'); return; }
       const tokens = await authApi.register({
         firstName: form.firstName,
         lastName: form.lastName,
@@ -237,12 +237,11 @@ function RegisterForm() {
             </div>
 
             <div>
-              <label htmlFor="email" className="auth-label">{t('auth.email')}</label>
+              <label htmlFor="email" className="auth-label">{t('auth.email')} <span className="font-normal text-ink-400">(optional if using phone)</span></label>
               <div className="group relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                 <input
                   id="email"
-                  required
                   type="email"
                   inputMode="email"
                   autoComplete="email"
@@ -255,7 +254,7 @@ function RegisterForm() {
                   className="auth-input"
                 />
               </div>
-              <p className="mt-2 text-xs text-ink-400">Use your email to create your account. Phone is optional.</p>
+              <p className="mt-2 text-xs text-ink-400">Use email or phone. Phone is optional and can be added now or later.</p>
             </div>
 
             <div>

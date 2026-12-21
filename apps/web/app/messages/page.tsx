@@ -8,6 +8,7 @@ import { messagingApi } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
 import {
   formatBusinessName,
   formatDisplayName,
@@ -18,6 +19,7 @@ import {
 export default function ConversationsPage() {
   const { translateMessage: tr } = useI18n();
   const { user } = useSession();
+  const { allowed, loading: authLoading } = useAuthGate();
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -35,6 +37,7 @@ export default function ConversationsPage() {
   );
 
   useEffect(() => {
+    if (!allowed) return;
     setLoading(true);
     void refresh().finally(() => setLoading(false));
     const socket = getSocket();
@@ -43,7 +46,18 @@ export default function ConversationsPage() {
     return () => {
       socket.off('conversation:updated', refresh);
     };
-  }, [refresh]);
+  }, [allowed, refresh]);
+
+  if (authLoading) return <main className="page-narrow py-6 md:py-8"><AuthLoading /></main>;
+  if (!allowed) {
+    return (
+      <SignInRequired
+        eyebrow={tr('Inbox')}
+        title={tr('Messages')}
+        description={tr('Chats with providers, whether you messaged them directly or started with a service request.')}
+      />
+    );
+  }
 
   return (
     <main className="page-narrow py-6 md:py-8">

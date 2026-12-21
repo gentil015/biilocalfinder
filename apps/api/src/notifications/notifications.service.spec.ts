@@ -102,6 +102,7 @@ describe('NotificationsService reminder filters', () => {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       },
+      user: { findUnique: jest.fn().mockResolvedValue({ role: 'CLIENT' }) },
       $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
     };
     const service = new NotificationsService(prisma, { add: jest.fn() } as any);
@@ -123,6 +124,7 @@ describe('NotificationsService reminder filters', () => {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       },
+      user: { findUnique: jest.fn().mockResolvedValue({ role: 'CLIENT' }) },
       $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
     };
     const service = new NotificationsService(prisma, { add: jest.fn() } as any);

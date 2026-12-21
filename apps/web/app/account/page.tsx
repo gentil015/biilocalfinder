@@ -15,6 +15,7 @@ import {
   Languages,
   LayoutDashboard,
   LogOut,
+  MapPin,
   MessagesSquare,
   Pencil,
   ShieldCheck,
@@ -78,16 +79,22 @@ const ACTIVITY_LINKS: AccountLink[] = [
     icon: MessagesSquare,
   },
   {
+    href: '/favorites',
+    labelKey: 'account.linkSaved',
+    descriptionKey: 'account.linkSavedBody',
+    icon: Heart,
+  },
+  {
+    href: '/account/addresses',
+    labelKey: 'account.linkAddresses' as any,
+    descriptionKey: 'account.linkAddressesBody' as any,
+    icon: MapPin,
+  },
+  {
     href: '/account/reports',
     labelKey: 'account.linkReports',
     descriptionKey: 'account.linkReportsBody',
     icon: Flag,
-  },
-  {
-    href: '/search',
-    labelKey: 'account.linkSaved',
-    descriptionKey: 'account.linkSavedBody',
-    icon: Heart,
   },
 ];
 

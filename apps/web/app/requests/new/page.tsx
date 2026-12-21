@@ -1,6 +1,13 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+type SavedAddress = { id: string; label: string; address: string; city?: string; notes?: string };
+const SAVED_ADDRESSES_KEY = 'bii_saved_addresses_v1';
+function loadSavedAddresses(): SavedAddress[] {
+  if (typeof window === 'undefined') return [];
+  try { return JSON.parse(localStorage.getItem(SAVED_ADDRESSES_KEY) || '[]'); } catch { return []; }
+}
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
@@ -22,6 +29,7 @@ import { BookingPath } from '@/components/booking-path';
 import { useI18n } from '@/components/locale-provider';
 import { PageHeader, Panel } from '@/components/ui/page';
 import { useAuth } from '@/components/auth-provider';
+import { AuthLoading, SignInRequired } from '@/components/sign-in-required';
 
 const DESCRIPTION_MAX = 2000;
 
@@ -101,14 +109,6 @@ function NewServiceRequestForm() {
   const providerId = searchParams.get('providerId') ?? undefined;
   const serviceOfferingId = searchParams.get('serviceOfferingId') ?? undefined;
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      const next = `${window.location.pathname}${window.location.search}`;
-      router.replace(`/login?next=${encodeURIComponent(next)}`);
-    }
-  }, [authLoading, user, router]);
-
   const [services, setServices] = useState<any[]>([]);
   const [form, setForm] = useState(() => ({
     serviceId: searchParams.get('serviceId') ?? '',
@@ -129,6 +129,8 @@ function NewServiceRequestForm() {
   const [servicesError, setServicesError] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shouldFocusHeading = useRef(false);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  useEffect(() => { setSavedAddresses(loadSavedAddresses()); }, []);
 
   const loadServices = useCallback(() => {
     setServicesLoading(true);
@@ -369,6 +371,20 @@ function NewServiceRequestForm() {
 
   const StepIcon = currentStep.icon;
 
+  // Guests can read about the flow but never see a form that will vanish
+  // mid-entry. The sign-in prompt keeps the intended destination explicit.
+  if (authLoading) return <div className="page-narrow py-8"><AuthLoading /></div>;
+  if (!user) {
+    return (
+      <SignInRequired
+        eyebrow={t('requests.new.eyebrow')}
+        title={t('requests.new.title')}
+        description={providerId ? t('requests.new.directed') : t('requests.new.open')}
+        next={`/requests/new?${searchParams.toString()}`}
+      />
+    );
+  }
+
   return (
     <div className="page-narrow py-8">
       <PageHeader
@@ -513,6 +529,29 @@ function NewServiceRequestForm() {
             {currentStep.id === 'where' && (
               <div>
                 <FieldLabel htmlFor="location-note" label={t('requests.simple.where')} required />
+                {savedAddresses.length > 0 && (
+                  <div className="mb-3">
+                    <label className="label" htmlFor="saved-address-pick">Use a saved address</label>
+                    <select
+                      id="saved-address-pick"
+                      className="input"
+                      defaultValue=""
+                      onChange={(e) => {
+                        const selected = savedAddresses.find((a) => a.id === e.target.value);
+                        if (!selected) return;
+                        const value = [selected.address, selected.city].filter(Boolean).join(', ') + (selected.notes ? ` (${selected.notes})` : '');
+                        setStepError(null);
+                        setForm((prev) => ({ ...prev, locationNote: value }));
+                      }}
+                    >
+                      <option value="">Choose saved address…</option>
+                      {savedAddresses.map((a) => (
+                        <option key={a.id} value={a.id}>{a.label} — {a.address}</option>
+                      ))}
+                    </select>
+                    <p className="mt-1.5 text-xs text-ink-500">Manage in <a className="text-link" href="/account/addresses">Saved addresses</a>.</p>
+                  </div>
+                )}
                 <input
                   id="location-note"
                   required
@@ -658,7 +697,7 @@ function NewServiceRequestForm() {
 
 export default function NewServiceRequestPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="page-narrow py-8"><AuthLoading /></div>}>
       <NewServiceRequestForm />
     </Suspense>
   );

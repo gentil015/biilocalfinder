@@ -458,6 +458,7 @@ describe('MessagingService pagination and read state', () => {
           },
         ]),
         findUnique: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       conversationParticipant: {
         findFirst: jest.fn().mockResolvedValue({ id: 'part-1', clientId: 'client-1', lastReadAt }),

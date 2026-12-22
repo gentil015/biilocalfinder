@@ -51,13 +51,11 @@ import {
 } from '@/lib/seo';
 
 const CATEGORIES: { name: string; hint: string; icon: LucideIcon }[] = [
-  { name: 'Plumbing', hint: 'Leaks, fittings, tanks', icon: Wrench },
-  { name: 'Electrical', hint: 'Wiring, meters, solar', icon: Zap },
   { name: 'Cleaning', hint: 'Homes and offices', icon: Sparkles },
+  { name: 'Plumbing', hint: 'Leaks, fittings, repairs', icon: Wrench },
+  { name: 'Electrical', hint: 'Wiring, lighting, repairs', icon: Zap },
   { name: 'Painting', hint: 'Interiors and exteriors', icon: Paintbrush },
-  { name: 'Auto repair', hint: 'Service and diagnostics', icon: Car },
-  { name: 'Tech & software', hint: 'Build, fix, automate', icon: Laptop },
-  { name: 'Photography', hint: 'Events and portraits', icon: Camera },
+  { name: 'Events', hint: 'Planning, decor, catering, DJ, photos', icon: Camera },
 ];
 
 const VALUE_POINTS: { icon: LucideIcon; title: string; body: string }[] = [
@@ -489,16 +487,7 @@ export function LandingPage() {
       .list()
       .then((list: any[]) => setPopular(list.slice(0, 8).map((s) => s.name)))
       .catch(() =>
-        setPopular([
-          'Plumbing',
-          'Electrical',
-          'Cleaning',
-          'Painting',
-          'Auto repair',
-          'Photography',
-          'Wedding planning',
-          'Pest control',
-        ]),
+        setPopular(['Cleaning', 'Plumbing', 'Electrical', 'Painting', 'Event planning', 'Catering', 'DJ', 'Photography']),
       );
 
     // Same public endpoint the search page uses. A landing page that shows

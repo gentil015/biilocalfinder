@@ -7,6 +7,7 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 import { CreateAttributeDto } from './dto/create-attribute.dto';
 import { UpdateAttributeDto } from './dto/update-attribute.dto';
 import { ReorderAttributesDto } from './dto/reorder-attributes.dto';
+import { ALLOWED_CATEGORY_SLUGS, isAllowedCategorySlug, isAllowedLeafCategorySlug } from './allowed-categories';
 
 const OPTION_TYPES: AttributeType[] = ['SELECT', 'MULTI_SELECT'];
 
@@ -28,7 +29,7 @@ export class CategoriesService {
   // Public: full tree, used by search filters and the home page.
   async findTree() {
     const all = await this.prisma.serviceCategory.findMany({
-      where: { isActive: true },
+      where: { isActive: true, slug: { in: [...ALLOWED_CATEGORY_SLUGS] } },
       orderBy: { name: 'asc' },
     });
     type CategoryNode = (typeof all)[number] & { children: CategoryNode[] };
@@ -45,7 +46,21 @@ export class CategoriesService {
   }
 
   async findAllFlat() {
-    return this.prisma.serviceCategory.findMany({ orderBy: { name: 'asc' } });
+    return this.prisma.serviceCategory.findMany({
+      where: { slug: { in: [...ALLOWED_CATEGORY_SLUGS] } },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async assertAllowedCategory(categoryId: string, opts: { leafOnly?: boolean } = {}) {
+    const category = await this.prisma.serviceCategory.findUnique({ where: { id: categoryId } });
+    if (!category || !category.isActive || !isAllowedCategorySlug(category.slug)) {
+      throw new BadRequestException('Category not found');
+    }
+    if (opts.leafOnly && !isAllowedLeafCategorySlug(category.slug)) {
+      throw new BadRequestException('Choose a specific category (cleaning, plumbing, electrical, painting, or events)');
+    }
+    return category;
   }
 
   async create(dto: CreateCategoryDto) {
@@ -87,6 +102,7 @@ export class CategoriesService {
     categoryId: string,
     options: { publicOnly?: boolean } = {},
   ): Promise<CategoryAttribute[]> {
+    await this.assertAllowedCategory(categoryId);
     return this.prisma.categoryAttribute.findMany({
       where: {
         categoryId,

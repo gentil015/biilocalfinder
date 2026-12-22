@@ -9,7 +9,7 @@ function buildService(id: string, name: string) {
     isActive: true,
     categoryId: 'cat-1',
     createdAt: new Date('2026-01-01'),
-    category: { id: 'cat-1', name: 'Plumbing', slug: 'plumbing', parent: null },
+    category: { id: 'cat-1', name: 'Plumbing', slug: 'home-services-plumbing', isActive: true, parent: { id: 'p1', name: 'Home Services', slug: 'home-services' } },
   };
 }
 

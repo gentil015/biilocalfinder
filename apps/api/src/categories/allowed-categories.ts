@@ -1,0 +1,30 @@
+/**
+ * The marketplace is intentionally limited to these core categories.
+ * Keep this list in sync with prisma/taxonomy.ts.
+ */
+export const ALLOWED_PARENT_CATEGORY_SLUGS = new Set(['home-services', 'events']);
+
+export const ALLOWED_LEAF_CATEGORY_SLUGS = new Set([
+  'home-services-cleaning',
+  'home-services-plumbing',
+  'home-services-electrical',
+  'home-services-painting',
+  'events-event-planning',
+  'events-decoration',
+  'events-catering',
+  'events-dj',
+  'events-photography',
+]);
+
+export const ALLOWED_CATEGORY_SLUGS = new Set([
+  ...ALLOWED_PARENT_CATEGORY_SLUGS,
+  ...ALLOWED_LEAF_CATEGORY_SLUGS,
+]);
+
+export function isAllowedCategorySlug(slug: string | null | undefined): boolean {
+  return !!slug && ALLOWED_CATEGORY_SLUGS.has(slug);
+}
+
+export function isAllowedLeafCategorySlug(slug: string | null | undefined): boolean {
+  return !!slug && ALLOWED_LEAF_CATEGORY_SLUGS.has(slug);
+}

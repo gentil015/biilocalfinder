@@ -5,6 +5,7 @@ import { slugify } from '../common/utils/slugify';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { SearchServicesDto } from './dto/search-services.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
+import { ALLOWED_CATEGORY_SLUGS } from '../categories/allowed-categories';
 
 const SERVICE_CATEGORY_INCLUDE = {
   include: { parent: { select: { id: true, name: true, slug: true } } },
@@ -14,11 +15,13 @@ const SERVICE_CATEGORY_INCLUDE = {
 export class ServicesService {
   constructor(private prisma: PrismaService) {}
 
+  private readonly allowedCategoryWhere = { isActive: true, slug: { in: [...ALLOWED_CATEGORY_SLUGS] } };
+
   findAll(categoryId?: string) {
     return this.prisma.service.findMany({
       where: {
         isActive: true,
-        category: { isActive: true },
+        category: this.allowedCategoryWhere,
         ...(categoryId ? { categoryId } : {}),
       },
       include: { category: true },
@@ -31,7 +34,7 @@ export class ServicesService {
     const limit = dto.limit ?? 12;
     const where: Prisma.ServiceWhereInput = {
       isActive: true,
-      category: { isActive: true },
+      category: this.allowedCategoryWhere,
       ...(dto.categoryId ? { categoryId: dto.categoryId } : {}),
     };
     if (q) {
@@ -87,7 +90,9 @@ export class ServicesService {
       where: { id },
       include: { category: SERVICE_CATEGORY_INCLUDE },
     });
-    if (!service) throw new NotFoundException('Service not found');
+    if (!service || !service.category?.isActive || !ALLOWED_CATEGORY_SLUGS.has(service.category.slug)) {
+      throw new NotFoundException('Service not found');
+    }
     const { countBy, priceBy } = await this.summarize([service.id]);
     return {
       ...service,
@@ -134,7 +139,13 @@ export class ServicesService {
 
   async create(dto: CreateServiceDto) {
     const category = await this.prisma.serviceCategory.findUnique({ where: { id: dto.categoryId } });
-    if (!category || !category.isActive) throw new BadRequestException('Category not found');
+    if (!category || !category.isActive || !ALLOWED_CATEGORY_SLUGS.has(category.slug)) {
+      throw new BadRequestException('Category not found');
+    }
+    // Services may only be attached to the supported leaf categories.
+    if (!category.parentId) {
+      throw new BadRequestException('Choose a specific category (cleaning, plumbing, electrical, painting, or events)');
+    }
 
     const slug = slugify(dto.name);
     const existing = await this.prisma.service.findUnique({

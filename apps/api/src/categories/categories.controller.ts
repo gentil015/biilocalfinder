@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -13,6 +14,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { PUBLIC_CATALOGUE_CACHE } from '../common/utils/cache-control';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
@@ -26,6 +28,7 @@ export class CategoriesController {
   constructor(private categoriesService: CategoriesService) {}
 
   // Public — used by the home page and search filters.
+  @Header('Cache-Control', PUBLIC_CATALOGUE_CACHE)
   @Get()
   findAll(@Query('flat') flat?: string) {
     return flat === 'true' ? this.categoriesService.findAllFlat() : this.categoriesService.findTree();
@@ -34,6 +37,7 @@ export class CategoriesController {
   // Public — drives the dynamic provider/client forms (spec §10) and
   // filter UI (spec §16). Non-public attributes (isPublic: false) are
   // excluded here.
+  @Header('Cache-Control', PUBLIC_CATALOGUE_CACHE)
   @Get(':id/attributes')
   getAttributes(@Param('id') id: string) {
     return this.categoriesService.getAttributesForCategory(id, { publicOnly: true });

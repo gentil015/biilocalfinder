@@ -19,7 +19,7 @@ import { ACCESS_COOKIE, getCookie } from '../auth/session-cookies';
 import { isAllowedOrigin } from '../common/utils/cors';
 
 interface AuthedSocket extends Socket {
-  data: { userId: string };
+  data: { userId: string; activeConversationId?: string };
 }
 
 const onlineCounts = new Map<string, number>();
@@ -41,6 +41,10 @@ function allow(counter: Map<string, number[]>, key: string, max: number, windowM
 
 @WebSocketGateway({
   cors: { origin: (origin, callback) => callback(null, isAllowedOrigin(origin)), credentials: true },
+  // `cors` only covers the polling transport. Browsers do not apply CORS to
+  // WebSocket upgrades but do attach cookies, so without this check any site
+  // could open a socket as a signed-in visitor.
+  allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin)),
 })
 export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger('MessagingGateway');
@@ -64,7 +68,10 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
         (socket.handshake.auth?.token as string | undefined) ??
         getCookie(socket.handshake as any, ACCESS_COOKIE);
       if (!token) throw new UnauthorizedException();
-      const payload = this.jwt.verify(token, { secret: process.env.JWT_SECRET });
+      const payload = this.jwt.verify(token, {
+        secret: process.env.JWT_SECRET,
+        algorithms: ['HS256'],
+      });
       const user = await this.prisma.user.findUnique({
         where: { id: payload.sub },
         select: {
@@ -121,10 +128,16 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     });
     messageRate.delete(socket.id);
     typingRate.delete(socket.id);
-    this.registry.clearActiveConversation(userId);
+    // Only what this socket had open: the same person may still be reading a
+    // conversation in another tab or on their phone.
+    if (socket.data.activeConversationId) {
+      this.registry.clearActiveConversation(userId, socket.data.activeConversationId);
+    }
     const count = Math.max((onlineCounts.get(userId) ?? 1) - 1, 0);
-    onlineCounts.set(userId, count);
-    if (count === 0) {
+    if (count > 0) {
+      onlineCounts.set(userId, count);
+    } else {
+      onlineCounts.delete(userId);
       const partners = await this.messagingService.conversationPartnerUserIds(userId).catch(() => []);
       partners.forEach((partnerId) =>
         this.registry.emitToRoom(SocketServerRegistry.userRoom(partnerId), 'presence:update', {
@@ -140,6 +153,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     if (typeof conversationId !== 'string') throw new Error('Invalid conversation');
     await this.messagingService.assertParticipant(conversationId, socket.data.userId);
     socket.join(SocketServerRegistry.conversationRoom(conversationId));
+    socket.data.activeConversationId = conversationId;
     this.registry.setActiveConversation(socket.data.userId, conversationId);
   }
 
@@ -180,6 +194,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
   onLeaveConversation(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
     if (typeof conversationId !== 'string') return;
     socket.leave(SocketServerRegistry.conversationRoom(conversationId));
+    if (socket.data.activeConversationId === conversationId) socket.data.activeConversationId = undefined;
     this.registry.clearActiveConversation(socket.data?.userId, conversationId);
   }
 

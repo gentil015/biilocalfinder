@@ -112,15 +112,13 @@ export class ProvidersService {
     if (provider.onboardingStep !== 'COMPLETED' && provider.userId !== viewerUserId) {
       throw new NotFoundException('Provider not found');
     }
-    if (viewerUserId) {
-      await this.interactions.record(viewerUserId, 'VIEW_PROVIDER', 'PROVIDER', id);
-    }
     // "Available today" / "Next available: Friday" (spec §3) — derived
     // from the weekly schedule + exceptions, not just the manual status
     // badge shown elsewhere on the card.
     const [availability, reputation] = await Promise.all([
       this.availability.summaryForProvider(id),
       this.reputationMetrics(id),
+      viewerUserId ? this.interactions.record(viewerUserId, 'VIEW_PROVIDER', 'PROVIDER', id) : undefined,
     ]);
 
     // "Serves your area" / distance (spec §12) — only computed when the

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { CheckCircle2, Loader2, MailWarning, Users } from 'lucide-react';
@@ -13,8 +13,8 @@ import {
 import { useSession } from '@/components/auth-provider';
 import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
 
-export default function InvitePage({ params }: { params: { token: string } }) {
-  const { token } = params;
+export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = use(params);
   const router = useRouter();
   const pathname = usePathname();
   const { user, loading: sessionLoading } = useSession();

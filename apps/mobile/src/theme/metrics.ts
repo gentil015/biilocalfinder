@@ -23,15 +23,21 @@ export const fontFamilies = {
   interMedium: Platform.select({ ios: 'Inter-Medium', android: 'Inter_500Medium', default: 'Inter' }) ?? 'Inter',
   interSemiBold: Platform.select({ ios: 'Inter-SemiBold', android: 'Inter_600SemiBold', default: 'Inter' }) ?? 'Inter',
   interBold: Platform.select({ ios: 'Inter-Bold', android: 'Inter_700Bold', default: 'Inter' }) ?? 'Inter',
-  manropeSemiBold: Platform.select({ ios: 'Manrope-SemiBold', android: 'Manrope_600SemiBold', default: 'Manrope' }) ?? 'Manrope',
-  manropeBold: Platform.select({ ios: 'Manrope-Bold', android: 'Manrope_700Bold', default: 'Manrope' }) ?? 'Manrope',
+  // Display font matches web (`Fraunces`, serif/variable). Used for premium
+  // display moments (hero titles, provider names, section headings); Inter
+  // carries the readable UI text.
+  frauncesSemiBold:
+    Platform.select({ ios: 'Fraunces-SemiBold', android: 'Fraunces_600SemiBold', default: 'Fraunces' }) ??
+    'Fraunces',
+  frauncesBold:
+    Platform.select({ ios: 'Fraunces-Bold', android: 'Fraunces_700Bold', default: 'Fraunces' }) ?? 'Fraunces',
 } as const;
 
 export const typography = {
-  display: { fontFamily: fontFamilies.manropeBold, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
-  h1: { fontFamily: fontFamilies.manropeBold, fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4 },
-  h2: { fontFamily: fontFamilies.manropeBold, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
-  h3: { fontFamily: fontFamilies.manropeSemiBold, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  display: { fontFamily: fontFamilies.frauncesBold, fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 },
+  h1: { fontFamily: fontFamilies.frauncesBold, fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4 },
+  h2: { fontFamily: fontFamilies.frauncesBold, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
+  h3: { fontFamily: fontFamilies.frauncesSemiBold, fontSize: 18, lineHeight: 24, fontWeight: '600' },
   body: { fontFamily: fontFamilies.interRegular, fontSize: 15, lineHeight: 22, fontWeight: '400' },
   bodyStrong: { fontFamily: fontFamilies.interSemiBold, fontSize: 15, lineHeight: 22, fontWeight: '600' },
   small: { fontFamily: fontFamilies.interRegular, fontSize: 13, lineHeight: 18, fontWeight: '400' },

@@ -3,7 +3,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as fsp from 'fs/promises';
 import * as path from 'path';
-import { StorageService, UploadedFileResult } from './storage.interface';
+import { StorageService, UploadedFileResult, extensionForMime } from './storage.interface';
 
 const MIME_BY_EXT: Record<string, string> = {
   '.jpg': 'image/jpeg',
@@ -63,8 +63,8 @@ export class LocalStorageService implements StorageService {
     }
   }
 
-  async upload(buffer: Buffer, originalName: string, mimeType: string, prefix: string): Promise<UploadedFileResult> {
-    const key = this.buildKey(prefix, originalName);
+  async upload(buffer: Buffer, _originalName: string, mimeType: string, prefix: string): Promise<UploadedFileResult> {
+    const key = this.buildKey(prefix, mimeType);
     const full = this.safeJoin(this.publicDir, key);
     if (!full) throw new Error('Invalid storage key');
     await fsp.mkdir(path.dirname(full), { recursive: true });
@@ -75,11 +75,11 @@ export class LocalStorageService implements StorageService {
 
   async uploadPrivate(
     buffer: Buffer,
-    originalName: string,
+    _originalName: string,
     mimeType: string,
     prefix: string,
   ): Promise<{ key: string }> {
-    const key = this.buildKey(prefix, originalName);
+    const key = this.buildKey(prefix, mimeType);
     const full = this.safeJoin(this.privateDir, key);
     if (!full) throw new Error('Invalid storage key');
     await fsp.mkdir(path.dirname(full), { recursive: true });
@@ -160,10 +160,9 @@ export class LocalStorageService implements StorageService {
     return MIME_BY_EXT[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
   }
 
-  private buildKey(prefix: string, originalName: string): string {
-    // The original filename is only ever used for its extension — same rule as
-    // S3StorageService (spec §20: never trust a client-provided filename).
-    const ext = path.extname(originalName).toLowerCase().replace(/[^a-z0-9.]/g, '') || '';
+  private buildKey(prefix: string, mimeType: string): string {
+    // Same rule as S3StorageService: the client's filename is never used.
+    const ext = extensionForMime(mimeType);
     const cleanPrefix = prefix.replace(/[^a-zA-Z0-9/_-]/g, '').replace(/^\/+|\/+$/g, '') || 'uploads';
     return `${cleanPrefix}/${crypto.randomUUID()}${ext}`;
   }

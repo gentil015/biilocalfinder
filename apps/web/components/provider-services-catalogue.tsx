@@ -138,7 +138,7 @@ export function ProviderServicesCatalogue({
                 {image ? (
                   <div className="relative h-36 overflow-hidden bg-ink-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={image} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
+                    <img loading="lazy" decoding="async" src={image} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
                     <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 to-transparent" />
                   </div>
                 ) : (

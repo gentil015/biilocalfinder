@@ -152,10 +152,18 @@ export function clearTokens() {
 // AuthService.refresh — and a second use of the same one would 401).
 let refreshInFlight: Promise<AuthTokens> | null = null;
 
+// The in-flight promise above only covers this tab. Two tabs waking up together
+// would both present the same refresh cookie and the slower one would be signed
+// out; queueing means the second tab refreshes with the cookie the first got.
+function oneTabAtATime<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === 'undefined' || !navigator.locks) return task();
+  return navigator.locks.request('bii.refresh', task) as Promise<T>;
+}
+
 async function refreshTokens(): Promise<AuthTokens> {
   if (!isLoggedIn()) throw new ApiError('Not authenticated', 401);
   if (!refreshInFlight) {
-    refreshInFlight = request<AuthTokens>('/auth/refresh', { method: 'POST' })
+    refreshInFlight = oneTabAtATime(() => request<AuthTokens>('/auth/refresh', { method: 'POST' }))
       .then((tokens) => {
         setSession(tokens);
         return tokens;
@@ -197,7 +205,8 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
         // Always read live data. Without this, server components (e.g. the
         // public provider page) get Next's Data Cache, which can serve a
         // stale response — so a logo/profile change wouldn't show up.
-        cache: 'no-store',
+        // A call opts in to the browser cache only for shared catalogue data.
+        cache: init?.cache ?? 'no-store',
         headers: {
           ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
           ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
@@ -375,8 +384,9 @@ export const adminCategoriesApi = {
 };
 
 export const categoriesApi = {
-  tree: () => request<any[]>('/categories'),
-  attributes: (categoryId: string) => request<any[]>(`/categories/${categoryId}/attributes`),
+  tree: () => request<any[]>('/categories', { cache: 'default' }),
+  attributes: (categoryId: string) =>
+    request<any[]>(`/categories/${categoryId}/attributes`, { cache: 'default' }),
 };
 
 export const offeringsApi = {
@@ -1427,7 +1437,7 @@ export const providerOnboardingApi = {
 
 export const servicesApi = {
   list: (categoryId?: string) =>
-    request<any[]>(`/services${categoryId ? `?categoryId=${categoryId}` : ''}`),
+    request<any[]>(`/services${categoryId ? `?categoryId=${categoryId}` : ''}`, { cache: 'default' }),
   search: (q: string, limit = 20) =>
     request<{ items: any[]; total: number }>(`/services/search?q=${encodeURIComponent(q)}&limit=${limit}`),
   get: (id: string) => request<any>(`/services/${id}`),
@@ -2277,10 +2287,10 @@ export const authApi = {
   // Consumes the emailed token. Note this does NOT log the user in: the reset
   // revokes their refresh tokens server-side, so they sign in again with the
   // new password.
-  resetPassword: (token: string, newPassword: string) =>
+  resetPassword: (email: string, token: string, newPassword: string) =>
     request<{ success: boolean }>('/auth/password-reset/confirm', {
       method: 'POST',
-      body: JSON.stringify({ token, newPassword }),
+      body: JSON.stringify({ email, token, newPassword }),
     }),
 };
 
@@ -2289,6 +2299,8 @@ export const growthApi = {
   joinWaitlist: (data: { email?: string; countryCode: string; city: string; role: 'customer' | 'provider' }) =>
     request<any>('/waitlist', { method: 'POST', body: JSON.stringify(data) }),
   track: (data: any) => request<any>('/analytics-events', { method: 'POST', body: JSON.stringify(data) }).catch(()=>null),
+  trackReferral: (code: string) =>
+    authRequest<any>('/referrals/track', { method: 'POST', body: JSON.stringify({ code }) }).catch(() => null),
   referralCode: () => authRequest<any>('/referrals/me/code', { method: 'POST' }),
   referralStats: () => authRequest<any>('/referrals/me/stats'),
 };

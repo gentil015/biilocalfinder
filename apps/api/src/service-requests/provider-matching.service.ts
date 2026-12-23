@@ -1,3 +1,4 @@
+import { toJobId } from '../common/utils/job-id';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -151,7 +152,7 @@ export class ProviderMatchingService {
         'match-request',
         { requestId },
         {
-          jobId: `request-match:${requestId}`,
+          jobId: toJobId(`request-match:${requestId}`),
           attempts: 2,
           backoff: { type: 'exponential', delay: 2000 },
           removeOnComplete: true,

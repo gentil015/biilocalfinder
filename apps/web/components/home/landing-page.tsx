@@ -49,6 +49,7 @@ import {
   SUPPORT_EMAIL,
   SUPPORT_PHONE,
 } from '@/lib/seo';
+import { jsonLd } from '@/lib/json-ld';
 
 const CATEGORIES: { name: string; hint: string; icon: LucideIcon }[] = [
   { name: 'Plumbing', hint: 'Leaks, fittings, tanks', icon: Wrench },
@@ -404,7 +405,7 @@ function HeroVisual({
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 ring-1 ring-inset ring-black/5">
                   {spotlight.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={spotlight.avatarUrl} alt="" className="h-full w-full object-cover" />
+                    <img loading="lazy" decoding="async" src={spotlight.avatarUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center font-display text-lg font-extrabold text-white dark:text-home-night">
                       {(spotlight.businessName?.charAt(0) || 'P').toUpperCase()}
@@ -544,7 +545,7 @@ export function LandingPage() {
     <main className="bg-canvas text-ink-900">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_STRUCTURED_DATA) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(FAQ_STRUCTURED_DATA) }}
       />
       {/* ------------------------------------------------------------------
           Hero — light, spacious and built around the search. The only dark

@@ -14,14 +14,16 @@ import {
   absoluteUrl,
   truncateText,
 } from '@/lib/seo';
+import { jsonLd } from '@/lib/json-ld';
 
 export const dynamic = 'force-dynamic';
 
 const getOffering = cache((id: string) => offeringsApi.getPublic(id));
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
   try {
-    const offering: any = await getOffering(params.id);
+    const offering: any = await getOffering(id);
     const provider = offering.provider;
     const serviceName = offering.title || offering.service?.name || 'Local service';
     const city = provider?.location?.city;
@@ -78,10 +80,11 @@ function displayValue(v: any): string | null {
   return v.textValue ?? null;
 }
 
-export default async function ServiceOfferingPage({ params }: { params: { id: string } }) {
+export default async function ServiceOfferingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   let offering: any;
   try {
-    offering = await getOffering(params.id);
+    offering = await getOffering(id);
   } catch {
     notFound();
   }
@@ -182,7 +185,7 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
       <main className="page-narrow py-8 pb-28 md:pb-10">
       {/* Provider identity leads, because trust is the reason someone books a
@@ -256,7 +259,7 @@ export default async function ServiceOfferingPage({ params }: { params: { id: st
         <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {offering.images.slice(0, 6).map((img: any, i: number) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <img loading="lazy" decoding="async"
               key={img.id ?? img.storageKey ?? i}
               src={img.url}
               alt={`${serviceName} photo ${i + 1}`}

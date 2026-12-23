@@ -221,7 +221,7 @@ function CompareContent() {
                   <span className="h-12 w-12 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800">
                     {p.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
                       <span className="flex h-full w-full items-center justify-center font-display text-base font-extrabold text-white dark:text-home-night">
                         {initial}
@@ -270,7 +270,7 @@ function CompareContent() {
                         <span className="mx-auto mb-2.5 block h-14 w-14 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800">
                           {p.avatarUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
+                            <img loading="lazy" decoding="async" src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
                           ) : (
                             <span className="flex h-full w-full items-center justify-center font-display text-lg font-extrabold text-white dark:text-home-night">
                               {initial}

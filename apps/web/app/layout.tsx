@@ -4,6 +4,7 @@ import localFont from 'next/font/local';
 import { AppChrome } from '@/components/app-chrome';
 import { AuthProvider } from '@/components/auth-provider';
 import { LocaleProvider } from '@/components/locale-provider';
+import { CurrencyProvider } from '@/components/currency-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import {
   COMPANY_LEADER,
@@ -19,6 +20,7 @@ import {
   absoluteUrl,
 } from '@/lib/seo';
 import './globals.css';
+import { jsonLd } from '@/lib/json-ld';
 
 /**
  * Two faces, two jobs.
@@ -222,15 +224,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteStructuredData) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(websiteStructuredData) }}
         />
       </head>
       <body className="min-h-screen bg-canvas font-sans text-ink-900 antialiased">
         <AuthProvider>
           <LocaleProvider>
-            <ThemeProvider>
-              <AppChrome>{children}</AppChrome>
-            </ThemeProvider>
+            <CurrencyProvider>
+              <ThemeProvider>
+                <AppChrome>{children}</AppChrome>
+              </ThemeProvider>
+            </CurrencyProvider>
           </LocaleProvider>
         </AuthProvider>
         <Analytics />

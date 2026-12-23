@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 export class LoginDto {
   // Must mirror RegisterDto.email's normalisation, otherwise an address
@@ -26,7 +26,10 @@ export class LoginDto {
   @Matches(/^[A-Z]{2}$/)
   countryCode?: string;
 
+  // Generous on purpose (older accounts may predate the sign-up limit); it only
+  // stops oversized input reaching bcrypt.
   @ApiProperty()
   @IsString()
+  @MaxLength(1024)
   password: string;
 }

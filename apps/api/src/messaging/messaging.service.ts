@@ -109,6 +109,23 @@ export class MessagingService {
     return !!participant;
   }
 
+  /** Unread totals for a page of conversations in one query, not one per row. */
+  private async unreadCounts(lastReadByConversation: Map<string, Date | null | undefined>, userId: string) {
+    if (lastReadByConversation.size === 0) return new Map<string, number>();
+    const groups = await this.prisma.message.groupBy({
+      by: ['conversationId'],
+      where: {
+        senderId: { not: userId },
+        OR: [...lastReadByConversation].map(([conversationId, lastReadAt]) => ({
+          conversationId,
+          ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
+        })),
+      },
+      _count: { _all: true },
+    });
+    return new Map(groups.map((group) => [group.conversationId, group._count._all] as const));
+  }
+
   private async unreadCount(conversationId: string, userId: string, lastReadAt?: Date | null) {
     return this.prisma.message.count({
       where: {
@@ -250,20 +267,22 @@ export class MessagingService {
       take: limit,
     });
 
-    return Promise.all(
-      rows.map(async (row: any) => {
-        const viewerParticipant = row.participants.find(
-          (participant: any) =>
-            (clientProfile && participant.clientId === clientProfile.id) ||
-            providerIds.includes(participant.providerId),
-        );
-        return {
-          ...row,
-          provider: providerFromParticipants(row),
-          unreadCount: await this.unreadCount(row.id, userId, viewerParticipant?.lastReadAt),
-        };
-      }),
-    );
+    const viewers = new Map<string, Date | null | undefined>();
+    for (const row of rows as any[]) {
+      const viewerParticipant = row.participants.find(
+        (participant: any) =>
+          (clientProfile && participant.clientId === clientProfile.id) ||
+          providerIds.includes(participant.providerId),
+      );
+      viewers.set(row.id, viewerParticipant?.lastReadAt);
+    }
+    const unread = await this.unreadCounts(viewers, userId);
+
+    return (rows as any[]).map((row) => ({
+      ...row,
+      provider: providerFromParticipants(row),
+      unreadCount: unread.get(row.id) ?? 0,
+    }));
   }
 
   async listMessages(conversationId: string, userId: string, query: ListMessagesDto = {}) {

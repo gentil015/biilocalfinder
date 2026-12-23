@@ -458,6 +458,7 @@ describe('MessagingService pagination and read state', () => {
           },
         ]),
         findUnique: jest.fn(),
+        updateMany: jest.fn(),
       },
       conversationParticipant: {
         findFirst: jest.fn().mockResolvedValue({ id: 'part-1', clientId: 'client-1', lastReadAt }),
@@ -473,6 +474,7 @@ describe('MessagingService pagination and read state', () => {
       message: {
         findMany: jest.fn().mockResolvedValue([{ id: 'newer' }, { id: 'older' }]),
         count: jest.fn().mockResolvedValue(3),
+        groupBy: jest.fn().mockResolvedValue([{ conversationId: 'conv-1', _count: { _all: 3 } }]),
         updateMany: jest.fn(),
       },
     };
@@ -491,9 +493,18 @@ describe('MessagingService pagination and read state', () => {
     const rows = await service.listConversations('client-user-1', { page: 2, limit: 20 });
 
     expect(prisma.conversation.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 20 }));
-    expect(prisma.message.count).toHaveBeenCalledWith({
-      where: { conversationId: 'conv-1', senderId: { not: 'client-user-1' }, createdAt: { gt: lastReadAt } },
-    });
+    // One grouped query for the page, never a count per conversation.
+    expect(prisma.message.count).not.toHaveBeenCalled();
+    expect(prisma.message.groupBy).toHaveBeenCalledTimes(1);
+    expect(prisma.message.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['conversationId'],
+        where: {
+          senderId: { not: 'client-user-1' },
+          OR: [{ conversationId: 'conv-1', createdAt: { gt: lastReadAt } }],
+        },
+      }),
+    );
     expect(rows[0].unreadCount).toBe(3);
   });
 

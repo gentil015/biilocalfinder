@@ -1,6 +1,24 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { PaymentGateway, PaymentInitialization, PaymentVerification } from './payment-gateway.interface';
 
+/**
+ * Maps a GetTransactionStatus body to our payment state.
+ *
+ * Only `status_code` / `payment_status_description` describe the payment. The
+ * top-level `status` is the outcome of the API *call* — it is "200" even for a
+ * declined card — so it must never be read as proof of payment.
+ */
+export function pesapalPaymentStatus(raw: Record<string, unknown>): PaymentVerification['status'] {
+  const code = raw.status_code == null ? null : Number(raw.status_code);
+  const description = String(raw.payment_status_description ?? '').trim().toUpperCase();
+  if (code === 1 && (description === '' || description === 'COMPLETED')) return 'SUCCEEDED';
+  if (code === null && description === 'COMPLETED') return 'SUCCEEDED';
+  // 2 = failed, 3 = reversed. 0 ("invalid") also covers "customer has not paid
+  // yet", so it stays pending and is checked again later.
+  if (code === 2 || code === 3 || description === 'FAILED' || description === 'REVERSED') return 'FAILED';
+  return 'PENDING';
+}
+
 @Injectable()
 export class PesapalPaymentGateway implements PaymentGateway {
   readonly name = 'pesapal';
@@ -69,13 +87,18 @@ export class PesapalPaymentGateway implements PaymentGateway {
     );
     const raw = await response.json().catch(() => ({})) as Record<string, unknown>;
     if (!response.ok) throw new ServiceUnavailableException('Pesapal status verification failed');
-    const statusText = String(raw.status ?? raw.payment_status ?? raw.status_code ?? '').toUpperCase();
-    const status: PaymentVerification['status'] =
-      statusText === 'COMPLETED' || statusText === '200' || statusText === 'SUCCESSFUL'
-        ? 'SUCCEEDED'
-        : statusText === 'FAILED' || statusText === 'INVALID'
-          ? 'FAILED'
-          : 'PENDING';
+    const status = pesapalPaymentStatus(raw);
+    // A paid order must be provably *this* order. Missing details fail closed
+    // rather than skipping the caller's amount/currency comparison.
+    if (status === 'SUCCEEDED') {
+      const paid = Number(raw.amount);
+      if (raw.amount == null || !Number.isFinite(paid) || typeof raw.currency !== 'string' || !raw.currency) {
+        throw new ServiceUnavailableException('Pesapal returned an incomplete payment confirmation');
+      }
+      if (raw.merchant_reference !== input.merchantReference) {
+        throw new ServiceUnavailableException('Pesapal payment does not belong to this order');
+      }
+    }
     const amount = typeof raw.amount === 'number' ? raw.amount : Number(raw.amount);
     return {
       status,

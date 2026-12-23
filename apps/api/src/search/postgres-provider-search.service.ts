@@ -562,7 +562,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
       LEFT JOIN locations l ON l.id = p."locationId"
       LEFT JOIN service_offerings ps ON ps."providerId" = p.id AND ps."isActive" = true
       WHERE ${whereClause}
-      GROUP BY p.id, u."avatarUrl", u."firstName", u."lastName", p."representativeName", l.latitude, l.longitude, l.geom
+      GROUP BY p.id, u."avatarUrl", u."firstName", u."lastName", p."representativeName", l.latitude, l.longitude${hasGeo ? Prisma.sql`, l.geom` : Prisma.empty}
       ${havingClause}
       ${orderClause}
       LIMIT ${limit} OFFSET ${offset}

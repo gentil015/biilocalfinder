@@ -7,6 +7,8 @@ import { authApi, ApiError } from '@/lib/api';
 import { AuthShell, AUTH_POINTS_CLIENT } from '@/components/auth-shell';
 import { useI18n } from '@/components/locale-provider';
 
+const RESET_EMAIL_KEY = 'bii.reset.email';
+
 export default function ForgotPasswordPage() {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
@@ -20,6 +22,8 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await authApi.requestPasswordReset(email);
+      // Carried to the next step without putting an address in the URL.
+      try { sessionStorage.setItem(RESET_EMAIL_KEY, email.trim()); } catch {}
       setSent(true);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('forgot.failed'));

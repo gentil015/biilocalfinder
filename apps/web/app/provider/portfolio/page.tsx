@@ -297,7 +297,7 @@ function ProjectCard({
                 <video src={img.url} className="h-full w-full object-cover" muted />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={img.url} alt="" className="h-full w-full object-cover" />
+                <img loading="lazy" decoding="async" src={img.url} alt="" className="h-full w-full object-cover" />
               )}
               {img.beforeAfterRole && (
                 <span className="absolute left-1 top-1 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold text-white">

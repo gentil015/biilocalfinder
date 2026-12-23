@@ -156,13 +156,12 @@ export class AuthController {
     return this.authService.requestPasswordReset(dto.email);
   }
 
-  // Throttled too: the token is 256 bits of entropy so guessing it is not the
-  // risk, but this is the endpoint that *spends* one and should not be
-  // brute-forceable against a short/custom token from an older deployment.
+  // The code is only six digits, so this per-IP limit is backed by a
+  // per-account attempt cap in AuthService.resetPassword.
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('password-reset/confirm')
   resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.authService.resetPassword(dto.token, dto.newPassword);
+    return this.authService.resetPassword(dto.email, dto.token, dto.newPassword);
   }
 
   private deviceLabel(req: Request): string {

@@ -154,34 +154,88 @@ export type CurrencyCode = string;
 export const DEFAULT_LOCALE = 'en-RW';
 export const DEFAULT_CURRENCY = 'RWF';
 
+const CURRENCY_LOCALE_MAP: Record<string, string> = {
+  RWF: 'en-RW', KES: 'en-KE', UGX: 'en-UG', TZS: 'en-TZ', BIF: 'fr-BI', CDF: 'fr-CD',
+  NGN: 'en-NG', GHS: 'en-GH', ZAR: 'en-ZA', USD: 'en-US', GBP: 'en-GB', CAD: 'en-CA',
+  EUR: 'en-IE', INR: 'en-IN', JPY: 'ja-JP', AUD: 'en-AU',
+};
+
+const COUNTRY_LOCALE_MAP: Record<string, string> = {
+  RW: 'en-RW', KE: 'en-KE', UG: 'en-UG', TZ: 'en-TZ', BI: 'fr-BI', CD: 'fr-CD',
+  NG: 'en-NG', GH: 'en-GH', ZA: 'en-ZA', US: 'en-US', GB: 'en-GB', CA: 'en-CA',
+  FR: 'fr-FR', DE: 'de-DE', IN: 'en-IN', JP: 'ja-JP', AU: 'en-AU',
+};
+
+const COUNTRY_CURRENCY_MAP: Record<string, string> = {
+  RW: 'RWF', KE: 'KES', UG: 'UGX', TZ: 'TZS', BI: 'BIF', CD: 'CDF', NG: 'NGN',
+  GH: 'GHS', ZA: 'ZAR', US: 'USD', GB: 'GBP', CA: 'CAD', FR: 'EUR', DE: 'EUR',
+  IN: 'INR', JP: 'JPY', AU: 'AUD',
+};
+
 export function defaultLocaleForCurrency(currencyCode?: string | null): string {
   const c = (currencyCode || DEFAULT_CURRENCY).toUpperCase();
-  const map: Record<string, string> = {
-    RWF: 'en-RW', KES: 'en-KE', UGX: 'en-UG', TZS: 'en-TZ', BIF: 'fr-BI', CDF: 'fr-CD',
-    NGN: 'en-NG', GHS: 'en-GH', ZAR: 'en-ZA', USD: 'en-US', GBP: 'en-GB', CAD: 'en-CA',
-    EUR: 'en-IE', INR: 'en-IN', JPY: 'ja-JP', AUD: 'en-AU',
-  };
-  return map[c] || 'en-US';
+  return CURRENCY_LOCALE_MAP[c] || 'en-US';
 }
 
 export function localeForCountry(countryCode?: string | null, fallback = 'en-US') {
   const c = (countryCode || '').toUpperCase();
-  const map: Record<string, string> = {
-    RW: 'en-RW', KE: 'en-KE', UG: 'en-UG', TZ: 'en-TZ', BI: 'fr-BI', CD: 'fr-CD',
-    NG: 'en-NG', GH: 'en-GH', ZA: 'en-ZA', US: 'en-US', GB: 'en-GB', CA: 'en-CA',
-    FR: 'fr-FR', DE: 'de-DE', IN: 'en-IN', JP: 'ja-JP',
-  };
-  return map[c] || fallback;
+  return COUNTRY_LOCALE_MAP[c] || fallback;
 }
 
 export function currencyForCountry(countryCode?: string | null): string {
   const c = (countryCode || '').toUpperCase();
-  const map: Record<string, string> = {
-    RW: 'RWF', KE: 'KES', UG: 'UGX', TZ: 'TZS', BI: 'BIF', CD: 'CDF', NG: 'NGN',
-    GH: 'GHS', ZA: 'ZAR', US: 'USD', GB: 'GBP', CA: 'CAD', FR: 'EUR', DE: 'EUR',
-    IN: 'INR', JP: 'JPY', AU: 'AUD',
-  };
-  return map[c] || DEFAULT_CURRENCY;
+  return COUNTRY_CURRENCY_MAP[c] || '';
+}
+
+export function countryFromLocaleTag(tag?: string | null): string | null {
+  if (!tag) return null;
+  const parts = String(tag).replace('_', '-').split('-');
+  // e.g. en-RW, rw-RW, fr-CA
+  for (let i = parts.length - 1; i >= 1; i--) {
+    const part = parts[i];
+    if (part.length === 2) return part.toUpperCase();
+  }
+  return null;
+}
+
+export function detectClientCountryCode(): string | null {
+  if (typeof navigator === 'undefined') return null;
+  const candidates = [...(navigator.languages ?? []), navigator.language].filter(Boolean) as string[];
+  for (const tag of candidates) {
+    const country = countryFromLocaleTag(tag);
+    if (country && COUNTRY_CURRENCY_MAP[country]) return country;
+  }
+  // Fallback: infer from timezone
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const tzCountry: Record<string, string> = {
+      'Africa/Kigali': 'RW', 'Africa/Nairobi': 'KE', 'Africa/Kampala': 'UG', 'Africa/Dar_es_Salaam': 'TZ',
+      'Africa/Bujumbura': 'BI', 'Africa/Kinshasa': 'CD', 'Africa/Lubumbashi': 'CD', 'Africa/Lagos': 'NG',
+      'Africa/Accra': 'GH', 'Africa/Johannesburg': 'ZA', 'Europe/London': 'GB', 'Europe/Paris': 'FR',
+      'Europe/Berlin': 'DE', 'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US',
+      'America/Los_Angeles': 'US', 'America/Toronto': 'CA', 'Asia/Kolkata': 'IN', 'Asia/Tokyo': 'JP',
+      'Australia/Sydney': 'AU',
+    };
+    if (tzCountry[tz]) return tzCountry[tz];
+  } catch {}
+  return null;
+}
+
+export function resolveDisplayCurrency(options?: {
+  preferredCurrency?: string | null;
+  userCountryCode?: string | null;
+  detectedCountryCode?: string | null;
+  fallbackCurrency?: string | null;
+}): string {
+  const preferred = options?.preferredCurrency?.trim().toUpperCase();
+  if (preferred && /^[A-Z]{3}$/.test(preferred)) return preferred;
+  const fromUserCountry = currencyForCountry(options?.userCountryCode);
+  if (fromUserCountry) return fromUserCountry;
+  const fromDetected = currencyForCountry(options?.detectedCountryCode);
+  if (fromDetected) return fromDetected;
+  const fallback = options?.fallbackCurrency?.trim().toUpperCase();
+  if (fallback && /^[A-Z]{3}$/.test(fallback)) return fallback;
+  return DEFAULT_CURRENCY;
 }
 
 function safeNumber(value: unknown): number | null {

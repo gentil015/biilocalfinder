@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Users,
@@ -34,8 +34,8 @@ const HAS_ROSTER = new Set(['TEAM', 'BUSINESS', 'AGENCY']);
 
 // One overview component, tailored per type by what data it fetches and
 // which extra cards it renders — not four separate pages (spec §6).
-export default function WorkspaceOverviewPage({ params }: { params: { workspaceId: string } }) {
-  const { workspaceId } = params;
+export default function WorkspaceOverviewPage({ params }: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = use(params);
   const [workspace, setWorkspace] = useState<(Workspace & { memberships: { id: string; role: string }[] }) | null>(null);
   const [insights, setInsights] = useState<ProviderInsights | null>(null);
   const [members, setMembers] = useState<WorkspaceMember[] | null>(null);

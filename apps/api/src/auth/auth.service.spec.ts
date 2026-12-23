@@ -33,6 +33,7 @@ describe('AuthService', () => {
       },
       termsAcceptance: { create: jest.fn().mockResolvedValue({}) },
       passwordResetToken: {
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         findFirst: jest.fn(),
         update: jest.fn(),
@@ -456,7 +457,7 @@ describe('AuthService', () => {
       // Keyed HMAC, not a plain digest: the 6-digit space is trivially
       // reversible if a database dump contains only SHA-256(code).
       expect(data.tokenHash).toBe(
-        require('crypto').createHmac('sha256', 'test-secret').update(code).digest('hex'),
+        require('crypto').createHmac('sha256', 'test-secret').update(`user-1:${code}`).digest('hex'),
       );
       expect(data.expiresAt.getTime()).toBeGreaterThan(Date.now());
       expect(notifications.notify).toHaveBeenCalledWith(
@@ -509,35 +510,45 @@ describe('AuthService', () => {
       });
     });
 
-    it('resets the password, spends the token, and revokes every refresh token in one transaction', async () => {
+    const hashFor = (userId: string, code: string) =>
+      require('crypto').createHmac('sha256', 'test-secret').update(`${userId}:${code}`).digest('hex');
+
+    it('stops emailing codes past the hourly cap without revealing it', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.passwordResetToken.count.mockResolvedValue(5);
+
+      await expect(service.requestPasswordReset('a@example.com')).resolves.toMatchObject({ success: true });
+      expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
+      expect(emailSender.send).not.toHaveBeenCalled();
+    });
+
+    it('resets the password, spends the code, and revokes every refresh token in one transaction', async () => {
       const tx = {
         user: { update: jest.fn().mockResolvedValue({}) },
-        passwordResetToken: { update: jest.fn().mockResolvedValue({}) },
+        passwordResetToken: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
         refreshToken: { updateMany: jest.fn().mockResolvedValue({}) },
       };
-      prisma.passwordResetToken.findFirst.mockResolvedValue({ id: 'prt-1', userId: 'user-1' });
+      prisma.user.findUnique.mockResolvedValue({ id: 'user-1' });
+      prisma.passwordResetToken.findFirst.mockResolvedValue({ id: 'prt-1', userId: 'user-1', tokenHash: hashFor('user-1', '123456') });
+      prisma.passwordResetToken.updateMany.mockResolvedValue({ count: 1 });
       prisma.$transaction = jest.fn((cb: any) => cb(tx));
 
-      await service.resetPassword('raw-token', 'newpassword123');
+      await service.resetPassword('a@example.com', '123456', 'newpassword123');
 
-      expect(prisma.passwordResetToken.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tokenHash: require('crypto')
-              .createHmac('sha256', 'test-secret')
-              .update('raw-token')
-              .digest('hex'),
-            usedAt: null,
-          }),
-        }),
-      );
+      // Looked up by account: a code can never match somebody else's reset.
+      expect(prisma.passwordResetToken.findFirst.mock.calls[0][0].where).toEqual({
+        userId: 'user-1',
+        usedAt: null,
+        expiresAt: { gt: expect.any(Date) },
+      });
       // The new password is stored hashed, never in the clear.
       const stored = tx.user.update.mock.calls[0][0].data.passwordHash;
       expect(stored).not.toBe('newpassword123');
       expect(await require('bcrypt').compare('newpassword123', stored)).toBe(true);
-      expect(tx.passwordResetToken.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'prt-1' }, data: { usedAt: expect.any(Date) } }),
-      );
+      expect(tx.passwordResetToken.updateMany).toHaveBeenCalledWith({
+        where: { id: 'prt-1', usedAt: null },
+        data: { usedAt: expect.any(Date) },
+      });
       expect(tx.refreshToken.updateMany).toHaveBeenCalledWith({
         where: { userId: 'user-1', revokedAt: null },
         data: { revokedAt: expect.any(Date) },
@@ -552,22 +563,64 @@ describe('AuthService', () => {
       );
     });
 
-    it('rejects an unknown, used, or expired token with one generic 400, and writes nothing', async () => {
-      // Used/expired rows are excluded by the lookup itself rather than by a
-      // JS check, so "no row" is the single rejection path all three share.
+    it('gives one generic 400 for unknown account, no code, wrong code, and too many attempts', async () => {
+      prisma.$transaction = jest.fn();
+      const attempt = () => service.resetPassword('a@example.com', '123456', 'newpassword123');
+      const message = 'This reset code is invalid or has expired.';
+
+      prisma.user.findUnique.mockResolvedValue(null);
+      await expect(attempt()).rejects.toThrow(message);
+
+      prisma.user.findUnique.mockResolvedValue({ id: 'user-1' });
       prisma.passwordResetToken.findFirst.mockResolvedValue(null);
+      await expect(attempt()).rejects.toThrow(message);
 
-      await expect(service.resetPassword('whatever', 'newpassword123')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(prisma.$transaction).toBeUndefined();
-
-      // The filter that makes an already-used or expired token unreachable.
-      expect(prisma.passwordResetToken.findFirst.mock.calls[0][0].where).toEqual({
-        tokenHash: expect.any(String),
-        usedAt: null,
-        expiresAt: { gt: expect.any(Date) },
+      // Right digits, but issued to a different account.
+      prisma.passwordResetToken.findFirst.mockResolvedValue({ id: 'prt-1', userId: 'user-1', tokenHash: hashFor('user-2', '123456') });
+      prisma.passwordResetToken.updateMany.mockResolvedValue({ count: 1 });
+      await expect(attempt()).rejects.toThrow(message);
+      expect(prisma.passwordResetToken.updateMany).toHaveBeenCalledWith({
+        where: { id: 'prt-1', usedAt: null, attempts: { lt: 5 } },
+        data: { attempts: { increment: 1 } },
       });
+
+      // Correct code after the allowance is spent.
+      prisma.passwordResetToken.findFirst.mockResolvedValue({ id: 'prt-1', userId: 'user-1', tokenHash: hashFor('user-1', '123456') });
+      prisma.passwordResetToken.updateMany.mockResolvedValue({ count: 0 });
+      await expect(attempt()).rejects.toThrow(message);
+
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('refresh', () => {
+    const user = { id: 'user-1', email: 'a@example.com', role: 'CLIENT', status: 'ACTIVE' };
+    const token = () => jwt.sign({ sub: 'user-1' }, { secret: 'test-refresh-secret', expiresIn: '1h' });
+
+    beforeEach(() => {
+      prisma.refreshToken.findFirst.mockResolvedValue({ id: 'rt-1', expiresAt: new Date(Date.now() + 60_000) });
+      prisma.refreshToken.updateMany.mockResolvedValue({ count: 1 });
+      prisma.user.findUnique.mockResolvedValue(user);
+    });
+
+    it('rotates to a new pair', async () => {
+      await expect(service.refresh(token())).resolves.toHaveProperty('refreshToken');
+      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rt-1', revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+    });
+
+    it('issues nothing when a concurrent request already spent the token', async () => {
+      prisma.refreshToken.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.refresh(token())).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
+    it('does not renew a suspended account', async () => {
+      prisma.accountRestriction.findFirst.mockResolvedValue({ id: 'r-1' });
+      await expect(service.refresh(token())).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
     });
   });
 });

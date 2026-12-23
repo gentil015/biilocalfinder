@@ -188,7 +188,9 @@ describe('WorkspacesService', () => {
         }),
       );
       expect(result.email).toBe('nobody@example.com');
-      expect(result.tokenHash).toHaveLength(64);
+      // Stored hashed, and the hash never leaves the server.
+      expect(prisma.workspaceInvitation.create.mock.calls[0][0].data.tokenHash).toHaveLength(64);
+      expect(result).not.toHaveProperty('tokenHash');
       expect(auditLog.log).toHaveBeenCalledWith(
         'owner-1',
         'WORKSPACE_MEMBER_INVITED',
@@ -297,6 +299,12 @@ describe('WorkspacesService', () => {
         revokedAt: null,
       });
 
+      // Registering with someone else's address must not open their workspace.
+      prisma.user.findUnique.mockResolvedValueOnce({ emailVerified: false });
+      await expect(service.acceptInvite('ws-1', 'm-1', 'user-2')).rejects.toThrow('Verify your email');
+      expect(prisma.workspaceMembership.update).not.toHaveBeenCalled();
+
+      prisma.user.findUnique.mockResolvedValueOnce({ emailVerified: true });
       const result = await service.acceptInvite('ws-1', 'm-1', 'user-2');
 
       expect(result.status).toBe('ACTIVE');
@@ -337,6 +345,7 @@ describe('WorkspacesService', () => {
         revokedAt: null,
       });
 
+      prisma.user.findUnique.mockResolvedValue({ emailVerified: true });
       await expect(service.acceptInvite('ws-1', 'm-1', 'user-2')).rejects.toBeInstanceOf(
         BadRequestException,
       );

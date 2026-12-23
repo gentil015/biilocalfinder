@@ -9,8 +9,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import * as crypto from 'crypto';
-import * as path from 'path';
-import { StorageService, UploadedFileResult } from './storage.interface';
+import { StorageService, UploadedFileResult, extensionForMime } from './storage.interface';
 
 @Injectable()
 export class S3StorageService implements StorageService {
@@ -69,11 +68,10 @@ export class S3StorageService implements StorageService {
     return null;
   }
 
-  async upload(buffer: Buffer, originalName: string, mimeType: string, prefix: string): Promise<UploadedFileResult> {
-    // The original filename is only used for its extension — never trusted
-    // as a path or stored as-is (spec §20: "Never trust the client-provided
-    // filename").
-    const ext = path.extname(originalName).toLowerCase().replace(/[^a-z0-9.]/g, '') || '';
+  async upload(buffer: Buffer, _originalName: string, mimeType: string, prefix: string): Promise<UploadedFileResult> {
+    // The client's filename is never used (spec §20: "Never trust the
+    // client-provided filename"); the extension follows the verified type.
+    const ext = extensionForMime(mimeType);
     const key = `${prefix}/${crypto.randomUUID()}${ext}`;
 
     // No ACL header: the bucket's access level (public_read) decides, and
@@ -85,11 +83,11 @@ export class S3StorageService implements StorageService {
 
   async uploadPrivate(
     buffer: Buffer,
-    originalName: string,
+    _originalName: string,
     mimeType: string,
     prefix: string,
   ): Promise<{ key: string }> {
-    const ext = path.extname(originalName).toLowerCase().replace(/[^a-z0-9.]/g, '') || '';
+    const ext = extensionForMime(mimeType);
     const key = `${prefix}/${crypto.randomUUID()}${ext}`;
     await this.s3.send(
       new PutObjectCommand({ Bucket: this.privateBucket, Key: key, Body: buffer, ContentType: mimeType }),

@@ -5,15 +5,17 @@ import { useAuth } from '@/components/auth-provider';
 import { usersApi } from '@/lib/api';
 import {
   DEFAULT_LOCALE,
-  MESSAGES,
   createFormatters,
   interpolate,
+  loadLocale,
   localeMeta,
+  messagesFor,
   resolveLocale,
   translateMessage as translateCatalogMessage,
   type LocaleCode,
   type MessageKey,
 } from '@/lib/locales';
+import { detectClientCountryCode, resolveDisplayCurrency } from '@/lib/format';
 
 /**
  * Holds the active display language and exposes `t()` for translated copy.
@@ -43,6 +45,10 @@ interface LocaleContextValue {
   /** Apply a language to this device (and to the account when signed in). */
   setLocale: (code: LocaleCode) => Promise<void>;
   formats: ReturnType<typeof createFormatters>;
+  /** ISO-4217 currency code to use when displaying prices. */
+  displayCurrency: string;
+  /** Country code detected from browser locale/timezone (best-effort). */
+  detectedCountryCode: string | null;
 }
 
 const LOCALE_STORAGE_KEY = 'bii.locale';
@@ -89,7 +95,22 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const { user, refresh } = useAuth();
   const [locale, setLocaleState] = useState<LocaleCode>(DEFAULT_LOCALE);
+  const [detectedCountryCode, setDetectedCountryCode] = useState<string | null>(null);
   const chosenRef = useRef(false);
+  const requestedRef = useRef<LocaleCode>(DEFAULT_LOCALE);
+
+  // Catalogs are separate downloads, so the interface switches once the new
+  // one has arrived. Only the latest request wins if several overlap; when the
+  // download fails the current language simply stays.
+  const applyLocale = useCallback(async (code: LocaleCode) => {
+    requestedRef.current = code;
+    try {
+      await loadLocale(code);
+    } catch {
+      return;
+    }
+    if (requestedRef.current === code) setLocaleState(code);
+  }, []);
 
   // On first load: saved preference, then the browser's own languages, then
   // English. The detected language is saved so it stays stable across reloads.
@@ -98,9 +119,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     const chosen = readStoredChoice();
     chosenRef.current = chosen;
     const initial = stored ?? detectBrowserLocale() ?? DEFAULT_LOCALE;
-    setLocaleState(initial);
+    void applyLocale(initial);
     persistLocale(initial, chosen);
-  }, []);
+    setDetectedCountryCode(detectClientCountryCode());
+  }, [applyLocale]);
 
   // Follow the account once /users/me resolves. Keyed on the string rather than
   // the user object so a background auth refresh that returns a new object with
@@ -110,7 +132,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     if (!accountLocale) return;
     const resolved = resolveLocale(accountLocale);
     if (resolved !== DEFAULT_LOCALE || !chosenRef.current) {
-      setLocaleState(resolved);
+      void applyLocale(resolved);
       persistLocale(resolved, true);
       return;
     }
@@ -119,10 +141,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     // of silently discarding the visitor's selection.
     const stored = readStoredLocale();
     if (stored && stored !== DEFAULT_LOCALE) {
-      setLocaleState(stored);
+      void applyLocale(stored);
       void usersApi.updateLocale(stored).then(refresh).catch(() => undefined);
     }
-  }, [accountLocale, refresh]);
+  }, [accountLocale, applyLocale, refresh]);
 
   // <html lang> is rendered by the server layout and can't know the user's
   // language, so it is corrected here on the client. This is what screen
@@ -142,8 +164,8 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       // device back — the preference is stored locally and retried on the next
       // explicit change.
       chosenRef.current = true;
-      setLocaleState(next);
       persistLocale(next, true);
+      await applyLocale(next);
       if (!user) return;
       try {
         await usersApi.updateLocale(next);
@@ -152,20 +174,28 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     },
-    [refresh, user],
+    [applyLocale, refresh, user],
   );
 
   const value = useMemo<LocaleContextValue>(() => {
-    const catalog = MESSAGES[locale];
+    const catalog = messagesFor(locale);
+    const displayCurrency = resolveDisplayCurrency({
+      preferredCurrency: (user as any)?.displayCurrency ?? null,
+      userCountryCode: (user as any)?.countryCode ?? null,
+      detectedCountryCode,
+      fallbackCurrency: null,
+    });
     return {
       locale,
       dir: localeMeta(locale).dir,
-      t: (key, values) => interpolate(catalog[key] ?? MESSAGES[DEFAULT_LOCALE][key] ?? key, values),
+      t: (key, values) => interpolate(catalog[key] ?? key, values),
       translateMessage: (message) => translateCatalogMessage(locale, message),
       setLocale,
       formats: createFormatters(locale),
+      displayCurrency,
+      detectedCountryCode,
     };
-  }, [locale, setLocale]);
+  }, [locale, setLocale, user, detectedCountryCode]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

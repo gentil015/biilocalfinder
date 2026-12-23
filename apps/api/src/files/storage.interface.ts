@@ -28,6 +28,31 @@ export interface StorageService {
 
 export const STORAGE_SERVICE = 'STORAGE_SERVICE';
 
+const EXTENSION_BY_MIME: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'application/pdf': '.pdf',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+};
+
+/**
+ * Extension for a stored object. Derived from the verified type rather than
+ * the client's filename, so a JPEG named `x.html` can't be stored as one.
+ */
+export function extensionForMime(mimeType: string): string {
+  return EXTENSION_BY_MIME[mimeType] ?? '';
+}
+
+// Everything from POST /files/upload* lives under this prefix, namespaced by
+// uploader so a key can be checked against the person presenting it.
+export const UPLOAD_PREFIX = 'uploads';
+export function userUploadPrefix(userId: string): string {
+  return `${UPLOAD_PREFIX}/${userId}`;
+}
+
 // Never trust the client-provided filename/extension for anything other
 // than a display hint — validated server-side against this allow-list.
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

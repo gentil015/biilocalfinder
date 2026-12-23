@@ -35,7 +35,7 @@ import { CompareTray, useCompareSelection } from '@/components/compare-tray';
 import { SearchResultsMap } from '@/components/search-results-map';
 import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 import { useI18n } from '@/components/locale-provider';
-import { formatCurrency, DEFAULT_CURRENCY } from '@/lib/format';
+import { useCurrency } from '@/components/currency-provider';
 import type { MessageKey } from '@/lib/locales';
 
 const RADIUS_OPTIONS_KM = [25, 50, 100];
@@ -153,7 +153,8 @@ function AiChip({ chip, t }: { chip: SearchChip; t: Translate }) {
 
 function SearchResults() {
   const searchParams = useSearchParams();
-  const { t, locale, translateMessage } = useI18n();
+  const { t, locale, translateMessage, displayCurrency } = useI18n();
+  const { formatMoney } = useCurrency();
   const compare = useCompareSelection();
   const urlQuery = searchParams.get('q') ?? '';
   const urlServiceId = searchParams.get('serviceId') ?? undefined;
@@ -429,8 +430,10 @@ function SearchResults() {
 
   /** Number of filters narrowing the result set — drives the badge on the
    *  mobile Filters button, so a user who has filtered always knows it. */
-  const resultCurrency = items[0]?.currency ?? DEFAULT_CURRENCY;
-  const priceSteps = PRICE_FILTER_STEPS[resultCurrency] ?? PRICE_FILTER_STEPS.RWF;
+  // Price filters: thresholds are in the providers' pricing currency (API filters raw basePrice).
+  // Labels are converted live to the user's display currency.
+  const filterBaseCurrency = items[0]?.currency || 'RWF';
+  const priceSteps = PRICE_FILTER_STEPS[filterBaseCurrency] ?? PRICE_FILTER_STEPS.RWF;
   const activeFilterCount =
     (serviceId ? 1 : 0) +
     (categoryId ? 1 : 0) +
@@ -619,7 +622,7 @@ function SearchResults() {
               aria-pressed={maxPrice === price}
               className={`chip-interactive ${maxPrice === price ? 'chip-active' : ''}`}
             >
-              {`Under ${formatCurrency(price, resultCurrency)}`}
+              {`Under ${formatMoney(price, filterBaseCurrency, { maximumFractionDigits: 0 })}`}
             </button>
           ))}
         </div>

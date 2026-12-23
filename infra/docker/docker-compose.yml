@@ -1,5 +1,7 @@
 version: "3.9"
 
+# Ports are bound to localhost: these services use well-known development
+# passwords and must not be reachable from the rest of the network.
 services:
   postgres:
     build:
@@ -13,7 +15,7 @@ services:
       POSTGRES_PASSWORD: bii_password
       POSTGRES_DB: bii_localfinder
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - bii_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -27,7 +29,7 @@ services:
     container_name: bii-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - bii_redis_data:/data
 
@@ -40,8 +42,8 @@ services:
       MINIO_ROOT_USER: bii_minio_admin
       MINIO_ROOT_PASSWORD: bii_minio_password
     ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # Console
+      - "127.0.0.1:9000:9000"   # S3 API
+      - "127.0.0.1:9001:9001"   # Console
     volumes:
       - bii_minio_data:/data
 

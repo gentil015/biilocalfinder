@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
+import * as compression from 'compression';
 import helmet from 'helmet';
 import * as Sentry from '@sentry/node';
 import { AppModule } from './app.module';
@@ -31,6 +32,13 @@ function assertProductionSecrets() {
     if ((process.env[name] ?? '').startsWith('change-me')) {
       throw new Error(`${name} still uses the example value`);
     }
+    // Warned rather than fatal so a deploy can't take down a running site.
+    if ((process.env[name] ?? '').length < 32) {
+      console.warn(`[security] ${name} is shorter than 32 characters and may be guessable; rotate it`);
+    }
+  }
+  if (process.env.JWT_SECRET === process.env.JWT_REFRESH_SECRET) {
+    console.warn('[security] JWT_SECRET and JWT_REFRESH_SECRET are identical; use two different values');
   }
 }
 
@@ -42,6 +50,14 @@ async function bootstrap() {
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
 
   app.use(helmet());
+  // Auth responses carry tokens, and compressing secrets next to
+  // attacker-influenced text can leak them through response size. Streams opt
+  // out themselves with `Cache-Control: no-transform`.
+  app.use(
+    compression({
+      filter: (req, res) => !req.originalUrl.startsWith('/api/auth/') && compression.filter(req, res),
+    }),
+  );
   app.use(requestIdMiddleware);
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: true, limit: '1mb' }));

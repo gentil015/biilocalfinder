@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useI18n } from '@/components/locale-provider';
-import { formatCurrency, formatNumber } from '@/lib/format';
+import { useCurrency } from '@/components/currency-provider';
+import { formatCurrency } from '@/lib/format';
 
 export type SimplePricingMode = 'FIXED' | 'STARTING_FROM' | 'DISCUSS';
 
@@ -15,11 +16,18 @@ export function resolvePricingMode(offering: any): SimplePricingMode {
   return 'FIXED';
 }
 
+/**
+ * Formats a money amount for display.
+ * - Converts to the user's resolved display currency when FX rates are available.
+ * - Falls back to the original amount+currency if conversion isn't possible.
+ */
 export function useMoneyLabel() {
-  const { t } = useI18n();
-  return (amount: unknown, currency?: string | null, locale?: string) => {
-    const code = (currency || 'RWF').toUpperCase();
-    return formatCurrency(amount, code, locale, { maximumFractionDigits: 0 });
+  const { displayCurrency } = useI18n();
+  const currencyCtx = useCurrency();
+
+  return (amount: unknown, currency?: string | null, _locale?: string) => {
+    const from = (currency || displayCurrency || 'RWF').toUpperCase();
+    return currencyCtx.formatMoney(amount, from, { maximumFractionDigits: 0 });
   };
 }
 

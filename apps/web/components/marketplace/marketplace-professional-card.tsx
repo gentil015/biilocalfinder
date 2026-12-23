@@ -11,6 +11,8 @@ import {
   startingPriceLabel,
 } from '@/lib/marketplace';
 import { ProviderAvatar } from '@/components/marketplace/provider-avatar';
+import { useI18n } from '@/components/locale-provider';
+import { useCurrency } from '@/components/currency-provider';
 
 export function MarketplaceProfessionalCard({
   provider,
@@ -25,6 +27,8 @@ export function MarketplaceProfessionalCard({
   booking?: boolean;
   actionLabel?: string;
 }) {
+  const { displayCurrency } = useI18n();
+  const { formatMoney } = useCurrency();
   const offering = offeringForProvider(offerings, provider.id);
   const verified = provider.verificationStatus === 'VERIFIED' || !!provider.businessVerified;
   const adminVerified = !!provider.adminVerified;
@@ -77,7 +81,7 @@ export function MarketplaceProfessionalCard({
       </p>
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-        <span className="text-sm font-bold tabular text-ink-950">{startingPriceLabel(provider.startingPrice, provider.currency)}</span>
+        <span className="text-sm font-bold tabular text-ink-950">{provider.startingPrice != null ? `From ${formatMoney(provider.startingPrice, provider.currency || displayCurrency, { maximumFractionDigits: 0 })}` : 'Contact for pricing'}</span>
         <div className="flex flex-wrap gap-2">
           <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm shrink-0 rounded-[12px]">
             {actionLabel}

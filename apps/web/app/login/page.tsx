@@ -18,17 +18,14 @@ import { AuthShell, AUTH_POINTS_CLIENT } from '@/components/auth-shell';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { useI18n } from '@/components/locale-provider';
+import { safeNextPath } from '@/lib/safe-next';
 
 function LoginForm() {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const justReset = searchParams.get('reset') === '1';
-  const requestedNext = searchParams.get('next');
-  const next =
-    requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//')
-      ? requestedNext
-      : null;
+  const next = safeNextPath(searchParams.get('next'));
   const { login: adoptSession } = useAuth();
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState<string | null>(null);

@@ -46,7 +46,7 @@ async function loadProviderIds() {
 
   for (let page = 1; page <= maxPages; page += 1) {
     const response = await fetch(`${API_URL}/api/search/providers?page=${page}&limit=${pageSize}`, {
-      cache: 'no-store',
+      next: { revalidate },
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) break;
@@ -62,7 +62,7 @@ async function loadProviderIds() {
 
 async function loadServiceOfferingEntries() {
   const response = await fetch(`${API_URL}/api/service-offerings`, {
-    cache: 'no-store',
+    next: { revalidate },
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) return [] as { id: string; updatedAt?: string }[];

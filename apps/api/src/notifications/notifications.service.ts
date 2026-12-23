@@ -1,3 +1,4 @@
+import { toJobId } from '../common/utils/job-id';
 import {
   BadRequestException,
   ForbiddenException,
@@ -168,7 +169,7 @@ export class NotificationsService implements OnModuleInit {
           name: 'dispatch',
           data,
           opts: {
-            jobId: data.dedupeKey,
+            jobId: data.dedupeKey ? toJobId(data.dedupeKey) : undefined,
             attempts: 3,
             backoff: { type: 'exponential' as const, delay: 2000 },
             ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
@@ -185,7 +186,7 @@ export class NotificationsService implements OnModuleInit {
       await this.queue.add('dispatch', data, {
         attempts: 3,
         backoff: { type: 'exponential', delay: 2000 },
-        ...(data.dedupeKey ? { jobId: data.dedupeKey } : {}),
+        ...(data.dedupeKey ? { jobId: toJobId(data.dedupeKey) } : {}),
         ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
       });
     } catch (err) {
@@ -269,7 +270,7 @@ export class NotificationsService implements OnModuleInit {
           type: row.type,
         } as NotificationJobData,
         opts: {
-          jobId: row.eventKey,
+          jobId: toJobId(row.eventKey),
           attempts: 3,
           backoff: { type: 'exponential' as const, delay: 2000 },
         },

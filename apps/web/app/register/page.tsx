@@ -15,7 +15,7 @@ import {
   UserRound,
   Wrench,
 } from 'lucide-react';
-import { authApi, ApiError } from '@/lib/api';
+import { authApi, ApiError, growthApi } from '@/lib/api';
 import { AuthShell, AUTH_POINTS_CLIENT, AUTH_POINTS_PROVIDER } from '@/components/auth-shell';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { GoogleAuthButton } from '@/components/google-auth-button';
@@ -23,6 +23,7 @@ import { useI18n } from '@/components/locale-provider';
 import type { MessageKey } from '@/lib/locales';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
 import { COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';
+import { safeNextPath } from '@/lib/safe-next';
 
 const ROLES = [
   {
@@ -112,13 +113,13 @@ function RegisterForm() {
       });
       justRegistered.current = true;
       const me = await adoptSession(tokens);
-      if (ref && me?.id) { fetch((process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000') + '/api/referrals/track', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({code: ref, refereeUserId: me.id})}).catch(()=>{}); }
-      fetch((process.env.NEXT_PUBLIC_API_URL||'http://localhost:4000') + '/api/analytics-events', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: role==='PROVIDER'?'provider_registered':'customer_registered', userId: me?.id, countryCode: form.countryCode || DEFAULT_COUNTRY, refCode: ref || undefined})}).catch(()=>{});
-      const requestedNext = new URLSearchParams(window.location.search).get('next');
-      const next =
-        requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//')
-          ? requestedNext
-          : null;
+      if (ref && me?.id) void growthApi.trackReferral(ref);
+      void growthApi.track({
+        name: role === 'PROVIDER' ? 'provider_registered' : 'customer_registered',
+        countryCode: form.countryCode || DEFAULT_COUNTRY,
+        refCode: ref || undefined,
+      });
+      const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       const destination = next ?? (role === 'PROVIDER' ? '/provider/onboarding' : '/');
       if (!me.emailVerified) {
         router.push(`/verify-email?next=${encodeURIComponent(destination)}`);

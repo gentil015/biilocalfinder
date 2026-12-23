@@ -615,7 +615,7 @@ export default function ConversationThreadPage() {
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink-200 text-2xs font-bold text-ink-500">
                           {m?.sender?.avatarUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={m.sender.avatarUrl} alt="" className="h-full w-full object-cover" />
+                            <img loading="lazy" decoding="async" src={m.sender.avatarUrl} alt="" className="h-full w-full object-cover" />
                           ) : (
                             (m?.sender?.firstName ?? '?').charAt(0).toUpperCase()
                           )}
@@ -927,7 +927,7 @@ export default function ConversationThreadPage() {
                       <video src={a.url} className="h-full w-full object-cover" muted preload="metadata" />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={a.url} alt="" className="h-full w-full object-cover" />
+                      <img loading="lazy" decoding="async" src={a.url} alt="" className="h-full w-full object-cover" />
                     )}
                     <button
                       type="button"

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -41,15 +41,15 @@ export class PaymentsController {
   }
 
   @Post('payments/webhooks/pesapal')
-  webhook(@Headers() headers: Record<string, string>, @Body() payload: unknown) {
-    return this.payments.webhook(payload, headers);
+  webhook(@Body() payload: unknown) {
+    return this.payments.webhook(payload);
   }
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Get('admin/payments')
-  adminPayments(@Param('providerId') providerId?: string) {
+  adminPayments(@Query('providerId') providerId?: string) {
     return this.payments.listAdmin(providerId);
   }
 }

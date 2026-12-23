@@ -496,10 +496,12 @@ export class QuotesService {
       return created;
     });
 
-    if (conversationEvent) {
+    // Assigned inside the transaction callback, which TypeScript can't see.
+    const committedEvent = conversationEvent as { conversationId: string; message: any } | null;
+    if (committedEvent) {
       this.messaging.publishConversationEvent(
-        conversationEvent.conversationId,
-        conversationEvent.message,
+        committedEvent.conversationId,
+        committedEvent.message,
         userId,
       );
     }

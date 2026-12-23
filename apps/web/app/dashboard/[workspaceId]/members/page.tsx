@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { UserPlus, X, Users, UserCheck, Clock, UserRoundX, Mail } from 'lucide-react';
 import {
   ApiError,
@@ -13,8 +13,8 @@ import { StatusBadge } from '@/components/status-badge';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
-export default function WorkspaceMembersPage({ params }: { params: { workspaceId: string } }) {
-  const { workspaceId } = params;
+export default function WorkspaceMembersPage({ params }: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = use(params);
   const { confirm, dialog } = useConfirm();
   const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
   const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([]);

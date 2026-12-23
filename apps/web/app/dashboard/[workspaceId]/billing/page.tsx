@@ -6,8 +6,7 @@ import { subscriptionsApi } from '@/lib/api';
 import { LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
 import { formatCurrency } from '@/lib/format';
 
-export default function BillingPage({ params }: { params: { workspaceId: string } }) {
-  void params;
+export default function BillingPage() {
   const [subscription, setSubscription] = useState<any>(null);
   const [usage, setUsage] = useState<any>(null);
   const [plans, setPlans] = useState<any[]>([]);

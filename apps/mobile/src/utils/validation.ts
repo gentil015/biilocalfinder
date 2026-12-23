@@ -42,6 +42,7 @@ export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const resetPasswordSchema = z
   .object({
+    email: emailSchema,
     code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your email'),
     newPassword: passwordSchema,
     confirmPassword: z.string(),
@@ -70,10 +71,14 @@ export const serviceRequestSchema = z.object({
   locationId: uuidSchema.optional(),
   images: z.array(z.string()).max(5).optional(),
 }).superRefine((data, ctx) => {
-  if (!data.serviceOfferingId) {
-    if (!data.serviceId) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['serviceId'], message: 'Select a service' });
-    if (!data.title || data.title.trim().length < 4) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'Add a short title' });
-    if (!data.description || data.description.trim().length < 10) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['description'], message: 'Describe the work in a little more detail' });
+  if (!data.serviceId && !data.serviceOfferingId) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['serviceId'], message: 'Select a service' });
+  }
+  if (!data.description || data.description.trim().length < 1) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['description'], message: 'Describe the work in a little more detail' });
+  }
+  if (!data.locationNote || !data.locationNote.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['locationNote'], message: 'Add a location' });
   }
 });
 
@@ -94,10 +99,14 @@ const serviceRequestFormBaseSchema = z.object({
 });
 
 export const serviceRequestFormSchema = serviceRequestFormBaseSchema.superRefine((data, ctx) => {
-  if (!data.serviceOfferingId) {
-    if (!data.serviceId) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['serviceId'], message: 'Select a service' });
-    if (!data.title || data.title.trim().length < 4) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'Add a short title' });
-    if (!data.description || data.description.trim().length < 10) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['description'], message: 'Describe the work in a little more detail' });
+  if (!data.serviceId && !data.serviceOfferingId) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['serviceId'], message: 'Select a service' });
+  }
+  if (!data.description || !data.description.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['description'], message: 'Describe the work in a little more detail' });
+  }
+  if (!data.locationNote || !data.locationNote.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['locationNote'], message: 'Add a location' });
   }
 });
 

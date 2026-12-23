@@ -130,23 +130,33 @@ export class PaymentsService {
     });
   }
 
-  async webhook(payload: unknown, headers: Record<string, string>) {
-    const verification = await this.gateway.processWebhook(payload, headers);
-    const body = payload as Record<string, unknown>;
-    const merchantReference =
-      (body.merchantReference as string) ??
-      (body.MerchantReference as string) ??
-      (body.merchant_reference as string);
+  /**
+   * The webhook is unauthenticated, so its body is only a hint about *which*
+   * order to look at. Payment state always comes from asking the gateway about
+   * the reference we stored ourselves, nothing from the body is persisted, and
+   * the reply carries no transaction or subscription details.
+   */
+  async webhook(payload: unknown) {
+    const body = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+    const merchantReference = [
+      body.OrderMerchantReference,
+      body.merchantReference,
+      body.MerchantReference,
+      body.merchant_reference,
+    ].find((value): value is string => typeof value === 'string' && value.length > 0 && value.length <= 100);
     if (!merchantReference) throw new BadRequestException('Merchant reference is required');
     const transaction = await this.prisma.subscriptionTransaction.findUnique({
       where: { merchantReference },
+      select: { id: true },
     });
     if (!transaction) throw new NotFoundException('Payment transaction not found');
-    await this.prisma.subscriptionTransaction.update({
-      where: { id: transaction.id },
-      data: { gatewayResponse: verification.rawResponse as object },
-    });
-    return this.verifyAndActivate(transaction.id);
+    await this.verifyAndActivate(transaction.id);
+    return {
+      orderNotificationType: body.OrderNotificationType ?? null,
+      orderTrackingId: body.OrderTrackingId ?? null,
+      orderMerchantReference: merchantReference,
+      status: 200,
+    };
   }
 
   async listAdmin(providerId?: string) {

@@ -8,6 +8,7 @@ import { ApiError, authApi } from '@/lib/api';
 import { AuthShell, AUTH_POINTS_CLIENT, AUTH_POINTS_PROVIDER } from '@/components/auth-shell';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
+import { safeNextPath } from '@/lib/safe-next';
 
 const STORAGE_KEY = 'bii_google_onboarding';
 
@@ -124,9 +125,8 @@ function CompleteGoogleForm() {
         return;
       }
       try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
-      const destination = state.next && state.next.startsWith('/') && !state.next.startsWith('//')
-        ? state.next
-        : (role === 'PROVIDER' ? '/provider/onboarding' : homeForRole(me.role));
+      const destination = safeNextPath(state.next)
+        ?? (role === 'PROVIDER' ? '/provider/onboarding' : homeForRole(me.role));
       window.location.assign(destination);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'GOOGLE_LINK_REQUIRED') {

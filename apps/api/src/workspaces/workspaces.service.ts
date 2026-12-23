@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -46,6 +47,12 @@ type WorkspaceProviderSummaryRow = Prisma.ProviderGetPayload<{
 // field everywhere.
 function toWireProviderSummary(row: WorkspaceProviderSummaryRow) {
   return { ...row, rating: Number(row.rating) };
+}
+
+// The hash is only ever compared server-side; clients have no use for it.
+function withoutTokenHash<T extends { tokenHash: string }>(invitation: T): Omit<T, 'tokenHash'> {
+  const { tokenHash: _tokenHash, ...rest } = invitation;
+  return rest;
 }
 
 @Injectable()
@@ -310,15 +317,16 @@ export class WorkspacesService {
       }
     }
 
-    return invitation;
+    return withoutTokenHash(invitation);
   }
 
   async listInvitations(workspaceId: string) {
-    return this.prisma.workspaceInvitation.findMany({
+    const invitations = await this.prisma.workspaceInvitation.findMany({
       where: { workspaceId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
       include: { invitedBy: { select: { id: true, firstName: true, lastName: true, email: true } } },
       orderBy: { createdAt: 'desc' },
     });
+    return invitations.map(withoutTokenHash);
   }
 
   async revokeInvitation(workspaceId: string, invitationId: string, actorId: string) {
@@ -448,6 +456,17 @@ export class WorkspacesService {
     }
     if (membership.status !== 'INVITED') {
       throw new BadRequestException('This invitation is no longer pending');
+    }
+
+    // Unlike the emailed link, nothing here proves the caller owns the invited
+    // inbox: anyone can register with someone else's address. Require a
+    // verified email before that address unlocks a workspace.
+    const account = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { emailVerified: true },
+    });
+    if (!account?.emailVerified) {
+      throw new ForbiddenException('Verify your email address before accepting this invitation');
     }
 
     // The dashboard's Accept button is a convenience over the emailed link,

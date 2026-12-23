@@ -7,6 +7,7 @@ import { VerificationBadge } from '@/components/verification-badge';
 import { AvailabilityBadge } from '@/components/availability-badge';
 import type { CompareSelection } from '@/components/compare-tray';
 import { useI18n } from '@/components/locale-provider';
+import { useCurrency } from '@/components/currency-provider';
 import { formatBusinessName, formatInitials } from '@/lib/format';
 
 /**
@@ -21,10 +22,12 @@ import { formatBusinessName, formatInitials } from '@/lib/format';
  * toggle can sit above the hit area as a real sibling button.
  */
 export function ProviderCard({ provider, compare }: { provider: ProviderSearchItem; compare?: CompareSelection }) {
-  const { t, formats } = useI18n();
+  const { t, formats, displayCurrency } = useI18n();
+  const { formatMoney } = useCurrency();
   const selected = compare?.isSelected(provider.id) ?? false;
   const displayName = formatBusinessName(provider.businessName);
   const initial = formatInitials(provider.businessName);
+  const currencyCode = provider.currency || displayCurrency;
 
   return (
     <article
@@ -39,7 +42,7 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 ring-1 ring-inset ring-black/5 sm:h-[72px] sm:w-[72px]">
           {provider.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={provider.avatarUrl} alt="" className="h-full w-full object-cover" />
+            <img loading="lazy" decoding="async" src={provider.avatarUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center font-display text-2xl font-extrabold text-white dark:text-home-night">
               {initial}
@@ -109,10 +112,7 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
           {provider.startingPrice != null ? (
             <>
               <span className="text-xs font-medium text-ink-400">{t('providerCard.from')}</span>
-              {formats.number(provider.startingPrice)}
-              {provider.currency ? (
-                <span className="text-xs font-semibold text-ink-500">{provider.currency}</span>
-              ) : null}
+              <span className="font-semibold text-ink-950">{formatMoney(provider.startingPrice, currencyCode, { maximumFractionDigits: 0 })}</span>
             </>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-ink-500">

@@ -17,11 +17,10 @@ import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { categoryImageForText, MARKETPLACE_HERO_IMAGE } from '@/src/constants/marketplace';
 import { useI18n } from '@/src/i18n';
-import { queryKeys, useCategories, useServices } from '@/src/hooks/queries';
+import { queryKeys, useServices } from '@/src/hooks/queries';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
@@ -228,13 +227,10 @@ export default function NewServiceRequestScreen() {
   const queryClient = useQueryClient();
   const { colors } = useTheme();
   const { t, date } = useI18n();
-  const categories = useCategories();
   const storedLocation = useAppStore((state) => state.selectedLocation);
   const locationId = (storedLocation as unknown as { id?: string } | null)?.id ?? paramValue(params.locationId);
   const locationLabel = storedLocation?.label ?? paramValue(params.locationLabel);
-  const [categoryId, setCategoryId] = useState<string | undefined>();
   const [serviceQuery, setServiceQuery] = useState('');
-  const services = useServices(categoryId);
   const allServices = useServices(undefined);
   const [images, setImages] = useState<Array<{ key: string; url: string; uploading?: boolean; error?: string }>>([]);
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
@@ -276,7 +272,7 @@ export default function NewServiceRequestScreen() {
   const additionalNotes = watch('additionalNotes');
   const dateOptions = useMemo(() => Array.from({ length: 14 }, (_, i) => toDateStr(addDays(new Date(), i))), []);
   const timeOptions = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
-  const serviceOptions = (categoryId ? services.data : allServices.data) ?? [];
+  const serviceOptions = allServices.data ?? [];
   const filteredServiceOptions = useMemo(() => {
     const needle = serviceQuery.trim().toLowerCase();
     if (!needle) return serviceOptions;
@@ -292,8 +288,8 @@ export default function NewServiceRequestScreen() {
     }
     return preview;
   }, [filteredServiceOptions, hasServiceQuery, selectedServiceId, showAllServices]);
-  const selectedServiceName = (allServices.data ?? services.data ?? []).find((s) => s.id === selectedServiceId)?.name;
-  const attributeCategoryId = (allServices.data ?? services.data ?? []).find((s) => s.id === selectedServiceId)?.categoryId ?? categoryId;
+  const selectedServiceName = (allServices.data ?? []).find((s) => s.id === selectedServiceId)?.name;
+  const attributeCategoryId = (allServices.data ?? []).find((s) => s.id === selectedServiceId)?.categoryId;
   const categoryAttributes = useQuery({
     queryKey: ['category-attributes', attributeCategoryId ?? null],
     queryFn: () => discoveryApi.categoryAttributes(attributeCategoryId!),
@@ -303,7 +299,7 @@ export default function NewServiceRequestScreen() {
 
   const readyImages = images.filter((image) => !image.uploading && !image.error);
   const serviceDone = Boolean(selectedServiceOfferingId) || Boolean(selectedServiceId);
-  const detailsDone = Boolean(selectedServiceOfferingId) || (description ?? '').trim().length >= 10;
+  const detailsDone = (description ?? '').trim().length > 0;
   const placeDone = Boolean((locationNote ?? '').trim() || locationId);
   const timingDone = Boolean(preferredDate);
   const extrasDone = readyImages.length > 0 || Boolean((additionalNotes ?? '').trim());
@@ -321,7 +317,7 @@ export default function NewServiceRequestScreen() {
         locationId: locationId || undefined,
         locationNote: values.locationNote?.trim() || undefined,
         attributeValues: Object.keys(attributeValues).length ? attributeValues : undefined,
-        title: values.title?.trim() || undefined,
+        title: (values.title?.trim() || selectedServiceName || t('requests.simple.selectedService')).slice(0, 160),
         description: values.description?.trim() || undefined,
         preferredDate: values.preferredDate,
         preferredTime: values.preferredTime || undefined,
@@ -496,16 +492,18 @@ export default function NewServiceRequestScreen() {
           ) : (
             <>
               <FieldLabel label={t('requests.simple.service')} required />
-              <SearchableChips
-                options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
-                selectedIds={categoryId ? [categoryId] : []}
-                onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceQuery(''); setShowAllServices(false); }}
-                onClear={() => { setCategoryId(undefined); setServiceQuery(''); setShowAllServices(false); }}
-                clearLabel={t('requests.simple.all')}
-                placeholder={t('requests.simple.searchCategories')}
-                emptyLabel={t('requests.simple.noCategories')}
+              <SearchBar
+                value={serviceQuery}
+                onChangeText={(value) => {
+                  setServiceQuery(value);
+                  setShowAllServices(false);
+                }}
+                placeholder={t('requests.simple.servicePlaceholder')}
+                onClear={() => {
+                  setServiceQuery('');
+                  setShowAllServices(false);
+                }}
               />
-              <SearchBar value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('requests.simple.servicePlaceholder')} onClear={() => setServiceQuery('')} />
               {!hasServiceQuery && !showAllServices && filteredServiceOptions.length > SERVICE_PREVIEW_LIMIT ? (
                 <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.serviceSearchHint')}</Text>
               ) : null}
@@ -568,7 +566,14 @@ export default function NewServiceRequestScreen() {
           )}
           {errors.serviceId ? <Text style={[typography.caption, { color: colors.danger }]}>{t('requests.simple.errorWhat')}</Text> : null}
           {!selectedServiceOfferingId ? (
-            <FormInput label={t('requests.simple.titleLabel')} control={control} name="title" error={errors.title?.message} placeholder={t('requests.simple.titlePlaceholder')} required />
+            <FormInput
+              label={t('requests.simple.titleLabel')}
+              control={control}
+              name="title"
+              error={errors.title?.message}
+              placeholder={t('requests.simple.titlePlaceholder')}
+              optional
+            />
           ) : null}
           <FormInput
             label={t('requests.simple.descriptionLabel')}
@@ -578,8 +583,7 @@ export default function NewServiceRequestScreen() {
             placeholder={t('requests.simple.descriptionPlaceholder')}
             multiline
             numberOfLines={4}
-            required={!selectedServiceOfferingId}
-            optional={Boolean(selectedServiceOfferingId)}
+            required
           />
           {attributes.length ? (
             <View style={styles.fieldGroup}>
@@ -615,7 +619,7 @@ export default function NewServiceRequestScreen() {
             name="locationNote"
             error={errors.locationNote?.message}
             placeholder={t('requests.simple.wherePlaceholder')}
-            optional
+            required={!selectedServiceOfferingId}
           />
           {!locationNote ? <Text style={[typography.caption, { color: colors.textMuted }]}>{t('requests.simple.locationNotSet')}</Text> : null}
         </FormSection>

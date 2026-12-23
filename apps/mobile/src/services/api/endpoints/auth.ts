@@ -94,10 +94,10 @@ export const authApi = {
       auth: false,
     }),
 
-  resetPassword: (token: string, newPassword: string) =>
+  resetPassword: (email: string, token: string, newPassword: string) =>
     apiRequest<null>('/auth/password-reset/confirm', {
       method: 'POST',
-      body: JSON.stringify({ token, newPassword }),
+      body: JSON.stringify({ email, token, newPassword }),
       auth: false,
     }),
 

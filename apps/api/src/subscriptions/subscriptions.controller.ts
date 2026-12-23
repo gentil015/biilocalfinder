@@ -1,12 +1,13 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ProviderType } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { PUBLIC_CATALOGUE_CACHE } from '../common/utils/cache-control';
 import { SubscriptionsService } from './subscriptions.service';
-import { ChangeSubscriptionDto } from './dto/change-subscription.dto';
+import { AdminChangeSubscriptionDto, ChangeSubscriptionDto } from './dto/change-subscription.dto';
 import { ManagePlanDto } from './dto/manage-plan.dto';
 
 @ApiTags('subscriptions')
@@ -14,6 +15,7 @@ import { ManagePlanDto } from './dto/manage-plan.dto';
 export class SubscriptionsController {
   constructor(private subscriptions: SubscriptionsService) {}
 
+  @Header('Cache-Control', PUBLIC_CATALOGUE_CACHE)
   @Get('plans')
   plans(@Query('providerType') providerType?: ProviderType) {
     return this.subscriptions.plans(providerType);
@@ -85,7 +87,7 @@ export class SubscriptionsController {
   adminChange(
     @CurrentUser() admin: { id: string },
     @Param('providerId') providerId: string,
-    @Body() dto: ChangeSubscriptionDto & { status?: 'ACTIVE' | 'SUSPENDED' | 'CANCELLED'; endDate?: string },
+    @Body() dto: AdminChangeSubscriptionDto,
   ) {
     return this.subscriptions.changeProviderPlan(
       admin.id,

@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import { ApiError, workspacesApi, type WorkspaceAuditEntry } from '@/lib/api';
 import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
 
-export default function WorkspaceAuditPage({ params }: { params: { workspaceId: string } }) {
-  const { workspaceId } = params;
+export default function WorkspaceAuditPage({ params }: { params: Promise<{ workspaceId: string }> }) {
+  const { workspaceId } = use(params);
   const [entries, setEntries] = useState<WorkspaceAuditEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 

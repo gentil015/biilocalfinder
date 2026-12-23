@@ -36,13 +36,13 @@ export default function ResetPasswordScreen() {
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { code: initialCode, newPassword: '', confirmPassword: '' },
+    defaultValues: { email: params.email ?? '', code: initialCode, newPassword: '', confirmPassword: '' },
   });
 
   const onSubmit = async (values: Values) => {
     setError(null);
     try {
-      await authApi.resetPassword(values.code, values.newPassword);
+      await authApi.resetPassword(values.email, values.code, values.newPassword);
       setDone(true);
     } catch (caught) {
       setError(toApiError(caught).message);
@@ -73,6 +73,16 @@ export default function ResetPasswordScreen() {
       ) : (
         <Card variant="elevated">
           <View style={{ gap: theme.spacing.md }}>
+            {params.email ? null : (
+              <FormInput
+                label={t("ui.email")}
+                control={control}
+                name="email"
+                error={errors.email?.message}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            )}
             <FormInput
               label={t("ui.reset-code")}
               control={control}

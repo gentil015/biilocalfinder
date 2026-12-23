@@ -76,13 +76,13 @@ export function categoryImageForText(text?: string | null): string {
   return match?.image ?? MARKETPLACE_SERVICE_DEFAULT_IMAGE;
 }
 
-export function formatMoney(value: number | null | undefined, currency?: string | null, locale?: string): string | null {
+export function formatMoney(value: number | null | undefined, currency?: string | null, locale?: string, fallbackCurrency = 'RWF'): string | null {
   if (value == null || !Number.isFinite(Number(value))) return null;
-  return formatCurrency(value, currency || 'RWF', locale);
+  return formatCurrency(value, currency || fallbackCurrency, locale);
 }
 
-export function startingPriceLabel(value: number | null | undefined, currency?: string | null, locale?: string): string {
-  const money = formatMoney(value, currency, locale);
+export function startingPriceLabel(value: number | null | undefined, currency?: string | null, locale?: string, fallbackCurrency = 'RWF'): string {
+  const money = formatMoney(value, currency, locale, fallbackCurrency);
   return money ? `From ${money}` : 'Contact for pricing';
 }
 

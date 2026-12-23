@@ -43,6 +43,20 @@ const RESET_REQUEST_RESPONSE = {
 // exist" (one indexed read) purely by response time.
 const RESET_REQUEST_MIN_MS = 300;
 
+// A reset code is only six digits, so its strength comes entirely from how few
+// guesses anyone gets. Both limits are per account, not per IP: the throttler
+// alone cannot stop a guess spread over many addresses.
+const RESET_MAX_ATTEMPTS = 5;
+const RESET_MAX_REQUESTS_PER_HOUR = 5;
+
+// Compared against when no account matches, so "unknown address" costs the
+// same bcrypt work as "wrong password" and cannot be told apart by timing.
+let dummyPasswordHash: Promise<string> | undefined;
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+  return dummyPasswordHash;
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -183,10 +197,8 @@ export class AuthService {
     const user = email
       ? await this.prisma.user.findUnique({ where: { email } })
       : await this.prisma.user.findFirst({ where: { phone } });
-    if (!user || !user.passwordHash) throw new UnauthorizedException('Invalid credentials');
-
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!valid) throw new UnauthorizedException('Invalid credentials');
+    const valid = await bcrypt.compare(dto.password, user?.passwordHash ?? (await getDummyPasswordHash()));
+    if (!user || !user.passwordHash || !valid) throw new UnauthorizedException('Invalid credentials');
 
     await this.assertAccountActive(user.id, user.status);
     const session = await this.issueTokens(user.id, user.email, user.role);
@@ -320,7 +332,7 @@ export class AuthService {
 
   private verifyGoogleOnboardingToken(token: string): VerifiedGoogleIdentity {
     try {
-      const payload = this.jwt.verify(token, { secret: this.googleOnboardingSecret() }) as {
+      const payload = this.jwt.verify(token, { secret: this.googleOnboardingSecret(), algorithms: ['HS256'] }) as {
         purpose?: string;
         sub?: string;
         email?: string;
@@ -643,6 +655,7 @@ export class AuthService {
     try {
       payload = this.jwt.verify(refreshToken, {
         secret: process.env.JWT_REFRESH_SECRET,
+        algorithms: ['HS256'],
       });
     } catch {
       throw new UnauthorizedException('Invalid refresh token');
@@ -656,13 +669,18 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token expired or revoked');
     }
 
-    // Rotation: revoke the used token, issue a brand new pair.
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
+    // Rotation: revoke the used token, issue a brand new pair. The claim is
+    // conditional so two concurrent uses of one token (a replayed copy racing
+    // the owner) can never both mint a session.
+    const claimed = await this.prisma.refreshToken.updateMany({
+      where: { id: stored.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    if (claimed.count !== 1) throw new UnauthorizedException('Refresh token expired or revoked');
 
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: payload.sub } });
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user) throw new UnauthorizedException('Invalid refresh token');
+    await this.assertAccountActive(user.id, user.status);
     return this.issueTokens(user.id, user.email, user.role);
   }
 
@@ -694,7 +712,15 @@ export class AuthService {
         select: { id: true, email: true, firstName: true },
       });
 
-      if (user) {
+      const recentRequests = user
+        ? await this.prisma.passwordResetToken.count({
+            where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+          })
+        : 0;
+
+      // Over the hourly cap the caller still gets the uniform response below;
+      // saying otherwise would reveal that the account exists.
+      if (user && recentRequests < RESET_MAX_REQUESTS_PER_HOUR) {
         // Retire outstanding tokens before issuing a new one: only the most
         // recently requested link can ever work, so an older email that
         // leaked can't be used after a legitimate re-request.
@@ -707,7 +733,7 @@ export class AuthService {
         const token = await this.prisma.passwordResetToken.create({
           data: {
             userId: user.id,
-            tokenHash: this.hashResetCode(code),
+            tokenHash: this.hashResetCode(user.id, code),
             expiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRES_MS),
           },
         });
@@ -741,18 +767,35 @@ export class AuthService {
     }
   }
 
-  // Consumes the token and rotates the password. Throws a single generic
-  // BadRequest for "unknown / already used / expired" so a caller can't
-  // probe which tokens exist.
-  async resetPassword(token: string, newPassword: string) {
-    const tokenHash = this.hashResetCode(token.trim());
+  // Consumes the code and rotates the password. Throws a single generic
+  // BadRequest for "unknown account / wrong / already used / expired / too
+  // many attempts" so a caller can't probe which of those it was.
+  //
+  // The email is required: looking a six-digit code up on its own would let
+  // one guess match *any* account with a reset in flight.
+  async resetPassword(email: string, code: string, newPassword: string) {
+    const invalid = () => new BadRequestException('This reset code is invalid or has expired.');
+
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user) throw invalid();
     const stored = await this.prisma.passwordResetToken.findFirst({
-      where: { tokenHash, usedAt: null, expiresAt: { gt: new Date() } },
-      select: { id: true, userId: true },
+      where: { userId: user.id, usedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, userId: true, tokenHash: true },
     });
-    if (!stored) {
-      throw new BadRequestException('This reset code is invalid or has expired.');
-    }
+    if (!stored) throw invalid();
+
+    // Spend an attempt *before* comparing. Counting afterwards would let a
+    // burst of parallel guesses all read the same remaining allowance.
+    const attempt = await this.prisma.passwordResetToken.updateMany({
+      where: { id: stored.id, usedAt: null, attempts: { lt: RESET_MAX_ATTEMPTS } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (attempt.count !== 1) throw invalid();
+
+    const expected = Buffer.from(stored.tokenHash, 'hex');
+    const actual = Buffer.from(this.hashResetCode(user.id, code.trim()), 'hex');
+    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) throw invalid();
 
     const passwordHash = await bcrypt.hash(newPassword, 12);
 
@@ -761,13 +804,14 @@ export class AuthService {
     // without it, a thief who logged in before the reset keeps a working
     // refresh token and can mint access tokens indefinitely.
     await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const spent = await tx.passwordResetToken.updateMany({
+        where: { id: stored.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (spent.count !== 1) throw invalid();
       await tx.user.update({
         where: { id: stored.userId },
         data: { passwordHash, emailVerified: true },
-      });
-      await tx.passwordResetToken.update({
-        where: { id: stored.id },
-        data: { usedAt: new Date() },
       });
       await tx.refreshToken.updateMany({
         where: { userId: stored.userId, revokedAt: null },
@@ -794,7 +838,9 @@ export class AuthService {
     );
     const refreshToken = this.jwt.sign(
       { sub: userId },
-      { secret: process.env.JWT_REFRESH_SECRET, expiresIn: REFRESH_EXPIRES_IN },
+      // Unique per token: two sign-ins in the same second would otherwise
+      // produce identical tokens that revoke each other.
+      { secret: process.env.JWT_REFRESH_SECRET, expiresIn: REFRESH_EXPIRES_IN, jwtid: crypto.randomUUID() },
     );
 
     await this.prisma.refreshToken.create({
@@ -817,9 +863,10 @@ export class AuthService {
   // space is trivially reversible from a database dump. A keyed HMAC keeps
   // the column useless without the server-side secret, which lives outside
   // the database (same reasoning as password hashing).
-  private hashResetCode(code: string): string {
+  // Binding the user id in means a hash is meaningless for any other account.
+  private hashResetCode(userId: string, code: string): string {
     const secret =
       process.env.PASSWORD_RESET_PEPPER ?? process.env.JWT_SECRET ?? 'insecure-reset-pepper';
-    return crypto.createHmac('sha256', secret).update(code).digest('hex');
+    return crypto.createHmac('sha256', secret).update(`${userId}:${code}`).digest('hex');
   }
 }

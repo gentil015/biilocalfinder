@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsNumber,
@@ -100,5 +102,9 @@ export class CreateServiceRequestDto {
 
   @ApiProperty({ required: false, type: [String], description: 'Storage keys/URLs of already-uploaded images' })
   @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(1000, { each: true })
   images?: string[];
 }

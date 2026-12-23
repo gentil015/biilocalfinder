@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { providerOnboardingApi, workspacesApi, type Workspace, type WorkspaceMembershipSummary } from '@/lib/api';
 import { onboardingStepPath } from '@/lib/onboarding';
@@ -15,9 +15,9 @@ export default function WorkspaceDashboardLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: { workspaceId: string };
+  params: Promise<{ workspaceId: string }>;
 }) {
-  const { workspaceId } = params;
+  const { workspaceId } = use(params);
   const router = useRouter();
   const [memberships, setMemberships] = useState<WorkspaceMembershipSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);

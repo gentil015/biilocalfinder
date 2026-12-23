@@ -24,6 +24,8 @@ export interface SessionUser {
   // BCP-47 tag from the account's `locale` column; see lib/locales.ts. Absent
   // from older API responses, which is why LocaleProvider re-resolves it.
   locale?: string;
+  countryCode?: string | null;
+  displayCurrency?: string | null;
   // Sign-in method summary from /users/me. Optional so an older API (or a
   // cached response from before this field existed) does not break the UI.
   googleLinked?: boolean;

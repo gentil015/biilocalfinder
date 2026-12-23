@@ -12,17 +12,14 @@ import {
 } from '@/components/auth-shell';
 import { homeForRole, useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
-
-function safeNext(value: string | null): string | null {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : null;
-}
+import { safeNextPath } from '@/lib/safe-next';
 
 function VerifyEmailForm() {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading, refresh } = useAuth();
-  const next = safeNext(searchParams.get('next')) ?? (user ? homeForRole(user.role) : '/');
+  const next = safeNextPath(searchParams.get('next')) ?? (user ? homeForRole(user.role) : '/');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);

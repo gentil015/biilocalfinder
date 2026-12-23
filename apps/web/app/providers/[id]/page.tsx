@@ -49,6 +49,7 @@ import {
   formatDisplayName,
   formatInitials,
 } from '@/lib/format';
+import { jsonLd } from '@/lib/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -222,8 +223,9 @@ async function loadProvider(id: string) {
 
 const getProvider = cache(loadProvider);
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const provider: any = await getProvider(params.id);
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const provider: any = await getProvider(id);
   const title = providerTitle(provider);
   const description = providerDescription(provider);
   const canonical = `/providers/${provider.id}`;
@@ -264,9 +266,13 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
-export default async function ProviderProfilePage({ params }: { params: { id: string } }) {
-  const provider: any = await getProvider(params.id);
-  const reviewSummary: any = await reviewsApi.summary(params.id).catch(() => null);
+export default async function ProviderProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  // Independent requests, so the page waits for the slower one, not both.
+  const [provider, reviewSummary]: any[] = await Promise.all([
+    getProvider(id),
+    reviewsApi.summary(id).catch(() => null),
+  ]);
 
   const services: any[] = provider.services ?? [];
   const pricedServices = services.filter((s: any) => s.basePrice != null);
@@ -420,7 +426,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
       <main className="page-workspace pb-28 pt-6 md:pb-12 md:pt-8">
       <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium text-ink-500">
@@ -819,7 +825,7 @@ export default async function ProviderProfilePage({ params }: { params: { id: st
                             <div className="mt-3 flex flex-wrap gap-2">
                               {r.images.map((img: any) => (
                                 // eslint-disable-next-line @next/next/no-img-element
-                                <img
+                                <img loading="lazy" decoding="async"
                                   key={img.id}
                                   src={img.url}
                                   alt=""

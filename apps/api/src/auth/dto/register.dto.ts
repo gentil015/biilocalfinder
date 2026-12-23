@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { Equals, IsEmail, IsIn, IsOptional, IsString, Matches, MinLength, ValidateIf } from 'class-validator';
+import { Equals, IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { CURRENT_TERMS_VERSION } from '../../legal/terms.constants';
 
 // Only these two roles can ever self-register. ADMIN accounts are
@@ -39,14 +39,17 @@ export class RegisterDto {
   @ApiProperty({ minLength: 8 })
   @IsString()
   @MinLength(8)
+  @MaxLength(128)
   password: string;
 
   @ApiProperty()
   @IsString()
+  @MaxLength(80)
   firstName: string;
 
   @ApiProperty()
   @IsString()
+  @MaxLength(80)
   lastName: string;
 
   @ApiPropertyOptional({ description: 'ISO 3166-1 alpha-2 country code. Defaults to RW on the server when omitted.', example: 'RW', default: 'RW' })

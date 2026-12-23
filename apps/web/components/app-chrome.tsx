@@ -1,13 +1,23 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { NavigationHistoryTracker } from '@/components/back-button';
-import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
-import { CustomerAssistWidget } from '@/components/customer-assist/customer-assist-widget';
+
+// Neither is needed to read or use a page, so they load after it instead of
+// adding to the script every page waits for.
+const PwaInstallPrompt = dynamic(
+  () => import('@/components/pwa-install-prompt').then((module) => module.PwaInstallPrompt),
+  { ssr: false },
+);
+const CustomerAssistWidget = dynamic(
+  () => import('@/components/customer-assist/customer-assist-widget').then((module) => module.CustomerAssistWidget),
+  { ssr: false },
+);
 
 function isAuthPath(pathname: string) {
   return pathname === '/login' || pathname === '/register' || pathname === '/verify-email';

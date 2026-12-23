@@ -1,6 +1,6 @@
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, Eye, EyeOff, ShieldCheck } from '@/src/components/icons';
+import { ArrowRight, ShieldCheck } from '@/src/components/icons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { type Control, type FieldPath, type FieldValues, useController, useForm } from 'react-hook-form';
@@ -11,7 +11,6 @@ import { GoogleAuthButton } from '@/src/components/auth/GoogleAuthButton';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
-import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
@@ -166,33 +165,18 @@ function PasswordField<T extends FieldValues>({
   placeholder?: string;
   hint?: string;
 }) {
-  const { t } = useI18n();
-  const [visible, setVisible] = useState(false);
-  const theme = useTheme();
   const { field } = useController<T>({ control, name });
   return (
-    <View style={styles.passwordField}>
-      <Input
-        label={label}
-        value={String(field.value ?? '')}
-        onChangeText={field.onChange}
-        onBlur={field.onBlur}
-        error={error}
-        placeholder={placeholder}
-        hint={hint}
-        secureTextEntry={!visible}
-        containerStyle={styles.passwordInput}
-      />
-      <View style={styles.toggle}>
-        <IconButton
-          icon={visible ? <EyeOff size={18} /> : <Eye size={18} />}
-          label={visible ? t("ui.hide-password") : t("ui.show-password")}
-          variant="ghost"
-          size={theme.hit.compact}
-          onPress={() => setVisible((current) => !current)}
-        />
-      </View>
-    </View>
+    <Input
+      label={label}
+      value={String(field.value ?? '')}
+      onChangeText={field.onChange}
+      onBlur={field.onBlur}
+      error={error}
+      placeholder={placeholder}
+      hint={hint}
+      secureTextEntry
+    />
   );
 }
 
@@ -239,7 +223,4 @@ const styles = StyleSheet.create({
   forgotLink: { alignSelf: 'flex-end', marginTop: -spacing.xs },
   actions: { gap: spacing.md },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.xs },
-  passwordField: { position: 'relative' },
-  passwordInput: { paddingRight: spacing.xxl },
-  toggle: { position: 'absolute', right: spacing.xs, top: 30 },
 });

@@ -5,7 +5,7 @@ import { CategoriesService } from '../categories/categories.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { EmbeddingIndexService } from '../search/embedding/embedding-index.service';
 import { ProviderContextService } from '../providers/provider-context.service';
-import { STORAGE_SERVICE, StorageService } from '../files/storage.interface';
+import { STORAGE_SERVICE, StorageService, UPLOAD_PREFIX } from '../files/storage.interface';
 import { CreateOfferingDto } from './dto/create-offering.dto';
 import { UpdateOfferingDto } from './dto/update-offering.dto';
 import { resolvePricing } from './pricing-mode';
@@ -27,6 +27,29 @@ interface NormalizedValueEntry {
     numberValue: number | null;
     booleanValue: boolean | null;
     jsonValue: string[] | null;
+  };
+}
+
+// Mirrors ProvidersService.getPublicProfile and provider search: a provider an
+// admin has suspended or hidden must not stay reachable through their listings.
+function visibleProviderFilter() {
+  return {
+    verificationStatus: { not: 'SUSPENDED' as const },
+    user: {
+      accountRestrictions: {
+        none: {
+          status: 'ACTIVE' as const,
+          restrictionType: {
+            in: [
+              'PROVIDER_VISIBILITY_RESTRICTED' as const,
+              'TEMPORARY_SUSPENSION' as const,
+              'PERMANENT_SUSPENSION' as const,
+            ],
+          },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+      },
+    },
   };
 }
 
@@ -139,8 +162,8 @@ export class ServiceOfferingsService {
   }
 
   async findPublic(id: string, viewerUserId?: string) {
-    const offering = await this.prisma.serviceOffering.findUnique({
-      where: { id, isActive: true },
+    const offering = await this.prisma.serviceOffering.findFirst({
+      where: { id, isActive: true, provider: visibleProviderFilter() },
       include: {
         ...OFFERING_INCLUDE,
         provider: {
@@ -165,10 +188,29 @@ export class ServiceOfferingsService {
     if (viewerUserId) {
       await this.interactions.record(viewerUserId, 'VIEW_SERVICE', 'SERVICE_OFFERING', id);
     }
+    // Contact, legal and exact-address details stay private until a booking
+    // exists, exactly as on the provider profile.
+    const {
+      phone: _phone,
+      registrationNumber: _registrationNumber,
+      representativeName: _representativeName,
+      location,
+      ...publicProvider
+    } = offering.provider;
     return {
       ...offering,
       provider: {
-        ...offering.provider,
+        ...publicProvider,
+        location: location
+          ? {
+              id: location.id,
+              label: location.label,
+              city: location.city,
+              country: location.country,
+              latitude: Math.round(location.latitude * 100) / 100,
+              longitude: Math.round(location.longitude * 100) / 100,
+            }
+          : null,
         adminVerified:
           offering.provider.adminBadge?.status === 'ACTIVE' ||
           offering.provider.user.adminBadge?.status === 'ACTIVE',
@@ -182,6 +224,7 @@ export class ServiceOfferingsService {
     const items = await this.prisma.serviceOffering.findMany({
       where: {
         isActive: true,
+        provider: visibleProviderFilter(),
         ...(query.providerId ? { providerId: query.providerId } : {}),
         ...(query.serviceId ? { serviceId: query.serviceId } : {}),
         ...(query.categoryId ? { service: { categoryId: query.categoryId } } : {}),
@@ -384,9 +427,12 @@ export class ServiceOfferingsService {
       const storageKey = image.storageKey?.trim();
       if (!storageKey || seen.has(storageKey)) continue;
       seen.add(storageKey);
+      if (!storageKey.startsWith(`${UPLOAD_PREFIX}/`) || storageKey.includes('..')) {
+        throw new BadRequestException('Invalid image reference');
+      }
       const stat = await this.storage.statObject(storageKey).catch(() => null);
       if (!stat) throw new BadRequestException('One or more offering images were not found. Upload them again.');
-      normalized.push({ storageKey, url: image.url?.trim() || this.storage.getUrl(storageKey), position: index });
+      normalized.push({ storageKey, url: this.storage.getUrl(storageKey), position: index });
     }
     return normalized;
   }

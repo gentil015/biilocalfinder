@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, FileText, Languages, ShieldCheck } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
-import { LOCALES, MESSAGES, type LocaleCode, type MessageKey } from '@/lib/locales';
+import { LOCALES, loadLocale, messagesFor, type LocaleCode, type MessageKey } from '@/lib/locales';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
 
 const SECTIONS = Array.from({ length: 17 }, (_, index) => {
@@ -19,11 +19,23 @@ const SECTIONS = Array.from({ length: 17 }, (_, index) => {
 export default function TermsPage() {
   const { locale } = useI18n();
   const [termsLocale, setTermsLocale] = useState<LocaleCode>(locale);
-  const messages = MESSAGES[termsLocale];
+  const [messages, setMessages] = useState(() => messagesFor(locale));
 
   useEffect(() => {
     setTermsLocale(locale);
   }, [locale]);
+
+  useEffect(() => {
+    let active = true;
+    loadLocale(termsLocale)
+      .catch(() => undefined)
+      .then(() => {
+        if (active) setMessages(messagesFor(termsLocale));
+      });
+    return () => {
+      active = false;
+    };
+  }, [termsLocale]);
 
   const text = (key: MessageKey) => messages[key];
 

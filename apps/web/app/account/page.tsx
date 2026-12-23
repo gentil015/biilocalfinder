@@ -454,14 +454,26 @@ export default function AccountPage() {
               <h2 className="card-title">Display currency</h2>
             </div>
             <div className="p-5 sm:p-6">
-              <p className="text-sm leading-relaxed text-ink-600">Choose how prices are displayed. This does not change actual payment or transaction currency.</p>
+              <p className="text-sm leading-relaxed text-ink-600">
+                Choose how prices are displayed. By default we use your account country, then your location/browser locale. This does not change actual payment or transaction currency.
+              </p>
               <div className="mt-4 flex gap-3">
-                <select id="displayCurrency" defaultValue={(user as any)?.displayCurrency || ''} className="auth-input max-w-xs" onChange={async (e)=>{
-                  const value = e.target.value || null;
-                  try { await usersApi.updateMe({ displayCurrency: value }); window.location.reload(); } catch {}
-                }}>
-                  <option value="">Default for country</option>
-                  {['RWF','USD','EUR','GBP','KES','UGX','TZS','NGN','GHS','ZAR','CAD','AUD','JPY','INR','BIF','CDF'].map(c=><option key={c} value={c}>{c}</option>)}
+                <select
+                  id="displayCurrency"
+                  defaultValue={(user as any)?.displayCurrency || ''}
+                  className="auth-input max-w-xs"
+                  onChange={async (e) => {
+                    const value = e.target.value || null;
+                    try {
+                      await usersApi.updateMe({ displayCurrency: value });
+                      window.location.reload();
+                    } catch {}
+                  }}
+                >
+                  <option value="">Auto (by location/country)</option>
+                  {['RWF', 'USD', 'EUR', 'GBP', 'KES', 'UGX', 'TZS', 'NGN', 'GHS', 'ZAR', 'CAD', 'AUD', 'JPY', 'INR', 'BIF', 'CDF'].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
                 </select>
               </div>
             </div>

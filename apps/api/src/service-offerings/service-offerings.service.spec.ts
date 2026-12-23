@@ -23,9 +23,10 @@ describe('ServiceOfferingsService.validateAttributeValues', () => {
       categories,
       { record: jest.fn() } as any,
       { enqueueReindex: jest.fn() } as any,
-      { assertCanAdd: jest.fn().mockResolvedValue(undefined) } as any,
       { resolveForUser: jest.fn() } as any,
-      {} as any,
+      { assertCanAddService: jest.fn() } as any,
+      { notify: jest.fn() } as any,
+      { getUrl: jest.fn((key: string) => `https://cdn/${key}`) } as any,
     );
   });
 
@@ -55,5 +56,35 @@ describe('ServiceOfferingsService.validateAttributeValues', () => {
     );
     expect(result).toHaveLength(2);
     expect(result.find((r) => r.attributeId === 'attr-drone')?.attributeName).toBe('Drone Available');
+  });
+});
+
+describe('ServiceOfferingsService.findPublic', () => {
+  it('never exposes contact, legal or exact-address details', async () => {
+    const prisma: any = {
+      serviceOffering: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'o-1',
+          provider: {
+            id: 'p-1',
+            businessName: 'Acme',
+            phone: '+250788123456',
+            registrationNumber: 'REG-1',
+            representativeName: 'Ada',
+            adminBadge: null,
+            user: { adminBadge: null },
+            location: { id: 'l-1', label: null, city: 'Kigali', country: 'Rwanda', addressLine: 'KG 1 Ave 5', latitude: -1.94412, longitude: 30.06191 },
+          },
+        }),
+      },
+    };
+    const service = new ServiceOfferingsService(prisma, ...([{}, { record: jest.fn() }, {}, {}, {}, {}, {}] as any[] as [any, any, any, any, any, any, any]));
+
+    const json = JSON.stringify(await service.findPublic('o-1'));
+
+    expect(json).toContain('Acme');
+    for (const secret of ['+250788123456', 'REG-1', 'Ada', 'KG 1 Ave 5', '-1.94412']) expect(json).not.toContain(secret);
+    // Suspended or hidden providers are excluded by the query itself.
+    expect(prisma.serviceOffering.findFirst.mock.calls[0][0].where.provider.verificationStatus).toEqual({ not: 'SUSPENDED' });
   });
 });

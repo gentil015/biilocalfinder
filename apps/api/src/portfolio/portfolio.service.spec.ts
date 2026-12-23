@@ -27,13 +27,17 @@ describe('PortfolioService portfolio media limits', () => {
     subscriptions = {
       assertCanAddPortfolioMedia: jest.fn().mockResolvedValue(undefined),
     };
-    service = new PortfolioService(prisma as never, providerContext as never, subscriptions as never);
+    const storage = {
+      statObject: jest.fn().mockResolvedValue({ sizeBytes: 1, mimeType: 'image/jpeg' }),
+      getUrl: jest.fn((key: string) => `https://cdn/${key}`),
+    };
+    service = new PortfolioService(prisma as never, providerContext as never, subscriptions as never, storage as never);
   });
 
   it('reserves one photo slot for an ordinary upload', async () => {
     await service.addImage('user-1', 'portfolio-1', {
       url: 'https://cdn/photo.jpg',
-      storageKey: 'photo.jpg',
+      storageKey: 'uploads/user-1/photo.jpg',
       mediaType: 'IMAGE',
     });
 
@@ -41,10 +45,20 @@ describe('PortfolioService portfolio media limits', () => {
     expect(prisma.portfolioImage.create).toHaveBeenCalled();
   });
 
+  it('stores its own URL and refuses files the caller did not upload', async () => {
+    const image = { url: 'https://evil.example/x.jpg', mediaType: 'IMAGE' as const };
+    for (const storageKey of ['uploads/user-2/a.jpg', 'verification/user-2/id.pdf', 'uploads/user-1/../user-2/a.jpg']) {
+      await expect(service.addImage('user-1', 'portfolio-1', { ...image, storageKey })).rejects.toThrow('Invalid media reference');
+    }
+    await service.addImage('user-1', 'portfolio-1', { ...image, storageKey: 'uploads/user-1/a.jpg' });
+    expect(prisma.portfolioImage.create).toHaveBeenCalledTimes(1);
+    expect(prisma.portfolioImage.create.mock.calls[0][0].data.url).toBe('https://cdn/uploads/user-1/a.jpg');
+  });
+
   it('reserves both photo slots when starting a before/after pair', async () => {
     await service.addImage('user-1', 'portfolio-1', {
       url: 'https://cdn/before.jpg',
-      storageKey: 'before.jpg',
+      storageKey: 'uploads/user-1/before.jpg',
       mediaType: 'IMAGE',
       beforeAfterRole: 'BEFORE',
       beforeAfterGroup: 'pair-1',
@@ -56,7 +70,7 @@ describe('PortfolioService portfolio media limits', () => {
   it('checks video limits for video uploads', async () => {
     await service.addImage('user-1', 'portfolio-1', {
       url: 'https://cdn/work.mp4',
-      storageKey: 'work.mp4',
+      storageKey: 'uploads/user-1/work.mp4',
       mediaType: 'VIDEO',
     });
 
@@ -71,7 +85,7 @@ describe('PortfolioService portfolio media limits', () => {
     await expect(
       service.addImage('user-1', 'portfolio-1', {
         url: 'https://cdn/work.mp4',
-        storageKey: 'work.mp4',
+        storageKey: 'uploads/user-1/work.mp4',
         mediaType: 'VIDEO',
       }),
     ).rejects.toBeInstanceOf(BadRequestException);

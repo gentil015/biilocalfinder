@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authApi, ApiError } from '@/lib/api';
@@ -10,16 +10,26 @@ import { useI18n } from '@/components/locale-provider';
 // Mirrors RegisterDto's rule (min 8). The API enforces it too; this is only
 // so the user finds out before a round trip.
 const MIN_PASSWORD_LENGTH = 8;
+const RESET_EMAIL_KEY = 'bii.reset.email'; // set by /forgot-password
 
 function ResetPasswordForm() {
   const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token') ?? '';
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState(token);
   const [form, setForm] = useState({ password: '', confirm: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    try {
+      setEmail(sessionStorage.getItem(RESET_EMAIL_KEY) ?? '');
+    } catch {
+      // Storage can be unavailable; the field is simply left for the user.
+    }
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +50,8 @@ function ResetPasswordForm() {
 
     setLoading(true);
     try {
-      await authApi.resetPassword(code.trim(), form.password);
+      await authApi.resetPassword(email.trim(), code.trim(), form.password);
+      try { sessionStorage.removeItem(RESET_EMAIL_KEY); } catch {}
       router.replace('/login?reset=1');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('reset.failed'));
@@ -80,6 +91,25 @@ function ResetPasswordForm() {
           <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">{t('reset.descriptionCode')}</p>
 
           <form onSubmit={onSubmit} className="mt-8 space-y-5">
+            <div>
+              <label htmlFor="email" className="auth-label">
+                {t('auth.email')}
+              </label>
+              <input
+                id="email"
+                required
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={t('auth.emailPlaceholder')}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="auth-input !pl-4"
+              />
+            </div>
+
             <div>
               <label htmlFor="code" className="auth-label">
                 {t('reset.code')}

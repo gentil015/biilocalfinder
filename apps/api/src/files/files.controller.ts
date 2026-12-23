@@ -9,6 +9,9 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { sniffMime } from '../verification/file-sniffer';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
@@ -17,6 +20,7 @@ import {
   MAX_VIDEO_UPLOAD_BYTES,
   STORAGE_SERVICE,
   StorageService,
+  userUploadPrefix,
 } from './storage.interface';
 
 @ApiTags('files')
@@ -27,34 +31,37 @@ export class FilesController {
   constructor(@Inject(STORAGE_SERVICE) private storage: StorageService) {}
 
   @ApiConsumes('multipart/form-data')
+  @Throttle({ default: { limit: 40, ttl: 60_000 } })
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }))
-  async upload(@UploadedFile() file: Express.Multer.File) {
+  async upload(@CurrentUser() user: { id: string }, @UploadedFile() file: Express.Multer.File) {
     if (!file) throw new BadRequestException('No file provided');
-    // Validate MIME type server-side — never trust the client's Content-Type
-    // header alone, but this MVP check is sufficient given uploads are
-    // restricted to images (spec §20 also calls for dimension checks,
-    // which would be added here with an image-processing library).
-    if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.mimetype)) {
+    // The type comes from the file's own bytes, never the client's
+    // Content-Type header: these objects are served publicly, so a script or
+    // HTML page labelled image/png must not be stored.
+    const mime = sniffMime(file.buffer);
+    if (!mime || !ALLOWED_IMAGE_MIME_TYPES.includes(mime)) {
       throw new BadRequestException('Only JPEG, PNG, and WEBP images are allowed');
     }
 
-    const result = await this.storage.upload(file.buffer, file.originalname, file.mimetype, 'uploads');
+    const result = await this.storage.upload(file.buffer, file.originalname, mime, userUploadPrefix(user.id));
     return result;
   }
 
   // Portfolio videos (spec §6) — separate endpoint/limit from the general
   // image upload above, same public-storage pattern.
   @ApiConsumes('multipart/form-data')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('upload-video')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_VIDEO_UPLOAD_BYTES } }))
-  async uploadVideo(@UploadedFile() file: Express.Multer.File) {
+  async uploadVideo(@CurrentUser() user: { id: string }, @UploadedFile() file: Express.Multer.File) {
     if (!file) throw new BadRequestException('No file provided');
-    if (!ALLOWED_VIDEO_MIME_TYPES.includes(file.mimetype)) {
+    const mime = sniffMime(file.buffer);
+    if (!mime || !ALLOWED_VIDEO_MIME_TYPES.includes(mime)) {
       throw new BadRequestException('Only MP4, WEBM, and MOV videos are allowed');
     }
 
-    const result = await this.storage.upload(file.buffer, file.originalname, file.mimetype, 'uploads');
+    const result = await this.storage.upload(file.buffer, file.originalname, mime, userUploadPrefix(user.id));
     return result;
   }
 }

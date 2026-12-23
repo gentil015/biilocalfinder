@@ -576,6 +576,7 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([tokenHash])
   @@map("refresh_tokens")
 }
 
@@ -588,12 +589,12 @@ model PasswordResetToken {
   tokenHash String
   expiresAt DateTime
   usedAt    DateTime?
+  // Wrong guesses against this code; capped in AuthService.resetPassword.
+  attempts  Int       @default(0)
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // The lookup is by tokenHash alone, so it carries the index.
-  @@index([tokenHash])
   @@index([userId])
   @@map("password_reset_tokens")
 }
@@ -800,6 +801,7 @@ model Provider {
   @@index([providerType])
   @@index([onboardingStep])
   @@index([userId])
+  @@index([locationId])
   @@map("providers")
 }
 
@@ -1371,6 +1373,7 @@ model ServiceRequest {
   @@index([providerId])
   @@index([status])
   @@index([assignedMembershipId])
+  @@index([serviceId, status])
   @@map("service_requests")
 }
 
@@ -1696,6 +1699,7 @@ model Review {
 
   @@index([providerId, status, createdAt])
   @@index([status, verifiedBooking])
+  @@index([clientId])
   @@map("reviews")
 }
 
@@ -1906,6 +1910,7 @@ model Report {
 
   @@index([targetType, targetId])
   @@index([status, createdAt])
+  @@index([reporterId])
   @@map("reports")
 }
 
@@ -2377,6 +2382,7 @@ model AuditLog {
   actor User? @relation(fields: [actorId], references: [id])
 
   @@index([entity, entityId])
+  @@index([actorId, createdAt])
   @@map("audit_logs")
 }
 

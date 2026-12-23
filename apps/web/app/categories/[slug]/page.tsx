@@ -15,7 +15,8 @@ import {
 import { MarketplaceProfessionalCard } from '@/components/marketplace/marketplace-professional-card';
 import { offeringsApi, searchApi, type ProviderSearchItem } from '@/lib/api';
 import { MARKETPLACE_CATEGORIES, isVerified } from '@/lib/marketplace';
-import { formatCurrency, DEFAULT_CURRENCY } from '@/lib/format';
+import { formatCurrency } from '@/lib/format';
+import { useI18n } from '@/components/locale-provider';
 
 type LoadState = 'loading' | 'ready' | 'error';
 type FilterValue = 'all' | 'top' | 'under30' | 'nearby';
@@ -32,6 +33,7 @@ export default function CategoryPage() {
   const params = useParams<{ slug: string }>();
   const slug = typeof params.slug === 'string' ? params.slug : '';
   const category = MARKETPLACE_CATEGORIES.find((item) => item.slug === slug);
+  const { displayCurrency } = useI18n();
 
   const [providers, setProviders] = useState<ProviderSearchItem[] | null>(null);
   const [offerings, setOfferings] = useState<any[] | null>(null);
@@ -167,7 +169,7 @@ export default function CategoryPage() {
             {[
               { value: 'all', label: 'All' },
               { value: 'top', label: 'Top Rated' },
-              { value: 'under30', label: `Under ${formatCurrency(30000, DEFAULT_CURRENCY)}` },
+              { value: 'under30', label: `Under ${formatCurrency(30000, displayCurrency)}` },
               { value: 'nearby', label: 'Nearby' },
             ].map((item) => {
               const active = filter === item.value;

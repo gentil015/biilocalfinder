@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   BadgeCheck,
   Bell,
   Check,
@@ -176,15 +177,32 @@ export function MarketplaceHome() {
         </div>
       </section>
 
-      <section className="page-shell py-5 md:py-14" aria-labelledby="explore-categories">
-        <SectionHeading
-          id="explore-categories"
-          title="Explore Categories"
-          href="/search"
-          subtitle="Pick a service to see trusted professionals near you."
-        />
-        <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-5 md:gap-4 md:overflow-visible lg:grid-cols-10">
-          {MARKETPLACE_CATEGORIES.map((category) => {
+      <section className="page-shell py-8 md:py-16" aria-labelledby="explore-categories">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-600" aria-hidden="true" />
+              Browse by service
+            </p>
+            <h2
+              id="explore-categories"
+              className="mt-3 font-display text-[clamp(1.5rem,2.4vw,2.125rem)] font-extrabold leading-tight tracking-[-0.03em] text-ink-950"
+            >
+              Explore Categories
+            </h2>
+            <p className="mt-1.5 text-sm text-ink-500">Pick a service to see trusted professionals near you.</p>
+          </div>
+          <Link
+            href="/search"
+            className="group inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-ink-200 bg-surface px-4 py-2.5 text-sm font-bold text-ink-800 shadow-xs transition hover:border-brand-300 hover:text-brand-700 sm:self-auto"
+          >
+            View all services
+            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="mt-6 flex snap-x gap-3.5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mt-8 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible lg:grid-cols-5">
+          {MARKETPLACE_CATEGORIES.map((category, index) => {
             const active = selectedCategory === category.slug;
             return (
               <Link
@@ -192,25 +210,33 @@ export function MarketplaceHome() {
                 href={`/categories/${category.slug}`}
                 onClick={() => setSelectedCategory(category.slug)}
                 aria-current={active ? 'page' : undefined}
-                className={`group w-[132px] shrink-0 snap-start overflow-hidden rounded-[24px] border bg-surface shadow-xs transition duration-200 hover:-translate-y-1 hover:shadow-card md:w-auto ${
+                className={`group flex w-[168px] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] border bg-surface shadow-xs transition duration-200 ease-out hover:-translate-y-1 hover:border-brand-300 hover:shadow-card md:w-auto ${
                   active ? 'border-brand-700 ring-2 ring-brand-500/15' : 'border-ink-200/80'
                 }`}
               >
-                <div className="relative aspect-[5/4] overflow-hidden bg-home-mist">
+                <div className="relative aspect-[4/3] overflow-hidden bg-home-mist">
                   <Image
                     src={category.image}
                     alt=""
                     fill
-                    sizes="(max-width: 768px) 132px, 160px"
-                    className="object-cover transition duration-500 group-hover:scale-105"
+                    sizes="(max-width: 768px) 168px, (max-width: 1024px) 30vw, 220px"
+                    className="object-cover transition duration-500 ease-out group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-home-night/25 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-home-night/30 via-transparent to-transparent" />
+                  <span className="absolute left-3 top-3 inline-flex h-6 items-center rounded-full border border-white/25 bg-home-night/40 px-2 text-[10px] font-bold tabular-nums text-white backdrop-blur-sm">
+                    0{index + 1}
+                  </span>
                 </div>
-                <div className="px-3 py-3">
-                  <p className="truncate font-display text-sm font-extrabold tracking-tight text-ink-950">
-                    {category.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-ink-500">{category.hint}</p>
+                <div className="flex flex-1 items-end justify-between gap-2 p-4">
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-base font-extrabold tracking-tight text-ink-950">
+                      {category.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-ink-500">{category.hint}</p>
+                  </div>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition duration-200 group-hover:bg-brand-700 group-hover:text-white">
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
                 </div>
               </Link>
             );

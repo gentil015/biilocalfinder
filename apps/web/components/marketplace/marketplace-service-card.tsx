@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { CheckCircle2, MapPin, Star } from 'lucide-react';
+import { CheckCircle2, MapPin, Sparkles, Star } from 'lucide-react';
 import type { ProviderSearchItem } from '@/lib/api';
 import { formatBusinessName } from '@/lib/format';
 import {
-  categoryImageForText,
   offeringForProvider,
   offeringTitle,
   providerLocationLabel,
@@ -22,7 +21,7 @@ export function MarketplaceServiceCard({
   href?: string;
 }) {
   const offering = offeringForProvider(offerings, provider.id);
-  const image = offering?.images?.[0]?.url || categoryImageForText(offering?.service?.name || provider.businessName);
+  const image = offering?.images?.[0]?.url ?? null;
   const title = offeringTitle(offering, formatBusinessName(provider.businessName));
   const verified = provider.verificationStatus === 'VERIFIED' || !!provider.businessVerified;
   const adminVerified = !!provider.adminVerified;
@@ -34,14 +33,20 @@ export function MarketplaceServiceCard({
     <article className="group flex h-full min-w-[260px] max-w-[320px] flex-col overflow-hidden rounded-[20px] border border-ink-200/80 bg-surface shadow-card transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg active:scale-[0.99] sm:min-w-0 sm:max-w-none">
       <Link href={href ?? `/providers/${provider.id}`} className="block">
         <div className="relative aspect-[4/3] overflow-hidden bg-home-mist">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={image}
-            alt={title}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-          />
+          {image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={image}
+              alt={title}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-brand-50 text-brand-600">
+              <Sparkles className="h-12 w-12" aria-hidden="true" />
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-home-night/30 via-transparent to-transparent" />
           <div className="absolute left-3 top-3 flex flex-col items-start gap-1">
             {verified && (

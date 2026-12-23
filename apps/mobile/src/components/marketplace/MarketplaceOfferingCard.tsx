@@ -1,10 +1,9 @@
 import { useI18n } from '@/src/i18n';
-import { BadgeCheck, MapPin, Star } from '@/src/components/icons';
+import { BadgeCheck, MapPin, Sparkles, Star } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
-import { categoryImageForText } from '@/src/constants/marketplace';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem } from '@/src/types/api';
@@ -25,9 +24,7 @@ export function MarketplaceOfferingCard({
   const provider = offering.provider;
   const title = offering.title || offering.service?.name || t("ui.local-service");
   const category = offering.service?.category?.name || offering.service?.name || title;
-  const image = offering.images?.[0]?.url
-    ? { uri: offering.images[0].url }
-    : categoryImageForText(offering.service?.name || provider?.businessName);
+  const imageUri = offering.images?.[0]?.url ?? null;
   const providerName = provider?.businessName ? formatBusinessName(provider.businessName) : t('provider.localProfessional');
   const rating = provider?.rating;
   const city = provider?.location?.city;
@@ -45,7 +42,13 @@ export function MarketplaceOfferingCard({
       ]}
     >
       <View style={styles.imageWrap}>
-        <Image source={image} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+        {imageUri ? (
+          <Image source={{ uri: imageUri }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+        ) : (
+          <View style={[styles.image, styles.iconFallback, { backgroundColor: colors.primarySoft }]}>
+            <Sparkles size={34} color={colors.primaryDark} />
+          </View>
+        )}
         <View style={[styles.imageBadge, { backgroundColor: colors.surface }]}>
           <Text style={[typography.caption, { color: colors.primaryDark }]} numberOfLines={1}>
             {category}
@@ -109,6 +112,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.88 },
   imageWrap: { height: 128 },
   image: { width: '100%', height: '100%' },
+  iconFallback: { alignItems: 'center', justifyContent: 'center' },
   imageBadge: {
     position: 'absolute',
     left: spacing.sm,

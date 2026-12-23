@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { CalendarClock, ChevronDown, Clock, Search, X } from '@/src/components/icons';
+import { CalendarClock, ChevronDown, Clock, Search, Sparkles, X } from '@/src/components/icons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';
@@ -116,8 +116,8 @@ export function ProviderServicesCatalogue({
                   {image ? (
                     <Image source={{ uri: image }} style={styles.image} contentFit="cover" />
                   ) : (
-                    <View style={[styles.image, styles.imagePlaceholder, { backgroundColor: colors.surfaceMuted ?? colors.border }]}>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>{t('catalog.service')}</Text>
+                    <View style={[styles.image, styles.imagePlaceholder, { backgroundColor: colors.primarySoft }]}>
+                      <Sparkles size={20} color={colors.primaryDark} />
                     </View>
                   )}
                   <View style={{ flex: 1, gap: 2 }}>

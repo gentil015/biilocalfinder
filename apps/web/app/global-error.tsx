@@ -67,6 +67,9 @@ export default function GlobalError({
               >
                 <RefreshCw size={16} aria-hidden="true" /> Try again
               </button>
+              {/* A full page load on purpose: the app shell has crashed, so client
+                  navigation can't be relied on to recover. */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a
                 href="/"
                 style={{

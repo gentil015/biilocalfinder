@@ -38,6 +38,7 @@ function buildDefaults(): AiRuntimeSettings {
       assistant_chat: true, search_parse: true, request_assist: true, booking_assist: true,
       provider_description: true, provider_profile_tips: true, provider_reply: true,
       quote_draft: true, business_insights: true, translation: true, support_answer: true,
+      ai_assistant: true, ai_voice: true,
     },
     // Gemini is the primary assistant brain; the gateway falls back to Groq
     // (see AI_FALLBACK_PROVIDERS) whenever Gemini is rate-limited or failing.

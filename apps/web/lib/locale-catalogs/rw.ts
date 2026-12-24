@@ -237,6 +237,10 @@ const RW: Record<MessageKey, string> = {
   'personalization.recentlyViewedDescription':
     'Erekana ku rupapuro rw’ibanze abatanga serivisi uherutse kureba.',
 
+  'authGate.body': 'Iri rupapuro rigaragaza amakuru yawe bwite. Injira kugira urebe.',
+  'authGate.browse': 'Shakisha abatanga serivisi',
+  'authGate.signIn': 'Injira',
+  'authGate.title': 'Injira kugira ngo ukomeze',
   'auth.email': 'Imeyili',
   'auth.emailPlaceholder': 'wowe@umusosiyete.com',
   'auth.password': 'Ijambo ry’ibanga',

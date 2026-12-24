@@ -27,6 +27,7 @@ import {
 } from '@/components/booking-flow';
 import { useMoneyLabel } from '@/components/pricing';
 import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/lib/format';
+import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
 
 /** A booking is an agreement, so the price and the payment arrangement sit at
  *  the top — that is the first thing either party opens this page to check. */
@@ -34,6 +35,7 @@ export default function BookingDetailPage() {
   const { translateMessage: tr, t, formats } = useI18n();
   const money = useMoneyLabel();
   const { id } = useParams<{ id: string }>();
+  const { allowed, loading: authLoading } = useAuthGate();
   const [booking, setBooking] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,6 +43,7 @@ export default function BookingDetailPage() {
   const [reviewInfo, setReviewInfo] = useState<{ review: any; canReview: boolean } | null>(null);
 
   const load = useCallback(async () => {
+    if (!allowed) return;
     try {
       const b = await bookingsApi.getOne(id);
       setBooking(b);
@@ -55,7 +58,7 @@ export default function BookingDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [allowed, id]);
 
   useEffect(() => {
     load();
@@ -72,6 +75,17 @@ export default function BookingDetailPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (authLoading) {
+    return (
+      <main className="page-narrow py-8">
+        <AuthLoading />
+      </main>
+    );
+  }
+  if (!allowed) {
+    return <SignInRequired eyebrow={tr('Schedule')} title={tr('Booking')} />;
   }
 
   if (loading) {

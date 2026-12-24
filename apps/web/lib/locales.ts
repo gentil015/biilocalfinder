@@ -283,6 +283,10 @@ const EN = {
   'personalization.recentlyViewedDescription':
     'Show providers you’ve recently looked at on your homepage.',
 
+  'authGate.body': 'This page shows your own information. Sign in to view it.',
+  'authGate.browse': 'Browse providers',
+  'authGate.signIn': 'Sign in',
+  'authGate.title': 'Sign in to continue',
   'auth.email': 'Email address',
   'auth.emailPlaceholder': 'you@company.com',
   'auth.password': 'Password',

@@ -19,6 +19,7 @@ import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
 import { FieldLabel } from '@/components/ui/field-label';
 import { formatBusinessName, formatDisplayName } from '@/lib/format';
+import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
 
 /** Same calendar day as `d`, ignoring time of day. */
 function sameDay(a: Date, b: Date) {
@@ -218,10 +219,12 @@ export default function ConversationThreadPage() {
   const { t, locale, translateMessage: tr, formats } = useI18n();
   const { id } = useParams<{ id: string }>();
   const { user } = useSession();
+  const { allowed, loading: authLoading } = useAuthGate();
   const [messages, setMessages] = useState<any[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(true);
   const [messagesError, setMessagesError] = useState(false);
   const [conversation, setConversation] = useState<any>(null);
+  const [conversationError, setConversationError] = useState(false);
   const [body, setBody] = useState('');
   const [othersTyping, setOthersTyping] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState<UploadedMessageAttachment[]>([]);
@@ -268,6 +271,7 @@ export default function ConversationThreadPage() {
   );
 
   useEffect(() => {
+    if (!allowed) return;
     setMessagesLoading(true);
     void loadMessages().finally(() => setMessagesLoading(false));
     // Participants are the source of truth for the header: a brand-new thread
@@ -277,9 +281,10 @@ export default function ConversationThreadPage() {
       .conversation(id)
       .then((data) => {
         setConversation(data);
+        setConversationError(false);
         if (data?.serviceRequest?.id) loadNegotiation(data.serviceRequest.id);
       })
-      .catch(() => {});
+      .catch(() => setConversationError(true));
     messagingApi.markRead(id).catch(() => {});
 
     const socket = getSocket();
@@ -317,7 +322,7 @@ export default function ConversationThreadPage() {
       socket.off('typing', onTyping);
       socket.off('conversation:updated', onConversationUpdated);
     };
-  }, [id, user?.id, loadMessages]);
+  }, [allowed, id, user?.id, loadMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -536,6 +541,13 @@ export default function ConversationThreadPage() {
     return { name: name || tr('Conversation'), avatarUrl: other.avatarUrl };
   }, [conversation, messages, user?.id, tr]);
 
+  if (authLoading) {
+    return <main className="page-narrow py-8"><AuthLoading /></main>;
+  }
+  if (!allowed) {
+    return <SignInRequired eyebrow={tr('Inbox')} title={tr('Conversation')} />;
+  }
+
   return (
     <div className="mx-auto flex h-[calc(100dvh-8.5rem)] w-full max-w-3xl flex-col px-4 py-4 md:h-[calc(100dvh-4rem)]">
       <header className="mb-3 flex shrink-0 items-center gap-3">
@@ -562,6 +574,29 @@ export default function ConversationThreadPage() {
           </>
         )}
       </header>
+
+      {conversationError && (
+        <div className="alert alert-warning mb-2 shrink-0 text-xs" role="status">
+          <span className="flex-1">
+            {tr('Conversation details could not be loaded. The messages below are still current.')}
+          </span>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => {
+              messagingApi
+                .conversation(id)
+                .then((data) => {
+                  setConversation(data);
+                  setConversationError(false);
+                })
+                .catch(() => undefined);
+            }}
+          >
+            {tr('Try again')}
+          </button>
+        </div>
+      )}
 
       <div
         className="min-h-0 flex-1 space-y-5 overflow-y-auto pb-2"

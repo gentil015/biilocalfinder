@@ -7,6 +7,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { ProviderMatchingService } from './provider-matching.service';
 import { CreateServiceRequestDto } from './dto/create-service-request.dto';
+import { isAllowedLeafCategorySlug } from '../categories/allowed-categories';
 
 const REQUEST_INCLUDE = {
   service: { include: { category: true } },
@@ -121,8 +122,12 @@ export class ServiceRequestsService {
 
     if (!serviceId) throw new BadRequestException('serviceId or serviceOfferingId is required');
 
-    const service = await this.prisma.service.findUnique({ where: { id: serviceId } });
-    if (!service || !service.isActive) throw new BadRequestException('Service not found');
+    const service = await this.prisma.service.findUnique({ where: { id: serviceId }, include: { category: true } });
+    if (!service || !service.isActive || !service.category?.isActive) throw new BadRequestException('Service not found');
+    // The marketplace is limited to the core categories.
+    if (!isAllowedLeafCategorySlug(service.category.slug)) {
+      throw new BadRequestException('Requests are limited to cleaning, plumbing, electrical, painting, and events services');
+    }
 
     if (!dto.serviceOfferingId && dto.providerId) {
       const provider = await this.prisma.provider.findUnique({ where: { id: dto.providerId } });

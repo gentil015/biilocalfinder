@@ -9,8 +9,6 @@ import {
   Eye,
   EyeOff,
   LoaderCircle,
-  LockKeyhole,
-  Mail,
   ShieldCheck,
   UserRound,
   Wrench,
@@ -52,7 +50,7 @@ function toE164(dial:string, phone:string){
 }
 
 function RegisterForm() {
-  const { t } = useI18n();
+  const { t, translateMessage: tr } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: sessionLoading, login: adoptSession } = useAuth();
@@ -208,7 +206,6 @@ function RegisterForm() {
               <div>
                 <label htmlFor="firstName" className="auth-label">{t('register.firstName')}</label>
                 <div className="group relative">
-                  <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
                     id="firstName"
                     required
@@ -223,7 +220,6 @@ function RegisterForm() {
               <div>
                 <label htmlFor="lastName" className="auth-label">{t('register.lastName')}</label>
                 <div className="group relative">
-                  <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
                     id="lastName"
                     required
@@ -238,12 +234,10 @@ function RegisterForm() {
             </div>
 
             <div>
-              <label htmlFor="email" className="auth-label">{t('auth.email')}</label>
+              <label htmlFor="email" className="auth-label">{t('auth.email')} <span className="font-normal text-ink-400">{tr('(optional if you add a phone)')}</span></label>
               <div className="group relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                 <input
                   id="email"
-                  required
                   type="email"
                   inputMode="email"
                   autoComplete="email"
@@ -256,13 +250,12 @@ function RegisterForm() {
                   className="auth-input"
                 />
               </div>
-              <p className="mt-2 text-xs text-ink-400">Use your email to create your account. Phone is optional.</p>
+              <p className="mt-2 text-xs text-ink-400">{tr('Use an email address or a phone number.')}</p>
             </div>
 
             <div>
               <label htmlFor="password" className="auth-label">{t('auth.password')}</label>
               <div className="group relative">
-                <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                 <input
                   id="password"
                   required

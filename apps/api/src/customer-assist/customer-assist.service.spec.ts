@@ -37,8 +37,9 @@ function makePrisma() {
 
 function makeService(provider: CustomerAssistProvider, prisma = makePrisma()) {
   const servicesService = { findAll: jest.fn().mockResolvedValue(SERVICES) };
+  const aiConversations = { addMessage: jest.fn().mockResolvedValue(null) };
   return {
-    service: new CustomerAssistService(servicesService as any, prisma as any, provider),
+    service: new CustomerAssistService(servicesService as any, prisma as any, aiConversations as any, provider),
     prisma,
   };
 }
@@ -145,6 +146,41 @@ describe('CustomerAssistService', () => {
     expect(provider.suggest).toHaveBeenCalledWith(
       expect.objectContaining({ role: 'GUEST', context: undefined }),
     );
+  });
+
+  it('replaces ungrounded live claims in the model reply', async () => {
+    const provider = fakeProvider({
+      reply: 'Post a request and compare quotes. The provider is available now at 50000 RWF.',
+    });
+    const { service } = makeService(provider);
+
+    const result = await service.chat({ consentToProcess: true, message: 'Find a plumber' });
+
+    expect(result.reply).toMatch(/^Post a request and compare quotes\. I can't verify that live detail/);
+  });
+
+  it('keeps a live claim that is backed by the caller\'s own data', async () => {
+    const prisma = makePrisma();
+    clientContext(prisma);
+    prisma.quote.findMany.mockResolvedValue([
+      {
+        id: 'quote-1',
+        price: 50000,
+        status: 'PENDING',
+        request: { title: 'Leaking sink', service: { name: 'Plumbing' } },
+        provider: { businessName: 'Acme Plumbing' },
+        createdAt: new Date(),
+      },
+    ]);
+    const provider = fakeProvider({ reply: 'Your quote of 50000 RWF is PENDING.' });
+    const { service } = makeService(provider, prisma);
+
+    const result = await service.chat(
+      { consentToProcess: true, message: 'My quotes' },
+      { id: 'user-1', role: 'CLIENT' },
+    );
+
+    expect(result.reply).toBe('Your quote of 50000 RWF is PENDING.');
   });
 
   it('builds a pre-filled request link for a client and sanitizes every field', async () => {

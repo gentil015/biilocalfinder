@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   MailCheck,
+  MapPin,
   ShieldCheck,
   Sparkles,
   Store,
@@ -152,6 +153,7 @@ export default function AccountPage() {
         ) : (
           <>
             <Row href="/saved" label={tr('Saved providers')} icon={Heart} />
+            <Row href="/account/addresses" label={tr('Saved addresses')} icon={MapPin} />
             <Row href="/saved-searches" label={tr('Search alerts')} icon={Bookmark} />
             <Row href="/become-a-provider" label={tr('Offer your services')} icon={Store} />
           </>

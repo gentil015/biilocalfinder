@@ -1,6 +1,6 @@
 import { useI18n } from '@/src/i18n';
 import { useMutation } from '@tanstack/react-query';
-import { Send, Sparkles } from '@/src/components/icons';
+import { Send, Sparkles, Trash2 } from '@/src/components/icons';
 import { type Href, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
@@ -11,6 +11,7 @@ import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
+import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
@@ -198,6 +199,8 @@ export default function AssistantScreen() {
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [failedPrompt, setFailedPrompt] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<{ action: CustomerAssistAction; route: Href } | null>(null);
+  const [clearConfirm, setClearConfirm] = useState(false);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   // Text that has already streamed in for the reply currently being generated.
   // Null means "not streaming"; an empty string keeps the thinking indicator up.
   const [streamingText, setStreamingText] = useState<string | null>(null);
@@ -207,18 +210,40 @@ export default function AssistantScreen() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+    void parityCustomerApi.aiConversations.list()
+      .then(async ({ conversations }) => {
+        if (cancelled || conversations.length === 0) return;
+        const latest = conversations[0];
+        const detail = await parityCustomerApi.aiConversations.get(latest.id);
+        if (cancelled) return;
+        setActiveConversationId(latest.id);
+        setTurns(detail.messages
+          .filter((message) => message.role === 'user' || message.role === 'assistant')
+          .map((message) => ({ role: message.role as 'user' | 'assistant', text: message.content })));
+      })
+      .catch(() => {
+        // The screen remains usable when signed-out or temporarily offline.
+      });
+    return () => { cancelled = true; };
+  }, [ready]);
+
   const chat = useMutation({
     mutationFn: ({
       message,
       history,
       signal,
+      conversationId,
     }: {
       message: string;
       history: AssistTurn[];
       signal: AbortSignal;
+      conversationId: string | null;
     }) =>
       parityCustomerApi.customerAssistChatStream(
-        { message, history, consentToProcess: true },
+        { message, history, conversationId: conversationId ?? undefined, consentToProcess: true },
         {
           signal,
           onDelta: (delta) => {
@@ -254,7 +279,21 @@ export default function AssistantScreen() {
 
   const stop = () => abortRef.current?.abort();
 
-  const send = (text: string, retry = false) => {
+  const clearHistory = async () => {
+    try {
+      await parityCustomerApi.aiConversations.deleteAll();
+    } catch (error) {
+      setClearConfirm(false);
+      setNotice({ message: toApiError(error).message, tone: 'error' });
+      return;
+    }
+    setActiveConversationId(null);
+    setTurns([]);
+    setClearConfirm(false);
+    setNotice(null);
+  };
+
+  const send = async (text: string, retry = false) => {
     const message = text.trim();
     if (!message || chat.isPending) return;
     if (!consent) {
@@ -262,6 +301,16 @@ export default function AssistantScreen() {
       return;
     }
     const history: AssistTurn[] = turns.map((turn) => ({ role: turn.role, text: turn.text })).slice(-8);
+    let conversationId = activeConversationId;
+    if (!conversationId) {
+      try {
+        const created = await parityCustomerApi.aiConversations.create(message.slice(0, 80));
+        conversationId = created.conversation.id;
+        setActiveConversationId(conversationId);
+      } catch {
+        conversationId = null;
+      }
+    }
     if (!retry) setTurns((current) => [...current, { role: 'user', text: message }]);
     setNotice(null);
     setFailedPrompt(null);
@@ -270,7 +319,7 @@ export default function AssistantScreen() {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    chat.mutate({ message, history, signal: controller.signal });
+    chat.mutate({ message, history, signal: controller.signal, conversationId });
   };
 
   const runAction = (action: CustomerAssistAction, route: Href) => {
@@ -287,7 +336,15 @@ export default function AssistantScreen() {
           title={t("ui.bii-assistant")}
           eyebrow={t("ui.guided-help")}
           subtitle={t("ui.english-kinyarwanda-fran-ais")}
-          action={<Sparkles size={20} color={colors.primaryDark} />}
+          action={turns.length > 0 ? (
+            <IconButton
+              icon={<Trash2 size={18} />}
+              label={t("ui.clear")}
+              onPress={() => setClearConfirm(true)}
+              tone="danger"
+              size={40}
+            />
+          ) : <Sparkles size={20} color={colors.primaryDark} />}
         />
 
         <Card>
@@ -405,6 +462,14 @@ export default function AssistantScreen() {
             />
           )}
         </View>
+        <ConfirmDialog
+          visible={clearConfirm}
+          title={t("ui.clear")}
+          message={t("ui.your-saved-work-and-conversations")}
+          confirmLabel={t("ui.clear")}
+          onConfirm={() => void clearHistory()}
+          onCancel={() => setClearConfirm(false)}
+        />
         <ConfirmDialog
           visible={Boolean(pendingAction)}
           title={t("ui.confirm-this-action")}

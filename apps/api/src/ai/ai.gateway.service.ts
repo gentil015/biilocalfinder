@@ -135,6 +135,7 @@ export class AiGatewayService {
           temperature: input.temperature,
           maxTokens,
           responseFormat: input.responseFormat,
+          tools: input.tools,
           timeoutMs,
           signal: input.signal,
         });
@@ -145,6 +146,9 @@ export class AiGatewayService {
           model: out.model,
           latencyMs: Math.round(nowMs() - started),
           fallbackUsed: i > 0,
+          toolCalls: out.toolCalls ?? [],
+          inputTokens: out.inputTokens,
+          outputTokens: out.outputTokens,
           timings: {
             settingsMs: Math.round(settingsMs),
             providerMs: Math.round(providerMs),
@@ -217,6 +221,9 @@ export class AiGatewayService {
       let firstTokenMs: number | undefined;
       let text = '';
       let model = '';
+      let toolCalls: AiGenerateResult['toolCalls'] = [];
+      let inputTokens: number | undefined;
+      let outputTokens: number | undefined;
       try {
         if (adapter.stream) {
           const generator = adapter.stream({
@@ -225,6 +232,7 @@ export class AiGatewayService {
             temperature: input.temperature,
             maxTokens,
             responseFormat: input.responseFormat,
+            tools: input.tools,
             timeoutMs,
             signal: input.signal,
           });
@@ -236,6 +244,9 @@ export class AiGatewayService {
               if (step.value) {
                 text = step.value.text || text;
                 model = step.value.model || model;
+                toolCalls = step.value.toolCalls ?? toolCalls;
+                inputTokens = step.value.inputTokens ?? inputTokens;
+                outputTokens = step.value.outputTokens ?? outputTokens;
               }
               break;
             }
@@ -253,11 +264,15 @@ export class AiGatewayService {
             temperature: input.temperature,
             maxTokens,
             responseFormat: input.responseFormat,
+            tools: input.tools,
             timeoutMs,
             signal: input.signal,
           });
           text = out.text;
           model = out.model;
+          toolCalls = out.toolCalls ?? [];
+          inputTokens = out.inputTokens;
+          outputTokens = out.outputTokens;
           if (text) {
             emitted = true;
             if (firstTokenMs == null) firstTokenMs = nowMs() - started;
@@ -265,13 +280,16 @@ export class AiGatewayService {
           }
         }
 
-        if (!text) throw new Error('AI provider returned empty response');
+        if (!text && toolCalls.length === 0) throw new Error('AI provider returned empty response');
         const result: AiGenerateResult = {
           text,
           provider: adapter.name,
           model: model || this.modelFor(settings, input.task, adapter.name),
           latencyMs: Math.round(nowMs() - started),
           fallbackUsed: i > 0,
+          toolCalls,
+          inputTokens,
+          outputTokens,
           timings: {
             settingsMs: Math.round(settingsMs),
             providerMs: Math.round(nowMs() - providerStart),
@@ -283,7 +301,9 @@ export class AiGatewayService {
           ...input,
           ...result,
           status: i > 0 ? 'fallback' : 'success',
-          metadata: { firstTokenMs: result.timings?.firstTokenMs },
+          inputTokens: result.inputTokens,
+          outputTokens: result.outputTokens,
+          metadata: { firstTokenMs: result.timings?.firstTokenMs, toolCalls: result.toolCalls?.length ?? 0 },
         });
         this.logger.debug(
           `AI ${input.task} stream ${adapter.name}/${result.model} first=${result.timings?.firstTokenMs}ms provider=${result.timings?.providerMs}ms total=${result.timings?.totalMs}ms${i > 0 ? ' (fallback)' : ''}`,

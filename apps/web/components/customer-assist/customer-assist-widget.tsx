@@ -19,10 +19,15 @@ import {
   Store,
   ToggleLeft,
   UserCog,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
   aiApi,
+  isLoggedIn,
   availabilityApi,
   customerAssistApi,
   quotesApi,
@@ -64,13 +69,29 @@ const ACTION_ICONS: Record<CustomerAssistActionKind, typeof Search> = {
 const WELCOME =
   'Hello! Ask me to find a provider, explain how something works, or help with your requests and bookings. I always ask before changing anything.';
 
-export function AssistantChat() {
+/**
+ * `conversationId` null starts a new chat. Guests chat too, but nothing is
+ * stored for them.
+ */
+export function AssistantChat({
+  conversationId = null,
+  onConversationCreated,
+}: {
+  conversationId?: string | null;
+  onConversationCreated?: (id: string) => void;
+}) {
   const router = useRouter();
   const { locale, translateMessage: tr } = useI18n();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [readAloud, setReadAloud] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  // The chat already on screen: creating it must not reload it mid-answer.
+  const shownRef = useRef<string | null>(null);
   // Live text of the assistant turn currently streaming in, or null when
   // nothing is streaming. Kept separate from `turns` so an aborted or failed
   // stream never leaves a half turn in the conversation history.
@@ -91,6 +112,63 @@ export function AssistantChat() {
   // Leaving the widget cancels an in-flight provider call instead of paying
   // for a response nobody will read.
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (conversationId === shownRef.current) return;
+    abortRef.current?.abort();
+    shownRef.current = conversationId;
+    setTurns([]);
+    setError(null);
+    if (!conversationId) return;
+    let cancelled = false;
+    aiApi
+      .conversation(conversationId)
+      .then((detail) => {
+        if (cancelled) return;
+        setTurns(
+          detail.messages.flatMap((m) => (m.role === 'user' || m.role === 'assistant' ? [{ role: m.role, text: m.content }] : [])),
+        );
+      })
+      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'failed'));
+    return () => {
+      cancelled = true;
+    };
+  }, [conversationId]);
+
+  useEffect(
+    () => () => {
+      recognitionRef.current?.abort?.();
+      window.speechSynthesis?.cancel();
+    },
+    [],
+  );
+
+  function toggleListening() {
+    if (listening) return recognitionRef.current?.stop();
+    const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+    if (!Recognition) return setVoiceError('Voice input is not supported in this browser.');
+    const recognition = new Recognition();
+    recognitionRef.current = recognition;
+    recognition.lang = locale;
+    recognition.interimResults = true;
+    recognition.onresult = (event: any) =>
+      setInput(Array.from(event.results, (result: any) => result[0]?.transcript ?? '').join(' '));
+    recognition.onerror = (event: any) => {
+      if (event.error !== 'aborted') setVoiceError('We could not hear you. Allow the microphone or type instead.');
+    };
+    recognition.onend = () => setListening(false);
+    setVoiceError(null);
+    setListening(true);
+    recognition.start();
+  }
+
+  function speak(text: string) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = locale;
+    window.speechSynthesis.speak(speech);
+  }
 
   function stop() {
     abortRef.current?.abort();
@@ -116,10 +194,25 @@ export function AssistantChat() {
     setStreamingText('');
     scrollToBottom();
 
+    // Signed-in people keep their chats. If saving is not possible the answer still comes.
+    let savedId = shownRef.current;
+    if (!savedId && isLoggedIn()) {
+      try {
+        savedId = (await aiApi.createConversation(message.slice(0, 80))).conversation.id as string;
+        if (controller.signal.aborted) savedId = null;
+        else {
+          shownRef.current = savedId;
+          onConversationCreated?.(savedId);
+        }
+      } catch {
+        savedId = null;
+      }
+    }
+
     try {
       const result = await customerAssistApi.chatStream(
         message,
-        { history: history.slice(-8) },
+        { history: history.slice(-8), conversationId: savedId ?? undefined, language: locale },
         {
           signal: controller.signal,
           onDelta: (delta) => {
@@ -130,6 +223,7 @@ export function AssistantChat() {
       );
       if (!controller.signal.aborted) {
         setTurns((prev) => [...prev, { role: 'assistant', text: result.reply, result }]);
+        if (readAloud) speak(result.reply);
       }
     } catch (err) {
       if (controller.signal.aborted) {
@@ -180,7 +274,8 @@ export function AssistantChat() {
   // executed straight from model output.
   async function runAction(action: CustomerAssistAction) {
     if (action.href) {
-      go(action.href);
+      const offeringId = action.kind === 'open-offering' ? action.payload?.offeringId : undefined;
+      go(offeringId ? `${action.href}?offeringId=${encodeURIComponent(String(offeringId))}` : action.href);
       return;
     }
     if (busy) return;
@@ -292,6 +387,23 @@ export function AssistantChat() {
               </div>
             )}
 
+            {voiceError && <p className="text-xs text-danger-600" role="alert">{tr(voiceError)}</p>}
+
+            {turns.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={readAloud}
+                onClick={() => {
+                  if (readAloud) window.speechSynthesis?.cancel();
+                  setReadAloud(!readAloud);
+                }}
+                className={`btn-secondary btn-sm ${readAloud ? 'border-brand-400 text-brand-800' : ''}`}
+              >
+                {readAloud ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
+                {tr('Read answers aloud')}
+              </button>
+            )}
+
             {error && (
               <p className="text-xs text-danger-600" role="alert">
                 {tr('We could not get an answer. Check your connection and try again.')}
@@ -307,6 +419,15 @@ export function AssistantChat() {
             }}
             className="flex items-center gap-2 border-t border-ink-200 bg-surface px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3"
           >
+            <button
+              type="button"
+              onClick={toggleListening}
+              aria-pressed={listening}
+              aria-label={tr(listening ? 'Stop listening' : 'Speak')}
+              className={`icon-btn h-11 w-11 shrink-0 ${listening ? 'bg-danger-50 text-danger-700' : ''}`}
+            >
+              {listening ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
+            </button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}

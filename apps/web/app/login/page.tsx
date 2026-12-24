@@ -10,7 +10,6 @@ import {
   EyeOff,
   LoaderCircle,
   LockKeyhole,
-  Mail,
   ShieldCheck,
 } from 'lucide-react';
 import { authApi, ApiError } from '@/lib/api';
@@ -117,7 +116,6 @@ function LoginForm() {
                   Email or phone number
                 </label>
                 <div className="group relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
                     id="identifier"
                     required
@@ -145,7 +143,6 @@ function LoginForm() {
                   </Link>
                 </div>
                 <div className="group relative">
-                  <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" aria-hidden="true" />
                   <input
                     id="password"
                     required

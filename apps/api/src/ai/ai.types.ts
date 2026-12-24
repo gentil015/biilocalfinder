@@ -14,8 +14,28 @@ export type AiTask =
 export type AiProvider = 'groq' | 'gemini' | 'anthropic' | 'openai' | 'mock';
 
 export interface AiMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;
+  /** Present on an assistant turn that requested tools (multi-step loop). */
+  toolCalls?: ToolCall[];
+  /** Present on a tool-result turn so providers can pair it with its call. */
+  toolCallId?: string;
+  /** Tool name, used by providers that key function results by name. */
+  name?: string;
+}
+
+/** Provider-agnostic tool declaration (JSON Schema for the arguments). */
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+/** Normalized tool call returned by any provider. Arguments are already parsed. */
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
 }
 
 export interface AiGenerateInput {
@@ -27,6 +47,8 @@ export interface AiGenerateInput {
   temperature?: number;
   maxTokens?: number;
   responseFormat?: 'text' | 'json';
+  /** Optional tool declarations. Only the orchestrator supplies these. */
+  tools?: ToolDefinition[];
   /**
    * Hard ceiling for the provider HTTP call. The gateway picks a sensible
    * default per task, but a caller may lower it (e.g. short translations).
@@ -52,8 +74,13 @@ export interface AiGenerateResult {
   model: string;
   latencyMs: number;
   fallbackUsed: boolean;
+  /** Normalized tool calls, empty when the model did not request a tool. */
+  toolCalls?: ToolCall[];
   /** Diagnostics only; never rendered to the user. */
   timings?: AiGenerateTimings;
+  /** Token counts returned by the provider, when available. */
+  inputTokens?: number;
+  outputTokens?: number;
 }
 
 export type AiStreamEvent =
@@ -67,21 +94,32 @@ export interface AiAdapterGenerateInput {
   temperature?: number;
   maxTokens?: number;
   responseFormat?: 'text' | 'json';
+  tools?: ToolDefinition[];
   timeoutMs?: number;
   signal?: AbortSignal;
+}
+
+export interface AiAdapterGenerateResult {
+  text: string;
+  model: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  toolCalls?: ToolCall[];
 }
 
 export interface AiProviderAdapter {
   name: AiProvider;
   isConfigured(): boolean;
-  generate(
-    input: AiAdapterGenerateInput,
-  ): Promise<{ text: string; model: string; inputTokens?: number; outputTokens?: number }>;
+  generate(input: AiAdapterGenerateInput): Promise<AiAdapterGenerateResult>;
   /**
    * Optional token stream. Providers that cannot stream simply omit this and
    * the gateway falls back to a single full-text delta from `generate`.
    */
   stream?(
     input: AiAdapterGenerateInput,
-  ): AsyncGenerator<{ delta: string }, { text: string; model: string }, void>;
+  ): AsyncGenerator<
+    { delta: string },
+    { text: string; model: string; toolCalls?: ToolCall[]; inputTokens?: number; outputTokens?: number },
+    void
+  >;
 }

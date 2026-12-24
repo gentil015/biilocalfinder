@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
+import { ALLOWED_LEAF_CATEGORY_SLUGS, isAllowedLeafCategorySlug } from '../categories/allowed-categories';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { EmbeddingIndexService } from '../search/embedding/embedding-index.service';
 import { ProviderContextService } from '../providers/provider-context.service';
@@ -83,8 +84,11 @@ export class ServiceOfferingsService {
   async create(userId: string, dto: CreateOfferingDto) {
     const provider = await this.getProvider(userId);
 
-    const service = await this.prisma.service.findUnique({ where: { id: dto.serviceId } });
-    if (!service || !service.isActive) throw new BadRequestException('Service not found');
+    const service = await this.prisma.service.findUnique({ where: { id: dto.serviceId }, include: { category: true } });
+    if (!service || !service.isActive || !service.category?.isActive) throw new BadRequestException('Service not found');
+    if (!isAllowedLeafCategorySlug(service.category.slug)) {
+      throw new BadRequestException('Services can only be created under cleaning, plumbing, electrical, painting, or events');
+    }
 
     const existing = await this.prisma.serviceOffering.findUnique({
       where: { providerId_serviceId: { providerId: provider.id, serviceId: dto.serviceId } },
@@ -221,13 +225,18 @@ export class ServiceOfferingsService {
   async listPublic(query: { providerId?: string; serviceId?: string; categoryId?: string; q?: string; limit?: number } = {}) {
     const limit = Math.min(Math.max(query.limit ?? 50, 1), 100);
     const q = query.q?.trim();
+    const allowedLeafSlugs = [...ALLOWED_LEAF_CATEGORY_SLUGS];
     const items = await this.prisma.serviceOffering.findMany({
       where: {
         isActive: true,
         provider: visibleProviderFilter(),
         ...(query.providerId ? { providerId: query.providerId } : {}),
         ...(query.serviceId ? { serviceId: query.serviceId } : {}),
-        ...(query.categoryId ? { service: { categoryId: query.categoryId } } : {}),
+        service: {
+          isActive: true,
+          ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+          category: { isActive: true, slug: { in: allowedLeafSlugs } },
+        },
         ...(q
           ? {
               OR: [
@@ -278,7 +287,7 @@ export class ServiceOfferingsService {
 
   async listPublicSitemapEntries() {
     return this.prisma.serviceOffering.findMany({
-      where: { isActive: true },
+      where: { isActive: true, service: { isActive: true, category: { isActive: true, slug: { in: [...ALLOWED_LEAF_CATEGORY_SLUGS] } } } },
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
     });

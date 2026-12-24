@@ -4,7 +4,9 @@ import { ServicesService } from '../services/services.service';
 import { redactPII } from '../common/utils/pii-redaction';
 import { extractJsonObject } from '../ai/providers/http-json.util';
 import { ReplyStreamExtractor } from './reply-stream.util';
+import { GroundedReplyStream, groundReply, trustedFactsFromContext } from './reply-grounding';
 import { CustomerAssistDto } from './dto/customer-assist.dto';
+import { AiConversationsService } from '../ai/conversations/ai-conversations.service';
 import {
   CUSTOMER_ASSIST_ACCEPTING_REQUEST_STATUSES,
   CUSTOMER_ASSIST_LINK_KINDS,
@@ -111,6 +113,7 @@ interface ActionResultContext {
   language: CustomerAssistLanguage;
   catalog: CustomerAssistCatalogEntry[];
   byKey: Map<string, CustomerAssistCatalogEntry>;
+  trustedFacts: string[];
   clientRefs?: ClientRefs;
   providerRefs?: ProviderRefs;
 }
@@ -136,6 +139,7 @@ export class CustomerAssistService {
   constructor(
     private servicesService: ServicesService,
     private prisma: PrismaService,
+    private aiConversations: AiConversationsService,
     @Inject(CUSTOMER_ASSIST_PROVIDER) private provider: CustomerAssistProvider,
   ) {}
 
@@ -174,14 +178,24 @@ export class CustomerAssistService {
       context: identity.context,
     });
 
-    return this.buildResult(output, {
+    const result = await this.buildResult(output, {
       catalog,
       byKey,
       language,
       role: identity.role,
+      trustedFacts: trustedFactsFromContext(identity.context),
       clientRefs: identity.clientRefs,
       providerRefs: identity.providerRefs,
     });
+    if (user && dto.conversationId) {
+      await this.aiConversations.addMessage(user.id, dto.conversationId, { role: 'user', content: dto.message });
+      await this.aiConversations.addMessage(user.id, dto.conversationId, {
+        role: 'assistant',
+        content: result.reply,
+        uiBlocks: result,
+      });
+    }
+    return result;
   }
 
   /**
@@ -222,37 +236,25 @@ export class CustomerAssistService {
       byKey,
       language,
       role: identity.role,
+      trustedFacts: trustedFactsFromContext(identity.context),
       clientRefs: identity.clientRefs,
       providerRefs: identity.providerRefs,
     };
 
     const extractor = new ReplyStreamExtractor();
+    const emitter = new GroundedReplyStream(language, ctx.trustedFacts, onDelta, REPLY_MAX);
     let raw = '';
-    let emitted = '';
-    // Never stream more than the final bubble can hold: an over-long model
-    // answer would otherwise shrink visibly when the validated result lands.
-    let visible = 0;
-
-    const emit = (delta: string) => {
-      if (!delta) return;
-      const room = REPLY_MAX - visible;
-      if (room <= 0) return;
-      const slice = delta.slice(0, room);
-      visible += slice.length;
-      emitted += slice;
-      onDelta(slice);
-    };
 
     try {
       if (this.provider.suggestStream) {
         for await (const chunk of this.provider.suggestStream(input, signal)) {
           raw += chunk;
-          emit(extractor.push(chunk));
+          emitter.push(extractor.push(chunk));
         }
       } else {
         const output = await this.provider.suggest(input);
         raw = JSON.stringify(output);
-        emit(this.text(output.reply, REPLY_MAX));
+        emitter.push(this.text(output.reply, REPLY_MAX));
       }
     } catch (err) {
       // The client left: stop here instead of paying for a fallback call whose
@@ -261,14 +263,16 @@ export class CustomerAssistService {
       // If nothing reached the user yet, fall back to the non-streaming path
       // (a provider may not support SSE on every deployment). If partial text
       // was already shown, surface the failure rather than duplicating it.
-      if (!emitted) {
+      if (!emitter.hasReceived) {
         const output = await this.provider.suggest(input);
         raw = JSON.stringify(output);
-        emit(this.text(output.reply, REPLY_MAX));
+        emitter.push(this.text(output.reply, REPLY_MAX));
       } else {
         throw err;
       }
     }
+
+    emitter.finish();
 
     // The client left: skip result assembly (and its catalog lookups).
     if (signal?.aborted) throw new Error('Request cancelled');
@@ -279,12 +283,21 @@ export class CustomerAssistService {
     } catch {
       // The reply stream can still be useful even if the JSON was truncated;
       // keep exactly what the user already saw and drop structured extras.
-      parsed = { reply: extractor.value || emitted };
+      parsed = { reply: extractor.value };
     }
 
     // The validated result is authoritative; the stream was only the live
     // preview, so a malformed or truncated tail can never change the answer.
-    return this.buildResult(parsed, ctx);
+    const result = await this.buildResult(parsed, ctx);
+    if (user && dto.conversationId) {
+      await this.aiConversations.addMessage(user.id, dto.conversationId, { role: 'user', content: dto.message });
+      await this.aiConversations.addMessage(user.id, dto.conversationId, {
+        role: 'assistant',
+        content: result.reply,
+        uiBlocks: result,
+      });
+    }
+    return result;
   }
 
   private buildMessages(dto: CustomerAssistDto): CustomerAssistMessage[] {
@@ -628,7 +641,14 @@ export class CustomerAssistService {
     );
 
     return {
-      reply: this.cap(typeof output.reply === 'string' && output.reply.trim() ? output.reply : this.defaultReply(language), REPLY_MAX),
+      reply: this.cap(
+        groundReply(
+          typeof output.reply === 'string' && output.reply.trim() ? output.reply : this.defaultReply(language),
+          language,
+          ctx.trustedFacts,
+        ),
+        REPLY_MAX,
+      ),
       language,
       role: ctx.role,
       questions: this.validateQuestions(output.questions),

@@ -1,5 +1,6 @@
 'use client';
 
+import { loadSavedAddresses, savedAddressText, type SavedAddress } from '@/lib/saved-addresses';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -56,6 +57,8 @@ function NewServiceRequestForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  useEffect(() => setSavedAddresses(loadSavedAddresses()), []);
   const providerId = searchParams.get('providerId') ?? undefined;
   const serviceOfferingId = searchParams.get('serviceOfferingId') ?? undefined;
   const fromLogin = searchParams.get('draft') === '1';
@@ -308,6 +311,15 @@ function NewServiceRequestForm() {
             aria-describedby={errors.locationNote ? 'location-note-error' : undefined}
           />
           {errorFor('locationNote')}
+          {savedAddresses.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {savedAddresses.map((item) => (
+                <button key={item.id} type="button" className="btn-secondary btn-sm" onClick={() => update({ locationNote: savedAddressText(item).slice(0, 200) })}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <fieldset>

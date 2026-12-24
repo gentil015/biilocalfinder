@@ -17,13 +17,13 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ['business', 'productivity', 'lifestyle'],
     icons: [
       {
-        src: '/icon1.png',
+        src: '/icon-192.png',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icon2.png',
+        src: '/icon-512.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
@@ -35,11 +35,17 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'any',
       },
       {
-        src: '/apple-icon.png',
+        src: '/apple-icon-180.png',
         sizes: '180x180',
         type: 'image/png',
         purpose: 'any',
       },
+    ],
+    shortcuts: [
+      { name: 'Find a provider', short_name: 'Find', url: '/search', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+      { name: 'Help', short_name: 'Help', url: '/assistant', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+      { name: 'My jobs', short_name: 'My jobs', url: '/requests', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
+      { name: 'Messages', short_name: 'Messages', url: '/messages', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
     ],
   };
 }

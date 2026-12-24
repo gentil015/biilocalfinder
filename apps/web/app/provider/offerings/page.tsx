@@ -17,6 +17,7 @@ export default function MyServicesPage() {
   const [offerings, setOfferings] = useState<any[] | null>(null);
   const [usage, setUsage] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const [editing, setEditing] = useState<any | null>(null);
 
   const load = useCallback(() => {
@@ -26,6 +27,13 @@ export default function MyServicesPage() {
     subscriptionsApi.usage().then(setUsage).catch(() => setUsage(null));
   }, []);
   useEffect(() => load(), [load]);
+  // The assistant links here with the service it is talking about.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('offeringId');
+    if (!id || !offerings) return;
+    setHighlightId(id);
+    document.getElementById(`service-${id}`)?.scrollIntoView({ block: 'center' });
+  }, [offerings]);
 
   async function remove(offering: any) {
     const sure = await confirm({
@@ -101,7 +109,7 @@ export default function MyServicesPage() {
         {offerings?.map((offering) => {
           const name = offering.title || offering.service?.name;
           return (
-            <li key={offering.id} className="surface-card p-4 sm:flex sm:items-center sm:gap-5 sm:p-5">
+            <li key={offering.id} id={`service-${offering.id}`} className={`surface-card p-4 sm:flex sm:items-center sm:gap-5 sm:p-5 ${highlightId === offering.id ? 'ring-2 ring-brand-400' : ''}`}>
               <div className="min-w-0 flex-1">
                 <h2 className="font-bold text-ink-950">{name}</h2>
                 <p className="mt-0.5 font-semibold text-brand-700"><OfferingPriceLabel offering={offering} /></p>

@@ -77,10 +77,11 @@ export class MockCustomerAssistProvider implements CustomerAssistProvider {
   }
 
   private detectLanguage(hint: CustomerAssistLanguage, text: string): CustomerAssistLanguage {
-    const lower = text.toLowerCase();
+    // Whole words only: "ni" inside an English word is not Kinyarwanda.
+    const spaced = ` ${text.toLowerCase().replace(/[^\p{L}\p{N}’'-]+/gu, ' ')} `;
     const hits = {
-      rw: (KNOWN_WORDS.rw.filter((w) => lower.includes(w)).length),
-      fr: (KNOWN_WORDS.fr.filter((w) => lower.includes(w)).length),
+      rw: (KNOWN_WORDS.rw.filter((w) => spaced.includes(` ${w.trim()} `)).length),
+      fr: (KNOWN_WORDS.fr.filter((w) => spaced.includes(` ${w.trim()} `)).length),
     };
     if (hits.rw > hits.fr) return 'rw';
     if (hits.fr > 0) return 'fr';

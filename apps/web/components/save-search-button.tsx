@@ -2,14 +2,16 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookmarkPlus, CheckCircle2, X } from 'lucide-react';
+import { BookmarkPlus } from 'lucide-react';
 import { categoriesApi, servicesApi, savedSearchesApi, ApiError } from '@/lib/api';
 import { categoryGroups, type CategoryNode } from '@/lib/categories';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { useAuth } from '@/components/auth-provider';
-import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { useI18n } from '@/components/locale-provider';
+import { Sheet } from '@/components/ui/sheet';
 
-export function SaveSearchButton() {
+export function SaveSearchButton({ className = 'btn-secondary' }: { className?: string }) {
+  const { translateMessage: tr } = useI18n();
   const router = useRouter();
   // Auth state comes from context, not isLoggedIn(). isLoggedIn() reads
   // localStorage, which is empty on the server and populated on the client's
@@ -31,12 +33,10 @@ export function SaveSearchButton() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const titleId = useId();
   const nameId = useId();
   const categoryIdField = useId();
   const serviceIdField = useId();
   const cityId = useId();
-  const dialogRef = useDialogA11y<HTMLDivElement>(open, () => setOpen(false));
 
   useEffect(() => {
     if (open && categories.length === 0) {
@@ -55,7 +55,7 @@ export function SaveSearchButton() {
 
   const categoryOptions = useMemo<SearchableOption[]>(
     () => [
-      { value: '', label: 'Any category' },
+      { value: '', label: tr('Any category') },
       ...categoryGroups(categories).flatMap((group) =>
         group.options.map((option) => ({
           value: option.id,
@@ -64,15 +64,15 @@ export function SaveSearchButton() {
         })),
       ),
     ],
-    [categories],
+    [categories, tr],
   );
 
   const serviceOptions = useMemo<SearchableOption[]>(
     () => [
-      { value: '', label: 'Any service in this category' },
+      { value: '', label: tr('Any service in this category') },
       ...services.map((service) => ({ value: service.id, label: service.name })),
     ],
-    [services],
+    [services, tr],
   );
 
   if (loading) return null;
@@ -81,10 +81,10 @@ export function SaveSearchButton() {
       <button
         type="button"
         onClick={() => router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
-        className="btn-secondary btn-sm"
+        className={className}
       >
-        <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
-        Save search
+        <BookmarkPlus className="h-5 w-5" aria-hidden="true" />
+        {tr('Save search')}
       </button>
     );
   }
@@ -116,137 +116,91 @@ export function SaveSearchButton() {
     }
   }
 
+  function close() {
+    setOpen(false);
+    if (!done) return;
+    setDone(false);
+    setName('');
+    setCategoryId('');
+    setCity('');
+    setVerifiedOnly(false);
+  }
+
   return (
     <>
-      <button onClick={() => setOpen(true)} className="btn-secondary">
-        <BookmarkPlus className="h-4 w-4" aria-hidden="true" /> Save search
+      <button type="button" onClick={() => setOpen(true)} className={className}>
+        <BookmarkPlus className="h-5 w-5" aria-hidden="true" /> {tr('Save search')}
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 backdrop-blur-sm md:items-center md:p-4">
-          <div
-            ref={dialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl outline-none md:rounded-2xl md:p-6"
-          >
-            {done ? (
-              <div className="flex flex-col items-center py-6 text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-success-50 text-success-600">
-                  <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <p className="mt-4 text-sm font-semibold text-ink-900">Saved. We&apos;ll let you know about new matches.</p>
-                <button
-                  onClick={() => {
-                    setOpen(false);
-                    setDone(false);
-                    setName('');
-                    setCategoryId('');
-                    setCity('');
-                    setVerifiedOnly(false);
-                  }}
-                  className="btn-primary mt-6 w-full"
-                >
-                  Close
-                </button>
-              </div>
+        <Sheet
+          title={tr('Save this search')}
+          onClose={close}
+          footer={
+            done ? (
+              <button type="button" onClick={close} className="btn-primary w-full">
+                {tr('Close')}
+              </button>
             ) : (
-              <>
-                <div className="mb-5 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="eyebrow-muted">Alert me</p>
-                    <h3 id={titleId} className="card-title mt-1">
-                      Save this search
-                    </h3>
-                  </div>
-                  <button onClick={() => setOpen(false)} aria-label="Close" className="icon-btn -mr-1.5 -mt-1">
-                    <X className="h-4 w-4" />
-                  </button>
+              <button type="button" onClick={submit} disabled={busy} aria-busy={busy} className="btn-primary w-full">
+                {busy ? tr('Saving…') : tr('Save search')}
+              </button>
+            )
+          }
+        >
+          {done ? (
+            <p className="alert alert-success" role="status">
+              {tr('Saved. We will tell you when a new provider matches.')}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <p className="body-text">{tr('We will tell you when a new provider matches.')}</p>
+              <div className="field">
+                <label htmlFor={nameId} className="label">{tr('Name')}</label>
+                <input id={nameId} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('e.g. Wedding photographers in Kigali')} />
+              </div>
+              <div className="field">
+                <label htmlFor={categoryIdField} className="label">{tr('Category')}</label>
+                <SearchablePicker
+                  id={categoryIdField}
+                  options={categoryOptions}
+                  value={categoryId}
+                  onChange={setCategoryId}
+                  placeholder={tr('Any category')}
+                  searchPlaceholder={tr('Search categories…')}
+                  emptyLabel={tr('No matching category')}
+                />
+              </div>
+              {services.length > 0 && (
+                <div className="field">
+                  <label htmlFor={serviceIdField} className="label">{tr('Service')}</label>
+                  <SearchablePicker
+                    id={serviceIdField}
+                    options={serviceOptions}
+                    value={serviceId}
+                    onChange={setServiceId}
+                    placeholder={tr('Any service in this category')}
+                    searchPlaceholder={tr('Search services…')}
+                    emptyLabel={tr('No matching service')}
+                  />
                 </div>
-
-                <div className="space-y-4">
-                  <div className="field">
-                    <label htmlFor={nameId} className="label">
-                      Name this search
-                    </label>
-                    <input
-                      id={nameId}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Wedding photographers in Kigali"
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor={categoryIdField} className="label">
-                      Category
-                    </label>
-                    <SearchablePicker
-                      id={categoryIdField}
-                      options={categoryOptions}
-                      value={categoryId}
-                      onChange={setCategoryId}
-                      placeholder="Any category"
-                      searchPlaceholder="Search categories…"
-                      emptyLabel="No matching category"
-                    />
-                  </div>
-
-                  {services.length > 0 && (
-                    <div className="field">
-                      <label htmlFor={serviceIdField} className="label">
-                        Service
-                      </label>
-                      <SearchablePicker
-                        id={serviceIdField}
-                        options={serviceOptions}
-                        value={serviceId}
-                        onChange={setServiceId}
-                        placeholder="Any service in this category"
-                        searchPlaceholder="Search services…"
-                        emptyLabel="No matching service"
-                      />
-                    </div>
-                  )}
-
-                  <div className="field">
-                    <label htmlFor={cityId} className="label">
-                      City
-                    </label>
-                    <input id={cityId} value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Kigali" />
-                  </div>
-
-                  <label className="check-row">
-                    <input
-                      type="checkbox"
-                      checked={verifiedOnly}
-                      onChange={(e) => setVerifiedOnly(e.target.checked)}
-                      className="mt-0.5"
-                    />
-                    <span className="text-sm font-medium text-ink-700">Verified providers only</span>
-                  </label>
+              )}
+              <div className="field">
+                <label htmlFor={cityId} className="label">{tr('City')}</label>
+                <input id={cityId} value={city} onChange={(e) => setCity(e.target.value)} placeholder={tr('e.g. Kigali')} />
+              </div>
+              <label className="check-row">
+                <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} />
+                <span>{tr('Verified providers only')}</span>
+              </label>
+              {error && (
+                <div className="alert alert-error" role="alert">
+                  {tr(error)}
                 </div>
-
-                {error && (
-                  <div className="alert alert-error mt-4" role="alert">
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <div className="mt-6 flex gap-2">
-                  <button onClick={() => setOpen(false)} className="btn-secondary flex-1">
-                    Cancel
-                  </button>
-                  <button onClick={submit} disabled={busy} aria-busy={busy} className="btn-primary flex-1">
-                    {busy ? 'Saving…' : 'Save'}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+              )}
+            </div>
+          )}
+        </Sheet>
       )}
     </>
   );

@@ -244,7 +244,7 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
         <FieldLabel htmlFor={fileId} label={tr('Attachments')} optional />
         <label
           htmlFor={fileId}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-ink-300 bg-ink-50/60 px-4 py-4 text-sm font-semibold text-ink-600 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10"
+          className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-ink-300 bg-ink-50/60 px-4 py-4 text-sm font-semibold text-ink-600 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-600/25"
         >
           {uploading ? (
             <span

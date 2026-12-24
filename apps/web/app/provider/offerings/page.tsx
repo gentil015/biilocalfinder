@@ -181,7 +181,7 @@ function EditServiceDialog({ offering, onClose, onSaved }: { offering: any; onCl
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="edit-service-title">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-forest/60 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="edit-service-title">
       <form
         ref={ref}
         tabIndex={-1}

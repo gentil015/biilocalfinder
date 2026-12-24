@@ -6,7 +6,7 @@ Rules live in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). If work stops, continue from
 ## Status
 
 - [x] Phase 1: audit
-- [ ] Phase 2: foundation
+- [x] Phase 2: foundation
 - [ ] Phase 3: landing, search, provider profile
 - [ ] Phase 4: other client and provider screens
 - [ ] Phase 5: admin and final consistency check
@@ -131,87 +131,90 @@ Tick a route only after it has been redesigned and checked at 360, 768 and 1440p
 
 ## Shared components
 
-- [ ] `app-chrome.tsx`
+- [x] `app-chrome.tsx`
 - [ ] `at-a-glance-row.tsx`
 - [ ] `attributes/attribute-field.tsx`
 - [ ] `attributes/attribute-fields.tsx`
 - [ ] `attributes/dynamic-attribute-form.tsx`
 - [ ] `auth-provider.tsx`
-- [ ] `auth-shell.tsx`
-- [ ] `availability-badge.tsx`
-- [ ] `back-button.tsx`
+- [x] `auth-shell.tsx`
+- [x] `availability-badge.tsx`
+- [x] `back-button.tsx`
 - [ ] `booking-flow.tsx`
 - [ ] `booking-path.tsx`
-- [ ] `brand-mark.tsx`
-- [ ] `chat/chat-sheet.tsx`
+- [x] `brand-mark.tsx`
+- [x] `chat/chat-sheet.tsx`
 - [ ] `chat/composer.tsx`
 - [ ] `chat/location-sheet.tsx`
 - [ ] `chat/message-bubble.tsx`
 - [ ] `chat/price-cards.tsx`
 - [ ] `chat/voice.tsx`
-- [ ] `compare-tray.tsx`
+- [x] `compare-tray.tsx`
 - [ ] `connected-accounts.tsx`
 - [ ] `contact-verification-panel.tsx`
-- [ ] `currency-provider.tsx`
+- [x] `currency-provider.tsx`
 - [ ] `customer-assist/customer-assist-widget.tsx`
-- [ ] `favorite-button.tsx`
+- [x] `favorite-button.tsx`
 - [ ] `global-waitlist-form.tsx`
 - [ ] `google-auth-button.tsx`
-- [ ] `help-hint.tsx`
 - [ ] `home/hero-search.tsx`
 - [ ] `home/marketplace-home.tsx`
 - [ ] `interest-section.tsx`
 - [ ] `jobs-tabs.tsx`
-- [ ] `leaflet-map.tsx`
-- [ ] `locale-provider.tsx`
+- [x] `leaflet-map.tsx`
+- [x] `locale-provider.tsx`
 - [ ] `location-picker-map.tsx`
 - [ ] `marketplace/marketplace-professional-card.tsx`
 - [ ] `marketplace/provider-avatar.tsx`
-- [ ] `message-provider-button.tsx`
-- [ ] `mobile-tab-bar.tsx`
-- [ ] `notification-bell.tsx`
+- [x] `message-provider-button.tsx`
+- [x] `mobile-tab-bar.tsx`
+- [x] `notification-bell.tsx`
 - [ ] `onboarding-progress.tsx`
 - [ ] `portfolio-gallery.tsx`
 - [ ] `price-fields.tsx`
 - [ ] `pricing.tsx`
-- [ ] `provider-card-skeleton.tsx`
-- [ ] `provider-card.tsx`
+- [x] `provider-card-skeleton.tsx`
+- [x] `provider-card.tsx`
 - [ ] `provider-contact.tsx`
 - [ ] `provider-getting-started.tsx`
 - [ ] `provider-location-map.tsx`
 - [ ] `provider-profile-nav.tsx`
 - [ ] `provider-profile-view.tsx`
-- [ ] `provider-shell.tsx`
+- [x] `provider-shell.tsx`
 - [ ] `push-subscribe-button.tsx`
 - [ ] `pwa-install-prompt.tsx`
 - [ ] `quote-thread.tsx`
-- [ ] `report-button.tsx`
-- [ ] `request-journey.tsx`
+- [x] `report-button.tsx`
+- [x] `request-journey.tsx`
 - [ ] `require-admin.tsx`
 - [ ] `require-provider.tsx`
 - [ ] `review-form.tsx`
-- [ ] `save-search-button.tsx`
+- [x] `save-search-button.tsx`
 - [ ] `search-results-map.tsx`
 - [ ] `send-quote-form.tsx`
 - [ ] `serves-your-area-check.tsx`
 - [ ] `service-area-editor-map.tsx`
 - [ ] `service-form.tsx`
 - [ ] `sign-in-required.tsx`
-- [ ] `site-footer.tsx`
-- [ ] `site-header.tsx`
-- [ ] `status-badge.tsx`
-- [ ] `theme-provider.tsx`
-- [ ] `theme-toggle.tsx`
-- [ ] `ui/confirm-dialog.tsx`
+- [x] `site-footer.tsx`
+- [x] `site-header.tsx`
+- [x] `status-badge.tsx`
+- [x] `theme-provider.tsx`
+- [x] `theme-toggle.tsx`
+- [x] `ui/confirm-dialog.tsx`
 - [ ] `ui/field-label.tsx`
-- [ ] `ui/page.tsx`
-- [ ] `ui/prompt-dialog.tsx`
+- [x] `ui/page.tsx`
+- [x] `ui/prompt-dialog.tsx`
 - [ ] `ui/searchable-picker.tsx`
-- [ ] `verification-badge.tsx`
+- [x] `verification-badge.tsx`
 - [ ] `workspace-assignment.tsx`
-- [ ] `workspace-frame.tsx`
-- [ ] `workspace-switcher.tsx`
+- [x] `workspace-frame.tsx`
+- [x] `workspace-switcher.tsx`
 
 ## Reports
 
-(One short entry per phase.)
+**Phase 2, foundation.** New colours, fonts (two small self-hosted files), shape rules and the imigongo pattern; dark mode
+redone. Rebuilt: page frame, header, footer, workspace menu, login frame, sheet, dialogs, data table, status, provider card,
+job timeline, map pins, error pages. Prices now show in RWF for visitors. Login pages use the new frame.
+Checked: types, lint, production build; login, sign-up, not-found and provider home at 360 and 1440px.
+No library added. Not done yet: translations for the new texts (added at the end of each later phase).

@@ -116,7 +116,7 @@ export default function AccountReportsPage() {
 
               {report.resolution && (
                 <div className="mt-3 rounded-xl border border-ink-200 bg-ink-50/60 p-3">
-                  <p className="text-2xs font-bold uppercase tracking-wider text-ink-500">Outcome</p>
+                  <p className="text-2xs font-bold text-ink-500">Outcome</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{report.resolution}</p>
                 </div>
               )}

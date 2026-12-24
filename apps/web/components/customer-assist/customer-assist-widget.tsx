@@ -46,7 +46,7 @@ interface Turn {
 const QUICK_STARTS = [
   'I need someone to clean my house tomorrow.',
   'Find a plumber in Kigali available today.',
-  'How does BII Localfinder work?',
+  'How does BII LocalFinder work?',
 ];
 
 const ACTION_ICONS: Record<CustomerAssistActionKind, typeof Search> = {
@@ -549,7 +549,7 @@ function AssistantTurn({
 
       {services.length > 0 && (
         <div className="pl-9">
-          <p className="mb-1.5 text-2xs font-bold uppercase tracking-wider text-ink-400">
+          <p className="mb-1.5 text-2xs font-bold text-ink-400">
             Services
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -574,7 +574,7 @@ function AssistantTurn({
 
       {providers.length > 0 && (
         <div className="pl-9">
-          <p className="mb-1.5 text-2xs font-bold uppercase tracking-wider text-ink-400">
+          <p className="mb-1.5 text-2xs font-bold text-ink-400">
             Providers
           </p>
           <div className="space-y-1.5">
@@ -583,7 +583,7 @@ function AssistantTurn({
                 key={p.id}
                 type="button"
                 onClick={() => onGo(`/providers/${p.id}`)}
-                className="flex w-full items-center gap-3 rounded-xl border border-ink-200 bg-surface p-2.5 text-left shadow-sm transition hover:border-brand-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
+                className="flex w-full items-center gap-3 rounded-xl border border-ink-200 bg-surface p-2.5 text-left shadow-sm transition hover:border-brand-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25"
               >
                 {p.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -601,7 +601,7 @@ function AssistantTurn({
                   <span className="flex items-center gap-1.5 text-sm font-bold text-ink-900">
                     <span className="truncate">{p.businessName}</span>
                     {p.verified && (
-                      <span className="rounded-full bg-success-50 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-success-700">
+                      <span className="rounded-full bg-success-50 px-1.5 py-px text-2xs font-bold text-success-700">
                         Verified
                       </span>
                     )}
@@ -700,7 +700,7 @@ function ActionButton({
       className={
         primary
           ? 'inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-3.5 py-2 text-xs font-bold text-white dark:text-home-night shadow-sm transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40'
-          : 'inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-surface px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:border-brand-300 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:opacity-40'
+          : 'inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-surface px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:border-brand-300 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25 disabled:opacity-40'
       }
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />

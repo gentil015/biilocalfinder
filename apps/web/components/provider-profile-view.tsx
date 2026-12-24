@@ -58,7 +58,7 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
       <div className="mx-auto max-w-3xl space-y-8">
         <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <div className="flex min-w-0 flex-1 gap-4">
-            <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-700 font-display text-2xl font-extrabold text-white dark:text-home-night">
+            <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-700 font-display text-2xl font-bold text-white dark:text-home-night">
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -67,7 +67,7 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
               )}
             </span>
             <div className="min-w-0">
-              <h1 className="page-title text-balance">{name}</h1>
+              <h1 className="page-title">{name}</h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-600">
                 <VerificationLabel
                   status={provider.verificationStatus}

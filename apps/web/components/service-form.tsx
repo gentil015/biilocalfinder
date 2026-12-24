@@ -219,7 +219,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
                   ))}
                   {photos.length < MAX_PHOTOS && (
                     <li>
-                      <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-dashed border-ink-300 text-brand-700 focus-within:ring-4 focus-within:ring-brand-500/20">
+                      <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-dashed border-ink-300 text-brand-700 focus-within:ring-2 focus-within:ring-brand-600/25">
                         <ImagePlus className="h-6 w-6" aria-hidden="true" />
                         <span className="sr-only">{tr('Add photos')}</span>
                         <input

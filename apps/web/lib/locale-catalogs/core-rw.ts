@@ -317,7 +317,7 @@ export const CORE_COPY: Record<string, string> = {
   "Not available": "Ntibiboneka",
   "Disconnect": "Tandukanya",
   "Disconnect Google?": "Gutandukanya Google?",
-  "You can still sign in with your email and password.": "Uzakomeza kwinjira ukoresheje imeyili n’ijambo ry’ibanga.",
+  "You can still log in with your email and password.": "Uzakomeza kwinjira ukoresheje imeyili n’ijambo ry’ibanga.",
   "Enter your password to confirm.": "Andika ijambo ry’ibanga wemeze.",
   "Cancel": "Hagarika",
   "Choose on the map": "Hitamo ku ikarita",

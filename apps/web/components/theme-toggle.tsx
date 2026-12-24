@@ -80,7 +80,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
           aria-label={tr('Theme')}
           className="animate-scale-in absolute right-0 top-[calc(100%+6px)] z-50 w-44 overflow-hidden rounded-xl border border-ink-200 bg-surface p-1 shadow-lg"
         >
-          <p className="px-2.5 pb-1 pt-2 text-2xs font-bold uppercase tracking-[0.14em] text-ink-400">
+          <p className="px-2.5 pb-1 pt-2 text-2xs font-bold text-ink-400">
             {tr('Theme')}
           </p>
           {OPTIONS.map((option) => {
@@ -96,7 +96,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
                   setTheme(option.value);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-semibold transition ${
+                className={`flex w-full items-center gap-2.5 min-h-10 rounded-lg px-2.5 text-left text-sm font-medium transition ${
                   active
                     ? 'bg-brand-50 text-brand-800'
                     : 'text-ink-700 hover:bg-ink-50 hover:text-ink-950'
@@ -108,9 +108,6 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
               </button>
             );
           })}
-          <p className="border-t border-ink-100 px-2.5 pb-2 pt-2 text-2xs leading-relaxed text-ink-400">
-            {tr('System follows your device setting.')}
-          </p>
         </div>
       )}
     </div>
@@ -124,7 +121,7 @@ export function ThemeSegmentedControl({ className = '' }: { className?: string }
 
   return (
     <div className={className} role="radiogroup" aria-label={tr('Theme')}>
-      <div className="flex items-center gap-1 rounded-xl border border-ink-200 bg-ink-50/70 p-1">
+      <div className="flex items-center gap-1 rounded-lg bg-ink-100 p-1">
         {OPTIONS.map((option) => {
           const active = theme === option.value;
           const Icon = option.icon;
@@ -135,7 +132,7 @@ export function ThemeSegmentedControl({ className = '' }: { className?: string }
               role="radio"
               aria-checked={active}
               onClick={() => setTheme(option.value)}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
+              className={`flex flex-1 items-center justify-center min-h-11 gap-1.5 rounded-lg px-2 text-sm font-medium transition ${
                 active
                   ? 'bg-surface text-ink-950 shadow-xs'
                   : 'text-ink-500 hover:text-ink-800'

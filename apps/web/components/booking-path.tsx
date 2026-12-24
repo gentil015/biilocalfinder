@@ -31,7 +31,7 @@ export function BookingPath({
         {steps.map((step, i) => (
           <span key={step.title} className="inline-flex items-center gap-1.5">
             {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-ink-300" aria-hidden="true" />}
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-extrabold tabular text-brand-700 ring-1 ring-inset ring-brand-200">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-2xs font-bold tabular text-brand-700 ring-1 ring-inset ring-brand-200">
               {i + 1}
             </span>
             <span className="font-semibold text-ink-700">Step {i + 1}: {step.title}</span>
@@ -59,7 +59,7 @@ export function BookingPath({
       <ol className="mt-3 grid gap-3 sm:grid-cols-3">
         {steps.map((step, i) => (
           <li key={step.title} className="flex gap-2.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface font-display text-xs font-extrabold tabular text-brand-700 ring-1 ring-inset ring-brand-200">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface font-display text-xs font-bold tabular text-brand-700 ring-1 ring-inset ring-brand-200">
               {i + 1}
             </span>
             <div className="min-w-0">

@@ -150,7 +150,7 @@ export default function ProviderSetupPage() {
           />
         </div>
 
-        <label className="flex cursor-pointer items-center gap-4 rounded-xl focus-within:ring-4 focus-within:ring-brand-500/20">
+        <label className="flex cursor-pointer items-center gap-4 rounded-xl focus-within:ring-2 focus-within:ring-brand-600/25">
           <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-dashed border-ink-300 bg-ink-50 text-brand-700">
             {form.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element

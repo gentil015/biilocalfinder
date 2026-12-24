@@ -57,7 +57,7 @@ function buildIntro(provider: FindForMeProvider, result: FindForMeResult, latest
   const request = latest.trim().replace(/[.!?]+$/, '');
   return [
     `Hello ${provider.businessName},`,
-    `I found your services on BII Localfinder. I am looking for ${service.toLowerCase()}${place ? ` in ${place}` : ''}.`,
+    `I found your services on BII LocalFinder. I am looking for ${service.toLowerCase()}${place ? ` in ${place}` : ''}.`,
     request ? `My request: ${request}.` : '',
     'Could you share your availability and a quotation?',
   ]
@@ -267,7 +267,7 @@ function FindForMe() {
 
         {turns.length === 0 && !loading && (
           <section className="mt-8" aria-label={tr('Example requests')}>
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-400">
+            <h2 className="text-xs font-bold text-ink-400">
               {tr('Try an example')}
             </h2>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -451,7 +451,7 @@ function FindForMe() {
 
       {contact && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 p-3 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-home-forest/60 p-3 sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="contact-provider-title"

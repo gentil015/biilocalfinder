@@ -119,7 +119,7 @@ export default function AdminPersonalizationPage() {
                 <label className="label mb-0" htmlFor={`weight-${key}`}>
                   {LABELS[key] ?? key}
                 </label>
-                <span className="font-display text-sm font-extrabold tabular text-brand-700">
+                <span className="font-display text-sm font-bold tabular text-brand-700">
                   {share(value)}%
                   <span className="ml-1.5 text-xs font-medium text-ink-400">
                     raw {value.toFixed(2)}

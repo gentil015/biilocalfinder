@@ -100,10 +100,10 @@ export function ProviderQuickStart({
 
   return (
     <section className={`surface-card overflow-hidden ${className}`}>
-      <div className="border-b border-ink-900/10 bg-gradient-to-br from-brand-50 to-surface px-5 py-5">
+      <div className="border-b border-ink-900/10 bg-surface px-5 py-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="mt-1 font-display text-xl font-extrabold tracking-tight text-ink-950">
+            <h2 className="mt-1 font-display text-xl font-bold tracking-tight text-ink-950">
               {tr(allDone ? "You're ready to receive requests" : 'Finish your profile')}
             </h2>
             <p className="mt-1.5 max-w-xl text-sm text-ink-600">
@@ -113,7 +113,7 @@ export function ProviderQuickStart({
             </p>
           </div>
           <span
-            className={`shrink-0 font-display text-2xl font-extrabold tabular ${
+            className={`shrink-0 font-display text-2xl font-bold tabular ${
               allDone ? 'text-success-600' : 'text-brand-700'
             }`}
           >
@@ -122,7 +122,7 @@ export function ProviderQuickStart({
         </div>
 
         <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-surface/80 ring-1 ring-inset ring-ink-900/5"
+          className="mt-4 h-2 overflow-hidden rounded-full bg-surface ring-1 ring-inset ring-ink-900/5"
           role="progressbar"
           aria-valuenow={percent}
           aria-valuemin={0}

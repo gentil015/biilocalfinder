@@ -307,7 +307,7 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
       />
 
       {/* Mobile keeps the primary action pinned in reach at all times. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface/90 p-3 backdrop-blur-xl md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface p-3 md:hidden">
         <RequestServiceLink href={requestHref} className="btn-primary btn-lg w-full" />
       </div>
     </main>

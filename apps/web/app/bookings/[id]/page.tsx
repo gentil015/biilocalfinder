@@ -202,7 +202,7 @@ export default function BookingDetailPage() {
               <>
                 <p className="eyebrow text-brand-700">{t('pricing.priceAgreed')}</p>
                 <p className="mt-1 text-xs text-ink-500">{t('pricing.finalAmount')}</p>
-                <p className="mt-1 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
+                <p className="mt-1 font-display text-3xl font-bold tabular tracking-tight text-ink-950">
                   {money(
                     booking.agreement?.finalPrice ?? booking.agreedPrice,
                     booking.agreement?.currency ?? booking.currency,
@@ -212,7 +212,7 @@ export default function BookingDetailPage() {
             ) : (
               <>
                 <p className="eyebrow-muted">{t('booking.page.agreedPrice')}</p>
-                <p className="mt-1 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
+                <p className="mt-1 font-display text-3xl font-bold tabular tracking-tight text-ink-950">
                   {money(booking.agreedPrice, booking.currency)}
                 </p>
               </>

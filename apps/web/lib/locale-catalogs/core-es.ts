@@ -317,7 +317,7 @@ export const CORE_COPY: Record<string, string> = {
   "Not available": "No disponible",
   "Disconnect": "Desconectar",
   "Disconnect Google?": "¿Desconectar Google?",
-  "You can still sign in with your email and password.": "Podrás seguir entrando con tu correo y contraseña.",
+  "You can still log in with your email and password.": "Podrás seguir entrando con tu correo y contraseña.",
   "Enter your password to confirm.": "Escribe tu contraseña para confirmar.",
   "Cancel": "Cancelar",
   "Choose on the map": "Elegir en el mapa",

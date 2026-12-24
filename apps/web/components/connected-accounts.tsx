@@ -66,7 +66,7 @@ export function ConnectedAccounts() {
       setMessage({
         tone: 'success',
         text: status.googleEmail
-          ? `Google is now connected as ${status.googleEmail}. You can use it to sign in next time.`
+          ? `Google is now connected as ${status.googleEmail}. You can use it to log in next time.`
           : 'Google is now connected to your account.',
       });
     } catch (err) {
@@ -89,7 +89,7 @@ export function ConnectedAccounts() {
       setPassword('');
       setMessage({
         tone: 'success',
-        text: 'Google was disconnected. Use your email and password to sign in.',
+        text: 'Google was disconnected. Use your email and password to log in.',
       });
     } catch (err) {
       setMessage({
@@ -143,7 +143,7 @@ export function ConnectedAccounts() {
 
           {linked ? (
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-2xs font-bold uppercase tracking-[0.08em] text-success-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-2xs font-bold text-success-700">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {tr('Connected')}
               </span>
@@ -214,10 +214,10 @@ export function ConnectedAccounts() {
         <div className="mx-5 my-4 rounded-2xl border border-ink-200 bg-ink-25/70 p-4 sm:mx-6">
           <p className="text-sm font-semibold text-ink-900">{tr('Disconnect Google?')}</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-600">
-            {tr('You can still sign in with your email and password.')}{' '}
+            {tr('You can still log in with your email and password.')}{' '}
             {hasPassword
               ? tr('Enter your password to confirm.')
-              : tr('Set a password first, or you could not sign in.')}
+              : tr('Set a password first, or you could not log in.')}
           </p>
 
           {hasPassword ? (

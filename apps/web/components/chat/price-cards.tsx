@@ -34,7 +34,7 @@ export function PriceOfferCard({
   return (
     <div className="w-full max-w-sm rounded-2xl border border-brand-200 bg-surface p-4 shadow-xs">
       <p className="eyebrow-muted">{t('pricing.servicePriceOffer')}</p>
-      <p className="mt-1.5 font-display text-2xl font-extrabold tabular tracking-tight text-ink-950">
+      <p className="mt-1.5 font-display text-2xl font-bold tabular tracking-tight text-ink-950">
         {priceValue != null ? money(priceValue, currency) : t('pricing.priceUnavailable')}
       </p>
       <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-600">{conditions}</p>
@@ -119,7 +119,7 @@ export function PriceAgreementCard({
     <div className="w-full max-w-sm rounded-2xl border border-success-200 bg-success-50 p-4 shadow-xs">
       <p className="eyebrow-muted text-success-700">{confirmed ? t('pricing.bookingConfirmed') : t('pricing.priceAgreed')}</p>
       <p className="mt-1.5 text-xs font-semibold text-ink-500">{t('pricing.finalAmount')}</p>
-      <p className="font-display text-2xl font-extrabold tabular tracking-tight text-ink-950">
+      <p className="font-display text-2xl font-bold tabular tracking-tight text-ink-950">
         {money(agreement?.finalPrice, agreement?.currency)}
       </p>
       <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-600">

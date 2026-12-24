@@ -522,7 +522,7 @@ function SearchResults() {
             onChange={(event) => setLocationText(event.target.value)}
             placeholder="e.g. Kigali, Gasabo"
             autoComplete="address-level2"
-            className="w-full rounded-xl border border-ink-200 bg-surface py-2.5 pl-9 pr-9 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
+            className="w-full rounded-xl border border-ink-200 bg-surface py-2.5 pl-9 pr-9 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-600/25"
           />
           {locationText && (
             <button
@@ -694,7 +694,7 @@ function SearchResults() {
 
       {/* Search bar — the one control that has to work everywhere, so it sits
           above the fold and stays above it while scrolling. */}
-      <div className="sticky top-14 z-30 sm:top-16 -mx-5 mb-5 border-b border-ink-200 bg-canvas/90 px-5 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:px-2 md:shadow-xs">
+      <div className="sticky top-14 z-30 sm:top-16 -mx-5 mb-5 border-b border-ink-200 bg-canvas px-5 py-3 sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:px-2 md:shadow-xs">
         <div className="flex items-center gap-2">
           <Search className="ml-1 h-4 w-4 shrink-0 text-brand-600 md:ml-3" aria-hidden="true" />
           <input
@@ -812,7 +812,7 @@ function SearchResults() {
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortOption)}
                 aria-label={translateMessage('Sort results')}
-                className="rounded-lg border border-ink-200 bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-800 shadow-xs transition hover:border-ink-300 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
+                className="rounded-lg border border-ink-200 bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-800 shadow-xs transition hover:border-ink-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-600/25"
               >
                 {localizedSorts.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -895,7 +895,7 @@ function SearchResults() {
       {/* Mobile filters bottom sheet */}
       {filtersOpen && (
         <div
-          className="fixed inset-0 z-40 flex items-end bg-home-night/40 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 flex items-end bg-home-forest/60 lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Filters"
@@ -925,7 +925,7 @@ function SearchResults() {
       {/* Mobile map bottom sheet */}
       {mapOpen && (
         <div
-          className="fixed inset-0 z-40 flex items-end bg-home-night/40 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 flex items-end bg-home-forest/60 lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Map"
@@ -978,9 +978,9 @@ function SearchPageFallback() {
       </div>
       <div className="skeleton h-12 w-full rounded-xl" />
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="skeleton h-56 rounded-[20px]" />
-        <div className="skeleton h-56 rounded-[20px]" />
-        <div className="skeleton h-56 rounded-[20px]" />
+        <div className="skeleton h-56 rounded-2xl" />
+        <div className="skeleton h-56 rounded-2xl" />
+        <div className="skeleton h-56 rounded-2xl" />
       </div>
     </main>
   );

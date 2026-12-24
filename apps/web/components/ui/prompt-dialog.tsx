@@ -67,7 +67,7 @@ export function PromptDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/40 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-home-forest/60 sm:items-center sm:p-4"
       onClick={onCancel}
     >
       <form
@@ -78,14 +78,14 @@ export function PromptDialog({
         aria-labelledby={titleId}
         aria-describedby={body ? bodyId : undefined}
         onSubmit={submit}
-        className="animate-slide-up-sheet w-full rounded-t-3xl border border-ink-200 bg-surface p-5 shadow-2xl outline-none sm:max-w-md sm:rounded-3xl sm:p-6"
+        className="animate-slide-up-sheet w-full rounded-t-3xl bg-surface p-5 shadow-2xl outline-none sm:max-w-md sm:rounded-3xl sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id={titleId} className="font-display text-lg font-bold text-ink-950">
+        <h2 id={titleId} className="card-title">
           {title}
         </h2>
         {body && (
-          <p id={bodyId} className="mt-1.5 text-sm leading-relaxed text-ink-600">
+          <p id={bodyId} className="body-text mt-1.5">
             {body}
           </p>
         )}

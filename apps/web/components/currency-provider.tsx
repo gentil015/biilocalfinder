@@ -25,7 +25,10 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [rates, setRates] = useState<FxRates | null>(null);
   const [ratesStatus, setRatesStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
+  // Slow connections should not pay for exchange rates nobody will see.
+  const needsRates = displayCurrency !== 'RWF';
   useEffect(() => {
+    if (!needsRates) return;
     let cancelled = false;
     const ctrl = new AbortController();
     setRatesStatus('loading');
@@ -43,7 +46,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       ctrl.abort();
     };
-  }, []);
+  }, [needsRates]);
 
   const value = useMemo<CurrencyContextValue>(() => {
     // We fetch rates with USD base. To convert FROM X TO displayCurrency:

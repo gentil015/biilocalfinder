@@ -42,9 +42,9 @@ export default function AdminGrowthPage() {
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs uppercase tracking-wide text-ink-400">Events (30d)</div><div className="mt-2 text-3xl font-bold">{data?.total ?? '—'}</div></div>
-        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs uppercase tracking-wide text-ink-400">Live region</div><div className="mt-2 text-3xl font-bold">RW</div><p className="mt-1 text-xs text-ink-500">Others waitlist via LaunchRegion config</p></div>
-        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs uppercase tracking-wide text-ink-400">Flags (env)</div><div className="mt-2 text-sm text-ink-700">FEATURE_GLOBAL_REGISTRATION<br/>FEATURE_NEARBY_DISCOVERY<br/>FEATURE_GLOBAL_LANDING<br/>FEATURE_REFERRALS</div></div>
+        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs text-ink-400">Events (30d)</div><div className="mt-2 text-3xl font-bold">{data?.total ?? '—'}</div></div>
+        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs text-ink-400">Live region</div><div className="mt-2 text-3xl font-bold">RW</div><p className="mt-1 text-xs text-ink-500">Others waitlist via LaunchRegion config</p></div>
+        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs text-ink-400">Flags (env)</div><div className="mt-2 text-sm text-ink-700">FEATURE_GLOBAL_REGISTRATION<br/>FEATURE_NEARBY_DISCOVERY<br/>FEATURE_GLOBAL_LANDING<br/>FEATURE_REFERRALS</div></div>
       </div>
       <div className="rounded-2xl border border-ink-200 bg-white p-5">
         <h2 className="font-semibold">Events by name</h2>

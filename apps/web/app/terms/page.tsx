@@ -41,7 +41,7 @@ export default function TermsPage() {
 
   return (
     <main className="page-shell py-8 md:py-12">
-      <header className="overflow-hidden rounded-3xl border border-ink-200 bg-gradient-to-br from-surface via-surface to-brand-50 p-6 shadow-sm sm:p-9">
+      <header className="overflow-hidden rounded-3xl border border-ink-200 bg-surface p-6 shadow-sm sm:p-9">
         <div className="flex flex-col gap-7 md:flex-row md:items-end md:justify-between">
           <div className="max-w-3xl">
             <p className="eyebrow">{text('legal.terms.eyebrow')}</p>
@@ -74,21 +74,21 @@ export default function TermsPage() {
           <div className="flex items-start gap-3">
             <FileText className="mt-0.5 h-4 w-4 text-brand-700" aria-hidden="true" />
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">{text('legal.terms.version')}</dt>
+              <dt className="text-xs font-semibold text-ink-500">{text('legal.terms.version')}</dt>
               <dd className="mt-1 font-semibold text-ink-900">{CURRENT_TERMS_VERSION}</dd>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <CalendarDays className="mt-0.5 h-4 w-4 text-brand-700" aria-hidden="true" />
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">{text('legal.terms.effective')}</dt>
+              <dt className="text-xs font-semibold text-ink-500">{text('legal.terms.effective')}</dt>
               <dd className="mt-1 font-semibold text-ink-900">{text('legal.terms.effectiveDate')}</dd>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <CalendarDays className="mt-0.5 h-4 w-4 text-brand-700" aria-hidden="true" />
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">{text('legal.terms.updated')}</dt>
+              <dt className="text-xs font-semibold text-ink-500">{text('legal.terms.updated')}</dt>
               <dd className="mt-1 font-semibold text-ink-900">{text('legal.terms.updatedDate')}</dd>
             </div>
           </div>
@@ -136,11 +136,11 @@ export default function TermsPage() {
               className="scroll-mt-6 rounded-2xl border border-ink-200 bg-surface p-5 sm:p-7"
               aria-labelledby={`terms-heading-${number}`}
             >
-              <h2 id={`terms-heading-${number}`} className="font-display text-lg font-extrabold tracking-tight text-ink-950 sm:text-xl">
+              <h2 id={`terms-heading-${number}`} className="font-display text-lg font-bold tracking-tight text-ink-950 sm:text-xl">
                 <span className="mr-2 text-brand-700">{number}.</span>
                 {text(titleKey)}
               </h2>
-              <p className="mt-3 text-sm leading-7 text-ink-700 sm:text-[15px]">{text(bodyKey)}</p>
+              <p className="mt-3 text-sm leading-7 text-ink-700 sm:text-md">{text(bodyKey)}</p>
             </section>
           ))}
 

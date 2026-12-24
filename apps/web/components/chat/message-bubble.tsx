@@ -41,7 +41,7 @@ function MapPreview({ latitude, longitude }: { latitude: number; longitude: numb
         className="absolute h-9 w-9 fill-danger-500 text-white drop-shadow"
         style={{ left: width / 2 - 18, top: height / 2 - 34 }}
       />
-      <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-[9px] text-black">© OpenStreetMap</span>
+      <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-2xs text-black">© OpenStreetMap</span>
     </span>
   );
 }
@@ -170,7 +170,7 @@ export function MessageBubble({
 
       {translation && (
         <div className={`mt-1.5 border-t pt-1.5 ${mine ? 'border-white/25' : 'border-ink-300'} ${media ? 'px-2' : ''}`}>
-          <span className="mb-0.5 block text-2xs font-bold uppercase tracking-wider opacity-80">{tr('Translation')}</span>
+          <span className="mb-0.5 block text-2xs font-bold opacity-80">{tr('Translation')}</span>
           {translation}
         </div>
       )}

@@ -331,7 +331,7 @@ function UserBadgeRow({
           <p className="mt-0.5 truncate text-xs text-ink-500">{user.email}</p>
           {user.phone && <p className="truncate text-xs text-ink-400">{user.phone}</p>}
           <p className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-2xs font-semibold uppercase tracking-wide text-ink-400">
+            <span className="text-2xs font-semibold text-ink-400">
               User badge
             </span>
             <BadgeState badge={user.adminBadge} />
@@ -387,7 +387,7 @@ function UserBadgeRow({
                   <span className="truncate">{provider.businessName}</span>
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="text-2xs font-semibold uppercase tracking-wide text-ink-400">
+                  <span className="text-2xs font-semibold text-ink-400">
                     Provider badge
                   </span>
                   <BadgeState badge={provider.adminBadge} />

@@ -109,7 +109,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         ) : !user ? (
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link href={loginHref} className="btn-primary">
-              Sign in to accept
+              Log in to accept
             </Link>
             <Link href={registerHref} className="btn-secondary">
               Create an account
@@ -118,7 +118,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         ) : wrongAccount ? (
           <div className="mt-6">
             <div className="alert alert-warning py-3" role="alert">
-              You are signed in as {user.email}. Sign in with {invitation.email} to accept this invitation.
+              You are signed in as {user.email}. Log in with {invitation.email} to accept this invitation.
             </div>
             <Link href={loginHref} className="btn-secondary mt-4">
               Use a different account

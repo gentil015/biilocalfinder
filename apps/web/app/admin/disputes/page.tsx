@@ -175,7 +175,7 @@ export default function AdminDisputesPage() {
                     <td className="text-right">
                       <span className="block text-sm font-semibold tabular text-ink-900">
                         {d._count.messages}
-                        <span className="ml-1 text-2xs font-medium uppercase tracking-wide text-ink-400">msg</span>
+                        <span className="ml-1 text-2xs font-medium text-ink-400">msg</span>
                       </span>
                       <span className="block text-xs tabular text-ink-500">{d._count.evidence} evidence</span>
                     </td>

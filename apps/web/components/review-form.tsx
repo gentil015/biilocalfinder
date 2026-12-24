@@ -123,7 +123,7 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
                 type="button"
                 onClick={() => setPhotos((prev) => prev.filter((x) => x.storageKey !== p.storageKey))}
                 aria-label={tr('Remove')}
-                className="absolute right-0.5 top-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-home-night/70 text-white backdrop-blur transition hover:bg-home-night focus-visible:ring-white"
+                className="absolute right-0.5 top-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-home-night/70 text-white transition hover:bg-home-night focus-visible:ring-white"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -132,7 +132,7 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
           {photos.length < 5 && (
             <label
               htmlFor={fileId}
-              className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-300 bg-ink-50/60 text-ink-400 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10"
+              className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-300 bg-ink-50/60 text-ink-400 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-600/25"
             >
               {uploading ? (
                 <span

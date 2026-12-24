@@ -312,7 +312,7 @@ function ProjectCard({
               <button
                 onClick={() => removeMedia(img.id)}
                 aria-label={`${tr(img.mediaType === 'VIDEO' ? 'Remove video from' : 'Remove photo from')} ${project.title}`}
-                className="absolute inset-0 flex items-center justify-center bg-home-night/40 text-white opacity-0 transition focus:opacity-100 group-hover:opacity-100"
+                className="absolute inset-0 flex items-center justify-center bg-home-forest/60 text-white opacity-0 transition focus:opacity-100 group-hover:opacity-100"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>

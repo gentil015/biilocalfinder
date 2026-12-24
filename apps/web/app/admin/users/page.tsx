@@ -239,7 +239,7 @@ export default function AdminUsersPage() {
                               {primaryProvider.businessName}
                             </Link>
                             <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                              <span className="text-2xs uppercase tracking-wide text-ink-500">
+                              <span className="text-2xs text-ink-500">
                                 {primaryProvider.providerType ?? 'No type'}
                               </span>
                               <StatusBadge status={primaryProvider.verificationStatus} />

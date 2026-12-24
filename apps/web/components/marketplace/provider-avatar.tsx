@@ -16,7 +16,7 @@ export function ProviderAvatar({
 
   return (
     <span
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 text-white ${className}`}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-700 text-white ${className}`}
     >
       {provider.avatarUrl && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -28,7 +28,7 @@ export function ProviderAvatar({
           className="h-full w-full object-cover"
         />
       ) : (
-        <span className="font-display text-lg font-extrabold">{initials}</span>
+        <span className="font-display text-lg font-bold">{initials}</span>
       )}
     </span>
   );

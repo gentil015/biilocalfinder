@@ -67,7 +67,7 @@ export function PriceAttribute({
 }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center rounded-l-lg border border-r-0 border-ink-200 bg-ink-50 px-3 text-2xs font-bold uppercase tracking-wide text-ink-500">
+      <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center rounded-l-lg border border-r-0 border-ink-200 bg-ink-50 px-3 text-2xs font-bold text-ink-500">
         {(attribute as any).currency || 'RWF'}
       </span>
       <input

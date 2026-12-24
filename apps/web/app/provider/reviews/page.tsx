@@ -134,7 +134,7 @@ export default function ProviderReviewsPage() {
 
             {r.providerResponse ? (
               <div className="mt-3 rounded-lg border-l-2 border-brand-300 bg-brand-50/60 p-3.5 text-sm">
-                <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-brand-700">{tr("Your response")}</p>
+                <p className="mb-1 text-2xs font-bold text-brand-700">{tr("Your response")}</p>
                 <p className="wrap-anywhere leading-relaxed text-ink-700">{r.providerResponse.text}</p>
               </div>
             ) : (

@@ -84,7 +84,7 @@ export function MarketplaceHome() {
         <div className="page-shell py-9 md:py-16">
           <div className="mx-auto max-w-2xl md:text-center">
             {firstName && <p className="mb-2 text-sm font-semibold text-home-mint">{tr('Hello')}, {firstName}</p>}
-            <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white md:text-5xl">
+            <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white md:text-5xl">
               {tr('What do you need help with?')}
             </h1>
             <p className="mt-3 text-base leading-relaxed text-white/80">
@@ -122,7 +122,7 @@ export function MarketplaceHome() {
                           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700">
                             <Icon className="h-5 w-5" aria-hidden="true" />
                           </span>
-                          <span className="text-[13px] font-semibold leading-tight text-ink-900 md:text-sm">
+                          <span className="text-xs font-semibold leading-tight text-ink-900 md:text-sm">
                             {tr(category.name)}
                           </span>
                         </Link>

@@ -270,7 +270,7 @@ export function BookingProgress({
                   }`}
                 >
                   {t(text.label)}
-                  {active && <span className="ml-2 text-2xs font-bold uppercase tracking-wide text-brand-600">{t('booking.progress.current')}</span>}
+                  {active && <span className="ml-2 text-2xs font-bold text-brand-600">{t('booking.progress.current')}</span>}
                 </p>
                 <p className={`mt-0.5 text-xs leading-relaxed ${active ? 'text-ink-600' : 'text-ink-400'}`}>
                   {t(text.summary)}

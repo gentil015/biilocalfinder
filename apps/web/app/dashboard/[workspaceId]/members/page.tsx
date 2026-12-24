@@ -181,7 +181,7 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard icon={Users} label="On the roster" value={String(members.length)} sub="Everyone with access" />
-        <StatCard icon={UserCheck} label="Active" tone="success" value={String(active)} sub="Can sign in now" />
+        <StatCard icon={UserCheck} label="Active" tone="success" value={String(active)} sub="Can log in now" />
         <StatCard
           icon={Clock}
           label="Invited"

@@ -61,7 +61,7 @@ export function GoogleAuthButton({
         <div className="relative mb-5">
           <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-ink-200/80" /></div>
           <div className="relative flex justify-center">
-            <span className="bg-surface px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">or continue with</span>
+            <span className="bg-surface px-3 text-2xs font-semibold text-ink-400">or continue with</span>
           </div>
         </div>
         <div ref={googleWrapRef} className={`flex min-h-[44px] w-full justify-center ${loading ? 'pointer-events-none opacity-70' : ''}`}>
@@ -180,7 +180,7 @@ export function GoogleAuthButton({
                     return;
                   }
                   const me = await adoptSession(result as any).catch(() => null);
-                  if (!me) { onError?.('Account created, but the session could not be established. Please sign in.'); return; }
+                  if (!me) { onError?.('Account created, but the session could not be established. Please log in.'); return; }
                   setPendingOnboarding(null);
                   window.location.assign(next ?? (onboardingRole === 'PROVIDER' ? '/provider/onboarding' : homeForRole(me.role)));
                 } catch (err) {

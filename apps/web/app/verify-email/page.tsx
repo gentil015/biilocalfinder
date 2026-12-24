@@ -3,13 +3,9 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, Mail } from 'lucide-react';
 import { ApiError, contactVerificationApi } from '@/lib/api';
-import {
-  AUTH_POINTS_CLIENT,
-  AUTH_POINTS_PROVIDER,
-  AuthShell,
-} from '@/components/auth-shell';
+import { AuthShell } from '@/components/auth-shell';
+import { FormError, SubmitButton } from '@/components/auth-fields';
 import { homeForRole, useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { safeNextPath } from '@/lib/safe-next';
@@ -76,33 +72,18 @@ function VerifyEmailForm() {
 
   return (
     <AuthShell
-      eyebrow={t('verifyEmail.eyebrow')}
-      heading={t('verifyEmail.heading')}
-      footer={
+      title={t('verifyEmail.title')}
+      audience={user?.role === 'PROVIDER' ? 'provider' : 'client'}
+      subtitle={
         <>
-          {t('register.footer')}{' '}
-          <Link href="/login" className="text-link">
-            {t('register.footerAction')}
-          </Link>
+          <p>{t('verifyEmail.subtitle')}</p>
+          {user?.email && <p className="mt-1 font-semibold text-ink-950">{user.email}</p>}
         </>
       }
-      asideFooter={t('login.asideCities')}
-      points={user?.role === 'PROVIDER' ? AUTH_POINTS_PROVIDER : AUTH_POINTS_CLIENT}
     >
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-        {done ? <CheckCircle2 size={22} /> : <Mail size={22} />}
-      </div>
-      <h1 className="mt-4 font-display text-[28px] font-extrabold tracking-tight text-ink-950">
-        {t('verifyEmail.title')}
-      </h1>
-      <p className="mt-2 text-sm text-ink-500">{t('verifyEmail.subtitle')}</p>
-      {user?.email && <p className="mt-1 text-sm font-semibold text-ink-700">{user.email}</p>}
-
-      <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-4">
-        <div className="field">
-          <label htmlFor="code" className="label">
-            {t('verifyEmail.codeLabel')}
-          </label>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="code" className="auth-label">{t('verifyEmail.codeLabel')}</label>
           <input
             id="code"
             required
@@ -114,28 +95,18 @@ function VerifyEmailForm() {
             placeholder={t('verifyEmail.placeholder')}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            className="auth-input tabular"
           />
-          <p className="mt-1 text-xs text-ink-500">{t('verifyEmail.hint')}</p>
+          <p className="hint">{t('verifyEmail.hint')}</p>
         </div>
-
-        {error && (
-          <div className="alert alert-error py-3" role="alert">
-            {error}
-          </div>
-        )}
-
-        <button disabled={verifying || !/^\d{6}$/.test(code)} className="btn-primary btn-lg w-full">
-          {verifying ? t('verifyEmail.verifying') : t('verifyEmail.verify')}
-        </button>
-        <button
-          type="button"
-          disabled={sending || verifying}
-          onClick={() => void sendCode()}
-          className="btn-ghost w-full"
-        >
+        <FormError>{error}</FormError>
+        <SubmitButton busy={verifying} busyLabel={t('verifyEmail.verifying')} disabled={!/^\d{6}$/.test(code)}>
+          {t('verifyEmail.verify')}
+        </SubmitButton>
+        <button type="button" disabled={sending || verifying} onClick={() => void sendCode()} className="btn-secondary w-full">
           {sending ? t('verifyEmail.sending') : sent ? t('verifyEmail.resend') : t('verifyEmail.send')}
         </button>
-        <Link href={next} className="text-center text-sm text-ink-500 hover:text-ink-800">
+        <Link href={next} className="btn-ghost w-full">
           {t('verifyEmail.skip')}
         </Link>
       </form>

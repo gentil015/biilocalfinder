@@ -60,7 +60,7 @@ export function QuoteThread({
           <p className="eyebrow-muted">
             {viewerRole === 'CLIENT' ? quote.provider?.businessName : tr('Your offer')}
           </p>
-          <p className="mt-1.5 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
+          <p className="mt-1.5 font-display text-3xl font-bold tabular tracking-tight text-ink-950">
             {formatCurrency(quote.price, quote.currency)}
           </p>
         </div>

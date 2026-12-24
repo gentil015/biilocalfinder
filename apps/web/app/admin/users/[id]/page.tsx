@@ -299,7 +299,7 @@ function ProviderCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-lg font-extrabold tracking-tight text-ink-950">
+            <h3 className="font-display text-lg font-bold tracking-tight text-ink-950">
               {provider.businessName}
             </h3>
             <StatusBadge status={provider.verificationStatus} />

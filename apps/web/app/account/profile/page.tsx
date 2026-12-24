@@ -140,7 +140,7 @@ export default function ClientProfilePage() {
       <main className="page-workspace py-16">
         <div className="empty-state">
           <p className="text-sm font-bold text-ink-900">You are signed out</p>
-          <p className="mt-1.5 text-sm text-ink-500">Sign in to edit your profile.</p>
+          <p className="mt-1.5 text-sm text-ink-500">Log in to edit your profile.</p>
           <Link href="/login" className="btn-primary btn-sm mt-5">
             Log in
           </Link>
@@ -191,7 +191,7 @@ export default function ClientProfilePage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={form.avatarUrl} alt="" className="h-full w-full object-cover" />
                 ) : initials ? (
-                  <span className="font-display text-xl font-extrabold text-ink-700">{initials}</span>
+                  <span className="font-display text-xl font-bold text-ink-700">{initials}</span>
                 ) : (
                   <UserRound className="h-6 w-6" aria-hidden="true" />
                 )}
@@ -296,11 +296,11 @@ export default function ClientProfilePage() {
         <Panel title="Account" className="lg:sticky lg:top-6">
           <dl className="space-y-3 text-sm">
             <div>
-              <dt className="text-2xs uppercase tracking-[0.14em] text-ink-400">Email</dt>
+              <dt className="text-2xs text-ink-400">Email</dt>
               <dd className="mt-0.5 truncate font-medium text-ink-800">{profile?.user.email ?? user.email}</dd>
             </div>
             <div>
-              <dt className="text-2xs uppercase tracking-[0.14em] text-ink-400">Phone</dt>
+              <dt className="text-2xs text-ink-400">Phone</dt>
               <dd className="mt-0.5 font-medium text-ink-800">{profile?.user.phone ?? 'Not set'}</dd>
             </div>
           </dl>

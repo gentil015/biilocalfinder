@@ -102,7 +102,7 @@ export function PortfolioGallery({ projects }: { projects: PortfolioProject[] })
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute left-1.5 top-1.5 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-white backdrop-blur-sm">
+                    <span className="absolute left-1.5 top-1.5 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold text-white">
                       Before
                     </span>
                   </div>
@@ -115,7 +115,7 @@ export function PortfolioGallery({ projects }: { projects: PortfolioProject[] })
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute left-1.5 top-1.5 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-white backdrop-blur-sm">
+                    <span className="absolute left-1.5 top-1.5 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold text-white">
                       After
                     </span>
                   </div>
@@ -136,7 +136,7 @@ export function PortfolioGallery({ projects }: { projects: PortfolioProject[] })
                       preload="metadata"
                       aria-label={`${project.title} video`}
                     />
-                    <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-home-night/70 p-1 text-white backdrop-blur-sm">
+                    <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-home-night/70 p-1 text-white">
                       <Film className="h-3 w-3" aria-hidden="true" />
                     </span>
                   </div>

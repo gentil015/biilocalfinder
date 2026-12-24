@@ -21,7 +21,7 @@ export function OnboardingProgress({
           />
         ))}
       </div>
-      <p className="mt-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <p className="mt-2 text-xs font-semibold text-ink-400">
         {t('onboarding.step', { step, total })}
         {label ? ` · ${label}` : ''}
       </p>

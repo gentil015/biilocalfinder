@@ -1,6 +1,5 @@
 'use client';
 
-import { CalendarClock, CalendarX } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 
 export interface AvailabilitySummary {
@@ -11,30 +10,20 @@ export interface AvailabilitySummary {
   nextAvailableLabel: string;
 }
 
-// Used on search cards and the provider profile — spec §3:
-// "Available today" / "Available tomorrow" / "Next available: Friday".
 export function AvailabilityBadge({ availability }: { availability?: AvailabilitySummary | null }) {
-  const { t } = useI18n();
+  const { t, translateMessage: tr, formats } = useI18n();
   if (!availability) return null;
-
-  if (availability.paused || !availability.nextAvailableDate) {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-400">
-        <CalendarX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        {t('availability.notAvailable')}
-      </span>
-    );
-  }
-
-  const text = availability.availableToday
-    ? t('availability.today')
-    : availability.availableTomorrow
-      ? t('availability.tomorrow')
-      : t('availability.next', { label: availability.nextAvailableLabel });
-
+  const closed = availability.paused || !availability.nextAvailableDate;
+  const text = closed
+    ? t('availability.notAvailable')
+    : availability.availableToday
+      ? t('availability.today')
+      : availability.availableTomorrow
+        ? t('availability.tomorrow')
+        : `${tr('Next available')}: ${formats.date(availability.nextAvailableDate!)}`;
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-700">
-      <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    <span className={`inline-flex items-center gap-1.5 text-sm ${closed ? 'text-ink-500' : 'font-medium text-success-700'}`}>
+      <span className={`h-2 w-2 shrink-0 rounded-full ${closed ? 'bg-ink-300' : 'bg-success-500'}`} aria-hidden="true" />
       {text}
     </span>
   );

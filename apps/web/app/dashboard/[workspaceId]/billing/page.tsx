@@ -130,7 +130,7 @@ export default function BillingPage() {
           return (
             <li key={plan.id} className={`surface-card flex flex-col p-5 ${isCurrent ? 'ring-2 ring-brand-700' : ''}`}>
               <h2 className="font-bold text-ink-950">{tr(planName(plan.name))}</h2>
-              <p className="mt-1 font-display text-2xl font-extrabold text-ink-950">
+              <p className="mt-1 font-display text-2xl font-bold text-ink-950">
                 {isFree ? tr('Free') : formatCurrency(plan.price, plan.currency)}
                 {!isFree && <span className="ml-1 font-sans text-sm font-medium text-ink-500">/ {tr('month')}</span>}
               </p>

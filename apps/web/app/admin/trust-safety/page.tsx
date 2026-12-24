@@ -137,7 +137,7 @@ export default function TrustSafetyPage() {
   async function restrictBookings(userId: string) {
     const reason = await prompt({
       title: 'Restrict booking activity',
-      body: 'The account can still sign in and browse, but clients cannot start new bookings with restricted providers. The reason is recorded on the restriction.',
+      body: 'The account can still log in and browse, but clients cannot start new bookings with restricted providers. The reason is recorded on the restriction.',
       label: 'Reason for restricting booking activity',
       confirmLabel: 'Apply restriction',
       multiline: true,

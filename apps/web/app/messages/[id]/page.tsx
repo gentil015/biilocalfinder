@@ -384,7 +384,7 @@ function Thread({ id }: { id: string }) {
           ) : (
             days.map((day) => (
               <section key={day.items[0].id}>
-                <p className="my-3 text-center text-2xs font-bold uppercase tracking-wider text-ink-500">{day.label}</p>
+                <p className="my-3 text-center text-2xs font-bold text-ink-500">{day.label}</p>
                 <ul className="space-y-2.5">
                   {day.items.map((m) => {
                     const mine = m.senderId === user?.id;
@@ -592,7 +592,7 @@ function Thread({ id }: { id: string }) {
                 )}
                 {!!assistResult.openQuestions?.length && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                    <p className="text-xs font-bold text-ink-500">
                       {tr('Still open')}
                     </p>
                     <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
@@ -604,7 +604,7 @@ function Thread({ id }: { id: string }) {
                 )}
                 {!!assistResult.nextSteps?.length && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                    <p className="text-xs font-bold text-ink-500">
                       {tr('Next steps')}
                     </p>
                     <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
@@ -623,7 +623,7 @@ function Thread({ id }: { id: string }) {
               <div className="text-sm text-ink-800">
                 {assistResult.questions?.length ? (
                   <>
-                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                    <p className="text-xs font-bold text-ink-500">
                       {tr('You could ask')}
                     </p>
                     <ul className="mt-1 space-y-1.5">

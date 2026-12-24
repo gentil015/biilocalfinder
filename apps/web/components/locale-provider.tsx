@@ -180,7 +180,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<LocaleContextValue>(() => {
     const catalog = messagesFor(locale);
     const displayCurrency = resolveDisplayCurrency({
-      preferredCurrency: (user as any)?.displayCurrency ?? null,
+      // Prices are set and paid in RWF, so a visitor sees that. A phone set to US
+      // English is not a reason to show dollars; people who want another currency
+      // choose it in their account.
+      preferredCurrency: user ? ((user as any).displayCurrency ?? null) : 'RWF',
       userCountryCode: (user as any)?.countryCode ?? null,
       detectedCountryCode,
       fallbackCurrency: null,

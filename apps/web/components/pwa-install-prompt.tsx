@@ -146,7 +146,7 @@ export function PwaInstallPrompt() {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-home-night/40 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-home-forest/60 p-4 sm:items-center"
       onClick={dismiss}
     >
       <div

@@ -68,7 +68,7 @@ export function ServicePricePanel({ offering }: { offering: any }) {
     <div className="mt-6 rounded-xl border border-ink-200 bg-surface p-5 shadow-xs">
       <p className="eyebrow-muted">{t(label)}</p>
       {mode !== 'DISCUSS' && offering?.basePrice != null && (
-        <p className="mt-1.5 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
+        <p className="mt-1.5 font-display text-3xl font-bold tabular tracking-tight text-ink-950">
           {money(offering.basePrice, offering.currency)}
           {offering?.priceType === 'HOURLY' ? ` · ${t('pricing.perHour')}` : ''}
           {offering?.priceType === 'PER_DAY' ? ` · ${t('pricing.perDay')}` : ''}
@@ -98,7 +98,7 @@ export function ProviderPriceSummary({ amount, currency }: { amount: number | st
   const hasPrice = amount != null && Number.isFinite(Number(amount));
   return (
     <>
-      <p className="text-2xs font-bold uppercase tracking-[0.16em] text-ink-400">{t('pricing.startingPrice')}</p>
+      <p className="text-2xs font-bold text-ink-400">{t('pricing.startingPrice')}</p>
       <p className="mt-1 text-sm font-semibold text-ink-700">
         {hasPrice ? t('pricing.fromAmount', { amount: money(amount, currency) }) : t('pricing.discuss')}
       </p>

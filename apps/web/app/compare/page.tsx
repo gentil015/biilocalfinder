@@ -218,12 +218,12 @@ function CompareContent() {
             return (
               <section key={p.id} className="surface-card overflow-hidden">
                 <Link href={`/providers/${p.id}`} className="flex items-center gap-3 border-b border-ink-100 p-4">
-                  <span className="h-12 w-12 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800">
+                  <span className="h-12 w-12 overflow-hidden rounded-xl bg-brand-700">
                     {p.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img loading="lazy" decoding="async" src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <span className="flex h-full w-full items-center justify-center font-display text-base font-extrabold text-white dark:text-home-night">
+                      <span className="flex h-full w-full items-center justify-center font-display text-base font-bold text-white dark:text-home-night">
                         {initial}
                       </span>
                     )}
@@ -267,12 +267,12 @@ function CompareContent() {
                   return (
                     <th key={p.id} scope="col" className="p-4 text-center align-bottom">
                       <Link href={`/providers/${p.id}`} className="group block">
-                        <span className="mx-auto mb-2.5 block h-14 w-14 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800">
+                        <span className="mx-auto mb-2.5 block h-14 w-14 overflow-hidden rounded-xl bg-brand-700">
                           {p.avatarUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img loading="lazy" decoding="async" src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
                           ) : (
-                            <span className="flex h-full w-full items-center justify-center font-display text-lg font-extrabold text-white dark:text-home-night">
+                            <span className="flex h-full w-full items-center justify-center font-display text-lg font-bold text-white dark:text-home-night">
                               {initial}
                             </span>
                           )}

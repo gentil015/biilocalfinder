@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'BII Localfinder — trusted local service providers worldwide';
+export const alt = 'BII LocalFinder — trusted local service providers worldwide';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -16,31 +16,19 @@ export default function OpengraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '72px',
-          background: 'linear-gradient(135deg, #07130E 0%, #0B1712 48%, #123B28 100%)',
-          color: '#F7FAF8',
+          background: '#10243E',
+          color: '#FFFFFF',
           fontFamily: 'sans-serif',
           position: 'relative',
         }}
       >
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            background:
-              'linear-gradient(160deg, rgba(90, 214, 158, 0.22) 0%, rgba(11, 23, 18, 0) 52%, rgba(46, 165, 111, 0.18) 100%)',
-          }}
-        />
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, position: 'relative' }}>
           <div
             style={{
               width: 64,
               height: 64,
-              borderRadius: 18,
-              background: '#2EA56F',
+              borderRadius: 12,
+              background: '#0F5C4D',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -52,7 +40,7 @@ export default function OpengraphImage() {
             B
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: -0.5 }}>BII Localfinder</span>
+            <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: -0.5 }}>BII LocalFinder</span>
             <span style={{ fontSize: 19, color: 'rgba(247,250,248,0.62)' }}>Rwanda&apos;s local services marketplace</span>
           </div>
         </div>
@@ -70,14 +58,14 @@ export default function OpengraphImage() {
             }}
           >
             <span>Find the right professional.</span>
-            <span style={{ color: '#6FE0A8' }}>Right around you.</span>
+            <span style={{ color: '#F2A922' }}>Right around you.</span>
           </div>
           <div style={{ display: 'flex', gap: 14, fontSize: 24, color: 'rgba(247,250,248,0.72)' }}>
-            <span>Verified providers</span>
-            <span style={{ color: '#6FE0A8' }}>·</span>
-            <span>Clear quotes</span>
-            <span style={{ color: '#6FE0A8' }}>·</span>
-            <span>Book directly</span>
+            <span>Checked providers</span>
+            <span style={{ color: '#F2A922' }}>·</span>
+            <span>Prices in RWF</span>
+            <span style={{ color: '#F2A922' }}>·</span>
+            <span>Reviews from real jobs</span>
           </div>
         </div>
 

@@ -7,7 +7,6 @@ import {
   ChevronDown,
   LogOut,
   Menu,
-  X,
   HelpCircle,
   Loader2,
   Mail,
@@ -28,7 +27,8 @@ import { useAuth } from '@/components/auth-provider';
 import { NotificationBell } from '@/components/notification-bell';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useI18n } from '@/components/locale-provider';
-import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { Avatar } from '@/components/ui/avatar';
+import { Sheet } from '@/components/ui/sheet';
 
 // spec §1: "A user may own or belong to multiple workspaces and switch
 // between them without creating multiple login accounts." Today that's
@@ -220,12 +220,7 @@ export function WorkspaceSwitcher({
 }
 
 function WorkspaceAvatar({ name }: { name: string }) {
-  const initial = name.trim().charAt(0).toUpperCase() || '?';
-  return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 font-display text-sm font-extrabold text-white dark:text-home-night">
-      {initial}
-    </span>
-  );
+  return <Avatar name={name} className="h-9 w-9 text-sm" />;
 }
 
 export interface ShellNavItem {
@@ -268,7 +263,6 @@ export function WorkspaceShell({
   const { logout } = useAuth();
   const { translateMessage: tr } = useI18n();
   const [navOpen, setNavOpen] = useState(false);
-  const sheetRef = useDialogA11y<HTMLDivElement>(navOpen, () => setNavOpen(false));
 
   // The most specific match wins, so /admin/users/1 highlights Users, not Home.
   const activeHref = groups
@@ -281,13 +275,13 @@ export function WorkspaceShell({
   }, [pathname]);
 
   const rowClass =
-    'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition lg:min-h-0';
+    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-md font-medium transition-colors lg:min-h-9 lg:text-sm';
 
   const navList = (
-    <nav aria-label={navLabel} className="space-y-5">
+    <nav aria-label={navLabel} className="space-y-4">
       {groups.map((group, index) => (
         <div key={group.title ?? index}>
-          {group.title && <p className="mb-1 px-3 text-xs font-semibold text-ink-500">{group.title}</p>}
+          {group.title && <p className="mb-1 px-3 text-xs font-medium text-ink-500">{group.title}</p>}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const active = item.href === activeHref;
@@ -297,7 +291,9 @@ export function WorkspaceShell({
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={`${rowClass} ${
-                      active ? 'bg-brand-50 text-brand-800' : 'text-ink-700 hover:bg-ink-100/70 hover:text-ink-950'
+                      active
+                        ? 'bg-brand-50 font-semibold text-brand-900 shadow-[inset_3px_0_0_rgb(var(--brand-700))]'
+                        : 'text-ink-700 hover:bg-ink-100 hover:text-ink-950'
                     }`}
                   >
                     <item.icon
@@ -315,7 +311,7 @@ export function WorkspaceShell({
     </nav>
   );
 
-  const quietRow = `${rowClass} text-ink-600 hover:bg-ink-100/70 hover:text-ink-950`;
+  const quietRow = `${rowClass} text-ink-700 hover:bg-ink-100 hover:text-ink-950`;
   const shellFooter = (
     <div className="space-y-0.5 border-t border-ink-200 pt-3">
       <Link href="/account" className={quietRow}>
@@ -342,7 +338,7 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen bg-canvas lg:flex">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-ink-200/80 bg-surface/95 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-ink-200 bg-surface pl-4 pr-2 lg:hidden">
         <div className="min-w-0 flex-1">{identity}</div>
         <NotificationBell />
         {!tabs && (
@@ -351,19 +347,19 @@ export function WorkspaceShell({
             onClick={() => setNavOpen(true)}
             aria-label={tr('Open menu')}
             aria-expanded={navOpen}
-            className="icon-btn h-11 w-11 rounded-xl"
+            className="icon-btn"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
       </header>
 
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-ink-200 bg-surface p-4 lg:flex">
-        <div className="mb-4 flex items-center justify-between gap-2">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-ink-200 bg-surface p-3 lg:flex">
+        <div className="mb-3 flex items-center justify-between gap-1 pl-1">
           <BrandMark />
           <NotificationBell align="left" />
         </div>
-        <div className="mb-4 min-w-0 rounded-xl bg-ink-50 px-2.5 py-2">{identity}</div>
+        <div className="mb-4 min-w-0 border-b border-ink-200 pb-4">{identity}</div>
         <div className="min-h-0 flex-1 overflow-y-auto pb-3">{navList}</div>
         {shellFooter}
       </aside>
@@ -386,8 +382,8 @@ export function WorkspaceShell({
             aria-expanded={navOpen}
             className={tabClass(!!activeHref && !tabs.some((tab) => tab.href === activeHref))}
           >
-            <span className="flex h-7 w-12 items-center justify-center">
-              <Menu className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-7 items-center justify-center">
+              <Menu className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" />
             </span>
             {tr('Menu')}
           </button>
@@ -395,41 +391,20 @@ export function WorkspaceShell({
       )}
 
       {navOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={tr('Menu')}>
-          <button
-            type="button"
-            aria-label={tr('Close menu')}
-            className="absolute inset-0 bg-home-night/50"
-            onClick={() => setNavOpen(false)}
-          />
-          <div
-            ref={sheetRef}
-            tabIndex={-1}
-            className="absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl outline-none"
-          >
-            <div className="mb-2 flex items-center justify-between pl-3">
-              <p className="card-title">{tr('Menu')}</p>
-              <button
-                type="button"
-                onClick={() => setNavOpen(false)}
-                aria-label={tr('Close menu')}
-                className="icon-btn h-11 w-11 rounded-xl"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
+        <Sheet title={tr('Menu')} onClose={() => setNavOpen(false)} className="lg:hidden">
+          <div className="-mx-2 -mt-2">
             {navList}
             <div className="mt-4">{shellFooter}</div>
           </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );
 }
 
 export function tabClass(active: boolean) {
-  return `flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${
-    active ? 'text-brand-800' : 'text-ink-500 hover:text-ink-800'
+  return `relative flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-2xs font-medium transition-colors ${
+    active ? 'text-brand-800' : 'text-ink-600'
   }`;
 }
 
@@ -446,8 +421,9 @@ export function TabLink({
 }) {
   return (
     <Link href={href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
-      <span className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? 'bg-brand-100' : ''}`}>
-        <Icon className="h-5 w-5" aria-hidden="true" />
+      {active && <span className="absolute inset-x-3 top-0 h-[3px] rounded-b bg-brand-700" aria-hidden="true" />}
+      <span className="flex h-7 items-center justify-center">
+        <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
       </span>
       <span className="max-w-full truncate">{label}</span>
     </Link>

@@ -142,8 +142,8 @@ export default function CategoryPage() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">Category</p>
-              <h1 className="truncate font-display text-[26px] font-extrabold tracking-[-0.03em] text-ink-950 md:text-4xl">
+              <p className="text-2xs font-bold text-brand-700">Category</p>
+              <h1 className="truncate font-display text-2xl font-bold tracking-[-0.03em] text-ink-950 md:text-4xl">
                 {category.name}
               </h1>
             </div>
@@ -152,7 +152,7 @@ export default function CategoryPage() {
             </Link>
           </div>
 
-          <div className="mt-4 hidden overflow-hidden rounded-[28px] md:block">
+          <div className="mt-4 hidden overflow-hidden rounded-2xl md:block">
             <div className="relative h-44 lg:h-52">
               <Image src={category.image} alt="" fill sizes="100vw" className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-r from-home-night/75 via-home-night/35 to-transparent" />
@@ -196,7 +196,7 @@ export default function CategoryPage() {
       <section className="page-shell py-6 md:py-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-ink-950">Top Professionals</h2>
+            <h2 className="font-display text-xl font-bold tracking-tight text-ink-950">Top Professionals</h2>
             <p className="mt-1 text-sm text-ink-500">
               {loadState === 'loading'
                 ? 'Finding professionals…'
@@ -242,7 +242,7 @@ export default function CategoryPage() {
         {loadState === 'loading' && (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2, 3, 4, 5].map((item) => (
-              <div key={item} className="rounded-[28px] border border-ink-200 bg-surface p-5">
+              <div key={item} className="rounded-2xl border border-ink-200 bg-surface p-5">
                 <div className="flex gap-3">
                   <div className="skeleton h-14 w-14 rounded-2xl" />
                   <div className="flex-1 space-y-2">

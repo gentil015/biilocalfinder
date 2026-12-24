@@ -35,7 +35,7 @@ export function MarketplaceProfessionalCard({
   const description = provider.description || provider.bio;
 
   return (
-    <article className="group flex h-full min-w-[270px] max-w-[330px] flex-col rounded-[20px] border border-ink-200/80 bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg active:scale-[0.99] sm:min-w-0 sm:max-w-none">
+    <article className="group flex h-full min-w-[270px] max-w-[330px] flex-col rounded-2xl border border-ink-200/80 bg-surface p-5 shadow-card transition duration-200 hover:border-brand-200 hover:shadow-lg active:scale-[0.99] sm:min-w-0 sm:max-w-none">
       <div className="flex items-start gap-4">
         <div className="relative">
           <ProviderAvatar provider={provider} className="h-14 w-14 ring-2 ring-canvas" />
@@ -47,7 +47,7 @@ export function MarketplaceProfessionalCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <h3 className="truncate font-display text-[17px] font-bold tracking-tight text-ink-950">
+            <h3 className="truncate font-display text-h3 font-bold tracking-tight text-ink-950">
               {formatBusinessName(provider.businessName)}
             </h3>
             {adminVerified && (
@@ -83,13 +83,13 @@ export function MarketplaceProfessionalCard({
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
         <span className="text-sm font-bold tabular text-ink-950">{provider.startingPrice != null ? `From ${formatMoney(provider.startingPrice, provider.currency || displayCurrency, { maximumFractionDigits: 0 })}` : 'Contact for pricing'}</span>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm shrink-0 rounded-[12px]">
+          <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm shrink-0 rounded-lg">
             {actionLabel}
           </Link>
           {booking && (
             <Link
               href={`/requests/new?providerId=${encodeURIComponent(provider.id)}${offering?.id ? `&serviceOfferingId=${encodeURIComponent(offering.id)}` : ''}`}
-              className="btn-primary btn-sm shrink-0 rounded-[12px]"
+              className="btn-primary btn-sm shrink-0 rounded-lg"
             >
               Book Now
             </Link>

@@ -1,94 +1,43 @@
 'use client';
 
-import { BadgeCheck, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, Building2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 
-// Small, reused wherever a provider's trust signals need to show up:
-// search cards, the profile header, and the service-offering page.
-export function VerificationBadge({
-  status,
-  businessVerified,
-  adminVerified,
-  size = 'sm',
-}: {
-  status: string;
-  businessVerified?: boolean;
-  adminVerified?: boolean;
-  size?: 'sm' | 'md';
-}) {
+type Trust = { status: string; businessVerified?: boolean; adminVerified?: boolean };
+
+/** Small marks beside a name, where there is no room for words. */
+export function VerificationBadge({ status, businessVerified, adminVerified, size = 'sm' }: Trust & { size?: 'sm' | 'md' }) {
   const { t } = useI18n();
   if (status !== 'VERIFIED' && !adminVerified) return null;
-  const iconSize = size === 'md' ? 'h-5 w-5' : 'h-4 w-4';
+  const box = size === 'md' ? 'h-5 w-5' : 'h-4 w-4';
   return (
-    <span className="inline-flex shrink-0 items-center gap-0.5 align-middle">
-      {status === 'VERIFIED' && (
-        <BadgeCheck className={`${iconSize} text-brand-600`} aria-label={t('verification.verifiedProvider')} />
-      )}
-      {businessVerified && (
-        <ShieldCheck className={`${iconSize} text-brand-600`} aria-label={t('verification.businessVerified')} />
-      )}
-      {/* Admin-granted badge: deliberately shown separately from the normal
-          document verification badge so the two states stay legible. */}
-      {adminVerified && (
-        <BadgeCheck
-          className={`${iconSize} text-warning-600`}
-          aria-label={t('verification.adminVerified')}
-        />
-      )}
+    <span className="inline-flex shrink-0 items-center gap-0.5 align-middle text-brand-700">
+      {status === 'VERIFIED' && <BadgeCheck className={box} role="img" aria-label={t('verification.verifiedProvider')} />}
+      {businessVerified && <Building2 className={box} role="img" aria-label={t('verification.businessVerified')} />}
+      {/* Given by an admin, not earned with documents, so it looks different. */}
+      {adminVerified && <ShieldCheck className={`${box} text-ink-600`} role="img" aria-label={t('verification.adminVerified')} />}
     </span>
   );
 }
 
-// Text version for detail pages, e.g. under the provider's name. Verification
-// is the platform's core promise, so this uses filled pills rather than bare
-// text — the state has to be unmissable on a profile page.
-export function VerificationLabel({
-  status,
-  businessVerified,
-  adminVerified,
-}: {
-  status: string;
-  businessVerified?: boolean;
-  adminVerified?: boolean;
-}) {
+/** The same facts in words. */
+export function VerificationLabel({ status, businessVerified, adminVerified }: Trust) {
   const { t } = useI18n();
-  if (status === 'SUSPENDED') {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="badge badge-danger">
-          <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-          {t('verification.suspended')}
-        </span>
-        {adminVerified && (
-          <span className="badge badge-warning">
-            <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-            {t('verification.adminVerified')}
-          </span>
-        )}
-      </div>
-    );
-  }
-  if (status !== 'VERIFIED' && !adminVerified) return null;
+  const marks = [
+    status === 'SUSPENDED' && { key: 'suspended', icon: ShieldAlert, tone: 'text-danger-700', text: t('verification.suspended') },
+    status === 'VERIFIED' && { key: 'verified', icon: BadgeCheck, tone: 'text-brand-700', text: t('verification.verifiedProvider') },
+    status === 'VERIFIED' && businessVerified && { key: 'business', icon: Building2, tone: 'text-brand-700', text: t('verification.businessVerified') },
+    adminVerified && { key: 'admin', icon: ShieldCheck, tone: 'text-ink-700', text: t('verification.adminVerified') },
+  ].filter((mark) => !!mark);
+  if (marks.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {status === 'VERIFIED' && (
-        <span className="badge badge-brand">
-          <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-          {t('verification.verifiedProvider')}
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      {marks.map(({ key, icon: Icon, tone, text }) => (
+        <span key={key} className={`inline-flex items-center gap-1 text-sm font-semibold ${tone}`}>
+          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {text}
         </span>
-      )}
-      {businessVerified && (
-        <span className="badge badge-info">
-          <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-          {t('verification.businessVerified')}
-        </span>
-      )}
-      {adminVerified && (
-        <span className="badge badge-warning">
-          <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-          {t('verification.adminVerified')}
-        </span>
-      )}
-    </div>
+      ))}
+    </span>
   );
 }

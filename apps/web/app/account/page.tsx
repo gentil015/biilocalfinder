@@ -36,7 +36,7 @@ function Row({ href, label, value, icon: Icon }: { href: string; label: string; 
     <li>
       <Link href={href} className="flex min-h-14 items-center gap-3.5 px-4 py-2 transition hover:bg-ink-50">
         <Icon className="h-5 w-5 shrink-0 text-ink-500" aria-hidden="true" />
-        <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink-900">{label}</span>
+        <span className="min-w-0 flex-1 text-md font-semibold text-ink-900">{label}</span>
         {value && <span className="text-sm text-ink-500">{value}</span>}
         <ChevronRight className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
       </Link>
@@ -170,7 +170,7 @@ export default function AccountPage() {
           <Row href="/settings/personalization" label={tr('Recommendations')} icon={Sparkles} />
           <li className="flex min-h-14 items-center gap-3.5 px-4 py-2">
             <UserRound className="invisible h-5 w-5 shrink-0" aria-hidden="true" />
-            <label htmlFor="displayCurrency" className="flex-1 text-[15px] font-semibold text-ink-900">
+            <label htmlFor="displayCurrency" className="flex-1 text-md font-semibold text-ink-900">
               {tr('Show prices in')}
             </label>
             <select

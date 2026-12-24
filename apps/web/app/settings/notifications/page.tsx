@@ -39,7 +39,7 @@ function ChannelSwitch({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:opacity-50"
+      className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25 disabled:opacity-50"
     >
       <span
         aria-hidden="true"
@@ -218,7 +218,7 @@ export default function NotificationSettingsPage() {
                 <details className="group">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3">
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold text-ink-900">{tr(p.label)}</span>
+                      <span className="block text-md font-semibold text-ink-900">{tr(p.label)}</span>
                       <span className="block truncate text-sm text-ink-500">{active.join(', ') || tr('Off')}</span>
                     </span>
                     <ChevronDown className="h-4 w-4 shrink-0 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />

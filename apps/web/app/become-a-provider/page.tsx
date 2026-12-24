@@ -414,7 +414,7 @@ export default function ApplyToBecomeProviderPage() {
                   ) : (
                     grouped.map(([group, items]) => (
                       <div key={group}>
-                        <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-ink-400">
+                        <p className="mb-2 text-2xs font-bold text-ink-400">
                           {group}
                         </p>
                         <div className="flex flex-wrap gap-2">

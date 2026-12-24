@@ -93,7 +93,7 @@ export function GoogleAuthButton({
             await finishSignIn(result as any);
           } catch (error: any) {
             const body = error?.body;
-            if (idToken && body?.code === t("ui.google-link-required") && typeof body?.email === 'string') {
+            if (idToken && body?.code === 'GOOGLE_LINK_REQUIRED' && typeof body?.email === 'string') {
               // Keep the Google ID token only in memory for this explicit confirmation step.
               setPendingLink({ idToken, email: body.email });
               onError?.(t('auth.google.accountExistsLink'));

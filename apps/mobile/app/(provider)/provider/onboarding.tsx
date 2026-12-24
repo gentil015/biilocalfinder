@@ -184,7 +184,7 @@ export default function ProviderOnboardingScreen() {
       <AppScreenHeader
         eyebrow={t("ui.getting-started")}
         title={t("ui.provider-onboarding")}
-        subtitle={`Step: ${humanize(data?.onboardingStep ?? t("ui.type-selection"))}`}
+        subtitle={`Step: ${humanize(data?.onboardingStep ?? 'TYPE_SELECTION')}`}
         action={data?.onboardingStep === 'COMPLETED' ? <Badge label={t("booking.status.complete")} tone="success" /> : undefined}
       />
 

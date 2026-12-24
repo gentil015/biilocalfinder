@@ -323,7 +323,7 @@ export default function ProviderServicesScreen() {
             optional={!attribute.isRequired}
           />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {attribute.type === t("ui.multi-select") ? (
+            {attribute.type === 'MULTI_SELECT' ? (
               <Chip
                   label={t('provider.services.notSet')}
                 tone="neutral"

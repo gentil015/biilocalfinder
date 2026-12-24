@@ -1,9 +1,11 @@
 'use client';
 
 import { useI18n } from '@/components/locale-provider';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { ChevronDown, Paperclip, Plus, X } from 'lucide-react';
-import { ApiError, quotesApi } from '@/lib/api';
+import { ApiError, getActiveWorkspaceId, getActiveWorkspaceRole, quotesApi } from '@/lib/api';
+import { businessApi, type SavedOffer } from '@/lib/business-api';
+import { useBusinessRules } from '@/components/business/use-business';
 import { FieldLabel } from '@/components/ui/field-label';
 
 function ListEditor({
@@ -97,6 +99,53 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Saved offers fill the form; the provider still checks it before sending.
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedOffer[]>([]);
+  const [saveAs, setSaveAs] = useState('');
+  const [saveNote, setSaveNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const rules = useBusinessRules(workspaceId);
+  useEffect(() => {
+    const id = getActiveWorkspaceId();
+    setWorkspaceId(id);
+    // The form works without them, so a failure here only hides the list.
+    if (id) businessApi.savedOffers(id).then(setSaved).catch(() => setSaved([]));
+  }, []);
+  const mayManage = getActiveWorkspaceRole() !== 'MEMBER';
+
+  function fillFrom(id: string) {
+    const offer = saved.find((item) => item.id === id);
+    if (!offer) return;
+    setPrice(offer.price === null || currency !== 'RWF' ? '' : String(offer.price));
+    setEstimatedDuration(offer.estimatedDuration ?? '');
+    setDescription(offer.description ?? '');
+    setMaterials(offer.materials ?? '');
+    setIncludedItems(offer.includedItems);
+    setExcludedItems(offer.excludedItems);
+  }
+
+  async function saveForLater() {
+    if (!workspaceId) return;
+    setSaveNote(null);
+    try {
+      const offer = await businessApi.createOffer(workspaceId, {
+        name: saveAs,
+        price: currency === 'RWF' && price ? Number(price) : undefined,
+        estimatedDuration,
+        description,
+        materials,
+        includedItems,
+        excludedItems,
+      });
+      setSaved((all) => [...all, offer]);
+      setSaveAs('');
+      setSaveNote({ ok: true, text: 'Saved. Find it in Saved offers.' });
+      void rules.reload();
+    } catch (err) {
+      setSaveNote({ ok: false, text: err instanceof ApiError ? err.message : 'Could not save' });
+    }
+  }
+
   const priceId = useId();
   const durationId = useId();
   const proposedDateId = useId();
@@ -153,6 +202,16 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
         <h2 className="card-title">{tr('Send my price')}</h2>
         <p className="hint">{tr('The client compares offers and picks one. They pay you directly.')}</p>
       </div>
+
+      {saved.length > 0 && (
+        <div className="field">
+          <FieldLabel htmlFor={`${priceId}-saved`} label={tr('Start from a saved offer')} optional />
+          <select id={`${priceId}-saved`} defaultValue="" onChange={(e) => fillFrom(e.target.value)}>
+            <option value="">{tr('Choose…')}</option>
+            {saved.map((offer) => <option key={offer.id} value={offer.id}>{offer.name}</option>)}
+          </select>
+        </div>
+      )}
 
         <div className="field">
           <FieldLabel
@@ -284,6 +343,17 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
           </ul>
         )}
       </div>
+        {mayManage && rules.data && (
+          <div className="field border-t border-ink-200 pt-4">
+            <FieldLabel htmlFor={`${priceId}-name`} label={tr('Save this offer to use again')} optional />
+            <div className="flex items-start gap-2">
+              <input id={`${priceId}-name`} maxLength={80} value={saveAs} onChange={(e) => setSaveAs(e.target.value)} placeholder={tr('e.g. Standard house cleaning')} disabled={rules.full('saved_offers')} />
+              <button type="button" className="btn-secondary shrink-0" disabled={!saveAs.trim() || rules.full('saved_offers')} onClick={() => void saveForLater()}>{tr('Save')}</button>
+            </div>
+            {rules.full('saved_offers') && <p className="hint">{tr('Your plan has no room for more saved offers.')}</p>}
+            {saveNote && <p role={saveNote.ok ? 'status' : 'alert'} className={saveNote.ok ? 'hint' : 'error-text'}>{tr(saveNote.text)}</p>}
+          </div>
+        )}
         </div>
       </details>
 

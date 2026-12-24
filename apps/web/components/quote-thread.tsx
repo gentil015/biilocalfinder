@@ -5,6 +5,8 @@ import { useI18n } from '@/components/locale-provider';
 import { useId, useState } from 'react';
 import { Check, ChevronDown, Minus, Paperclip } from 'lucide-react';
 import { ApiError, quotesApi } from '@/lib/api';
+import { businessApi } from '@/lib/business-api';
+import { DownloadPdf } from '@/components/business/booking-tools';
 import { StatusBadge } from '@/components/status-badge';
 import { FieldLabel } from '@/components/ui/field-label';
 
@@ -124,6 +126,8 @@ export function QuoteThread({
             ))}
           </div>
         )}
+
+        <DownloadPdf label="Download as PDF" download={() => businessApi.quotePdf(quote.id)} />
 
         {quote.revisions?.length > 0 && (
           <div className="border-t border-ink-200 pt-4">

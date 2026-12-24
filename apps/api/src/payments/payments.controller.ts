@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { WorkspaceScoped } from '../common/workspace/workspace-scoped.decorator';
 import { PaymentsService } from './payments.service';
 import { InitializePaymentDto } from './dto/initialize-payment.dto';
 
@@ -19,6 +20,7 @@ export class PaymentsController {
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
+  @WorkspaceScoped()
   @Post('payments/initialize')
   initialize(@CurrentUser() user: { id: string }, @Body() dto: InitializePaymentDto) {
     return this.payments.initialize(user.id, dto.planId);
@@ -26,6 +28,7 @@ export class PaymentsController {
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
+  @WorkspaceScoped()
   @Post('subscriptions/renew')
   renew(@CurrentUser() user: { id: string }) {
     return this.payments.renew(user.id);
@@ -33,6 +36,7 @@ export class PaymentsController {
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
+  @WorkspaceScoped()
   @Get('payments/:id/status')
   status(@CurrentUser() user: { id: string }, @Param('id') id: string) {
     return this.payments.status(user.id, id);
@@ -40,6 +44,7 @@ export class PaymentsController {
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
+  @WorkspaceScoped()
   @Get('payments/history')
   history(@CurrentUser() user: { id: string }) {
     return this.payments.history(user.id);

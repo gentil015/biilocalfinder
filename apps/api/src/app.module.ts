@@ -45,6 +45,7 @@ import { CustomerAssistModule } from './customer-assist/customer-assist.module';
 import { FindForMeModule } from './find-for-me/find-for-me.module';
 import { TrustSafetyModule } from './trust-safety/trust-safety.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { BusinessModule } from './business/business.module';
 import { PaymentsModule } from './payments/payments.module';
 import { AiModule } from './ai/ai.module';
 
@@ -123,6 +124,7 @@ function parseRedisUrl(url: string) {
     TrustSafetyModule,
     SubscriptionsModule,
     PaymentsModule,
+    BusinessModule,
     AiModule,
   ],
   providers: [

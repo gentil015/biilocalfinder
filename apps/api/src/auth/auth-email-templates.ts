@@ -75,6 +75,35 @@ function escapeHtml(value: string): string {
 }
 
 
+export function agencyInviteEmail(to: string, agencyName: string): EmailMessage {
+  const href = `${emailWebBaseUrl()}/dashboard`;
+  return {
+    to,
+    subject: `${agencyName} wants to work with you`,
+    body: [
+      'Hi,',
+      '',
+      `${agencyName} wants to send you jobs on Bii Localfinder.`,
+      'You decide on each job, and you keep your own account and clients.',
+      '',
+      `Sign in, or create a provider account with this email address, then open "Agency jobs": ${href}`,
+      '',
+      'If you were not expecting this, you can ignore this email.',
+    ].join('\n'),
+    html: `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#f6f8f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#10243e;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;">
+      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">${escapeHtml(agencyName)} wants to work with you</h1>
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">They want to send you jobs on Bii Localfinder. You decide on each job, and you keep your own account and clients.</p>
+      <p style="margin:0 0 24px;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#0f5c4d;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:10px;font-size:15px;font-weight:600;">Open agency jobs</a></p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#3d4d5f;">Sign in, or create a provider account with this email address. If you were not expecting this, you can ignore this email.</p>
+    </div>
+  </body>
+</html>`,
+  };
+}
+
 export function workspaceInviteEmail(
   to: string,
   workspaceName: string,

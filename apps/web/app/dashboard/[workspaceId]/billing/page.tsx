@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
-import { subscriptionsApi } from '@/lib/api';
+import { Check, Minus } from 'lucide-react';
+import { subscriptionsApi, type PlanRule } from '@/lib/api';
+import { ruleLabel } from '@/lib/plan-rules';
 import { LoadingBlock, PageHeader, Panel, ErrorState } from '@/components/ui/page';
 import { useI18n } from '@/components/locale-provider';
 import { formatCurrency } from '@/lib/format';
@@ -14,10 +15,10 @@ const FEATURE_WORDS: Record<string, [string, string]> = {
   max_portfolio_videos: ['video of your work', 'videos of your work'],
 };
 
-function planFeature(key: string, value: number) {
+function planFeature(key: string, value: number, tr: (text: string) => string) {
   const words = FEATURE_WORDS[key];
   if (!words) return `${key.replaceAll('_', ' ')}: ${value}`;
-  return value === 0 ? `No ${words[1]}` : `Up to ${value} ${value === 1 ? words[0] : words[1]}`;
+  return value === 0 ? tr(`No ${words[1]}`) : `${tr('Up to')} ${value} ${tr(value === 1 ? words[0] : words[1])}`;
 }
 
 const PAYMENT_LABEL: Record<string, string> = { PENDING: 'Waiting', SUCCEEDED: 'Paid', FAILED: 'Not paid' };
@@ -89,7 +90,7 @@ export default function BillingPage() {
     <main className="page-narrow space-y-6 py-6 md:py-8">
       <PageHeader
         title={tr('Plan & billing')}
-        description={tr('Your plan sets how many services you can offer. Clients pay you directly for jobs.')}
+        description={tr('Your plan sets what you can use here. You always receive every request, and clients pay you directly.')}
       />
 
       <div className="rounded-lg bg-home-mist p-5 text-ink-800">
@@ -132,13 +133,30 @@ export default function BillingPage() {
               </p>
               <ul className="mt-4 flex-1 space-y-2 text-sm text-ink-700">
                 {(plan.entitlements as any[])
-                  ?.filter((item) => item.numericValue != null)
+                  ?.filter((item) => item.numericValue != null && !(plan.rules as PlanRule[] | undefined)?.some((rule) => rule.key === item.featureKey))
                   .map((item) => (
                     <li key={item.id} className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-hidden="true" />
-                      {planFeature(item.featureKey, item.numericValue)}
+                      {item.numericValue === 0 ? (
+                        <Minus className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
+                      ) : (
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-hidden="true" />
+                      )}
+                      {planFeature(item.featureKey, item.numericValue, tr)}
                     </li>
                   ))}
+                {(plan.rules as PlanRule[] | undefined)?.map((rule) => {
+                  const Icon = rule.allowed ? Check : Minus;
+                  return (
+                    <li key={rule.key} className={`flex gap-2 ${rule.allowed ? '' : 'text-ink-500'}`}>
+                      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${rule.allowed ? 'text-success-600' : 'text-ink-400'}`} aria-hidden="true" />
+                      <span>
+                        {!rule.allowed && <span className="sr-only">{tr('Not included')}: </span>}
+                        {tr(ruleLabel(rule.key, plan.workspaceType))}
+                        {rule.kind === 'limit' && rule.allowed && <>: <strong className="tabular font-semibold text-ink-900">{rule.limit ?? tr('No limit')}</strong></>}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
               {isCurrent && !isFree && canPayOnline ? (
                 <button type="button" disabled={!!startingPlan} onClick={() => void pay(plan.id)} className="btn-secondary mt-5">

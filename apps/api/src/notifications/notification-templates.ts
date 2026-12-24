@@ -71,6 +71,16 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Ubukode bwimuriwe', body: 'Igihe cyubukode bwawe cyarahindutse.' },
     fr: { title: 'Réservation déplacée', body: 'L’heure de votre réservation a changé.' },
   },
+  AGENCY_INVITATION: {
+    en: { title: 'An agency wants to work with you', body: '{agencyName} wants to send you jobs. Open to accept or say no.' },
+    rw: { title: 'Ikigo gishaka gukorana nawe', body: '{agencyName} irashaka kukoherereza akazi. Fungura wemere cyangwa wange.' },
+    fr: { title: 'Une agence veut travailler avec vous', body: '{agencyName} veut vous confier des travaux. Ouvrez pour accepter ou refuser.' },
+  },
+  JOB_PASSED_ON: {
+    en: { title: 'New job from {agencyName}', body: '{jobTitle}. Open to accept or say no.' },
+    rw: { title: 'Akazi gashya kavuye kuri {agencyName}', body: '{jobTitle}. Fungura wemere cyangwa wange.' },
+    fr: { title: 'Nouveau travail de {agencyName}', body: '{jobTitle}. Ouvrez pour accepter ou refuser.' },
+  },
   NEW_REVIEW: {
     en: { title: 'New review', body: '{reviewerName} left a {rating}-star review.' },
     rw: { title: 'Isuzuma rishya', body: '{reviewerName} yasize isuzuma rya {rating} nyenyeri.' },
@@ -208,6 +218,14 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
 // languages stay reviewable in one block; translateNotification falls back to
 // English when a type has not been translated yet.
 const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', Copy>>>> = {
+  AGENCY_INVITATION: {
+    sw: { title: 'Wakala anataka kufanya kazi nawe', body: '{agencyName} anataka kukutumia kazi. Fungua ukubali au ukatae.' },
+    es: { title: 'Una agencia quiere trabajar contigo', body: '{agencyName} quiere enviarte trabajos. Abre para aceptar o rechazar.' },
+  },
+  JOB_PASSED_ON: {
+    sw: { title: 'Kazi mpya kutoka {agencyName}', body: '{jobTitle}. Fungua ukubali au ukatae.' },
+    es: { title: 'Nuevo trabajo de {agencyName}', body: '{jobTitle}. Abre para aceptar o rechazar.' },
+  },
   NEW_SERVICE_REQUEST: {
     sw: { title: "Ombi jipya la huduma", body: "{clientName} sent a new {serviceName} request." },
     es: { title: "Nueva solicitud de servicio", body: "{clientName} envió una nueva solicitud {serviceName}." },

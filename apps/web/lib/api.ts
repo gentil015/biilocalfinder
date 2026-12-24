@@ -272,7 +272,7 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
 
 // Authenticated convenience wrapper — attaches the active workspace header
 // used by the API to resolve the actor's workspace role and provider scope.
-function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const workspaceId = getActiveWorkspaceId();
   if (!workspaceId) return request<T>(path, init, true);
   return request<T>(
@@ -286,6 +286,32 @@ function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
     },
     true,
   );
+}
+
+/** Saves a file made by the API (a PDF, a CSV) on this device. */
+export async function downloadFile(path: string, fileName: string): Promise<void> {
+  const workspaceId = getActiveWorkspaceId();
+  const send = () =>
+    fetch(`${API_URL}/api${path}`, {
+      credentials: 'include',
+      headers: workspaceId ? { 'x-workspace-id': workspaceId } : {},
+      cache: 'no-store',
+    });
+  let res = await send();
+  if (res.status === 401) {
+    await refreshTokens();
+    res = await send();
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(typeof body?.message === 'string' ? body.message : 'Could not download the file. Try again.', res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export interface AuthTokens {
@@ -843,6 +869,11 @@ export const adminApi = {
       method: 'PATCH',
       body: JSON.stringify(changes),
     }),
+  updatePlanRules: (id: string, rules: Record<string, number | boolean | null>) =>
+    authRequest<SubscriptionPlan>(`/subscriptions/admin/plans/${id}/rules`, {
+      method: 'PATCH',
+      body: JSON.stringify({ rules }),
+    }),
   auditLogs: (params: { search?: string; action?: string; entity?: string; page?: number }) => {
     const query = new URLSearchParams();
     if (params.search) query.set('search', params.search);
@@ -1231,6 +1262,7 @@ export interface WorkspaceMembershipSummary {
 }
 
 export interface WorkspaceMember {
+  branchId?: string | null;
   id: string;
   role: WorkspaceMemberRole;
   status: WorkspaceMemberStatus;
@@ -1346,6 +1378,15 @@ export interface SubscriptionPlan {
   features: Record<string, unknown> | null;
   isActive: boolean;
   isDefault: boolean;
+  rules?: PlanRule[];
+}
+
+/** One thing a plan allows or not. A limit of null means no limit. */
+export interface PlanRule {
+  key: string;
+  kind: 'limit' | 'switch';
+  allowed: boolean;
+  limit: number | null;
 }
 
 export interface ProviderSubscription {
@@ -1712,6 +1753,8 @@ export const bookingsApi = {
   getOne: (id: string) => authRequest<any>(`/bookings/${id}`),
   updateStatus: (id: string, status: string, note?: string) =>
     authRequest<any>(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, note }) }),
+  reschedule: (id: string, scheduledAt: string) =>
+    authRequest<any>(`/bookings/${id}/reschedule`, { method: 'PATCH', body: JSON.stringify({ scheduledAt }) }),
 };
 
 export interface CustomerAssistServiceSuggestion {

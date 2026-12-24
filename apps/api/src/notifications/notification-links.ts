@@ -34,6 +34,15 @@ export function notificationLink(
       : '/notifications';
   const fallback = { href: `${base}${fallbackPath}`, label: 'Open notifications' };
 
+  const workspaceId = str(data, 'workspaceId');
+  if (workspaceId && ['AGENCY_INVITATION', 'JOB_PASSED_ON'].includes(type)) {
+    return { href: `${base}/dashboard/${workspaceId}/agency-jobs`, label: 'Open agency jobs' };
+  }
+  if (type === 'JOB_PASSED_ON_UPDATE') {
+    if (bookingId) return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };
+    if (workspaceId) return { href: `${base}/dashboard/${workspaceId}/${str(data, 'view') ?? 'managed-providers'}`, label: 'Open' };
+  }
+
   if (conversationId && ['NEW_MESSAGE', 'DISPUTE_RESPONSE', 'MESSAGE_UNREAD_REMINDER'].includes(type)) {
     return { href: `${base}/messages/${conversationId}`, label: 'View message' };
   }

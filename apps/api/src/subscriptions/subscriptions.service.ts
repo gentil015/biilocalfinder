@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   OnModuleDestroy,
@@ -11,6 +12,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ManagePlanDto } from './dto/manage-plan.dto';
+import { FEATURE_KEYS, FeatureKey, PLAN_FEATURES, PlanForRules, PlanRule, RuleValue, rulesForPlan } from './plan-rules';
 
 type PortfolioMediaKind = 'IMAGE' | 'VIDEO';
 
@@ -91,20 +93,91 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     return subscription.plan;
   }
 
+  // --- What a plan allows (see plan-rules.ts) ---
+
+  async rulesFor(providerId: string): Promise<{ planName: string; rules: PlanRule[] }> {
+    const subscription = await this.ensureFreeSubscription(providerId);
+    const plan = await this.prisma.subscriptionPlan.findUniqueOrThrow({
+      where: { id: subscription.planId },
+      include: { entitlements: true },
+    });
+    return { planName: titleCase(plan.name), rules: rulesForPlan(plan) };
+  }
+
+  /** Throws a 403 with a sentence the provider can act on. */
+  async assertFeature(providerId: string, key: FeatureKey): Promise<void> {
+    const { planName, rules } = await this.rulesFor(providerId);
+    const rule = rules.find((item) => item.key === key);
+    if (!rule) throw new ForbiddenException('This is not available for your kind of business');
+    if (!rule.allowed) {
+      throw new ForbiddenException(`${PLAN_FEATURES[key].noun} is not in your ${planName} plan. Choose a bigger plan to use it.`);
+    }
+  }
+
+  /** `used` is how many exist now; adding one more must stay within the plan. */
+  async assertWithinLimit(providerId: string, key: FeatureKey, used: number): Promise<void> {
+    const { planName, rules } = await this.rulesFor(providerId);
+    const rule = rules.find((item) => item.key === key);
+    if (!rule) throw new ForbiddenException('This is not available for your kind of business');
+    if (rule.limit !== null && used >= rule.limit) {
+      throw new ForbiddenException(
+        `Your ${planName} plan allows ${rule.limit} ${PLAN_FEATURES[key].noun}. Choose a bigger plan to add more.`,
+      );
+    }
+  }
+
+  /** Admin: change what one plan allows. Unknown or unsuitable keys are refused. */
+  async updatePlanRules(adminId: string, planId: string, changes: Record<string, unknown>) {
+    const plan = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId }, include: { entitlements: true } });
+    if (!plan) throw new NotFoundException('Plan not found');
+    const entries = Object.entries(changes ?? {});
+    for (const [key, value] of entries) {
+      const feature = FEATURE_KEYS.includes(key as FeatureKey) ? PLAN_FEATURES[key as FeatureKey] : undefined;
+      if (!feature?.values[plan.workspaceType]) throw new BadRequestException(`${key} does not exist for this kind of provider`);
+      const valid =
+        feature.kind === 'switch'
+          ? typeof value === 'boolean'
+          : value === null || (Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 10_000);
+      if (!valid) throw new BadRequestException(`${key} has a value that is not allowed`);
+    }
+    await this.prisma.$transaction(
+      entries.map(([featureKey, raw]) => {
+        const value = raw as RuleValue;
+        const data = {
+          enabled: typeof value === 'boolean' ? value : value !== 0,
+          numericValue: typeof value === 'number' ? value : null,
+        };
+        return this.prisma.planEntitlement.upsert({
+          where: { planId_featureKey: { planId, featureKey } },
+          update: data,
+          create: { planId, featureKey, ...data },
+        });
+      }),
+    );
+    await this.auditLog.log(adminId, 'SUBSCRIPTION_PLAN_RULES_UPDATED', 'SubscriptionPlan', planId, changes);
+    return this.withRules(await this.prisma.subscriptionPlan.findUniqueOrThrow({ where: { id: planId }, include: { entitlements: true } }));
+  }
+
+  private withRules<T extends PlanForRules>(plan: T): T & { rules: PlanRule[] } {
+    return { ...plan, rules: rulesForPlan(plan) };
+  }
+
   async plans(providerType?: ProviderType) {
-    return this.prisma.subscriptionPlan.findMany({
+    const plans = await this.prisma.subscriptionPlan.findMany({
       where: { isActive: true, ...(providerType ? { workspaceType: providerType } : {}) },
       include: { entitlements: true },
       orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
     });
+    return plans.map((plan) => this.withRules(plan));
   }
 
   /** Every plan, hidden ones included, so an administrator can bring one back. */
   async allPlans() {
-    return this.prisma.subscriptionPlan.findMany({
+    const plans = await this.prisma.subscriptionPlan.findMany({
       include: { entitlements: true },
       orderBy: [{ workspaceType: 'asc' }, { displayOrder: 'asc' }],
     });
+    return plans.map((plan) => this.withRules(plan));
   }
 
   async listAdminSubscriptions(query: {
@@ -619,4 +692,9 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     const value = (features as Record<string, unknown>)[featureKey];
     return value === true || value === 'advanced' || value === 'boosted' || value === 'priority';
   }
+}
+
+/** Plans are stored in capitals ("STANDARD"). */
+function titleCase(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }

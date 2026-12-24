@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, type PlanChanges, type SubscriptionPlan } from '@/lib/api';
+import { ruleLabel } from '@/lib/plan-rules';
 import { formatCurrency } from '@/lib/format';
 import { LoadingBlock, PageHeader, ErrorState } from '@/components/ui/page';
 
@@ -77,6 +78,7 @@ function PlanForm({ plan, onSaved }: { plan: SubscriptionPlan; onSaved: (plan: S
     Object.fromEntries(LIMITS.map(({ key }) => [key, plan[key] == null ? '' : String(plan[key])])),
   );
   const [offered, setOffered] = useState(plan.isActive);
+  const [rules, setRules] = useState(() => Object.fromEntries((plan.rules ?? []).map((rule) => [rule.key, rule.kind === 'switch' ? rule.allowed : rule.limit === null ? '' : String(rule.limit)])));
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -92,8 +94,15 @@ function PlanForm({ plan, onSaved }: { plan: SubscriptionPlan; onSaved: (plan: S
     setSaving(true);
     setResult(null);
     try {
-      const saved = await adminApi.updatePlan(plan.id, changes);
-      onSaved(saved);
+      await adminApi.updatePlan(plan.id, changes);
+      // Only what changed: an untouched rule keeps following the standard table.
+      const changed = (plan.rules ?? []).flatMap((rule) => {
+        const value = rules[rule.key];
+        const now = typeof value === 'boolean' ? value : value.trim() === '' ? null : Number(value);
+        return now === (rule.kind === 'switch' ? rule.allowed : rule.limit) ? [] : [[rule.key, now] as const];
+      });
+      const saved = changed.length ? await adminApi.updatePlanRules(plan.id, Object.fromEntries(changed)) : { ...plan, ...changes, price: changes.price ?? plan.price };
+      onSaved(saved as SubscriptionPlan);
       setResult({ ok: true, text: `Saved. Providers now see ${Number(saved.price) ? formatCurrency(saved.price, saved.currency) : 'Free'}.` });
     } catch (err) {
       setResult({ ok: false, text: err instanceof Error ? err.message : 'Could not save' });
@@ -122,7 +131,20 @@ function PlanForm({ plan, onSaved }: { plan: SubscriptionPlan; onSaved: (plan: S
           </div>
         ))}
       </div>
-      <p className="text-sm text-ink-600">Leave a limit empty for no limit.</p>
+      <fieldset className="space-y-1 border-t border-ink-200 pt-3">
+        <legend className="sr-only">What this plan allows</legend>
+        {(plan.rules ?? []).map((rule) => (
+          <div key={rule.key} className="flex min-h-11 items-center justify-between gap-3">
+            <label htmlFor={id(rule.key)} className="text-sm text-ink-800">{ruleLabel(rule.key, plan.workspaceType)}</label>
+            {rule.kind === 'switch' ? (
+              <input id={id(rule.key)} type="checkbox" checked={!!rules[rule.key]} onChange={(event) => setRules((all) => ({ ...all, [rule.key]: event.target.checked }))} />
+            ) : (
+              <input id={id(rule.key)} type="number" inputMode="numeric" min={0} step={1} placeholder="No limit" value={String(rules[rule.key] ?? '')} onChange={(event) => setRules((all) => ({ ...all, [rule.key]: event.target.value }))} className="!w-24 shrink-0" />
+            )}
+          </div>
+        ))}
+      </fieldset>
+      <p className="text-sm text-ink-600">Leave a limit empty for no limit. 0 turns it off. Nobody loses what they already have; they only cannot add more.</p>
       {!plan.isDefault && (
         <label className="flex min-h-11 items-center gap-2 text-sm text-ink-700">
           <input type="checkbox" checked={offered} onChange={(event) => setOffered(event.target.checked)} />

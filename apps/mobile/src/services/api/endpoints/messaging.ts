@@ -19,6 +19,7 @@ type RawConversation = {
   createdAt: string;
   updatedAt: string;
   unreadCount?: number;
+  contactPhone?: string | null;
   serviceRequest?: { id: string; title: string } | null;
   provider?: { id: string; businessName?: string; avatarUrl?: string | null; user?: { avatarUrl?: string | null } | null } | null;
   client?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null; user?: { firstName?: string; lastName?: string; avatarUrl?: string | null } | null } | null;
@@ -77,6 +78,7 @@ function normalizeConversation(raw: RawConversation): ConversationItem {
     serviceRequest: raw.serviceRequest ?? null,
     provider,
     unreadCount: raw.unreadCount ?? 0,
+    ...(raw.contactPhone ? { contactPhone: raw.contactPhone } : {}),
   };
 }
 
@@ -97,13 +99,40 @@ export const messagingApi = {
     });
     return { ...normalizeConversation(raw), created: raw.created, message: raw.message };
   },
-  sendMessage: (id: string, body?: string, attachments?: Array<{ storageKey: string }>) => {
+  /** Everything that changed since the cursor; without one, the latest messages. */
+  updates: (id: string, since?: string) =>
+    apiRequest<{ cursor: string; reset: boolean; partnerLastReadAt: string | null; messages: ChatMessage[] }>(
+      `/conversations/${id}/updates${toQueryString({ since })}`,
+    ),
+  editMessage: (id: string, messageId: string, body: string) =>
+    apiRequest<ChatMessage>(`/conversations/${id}/messages/${messageId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ body }),
+    }),
+  deleteMessage: (id: string, messageId: string) =>
+    apiRequest<ChatMessage>(`/conversations/${id}/messages/${messageId}`, { method: 'DELETE' }),
+  react: (id: string, messageId: string, emoji: string | null) =>
+    apiRequest<ChatMessage>(`/conversations/${id}/messages/${messageId}/reaction`, {
+      method: 'PUT',
+      body: JSON.stringify(emoji ? { emoji } : {}),
+    }),
+  sendMessage: (
+    id: string,
+    body?: string,
+    attachments?: Array<{ storageKey: string; durationMs?: number }>,
+    extras: {
+      clientMessageId?: string;
+      replyToId?: string;
+      location?: { latitude: number; longitude: number; label?: string };
+    } = {},
+  ) => {
     const trimmed = body?.trim();
     return apiRequest<ChatMessage>(`/conversations/${id}/messages`, {
       method: 'POST',
       body: JSON.stringify({
         ...(trimmed ? { body: trimmed } : {}),
         ...(attachments?.length ? { attachments } : {}),
+        ...extras,
       }),
     });
   },

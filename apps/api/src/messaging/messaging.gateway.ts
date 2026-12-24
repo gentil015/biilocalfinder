@@ -171,23 +171,24 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     const key = `${socket.id}:${payload.conversationId}`;
     const existing = typingTimers.get(key);
     if (existing) clearTimeout(existing);
-    socket.to(SocketServerRegistry.conversationRoom(payload.conversationId)).emit('typing', {
-      userId: socket.data.userId,
-      isTyping: payload.isTyping,
-    });
+    this.sendTyping(socket, payload.conversationId, payload.isTyping);
 
     if (payload.isTyping) {
       typingTimers.set(
         key,
         setTimeout(() => {
           typingTimers.delete(key);
-          socket.to(SocketServerRegistry.conversationRoom(payload.conversationId)).emit('typing', {
-            userId: socket.data.userId,
-            isTyping: false,
-          });
+          this.sendTyping(socket, payload.conversationId, false);
         }, 3000),
       );
     }
+  }
+
+  private sendTyping(socket: AuthedSocket, conversationId: string, isTyping: boolean) {
+    const room = SocketServerRegistry.conversationRoom(conversationId);
+    const event = { conversationId, userId: socket.data.userId, isTyping };
+    socket.to(room).emit('typing', event);
+    this.registry.publish(room, 'typing', event);
   }
 
   @SubscribeMessage('conversation:leave')
@@ -206,6 +207,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
       conversationId: string;
       body?: string;
       attachments?: { storageKey: string }[];
+      clientMessageId?: string;
     },
   ) {
     if (!payload || typeof payload.conversationId !== 'string') throw new Error('Invalid message payload');
@@ -219,7 +221,17 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     if (attachments.some((attachment) => typeof attachment?.storageKey !== 'string')) {
       throw new Error('Invalid attachment');
     }
-    return this.messagingService.sendMessage(payload.conversationId, socket.data.userId, body, attachments);
+    const clientMessageId =
+      typeof payload.clientMessageId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(payload.clientMessageId)
+        ? payload.clientMessageId
+        : undefined;
+    return this.messagingService.sendMessage(
+      payload.conversationId,
+      socket.data.userId,
+      body,
+      attachments.map(({ storageKey }) => ({ storageKey })),
+      { clientMessageId },
+    );
   }
 
   @SubscribeMessage('message:read')

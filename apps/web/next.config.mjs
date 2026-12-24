@@ -9,6 +9,8 @@ const csp = [
   `script-src 'self' 'unsafe-inline' https://accounts.google.com${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline' https://accounts.google.com",
   "img-src 'self' data: blob: https: http://localhost:*",
+  // Chat videos and voice messages are served from file storage.
+  "media-src 'self' blob: data: https: http://localhost:*",
   "font-src 'self' data:",
   "connect-src 'self' https: http://localhost:* ws: wss:",
   "worker-src 'self' blob:",

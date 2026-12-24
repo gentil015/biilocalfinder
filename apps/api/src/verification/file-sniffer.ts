@@ -8,7 +8,22 @@ export type SniffedMime =
   | 'application/pdf'
   | 'video/mp4'
   | 'video/webm'
-  | 'video/quicktime';
+  | 'video/quicktime'
+  | 'audio/mp4'
+  | 'audio/webm';
+
+/**
+ * Voice notes share their container with video (MP4 and WebM), so the bytes
+ * alone cannot tell them apart. The declared type only ever picks audio over
+ * video inside a container that was already recognised.
+ */
+export function sniffMessageMime(buf: Buffer, declaredMime?: string): SniffedMime | null {
+  const mime = sniffMime(buf);
+  const declaredAudio = !!declaredMime?.toLowerCase().startsWith('audio/');
+  if (mime === 'video/webm' && declaredAudio) return 'audio/webm';
+  if (mime === 'video/mp4' && (declaredAudio || buf.subarray(8, 11).toString('ascii') === 'M4A')) return 'audio/mp4';
+  return mime;
+}
 
 export function sniffMime(buf: Buffer, _declaredMime?: string): SniffedMime | null {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';

@@ -59,3 +59,25 @@ Editable at `/admin/plans`; reasons in `docs/PRICING.md`.
   schema change and a decision on who may do what.
 - Translations: main journeys are covered in fr, rw, sw, es; admin and some settings are
   still English. Kinyarwanda and Swahili need a native reviewer.
+
+## Messaging (24 December 2026, branch `feat/modern-messaging`)
+
+**Done: API, website and phone app**
+- Sending is safe to repeat: each message has an id made by the device, so a retry never creates a second copy.
+- A problem with notifications no longer makes a saved message look like it failed.
+- Live events pass between API copies through Redis. While a chat is open, the apps also ask every 4 seconds
+  "what changed?", so messages arrive even without a live connection.
+- Messages written offline wait on the device and send themselves, in order.
+- Share a location: current position or a place on the map, with "how to find it" text and directions.
+- Voice messages, replies, reactions, edit (15 minutes), delete, copy, ready-made messages, PDF (sending: website only).
+- Call button, only once there is an accepted booking (same rule as the booking page).
+- Migration `20261224150000_modern_messaging` only adds columns and one table.
+
+**Decisions worth knowing**
+- Deleted text and files are hidden from both people but kept in the database for safety reports. A deleted location is erased.
+- Exact locations are never sent to the AI assistant or put in a notification.
+
+**Not tested**
+- A real phone: microphone, camera, position and calls. The phone app needs a new build because of `expo-audio` and `expo-clipboard`.
+- Redis on the live server. Without it, chats still update through the 4-second check.
+- "Help me write" with real AI answers.

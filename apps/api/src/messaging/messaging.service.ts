@@ -1,10 +1,19 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { MessageKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
+  ALLOWED_AUDIO_MIME_TYPES,
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_VIDEO_MIME_TYPES,
   MAX_UPLOAD_BYTES,
@@ -12,18 +21,46 @@ import {
   STORAGE_SERVICE,
   StorageService,
 } from '../files/storage.interface';
-import { sniffMime } from '../verification/file-sniffer';
+import { BOOKING_CONTACT_VISIBLE_STATUSES } from '../bookings/booking-contact';
+import { sniffMessageMime } from '../verification/file-sniffer';
 import { SocketServerRegistry } from '../realtime/socket-server-registry.service';
 import { StartConversationDto } from './dto/start-conversation.dto';
-import { MAX_MESSAGE_ATTACHMENTS, MessageAttachmentRefDto } from './dto/send-message.dto';
+import { MAX_MESSAGE_ATTACHMENTS, MessageAttachmentRefDto, MessageLocationDto } from './dto/send-message.dto';
 import type { ListConversationsDto } from './dto/list-conversations.dto';
 import type { ListMessagesDto } from './dto/list-messages.dto';
 
 export const MESSAGE_ATTACHMENT_PREFIX = 'message-attachments';
+export const MESSAGE_EDIT_WINDOW_MS = 15 * 60_000;
+const UPDATES_LIMIT = 100;
+const LATEST_LIMIT = 50;
+// A message saved by a slow transaction can become visible slightly after a
+// newer one; looking back a little means it is never skipped.
+const CURSOR_OVERLAP_MS = 5_000;
+const NOTIFY_TIMEOUT_MS = 4_000;
+
+export interface SendMessageExtras {
+  clientMessageId?: string;
+  replyToId?: string;
+  location?: MessageLocationDto;
+}
 
 const MESSAGE_INCLUDE = {
   sender: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } },
   attachments: true,
+  reactions: { select: { userId: true, emoji: true } },
+  replyTo: {
+    select: {
+      id: true,
+      senderId: true,
+      kind: true,
+      body: true,
+      latitude: true,
+      locationLabel: true,
+      deletedAt: true,
+      sender: { select: { id: true, firstName: true, lastName: true } },
+      attachments: { select: { mimeType: true, fileName: true }, take: 1 },
+    },
+  },
   quote: {
     select: {
       id: true,
@@ -67,12 +104,52 @@ const CONVERSATION_INCLUDE = {
   serviceRequest: { select: { id: true, title: true, status: true } },
 } as const;
 
+/** A deleted message keeps its place in the chat but never its content. */
+export function hideDeleted<T>(message: T): T {
+  const m = message as any;
+  if (!m) return message;
+  if (m.deletedAt) {
+    return {
+      ...m,
+      body: null,
+      latitude: null,
+      longitude: null,
+      locationLabel: null,
+      attachments: [],
+      reactions: [],
+      replyTo: null,
+    };
+  }
+  if (m.replyTo?.deletedAt) {
+    return { ...m, replyTo: { ...m.replyTo, body: null, latitude: null, locationLabel: null, attachments: [] } };
+  }
+  return message;
+}
+
+function attachmentPreview(mimeType: string) {
+  if (mimeType.startsWith('video/')) return 'Sent a video';
+  if (mimeType.startsWith('audio/')) return 'Sent a voice message';
+  if (mimeType === 'application/pdf') return 'Sent a document';
+  return 'Sent a photo';
+}
+
+/**
+ * Text stored with a shared place. Older app versions show only the text, so it
+ * has to work on its own: a name and a link any phone can open.
+ */
+function locationText(location: MessageLocationDto) {
+  const label = location.label?.trim() || 'Shared location';
+  return `📍 ${label}\nhttps://www.google.com/maps/search/?api=1&query=${location.latitude},${location.longitude}`;
+}
+
 function providerFromParticipants(conversation: any) {
   return conversation?.participants?.find((participant: any) => participant?.provider)?.provider ?? null;
 }
 
 @Injectable()
 export class MessagingService {
+  private readonly logger = new Logger('MessagingService');
+
   constructor(
     private prisma: PrismaService,
     private providerContext: ProviderContextService,
@@ -116,6 +193,7 @@ export class MessagingService {
       by: ['conversationId'],
       where: {
         senderId: { not: userId },
+        deletedAt: null,
         OR: [...lastReadByConversation].map(([conversationId, lastReadAt]) => ({
           conversationId,
           ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
@@ -131,6 +209,7 @@ export class MessagingService {
       where: {
         conversationId,
         senderId: { not: userId },
+        deletedAt: null,
         ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
       },
     });
@@ -203,8 +282,31 @@ export class MessagingService {
     return {
       ...conversation,
       provider: providerFromParticipants(conversation),
+      contactPhone: await this.contactPhone(conversation, viewer),
       unreadCount: await this.unreadCount(conversationId, userId, viewer.lastReadAt),
     };
+  }
+
+  // The same rule as the booking page: a phone number is only shared once the
+  // two sides have an accepted booking, never because they opened a chat.
+  private async contactPhone(
+    conversation: { participants: { clientId: string | null; providerId: string | null }[] },
+    viewer: { clientId: string | null },
+  ): Promise<string | null> {
+    const clientId = conversation.participants.find((p) => p.clientId)?.clientId;
+    const providerId = conversation.participants.find((p) => p.providerId)?.providerId;
+    if (!clientId || !providerId) return null;
+    const booking = await this.prisma.booking.findFirst({
+      where: { clientId, providerId, status: { in: [...BOOKING_CONTACT_VISIBLE_STATUSES] } },
+      select: {
+        client: { select: { user: { select: { phone: true } } } },
+        provider: { select: { phone: true, user: { select: { phone: true } } } },
+      },
+    });
+    if (!booking) return null;
+    return viewer.clientId === clientId
+      ? booking.provider.phone ?? booking.provider.user.phone ?? null
+      : booking.client.user.phone ?? null;
   }
 
   async listConversations(userId: string, query: ListConversationsDto = {}) {
@@ -280,6 +382,7 @@ export class MessagingService {
 
     return (rows as any[]).map((row) => ({
       ...row,
+      messages: row.messages?.map(hideDeleted),
       provider: providerFromParticipants(row),
       unreadCount: unread.get(row.id) ?? 0,
     }));
@@ -298,21 +401,63 @@ export class MessagingService {
       orderBy: { createdAt: 'desc' },
       take: limit,
     });
-    return rows.reverse();
+    return rows.reverse().map(hideDeleted);
   }
 
-  // Images and videos share one upload endpoint so the composer can attach
-  // either without a mode switch. MIME is sniffed from the bytes and each
+  /**
+   * Everything that changed since `since`: new, edited, deleted, reacted to and
+   * read messages. Without a cursor it returns the latest messages. `reset`
+   * tells the app to replace its list because too much happened to send piecemeal.
+   */
+  async conversationUpdates(conversationId: string, userId: string, since?: string) {
+    const viewer = await this.assertParticipant(conversationId, userId);
+    const cursor = new Date(Date.now() - CURSOR_OVERLAP_MS).toISOString();
+    const partners = await this.prisma.conversationParticipant.findMany({
+      where: { conversationId, id: { not: viewer.id } },
+      select: { lastReadAt: true },
+    });
+    const partnerLastReadAt = partners.reduce<Date | null>(
+      (latest, { lastReadAt }) => (lastReadAt && (!latest || lastReadAt > latest) ? lastReadAt : latest),
+      null,
+    );
+
+    if (since) {
+      const changed = await this.prisma.message.findMany({
+        where: { conversationId, updatedAt: { gt: new Date(since) } },
+        include: MESSAGE_INCLUDE,
+        orderBy: { createdAt: 'asc' },
+        take: UPDATES_LIMIT + 1,
+      });
+      if (changed.length <= UPDATES_LIMIT) {
+        return { cursor, reset: false, partnerLastReadAt, messages: changed.map(hideDeleted) };
+      }
+    }
+    const latest = await this.prisma.message.findMany({
+      where: { conversationId },
+      include: MESSAGE_INCLUDE,
+      orderBy: { createdAt: 'desc' },
+      take: LATEST_LIMIT,
+    });
+    return { cursor, reset: true, partnerLastReadAt, messages: latest.reverse().map(hideDeleted) };
+  }
+
+  // Photos, videos, voice notes and PDFs share one upload endpoint so the
+  // composer can attach any of them without a mode switch. MIME is sniffed from the bytes and each
   // media kind keeps its own size limit.
   async uploadAttachment(conversationId: string, userId: string, file: Express.Multer.File | undefined) {
     await this.assertParticipant(conversationId, userId);
     if (!file) throw new BadRequestException('No file provided');
 
-    const mime = sniffMime(file.buffer, file.mimetype);
+    const mime = sniffMessageMime(file.buffer, file.mimetype);
     const isImage = !!mime && ALLOWED_IMAGE_MIME_TYPES.includes(mime);
     const isVideo = !!mime && ALLOWED_VIDEO_MIME_TYPES.includes(mime);
-    if (!mime || (!isImage && !isVideo)) {
-      throw new BadRequestException('Only images (JPEG, PNG, WebP) and videos (MP4, WebM, MOV) are allowed');
+    const isAudio = !!mime && ALLOWED_AUDIO_MIME_TYPES.includes(mime);
+    const isPdf = mime === 'application/pdf';
+    if (!mime || (!isImage && !isVideo && !isAudio && !isPdf)) {
+      throw new BadRequestException('You can send photos, videos, voice messages and PDF documents');
+    }
+    if ((isAudio || isPdf) && file.size > MAX_UPLOAD_BYTES) {
+      throw new BadRequestException('This file must be 8 MB or smaller');
     }
     if (isImage && file.size > MAX_UPLOAD_BYTES) {
       throw new BadRequestException('Images must be 8 MB or smaller');
@@ -338,10 +483,20 @@ export class MessagingService {
     senderId: string,
     body?: string | null,
     attachments: MessageAttachmentRefDto[] = [],
+    { clientMessageId, replyToId, location }: SendMessageExtras = {},
   ) {
     await this.assertParticipant(conversationId, senderId);
 
-    const text = body?.trim() ?? '';
+    // The phone never heard back the first time and is trying again.
+    if (clientMessageId) {
+      const earlier = await this.findByClientId(conversationId, senderId, clientMessageId);
+      if (earlier) return earlier;
+    }
+
+    const text = location ? locationText(location) : body?.trim() ?? '';
+    if (location && attachments.length > 0) {
+      throw new BadRequestException('Send a location on its own');
+    }
     if (attachments.length > MAX_MESSAGE_ATTACHMENTS) {
       throw new BadRequestException(`A message can include at most ${MAX_MESSAGE_ATTACHMENTS} attachments`);
     }
@@ -361,6 +516,14 @@ export class MessagingService {
       seenKeys.add(attachment.storageKey);
     }
 
+    if (replyToId) {
+      const original = await this.prisma.message.findFirst({
+        where: { id: replyToId, conversationId },
+        select: { id: true },
+      });
+      if (!original) throw new BadRequestException('The message you are replying to is not in this chat');
+    }
+
     if (attachments.length > 0 && !this.storage) throw new Error('Storage service unavailable');
     const stats = await Promise.all(
       attachments.map((attachment) => this.storage!.statObject(attachment.storageKey)),
@@ -374,29 +537,75 @@ export class MessagingService {
       url: this.storage!.getUrl(attachment.storageKey),
       mimeType: stats[index]!.mimeType,
       sizeBytes: stats[index]!.sizeBytes,
+      ...(attachment.fileName?.trim() ? { fileName: attachment.fileName.trim() } : {}),
+      ...(attachment.durationMs ? { durationMs: attachment.durationMs } : {}),
     }));
 
-    const [message] = await this.prisma.$transaction([
-      this.prisma.message.create({
-        data: {
-          conversationId,
-          senderId,
-          kind: MessageKind.TEXT,
-          body: text || null,
-          ...(attachmentData.length > 0 ? { attachments: { create: attachmentData } } : {}),
-        },
-        include: MESSAGE_INCLUDE,
-      }),
-      this.prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } }),
-    ]);
+    let message;
+    try {
+      [message] = await this.prisma.$transaction([
+        this.prisma.message.create({
+          data: {
+            conversationId,
+            senderId,
+            kind: MessageKind.TEXT,
+            body: text || null,
+            ...(clientMessageId ? { clientMessageId } : {}),
+            ...(replyToId ? { replyToId } : {}),
+            ...(location
+              ? {
+                  latitude: location.latitude,
+                  longitude: location.longitude,
+                  locationLabel: location.label?.trim() || null,
+                }
+              : {}),
+            ...(attachmentData.length > 0 ? { attachments: { create: attachmentData } } : {}),
+          },
+          include: MESSAGE_INCLUDE,
+        }),
+        this.prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } }),
+      ]);
+    } catch (error) {
+      // Two copies of the same retry arrived together; the other one won.
+      if (clientMessageId && (error as { code?: string }).code === 'P2002') {
+        const earlier = await this.findByClientId(conversationId, senderId, clientMessageId);
+        if (earlier) return earlier;
+      }
+      throw error;
+    }
+    message = hideDeleted(message);
 
     this.emit(conversationId, 'message:new', message);
 
-    const conversation = await this.prisma.conversation.findUnique({
-      where: { id: conversationId },
-      select: { serviceRequestId: true },
+    // The message is saved. A problem from here on must not look like a failed
+    // send, or the sender would send it again.
+    try {
+      await this.announceMessage(conversationId, senderId, message, location ? undefined : text);
+    } catch (error) {
+      this.logger.error(`Message ${message.id} was saved but not announced: ${(error as Error).message}`);
+    }
+    return message;
+  }
+
+  private async findByClientId(conversationId: string, senderId: string, clientMessageId: string) {
+    const earlier = await this.prisma.message.findUnique({
+      where: { senderId_clientMessageId: { senderId, clientMessageId } },
+      include: MESSAGE_INCLUDE,
     });
-    const recipientIds = await this.otherParticipantUserIds(conversationId, senderId);
+    if (earlier && earlier.conversationId !== conversationId) {
+      throw new ConflictException('This message was already sent in another chat');
+    }
+    return earlier ? hideDeleted(earlier) : null;
+  }
+
+  private async announceMessage(conversationId: string, senderId: string, message: any, text?: string) {
+    const [conversation, recipientIds] = await Promise.all([
+      this.prisma.conversation.findUnique({
+        where: { id: conversationId },
+        select: { serviceRequestId: true },
+      }),
+      this.otherParticipantUserIds(conversationId, senderId),
+    ]);
     recipientIds.forEach((userId) =>
       this.emitToUser(userId, 'conversation:updated', {
         conversationId,
@@ -404,31 +613,128 @@ export class MessagingService {
         lastMessage: message,
       }),
     );
-    if (recipientIds.length > 0) {
-      const senderName =
-        `${message.sender?.firstName ?? ''} ${message.sender?.lastName ?? ''}`.trim() || 'Someone';
-      const preview = text
-        ? text.slice(0, 140)
-        : attachmentData.length === 1
-          ? attachmentData[0].mimeType.startsWith('video/')
-            ? 'Sent a video'
-            : 'Sent a photo'
-          : `Sent ${attachmentData.length} attachments`;
-      await Promise.all(
-        recipientIds.map((userId) =>
-          this.notifications.notify({
-            userId,
-            type: 'NEW_MESSAGE',
-            title: 'New message',
-            body: `${senderName}: ${preview}`,
-            data: { conversationId },
-            dedupeKey: `message:${message.id}:${userId}`,
-          }),
-        ),
-      );
-    }
+    if (recipientIds.length === 0) return;
 
+    const senderName =
+      `${message.sender?.firstName ?? ''} ${message.sender?.lastName ?? ''}`.trim() || 'Someone';
+    const files = message.attachments ?? [];
+    const preview =
+      message.latitude != null
+        ? 'Shared a location'
+        : text
+          ? text.slice(0, 140)
+          : files.length > 1
+            ? `Sent ${files.length} attachments`
+            : attachmentPreview(files[0]?.mimeType ?? '');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('notifications timed out')), NOTIFY_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([
+        Promise.all(
+          recipientIds.map((userId) =>
+            this.notifications.notify({
+              userId,
+              type: 'NEW_MESSAGE',
+              title: 'New message',
+              body: `${senderName}: ${preview}`,
+              data: { conversationId },
+              dedupeKey: `message:${message.id}:${userId}`,
+            }),
+          ),
+        ),
+        timeout,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Loads a message its sender may still change. */
+  private async ownMessage(conversationId: string, messageId: string, userId: string) {
+    await this.assertParticipant(conversationId, userId);
+    const message = await this.prisma.message.findFirst({ where: { id: messageId, conversationId } });
+    if (!message || message.deletedAt) throw new NotFoundException('Message not found');
+    if (message.senderId !== userId) throw new ForbiddenException('You can only change your own messages');
+    if (message.kind !== MessageKind.TEXT) {
+      throw new BadRequestException('Offers and bookings cannot be changed from the chat');
+    }
     return message;
+  }
+
+  private publishChange(conversationId: string, message: unknown) {
+    this.emit(conversationId, 'message:updated', message);
+  }
+
+  async editMessage(conversationId: string, messageId: string, userId: string, body: string) {
+    const message = await this.ownMessage(conversationId, messageId, userId);
+    const text = body.trim();
+    if (!text) throw new BadRequestException('Write something first');
+    if (message.latitude != null || !message.body) {
+      throw new BadRequestException('Only text messages can be edited');
+    }
+    if (Date.now() - message.createdAt.getTime() > MESSAGE_EDIT_WINDOW_MS) {
+      throw new BadRequestException('Messages can be edited for 15 minutes after sending');
+    }
+    const updated = hideDeleted(
+      await this.prisma.message.update({
+        where: { id: messageId },
+        data: { body: text, editedAt: new Date() },
+        include: MESSAGE_INCLUDE,
+      }),
+    );
+    this.publishChange(conversationId, updated);
+    return updated;
+  }
+
+  // Both people stop seeing the content. Text and files stay in the database so
+  // someone cannot abuse a customer and erase the evidence before it is
+  // reviewed; an exact location is erased for good.
+  async deleteMessage(conversationId: string, messageId: string, userId: string) {
+    const message = await this.ownMessage(conversationId, messageId, userId);
+    const updated = hideDeleted(
+      await this.prisma.message.update({
+        where: { id: messageId },
+        data: {
+          deletedAt: new Date(),
+          ...(message.latitude != null
+            ? { body: null, latitude: null, longitude: null, locationLabel: null }
+            : {}),
+        },
+        include: MESSAGE_INCLUDE,
+      }),
+    );
+    this.publishChange(conversationId, updated);
+    return updated;
+  }
+
+  async react(conversationId: string, messageId: string, userId: string, emoji?: string) {
+    await this.assertParticipant(conversationId, userId);
+    const message = await this.prisma.message.findFirst({
+      where: { id: messageId, conversationId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!message) throw new NotFoundException('Message not found');
+    if (emoji) {
+      await this.prisma.messageReaction.upsert({
+        where: { messageId_userId: { messageId, userId } },
+        create: { messageId, userId, emoji },
+        update: { emoji },
+      });
+    } else {
+      await this.prisma.messageReaction.deleteMany({ where: { messageId, userId } });
+    }
+    // Moves updatedAt so the other person's catch-up request sees the change.
+    const updated = hideDeleted(
+      await this.prisma.message.update({
+        where: { id: messageId },
+        data: { updatedAt: new Date() },
+        include: MESSAGE_INCLUDE,
+      }),
+    );
+    this.publishChange(conversationId, updated);
+    return updated;
   }
 
   async createConversationEvent(input: {

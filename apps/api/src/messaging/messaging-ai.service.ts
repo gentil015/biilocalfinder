@@ -94,7 +94,7 @@ export class MessagingAiService {
     }
 
     const message = await this.prisma.message.findFirst({
-      where: { id: messageId, conversationId },
+      where: { id: messageId, conversationId, deletedAt: null, latitude: null },
       select: { id: true, body: true, kind: true, senderId: true },
     });
     if (!message) throw new NotFoundException('Message not found');
@@ -214,6 +214,7 @@ export class MessagingAiService {
             select: { title: true, description: true, service: { select: { name: true } } },
           },
           messages: {
+            where: { deletedAt: null },
             orderBy: { createdAt: 'desc' },
             take: TRANSCRIPT_MESSAGES,
             include: { sender: { select: { firstName: true } } },
@@ -231,8 +232,9 @@ export class MessagingAiService {
         const mine = message.senderId === userId;
         const speaker = mine ? 'You' : `${message.sender.firstName || 'The other person'}`;
         const body = message.body?.trim();
+        // Exact coordinates are never sent to an AI provider.
         const content =
-          body ||
+          (message.latitude != null ? '[shared a location]' : body) ||
           (message.kind === MessageKind.PRICE_OFFER
             ? '[price offer]'
             : message.kind === MessageKind.PRICE_AGREEMENT

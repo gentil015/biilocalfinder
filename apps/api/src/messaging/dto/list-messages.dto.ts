@@ -16,3 +16,10 @@ export class ListMessagesDto {
   @IsDateString()
   before?: string;
 }
+
+export class ConversationUpdatesDto {
+  @ApiPropertyOptional({ description: 'Cursor from the previous call. Leave out to load the latest messages.' })
+  @IsOptional()
+  @IsDateString()
+  since?: string;
+}

@@ -141,7 +141,7 @@ export class ReportsService {
               ? await this.prisma.booking.findUnique({ where: { id: report.targetId }, select: { id: true, status: true } })
               : report.targetType === 'SERVICE_OFFERING'
                 ? await this.prisma.serviceOffering.findUnique({ where: { id: report.targetId }, select: { id: true, title: true, isActive: true } })
-                : await this.prisma.message.findUnique({ where: { id: report.targetId }, select: { id: true, body: true } });
+                : await this.prisma.message.findUnique({ where: { id: report.targetId }, select: { id: true, body: true, deletedAt: true } });
 
     // The reported content may since have been deleted — that's fine, the
     // report itself is still worth showing.

@@ -69,7 +69,7 @@ describe('MessagingAiService', () => {
 
     expect(messaging.assertParticipant).toHaveBeenCalledWith('conv-1', 'user-1');
     expect(prisma.message.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'msg-1', conversationId: 'conv-1' } }),
+      expect.objectContaining({ where: { id: 'msg-1', conversationId: 'conv-1', deletedAt: null, latitude: null } }),
     );
   });
 

@@ -36,6 +36,8 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   'video/mp4': '.mp4',
   'video/webm': '.webm',
   'video/quicktime': '.mov',
+  'audio/mp4': '.m4a',
+  'audio/webm': '.weba',
 };
 
 /**
@@ -65,5 +67,7 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = [...ALLOWED_IMAGE_MIME_TYPES, 'applic
 // Portfolio videos (spec §6). A separate, larger limit and a separate
 // endpoint (POST /files/upload-video) rather than folding into the general
 // image upload, so the ordinary image path keeps its small, fast limit.
+export const ALLOWED_AUDIO_MIME_TYPES = ['audio/mp4', 'audio/webm'];
+
 export const ALLOWED_VIDEO_MIME_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 export const MAX_VIDEO_UPLOAD_BYTES = 100 * 1024 * 1024; // 100MB

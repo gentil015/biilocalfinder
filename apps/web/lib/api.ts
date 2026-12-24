@@ -24,7 +24,7 @@ export class ApiError extends Error {
 // Vercel Functions reject request bodies over ~4.5MB before they reach Nest,
 // and that 413 response has no CORS headers — so the browser reports it as a
 // network failure. Local and VPS deployments have no such cap.
-const SERVERLESS_FORM_LIMIT_BYTES = API_URL.includes('.vercel.app') ? 4 * 1024 * 1024 : null;
+const SERVERLESS_FORM_LIMIT_BYTES = /\.vercel\.app|\/\/api\.biilocalfinder\.com/.test(API_URL) ? 4 * 1024 * 1024 : null;
 
 async function prepareFormData(form: FormData): Promise<void> {
   if (typeof document === 'undefined') return;
@@ -2024,6 +2024,25 @@ export const messagingApi = {
       method: 'POST',
       body: JSON.stringify({ providerId, ...(body?.trim() ? { body: body.trim() } : {}) }),
     }),
+  /** Everything that changed since the cursor; without one, the latest messages. */
+  updates: (conversationId: string, since?: string) =>
+    authRequest<{ cursor: string; reset: boolean; partnerLastReadAt: string | null; messages: any[] }>(
+      `/conversations/${conversationId}/updates${since ? `?since=${encodeURIComponent(since)}` : ''}`,
+    ),
+  olderMessages: (conversationId: string, before: string) =>
+    authRequest<any[]>(`/conversations/${conversationId}/messages?limit=50&before=${encodeURIComponent(before)}`),
+  editMessage: (conversationId: string, messageId: string, body: string) =>
+    authRequest<any>(`/conversations/${conversationId}/messages/${messageId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ body }),
+    }),
+  deleteMessage: (conversationId: string, messageId: string) =>
+    authRequest<any>(`/conversations/${conversationId}/messages/${messageId}`, { method: 'DELETE' }),
+  react: (conversationId: string, messageId: string, emoji: string | null) =>
+    authRequest<any>(`/conversations/${conversationId}/messages/${messageId}/reaction`, {
+      method: 'PUT',
+      body: JSON.stringify(emoji ? { emoji } : {}),
+    }),
   messages: (conversationId: string) => authRequest<any[]>(`/conversations/${conversationId}/messages`),
   uploadAttachment: (conversationId: string, file: File) => {
     const form = new FormData();
@@ -2033,10 +2052,19 @@ export const messagingApi = {
       body: form,
     });
   },
-  send: (conversationId: string, body: string, attachments: MessageAttachmentRef[] = []) =>
+  send: (
+    conversationId: string,
+    message: {
+      body?: string;
+      attachments?: MessageAttachmentRef[];
+      clientMessageId?: string;
+      replyToId?: string;
+      location?: { latitude: number; longitude: number; label?: string };
+    },
+  ) =>
     authRequest<any>(`/conversations/${conversationId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ body: body.trim() || undefined, attachments }),
+      body: JSON.stringify(message),
     }),
   // Connect For Me: translation keeps the original message untouched; these
   // endpoints only return an extra rendering plus optional drafting help.

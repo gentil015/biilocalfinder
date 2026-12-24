@@ -159,7 +159,9 @@ export class UsersService {
             serviceRequests: { include: { quotes: true, booking: true } },
             bookings: true,
             reviews: { include: { images: true } },
-            conversations: { include: { conversation: { include: { messages: true } } } },
+            conversations: {
+              include: { conversation: { include: { messages: { where: { deletedAt: null } } } } },
+            },
           },
         },
         providers: {
@@ -349,7 +351,11 @@ export class UsersService {
       await tx.contactVerificationCode.deleteMany({ where: { userId: id } });
 
       await tx.messageAttachment.deleteMany({ where: { message: { senderId: id } } });
-      await tx.message.updateMany({ where: { senderId: id }, data: { body: null } });
+      await tx.message.updateMany({
+        where: { senderId: id },
+        data: { body: null, latitude: null, longitude: null, locationLabel: null },
+      });
+      await tx.messageReaction.deleteMany({ where: { userId: id } });
       await tx.reviewImage.deleteMany({ where: { review: { client: { userId: id } } } });
       await tx.review.updateMany({ where: { client: { userId: id } }, data: { comment: null } });
       await tx.disputeEvidence.deleteMany({

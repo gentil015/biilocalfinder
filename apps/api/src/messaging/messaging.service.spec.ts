@@ -501,6 +501,7 @@ describe('MessagingService pagination and read state', () => {
         by: ['conversationId'],
         where: {
           senderId: { not: 'client-user-1' },
+          deletedAt: null,
           OR: [{ conversationId: 'conv-1', createdAt: { gt: lastReadAt } }],
         },
       }),
@@ -575,5 +576,167 @@ describe('MessagingService pagination and read state', () => {
       'message:read',
       expect.objectContaining({ conversationId: 'conv-1', userId: 'client-user-1' }),
     );
+  });
+});
+
+describe('MessagingService reliable sending', () => {
+  let service: MessagingService;
+  let prisma: any;
+  let registry: any;
+  let notifications: any;
+  let storage: any;
+
+  const me = 'client-user-1';
+  const saved = (over = {}) => ({
+    id: 'msg-1',
+    conversationId: 'conv-1',
+    senderId: me,
+    kind: 'TEXT',
+    body: 'Hello',
+    createdAt: new Date(),
+    attachments: [],
+    ...over,
+  });
+
+  beforeEach(() => {
+    prisma = {
+      clientProfile: { findUnique: jest.fn().mockResolvedValue({ id: 'client-1', userId: me }) },
+      conversationParticipant: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'part-1', clientId: 'client-1' }),
+        findMany: jest.fn().mockResolvedValue([
+          { client: { userId: me }, provider: null },
+          { client: null, provider: { userId: 'provider-user-1' } },
+        ]),
+      },
+      conversation: { findUnique: jest.fn(), update: jest.fn() },
+      message: {
+        create: jest.fn().mockResolvedValue(saved()),
+        findUnique: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockResolvedValue(saved()),
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn(({ data }: any) => Promise.resolve(saved(data))),
+      },
+      messageReaction: { upsert: jest.fn(), deleteMany: jest.fn() },
+      $transaction: jest.fn((ops: any[]) => Promise.all(ops)),
+    };
+    registry = { emitToRoom: jest.fn() };
+    notifications = { notify: jest.fn().mockResolvedValue(undefined) };
+    storage = { upload: jest.fn().mockResolvedValue({ key: 'k', url: 'u' }), statObject: jest.fn(), getUrl: jest.fn() };
+    service = new MessagingService(
+      prisma,
+      { getProviderIdsForUser: jest.fn().mockResolvedValue([]) } as any,
+      notifications,
+      undefined,
+      storage,
+      registry,
+    );
+  });
+
+  it('returns the first message when the same send is repeated', async () => {
+    prisma.message.findUnique.mockResolvedValue(saved());
+    const result = await service.sendMessage('conv-1', me, 'Hello', [], { clientMessageId: 'abc-12345' });
+    expect(result.id).toBe('msg-1');
+    expect(prisma.message.create).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('returns the winner when two copies of one send race', async () => {
+    prisma.message.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(saved());
+    prisma.message.create.mockRejectedValue({ code: 'P2002' });
+    const result = await service.sendMessage('conv-1', me, 'Hello', [], { clientMessageId: 'abc-12345' });
+    expect(result.id).toBe('msg-1');
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
+
+  it('refuses a send id already used in another chat', async () => {
+    prisma.message.findUnique.mockResolvedValue(saved({ conversationId: 'conv-2' }));
+    await expect(
+      service.sendMessage('conv-1', me, 'Hello', [], { clientMessageId: 'abc-12345' }),
+    ).rejects.toThrow('already sent in another chat');
+  });
+
+  it('still succeeds when the notification cannot be queued', async () => {
+    notifications.notify.mockRejectedValue(new Error('redis down'));
+    await expect(service.sendMessage('conv-1', me, 'Hello')).resolves.toEqual(expect.objectContaining({ id: 'msg-1' }));
+  });
+
+  it('stores a shared location with text older apps can open', async () => {
+    prisma.message.create.mockResolvedValue(saved({ latitude: -1.95 }));
+    await service.sendMessage('conv-1', me, null, [], {
+      location: { latitude: -1.95, longitude: 30.06, label: ' Blue gate ' },
+    });
+    const { data } = prisma.message.create.mock.calls[0][0];
+    expect(data).toEqual(expect.objectContaining({ latitude: -1.95, longitude: 30.06, locationLabel: 'Blue gate' }));
+    expect(data.body).toBe('📍 Blue gate\nhttps://www.google.com/maps/search/?api=1&query=-1.95,30.06');
+    // The address itself never goes into a push notification.
+    expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({ body: 'Someone: Shared a location' }));
+  });
+
+  it('refuses a reply to a message from another chat', async () => {
+    prisma.message.findFirst.mockResolvedValue(null);
+    await expect(service.sendMessage('conv-1', me, 'Yes', [], { replyToId: 'other' })).rejects.toThrow(
+      'not in this chat',
+    );
+  });
+
+  it('erases an exact location for good when it is deleted', async () => {
+    prisma.message.findFirst.mockResolvedValue(saved({ latitude: -1.95, longitude: 30.06 }));
+    await service.deleteMessage('conv-1', 'msg-1', me);
+    expect(prisma.message.update.mock.calls[0][0].data).toEqual(
+      expect.objectContaining({ body: null, latitude: null, longitude: null, locationLabel: null }),
+    );
+  });
+
+  it('keeps deleted text for review but never returns it', async () => {
+    const result = await service.deleteMessage('conv-1', 'msg-1', me);
+    expect(prisma.message.update.mock.calls[0][0].data).not.toHaveProperty('body');
+    expect(result.body).toBeNull();
+    expect(registry.emitToRoom).toHaveBeenCalledWith(
+      'conversation:conv-1',
+      'message:updated',
+      expect.objectContaining({ body: null }),
+    );
+  });
+
+  it('hides a deleted message quoted in a reply', async () => {
+    prisma.message.findMany.mockResolvedValue([
+      saved({ replyTo: { id: 'x', body: 'secret', deletedAt: new Date(), attachments: [{}] } }),
+    ]);
+    const [row] = (await service.listMessages('conv-1', me)) as any[];
+    expect(row.replyTo).toEqual(expect.objectContaining({ body: null, attachments: [] }));
+  });
+
+  it.each(['editMessage', 'deleteMessage'] as const)("%s refuses someone else's message", async (action) => {
+    prisma.message.findFirst.mockResolvedValue(saved({ senderId: 'provider-user-1' }));
+    await expect(service[action]('conv-1', 'msg-1', me, 'changed')).rejects.toThrow('only change your own');
+  });
+
+  it('does not let a price offer be edited or deleted', async () => {
+    prisma.message.findFirst.mockResolvedValue(saved({ kind: 'PRICE_OFFER' }));
+    await expect(service.deleteMessage('conv-1', 'msg-1', me)).rejects.toThrow('Offers and bookings');
+  });
+
+  it('stops editing after 15 minutes', async () => {
+    prisma.message.findFirst.mockResolvedValue(saved({ createdAt: new Date(Date.now() - 16 * 60_000) }));
+    await expect(service.editMessage('conv-1', 'msg-1', me, 'changed')).rejects.toThrow('15 minutes');
+  });
+
+  it('asks the app to reload when too much was missed', async () => {
+    prisma.message.findMany
+      .mockResolvedValueOnce(Array.from({ length: 101 }, () => saved()))
+      .mockResolvedValueOnce([saved()]);
+    const result = await service.conversationUpdates('conv-1', me, '2026-01-01T00:00:00.000Z');
+    expect(result.reset).toBe(true);
+    expect(result.messages).toHaveLength(1);
+  });
+
+  it('recognises a voice note inside a video container', async () => {
+    const buffer = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]);
+    const file = { buffer, size: 8, originalname: 'v.webm' };
+    expect((await service.uploadAttachment('conv-1', me, { ...file, mimetype: 'audio/webm' } as any)).mimeType).toBe('audio/webm');
+    expect((await service.uploadAttachment('conv-1', me, { ...file, mimetype: 'video/webm' } as any)).mimeType).toBe('video/webm');
+    await expect(
+      service.uploadAttachment('conv-1', me, { ...file, buffer: Buffer.from('<html>'), mimetype: 'audio/webm' } as any),
+    ).rejects.toThrow('You can send photos');
   });
 });

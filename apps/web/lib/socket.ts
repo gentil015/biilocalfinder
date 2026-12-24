@@ -18,6 +18,16 @@ export function getSocket(): Socket | null {
   return socket;
 }
 
+/**
+ * The server closes a socket whose sign-in cookie has expired, and socket.io
+ * does not retry after that. Call this after a successful REST request: by then
+ * the cookie has been renewed, so connecting again works.
+ */
+export function reviveSocket() {
+  const current = getSocket();
+  if (current && !current.connected && !current.active) current.connect();
+}
+
 export function disconnectSocket() {
   socket?.disconnect();
   socket = null;

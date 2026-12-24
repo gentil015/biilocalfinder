@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MessagesSquare } from 'lucide-react';
 import { messagingApi } from '@/lib/api';
-import { getSocket } from '@/lib/socket';
+import { messagePreview } from '@/lib/chat';
+import { getSocket, reviveSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
@@ -17,7 +18,7 @@ import {
 } from '@/lib/format';
 
 export default function ConversationsPage() {
-  const { translateMessage: tr } = useI18n();
+  const { translateMessage: tr, formats } = useI18n();
   const { user } = useSession();
   const { allowed, loading: authLoading } = useAuthGate();
   const [conversations, setConversations] = useState<any[]>([]);
@@ -31,7 +32,9 @@ export default function ConversationsPage() {
         .then((items) => {
           setConversations(items);
           setError(false);
+          reviveSocket();
         })
+        // Keep showing the list we have when a background refresh fails.
         .catch(() => setError(true)),
     [],
   );
@@ -40,11 +43,18 @@ export default function ConversationsPage() {
     if (!allowed) return;
     setLoading(true);
     void refresh().finally(() => setLoading(false));
+    // Live updates when connected, and a slower check for when they are not.
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    const timer = setInterval(refreshVisible, 15_000);
+    document.addEventListener('visibilitychange', refreshVisible);
     const socket = getSocket();
-    if (!socket) return;
-    socket.on('conversation:updated', refresh);
+    socket?.on('conversation:updated', refreshVisible);
     return () => {
-      socket.off('conversation:updated', refresh);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
+      socket?.off('conversation:updated', refreshVisible);
     };
   }, [allowed, refresh]);
 
@@ -67,7 +77,7 @@ export default function ConversationsPage() {
 
       {loading && <LoadingBlock label={tr('Loading your inbox…')} />}
 
-      {!loading && error && (
+      {!loading && error && conversations.length === 0 && (
         <EmptyState
           icon={MessagesSquare}
           title={tr('We couldn’t load your messages.')}
@@ -100,7 +110,7 @@ export default function ConversationsPage() {
         />
       )}
 
-      {!loading && !error && (
+      {!loading && conversations.length > 0 && (
         <ul className="surface-card divide-y divide-ink-100 overflow-hidden">
         {conversations.map((c) => {
           const other = c.participants?.find((p: any) => {
@@ -131,6 +141,13 @@ export default function ConversationsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-sm font-bold text-ink-950" title={name}>
                     <span className="truncate">{name}</span>
+                    {lastMessage && (
+                      <time dateTime={lastMessage.createdAt} className="ml-auto shrink-0 text-2xs font-medium text-ink-500">
+                        {new Date(lastMessage.createdAt).toDateString() === new Date().toDateString()
+                          ? formats.date(lastMessage.createdAt, { hour: '2-digit', minute: '2-digit' })
+                          : formats.date(lastMessage.createdAt, { day: 'numeric', month: 'short' })}
+                      </time>
+                    )}
                     {c.unreadCount > 0 && (
                       <span className="shrink-0 rounded-full bg-brand-700 px-2 py-0.5 text-2xs font-bold text-white dark:text-home-night">
                         {c.unreadCount} {tr('new')}
@@ -138,19 +155,9 @@ export default function ConversationsPage() {
                     )}
                   </p>
                   {lastMessage ? (
-                    <p className="wrap-anywhere mt-0.5 line-clamp-1 text-sm text-ink-500">
-                      {lastMessage.body?.trim() ||
-                        (lastMessage.attachments?.length
-                          ? lastMessage.attachments[0].mimeType?.startsWith('video/')
-                            ? tr('Video')
-                            : tr('Photo')
-                          : lastMessage.kind === 'PRICE_OFFER'
-                            ? tr('Price offer')
-                            : lastMessage.kind === 'PRICE_AGREEMENT'
-                              ? tr('Price agreed')
-                              : lastMessage.kind === 'BOOKING_CONFIRMED'
-                                ? tr('Booking confirmed')
-                                : tr('No messages yet'))}
+                    <p className={`wrap-anywhere mt-0.5 line-clamp-1 text-sm ${c.unreadCount > 0 ? 'font-semibold text-ink-900' : 'text-ink-500'}`}>
+                      {lastMessage.senderId === user?.id && !lastMessage.deletedAt ? `${tr('You')}: ` : ''}
+                      {messagePreview(lastMessage, tr)}
                     </p>
                   ) : (
                     <p className="mt-0.5 text-sm text-ink-400">{tr('No messages yet')}</p>

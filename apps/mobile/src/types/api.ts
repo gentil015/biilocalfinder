@@ -444,6 +444,8 @@ export interface ConversationItem {
   serviceRequest?: { id: string; title: string } | null;
   provider?: { id: string; businessName?: string; avatarUrl?: string | null } | null;
   unreadCount?: number;
+  /** Only present once the two sides have an accepted booking. */
+  contactPhone?: string | null;
 }
 
 export interface ChatMessage {
@@ -457,6 +459,15 @@ export interface ChatMessage {
   agreement?: PriceAgreement | null;
   createdAt: string;
   readAt?: string | null;
+  updatedAt?: string;
+  clientMessageId?: string | null;
+  editedAt?: string | null;
+  deletedAt?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationLabel?: string | null;
+  replyTo?: ChatMessage | null;
+  reactions?: Array<{ userId: string; emoji: string }>;
   sender?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null };
   attachments?: Array<{
     storageKey: string;
@@ -464,6 +475,7 @@ export interface ChatMessage {
     mimeType?: string;
     fileName?: string;
     sizeBytes?: number;
+    durationMs?: number | null;
   }>;
 }
 

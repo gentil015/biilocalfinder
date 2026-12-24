@@ -13,6 +13,7 @@ import { SearchBar } from '@/src/components/ui/SearchBar';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { messagePreview } from '@/src/features/messaging/chat';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { useMessagingSocket } from '@/src/features/messaging/useMessagingSocket';
 import { queryKeys, useConversations } from '@/src/hooks/queries';
@@ -182,17 +183,7 @@ export default function MessagesScreen() {
               ? formatBusinessName(conversation.provider.businessName)
               : formatDisplayName([other?.firstName, other?.lastName].filter(Boolean).join(' ') || t('messaging.conversation'));
             const last = conversation.lastMessage;
-            const preview = last?.body
-              ? truncate(last.body, 80)
-              : last?.kind === 'PRICE_OFFER'
-                ? t('pricing.servicePriceOffer')
-                : last?.kind === 'PRICE_AGREEMENT'
-                  ? t('pricing.priceAgreed')
-                  : last?.kind === 'BOOKING_CONFIRMED'
-                    ? t('pricing.bookingConfirmed')
-                    : last?.attachments?.length
-                      ? t('messaging.attachmentPreview')
-                      : t('messaging.noMessagesPreview');
+            const preview = truncate(messagePreview(last, t), 80);
             const muted = preferences.muted.includes(conversation.id);
             const online = other?.id ? presence[other.id] : false;
             return (

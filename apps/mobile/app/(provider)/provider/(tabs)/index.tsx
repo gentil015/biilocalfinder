@@ -1,586 +1,206 @@
 import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import {
-  ArrowRight,
-  BadgeCheck,
   BarChart3,
   Bell,
-  CalendarDays,
-  Check,
+  CalendarCheck,
+  CheckCircle2,
+  ChevronRight,
   ClipboardList,
+  Clock3,
   CreditCard,
-  Eye,
   Images,
-  MessageSquareText,
-  ShieldAlert,
+  MapPin,
+  MessageCircle,
   ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  UserRound,
   Wrench,
 } from '@/src/components/icons';
-import { type ReactNode } from 'react';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { Text } from '@/src/components/ui/Typography';
-import { RequestCard } from '@/src/components/domain/RequestCard';
-import { BookingCard } from '@/src/components/domain/BookingCard';
-import { Badge, VerificationBadge } from '@/src/components/ui/Badges';
-import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { HeroIconButton, HeroStat, HeroStats, ProviderHero } from '@/src/components/layout/ProviderHero';
+import { IconButton } from '@/src/components/ui/IconButton';
+import { MenuRow } from '@/src/components/ui/MenuRow';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { ListSkeleton, Skeleton } from '@/src/components/ui/Skeleton';
-import { EmptyState, ErrorState } from '@/src/components/ui/States';
-import { useBookings, useIncomingRequests, useNotifications, useProviderAnalytics, useProviderProfile, useVerification } from '@/src/hooks/queries';
-import { useStatusLabels } from '@/src/i18n/status';
+import { ListSkeleton } from '@/src/components/ui/Skeleton';
+import { Text } from '@/src/components/ui/Typography';
+import { useBookings, useConversations, useIncomingRequests, useOfferings, useProviderProfile } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
-import type { VerificationStatus } from '@/src/types/api';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { elevation } from '@/src/theme/elevation';
-import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
-import { humanize, } from '@/src/utils/format';
-import { withoutPhoneVerificationSteps } from '@/src/utils/verification';
+import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
+import { formatServiceTitle } from '@/src/utils/format';
+import { requestStage } from '@/src/utils/request-stage';
 
-function asCount(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value);
-  return null;
+const ACTIVE_BOOKING = ['ACCEPTED', 'CONFIRMED', 'IN_PROGRESS'];
+const SHOWN = 3;
+
+interface Todo {
+  id: string;
+  title: string;
+  detail: string;
+  action: string;
+  onPress: () => void;
 }
 
-function asStringList(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-}
-
-function asNamedCount(value: unknown): { name: string; count: number | null } | null {
-  if (!value || typeof value !== 'object') return null;
-  const record = value as Record<string, unknown>;
-  if (typeof record.serviceName !== 'string' || !record.serviceName.trim()) return null;
-  return { name: record.serviceName, count: asCount(record.count) };
-}
-
-type PriorityRoute = '/verification' | '/verify-email' | '/provider/portfolio' | '/provider/requests' | '/provider/profile';
-
-function RailAction({ label, onPress }: { label: string; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
-      <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-export default function ProviderOverviewScreen() {
+/**
+ * The provider's home answers one question: what needs me now? Statistics,
+ * plan and profile are one tap away underneath.
+ */
+export default function ProviderHomeScreen() {
   const router = useRouter();
-  const { t } = useI18n();
-  const statusLabels = useStatusLabels();
-  const { colors, spacing, radius, typography } = useTheme();
+  const { t, date } = useI18n();
+  const { colors } = useTheme();
   const user = useAuthStore((state) => state.user);
-  const notifications = useNotifications();
-  const analytics = useProviderAnalytics();
   const requests = useIncomingRequests();
+  const conversations = useConversations();
   const bookings = useBookings(true);
-  const verification = useVerification();
+  const offerings = useOfferings();
   const profile = useProviderProfile();
-  const refreshing = analytics.isFetching || requests.isFetching || bookings.isFetching || verification.isFetching || profile.isFetching;
+  const lists = [requests, conversations, bookings];
 
-  const nextSteps = withoutPhoneVerificationSteps(asStringList(verification.data?.nextSteps));
-  const verificationStatus = String(verification.data?.status ?? profile.data?.verificationStatus ?? 'UNVERIFIED');
-  const subscriptionStatus = profile.data?.subscriptionStatus ?? null;
-  const flags = {
-    email: verification.data?.emailVerified === true,
-    identity: verification.data?.identityVerified === true || verificationStatus === 'VERIFIED',
-    review: verificationStatus === 'VERIFIED',
-  };
-  const completedSteps = Object.values(flags).filter(Boolean).length;
-  const steps = [
-    { label: t('provider.check.email'), done: flags.email },
-    { label: t('provider.check.identity'), done: flags.identity },
-    { label: t('provider.check.review'), done: flags.review },
-  ];
-  const profileViews = asCount(analytics.data?.profileViews);
-  const serviceViews = asCount(analytics.data?.serviceViews);
-  const requestCount = asCount(analytics.data?.requests);
-  const quotesSent = asCount(analytics.data?.quotesSent);
-  const bookingCount = asCount(analytics.data?.bookings);
-  const conversionRate = asCount(analytics.data?.conversionRate);
-  const topSearchedService = asNamedCount(analytics.data?.topSearchedService);
-  const mostViewedService = asNamedCount(analytics.data?.mostViewedService);
-  const periodLabel = typeof analytics.data?.periodLabel === 'string' ? analytics.data.periodLabel : undefined;
-  const funnel = [
-    { label: t('provider.metric.profileViews'), value: profileViews, icon: <Eye size={16} color={colors.primaryDark} /> },
-    { label: t('provider.metric.serviceViews'), value: serviceViews, icon: <Wrench size={16} color={colors.primaryDark} /> },
-    { label: t('provider.metric.requests'), value: requestCount, icon: <ClipboardList size={16} color={colors.primaryDark} /> },
-    { label: t('provider.metric.quotesSent'), value: quotesSent, icon: <MessageSquareText size={16} color={colors.primaryDark} /> },
-    { label: t('provider.metric.bookings'), value: bookingCount, icon: <CalendarDays size={16} color={colors.primaryDark} /> },
-  ];
-  const funnelMax = Math.max(0, ...funnel.map((step) => step.value ?? 0));
-  const openRequest = requests.data?.some((request) => request.status === 'OPEN');
-  const unreadCount = notifications.data?.unreadCount ?? 0;
-  const businessName =
-    profile.data?.businessName ??
-    (user?.firstName ? t('provider.greeting', { name: user.firstName }) : t('provider.yourBusiness'));
-  const subtitle = user?.email ?? t("ui.manage-your-business-at-a-glance");
+  const day = (value?: string | null) => (value ? date(value, { day: 'numeric', month: 'short' }) : null);
+  const line = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
-  const contactStep = nextSteps.find((step) => step === 'VERIFY_EMAIL');
-  const priority: { title: string; message: string; route: PriorityRoute; icon: ReactNode } | null = nextSteps.length
-    ? {
-        title: contactStep
-          ? t('provider.priority.verifyEmail')
-          : t('provider.priority.completeVerification'),
-        message: t('provider.priority.next', { steps: nextSteps.map(humanize).join(', ') }),
-        route: contactStep ? '/verify-email' : '/verification',
-        icon: <ShieldAlert size={20} color={colors.warning} />,
-      }
-    : profileViews !== null && profileViews > 0 && requestCount === 0
-      ? {
-          title: t('provider.priority.viewsTitle'),
-          message: t('provider.priority.viewsBody', {
-            period: periodLabel ? periodLabel.toLowerCase() : t('provider.priority.viewsPeriod'),
-          }),
-          route: '/provider/portfolio',
-          icon: <TrendingUp size={20} color={colors.primary} />,
-        }
-      : openRequest
-        ? {
-            title: t('provider.quick.respond.title'),
-            message: t('provider.quick.respond.body'),
-            route: '/provider/requests',
-            icon: <ClipboardList size={20} color={colors.primary} />,
-          }
-        : profile.data && !profile.data.description?.trim()
-          ? {
-              title: t('provider.quick.description.title'),
-              message: t('provider.quick.description.body'),
-              route: '/provider/profile',
-              icon: <UserRound size={20} color={colors.primary} />,
-            }
-          : null;
+  const newRequests: Todo[] = (requests.data ?? [])
+    .filter((request) => requestStage(request) === 'new')
+    .map((request) => ({
+      id: request.id,
+      title: formatServiceTitle(request.title),
+      detail: line(request.client?.firstName, request.locationNote ?? request.location?.city, day(request.preferredDate)),
+      action: t('core.sendPrice'),
+      onPress: () => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } }),
+    }));
 
-  const shortcuts = [
-    { href: '/provider/insights' as const, labelKey: 'provider.shortcut.insights' as const, hintKey: 'provider.shortcut.insightsHint' as const, icon: BarChart3 },
-    { href: '/provider/services' as const, labelKey: 'provider.shortcut.services' as const, hintKey: 'provider.shortcut.servicesHint' as const, icon: Wrench },
-    { href: '/provider/subscription' as const, labelKey: 'provider.shortcut.subscription' as const, hintKey: 'provider.shortcut.subscriptionHint' as const, icon: CreditCard },
-    { href: '/verification' as const, labelKey: 'provider.shortcut.verification' as const, hintKey: 'provider.shortcut.verificationHint' as const, icon: ShieldCheck },
-    { href: '/provider/profile' as const, labelKey: 'provider.shortcut.profile' as const, hintKey: 'provider.shortcut.profileHint' as const, icon: UserRound },
-    { href: '/provider/portfolio' as const, labelKey: 'provider.shortcut.portfolio' as const, hintKey: 'provider.shortcut.portfolioHint' as const, icon: Images },
-  ];
+  const unread: Todo[] = (conversations.data ?? [])
+    .filter((conversation) => (conversation.unreadCount ?? 0) > 0)
+    .map((conversation) => {
+      const client = conversation.participants?.find((participant) => participant.role === 'CLIENT');
+      return {
+        id: conversation.id,
+        title: `${client?.firstName ?? ''} ${client?.lastName ?? ''}`.trim() || t('core.message'),
+        detail: conversation.lastMessage?.body || conversation.serviceRequest?.title || '',
+        action: t('core.reply'),
+        onPress: () => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } }),
+      };
+    });
 
-  const cardStyle = {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: borderWidth.thin,
-    borderRadius: radius.lg,
-  };
+  const jobs: Todo[] = (bookings.data ?? [])
+    .filter((booking) => ACTIVE_BOOKING.includes(booking.status))
+    .map((booking) => ({
+      id: booking.id,
+      title: formatServiceTitle(booking.request?.title ?? ''),
+      detail: line(booking.client?.firstName, day(booking.scheduledAt)),
+      action: t(booking.status === 'ACCEPTED' ? 'core.confirm' : booking.status === 'CONFIRMED' ? 'core.start' : 'core.finish'),
+      onPress: () => router.push({ pathname: '/booking/[id]', params: { id: booking.id } }),
+    }));
+
+  const waiting = newRequests.length + unread.length;
+  const loading = lists.some((list) => list.isLoading);
+  const failed = lists.some((list) => list.isError);
+
+  // The few things without which clients cannot find or trust a provider.
+  const missing = [
+    offerings.data?.length === 0 && { key: 'service', label: t('core.addService'), route: '/provider/services' as const, icon: Wrench },
+    profile.data && !(profile.data.portfolios?.length) && { key: 'photos', label: t('core.addPhotos'), route: '/provider/portfolio' as const, icon: Images },
+    profile.data && profile.data.verificationStatus !== 'VERIFIED' && { key: 'verify', label: t('core.getVerified'), route: '/verification' as const, icon: ShieldCheck },
+  ].filter((item) => item !== false && item !== undefined);
 
   return (
     <Screen
-      padded={false}
+      contentStyle={styles.screen}
       refreshControl={
         <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => void Promise.all([analytics.refetch(), requests.refetch(), bookings.refetch(), verification.refetch(), profile.refetch()])}
+          refreshing={lists.some((list) => list.isRefetching)}
+          onRefresh={() => void Promise.all([...lists, offerings, profile].map((list) => list.refetch()))}
           tintColor={colors.primary}
         />
       }
-      contentStyle={{ paddingBottom: spacing.xxxl }}
     >
-      <ProviderHero
-        eyebrow={t("messaging.providerWorkspace")}
-        title={businessName}
-        subtitle={subtitle}
-        badges={
-          <>
-            <VerificationBadge status={verificationStatus as VerificationStatus} />
-            {subscriptionStatus === 'ACTIVE' || subscriptionStatus === 'TRIALING' ? (
-              <Badge label={`${humanize(subscriptionStatus)} plan`} tone="accent" />
-            ) : null}
-          </>
-        }
-        action={
-          <>
-            <HeroIconButton
-              icon={<Bell size={20} color={colors.white} />}
-              label={t('notifications.open')}
-              badgeCount={unreadCount || undefined}
-              onPress={() => router.push('/notifications')}
-            />
-            <HeroIconButton
-              icon={<BarChart3 size={20} color={colors.white} />}
-              label={t("ui.open-insights")}
-              onPress={() => router.push('/provider/insights')}
-            />
-          </>
-        }
-      >
-        <HeroStats>
-          <HeroStat value={formatCount(profileViews)} label={t("ui.profile-views")} />
-          <HeroStat value={formatCount(requestCount)} label={t("customer.requests.requests")} />
-          <HeroStat value={formatCount(bookingCount)} label={t("customer.requests.bookings")} />
-        </HeroStats>
-      </ProviderHero>
-
-      <View style={styles.body}>
-        <Card variant="elevated" style={cardStyle}>
-          <View style={styles.cardHeading}>
-            <View style={[styles.iconTile, { backgroundColor: completedSteps === steps.length ? colors.successSoft : colors.warningSoft }]}>
-              {completedSteps === steps.length ? (
-                <ShieldCheck size={20} color={colors.success} />
-              ) : (
-                <ShieldAlert size={20} color={colors.warning} />
-              )}
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.verification")}</Text>
-              <View style={styles.inline}>
-                <Text style={[typography.h3, { color: colors.text }]}>{statusLabels.verification(verificationStatus)}</Text>
-                <Badge label={`${completedSteps} of ${steps.length} steps`} tone={completedSteps === steps.length ? 'success' : 'warning'} />
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("ui.manage-verification")}
-              onPress={() => router.push('/verification')}
-              hitSlop={8}
-            >
-              <ArrowRight size={18} color={colors.textMuted} />
-            </Pressable>
-          </View>
-
-          {verification.isLoading ? (
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              {steps.map((step) => (
-                <Skeleton key={step.label} height={44} style={{ flex: 1 }} />
-              ))}
-            </View>
-          ) : verification.isError ? (
-            <Notice message={t("ui.verification-status-could-not-be")} tone="error" />
-          ) : (
-            <View style={{ gap: spacing.sm }}>
-              <View style={[styles.progressTrack, { backgroundColor: colors.surfaceAlt }]}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      backgroundColor: completedSteps === steps.length ? colors.success : colors.primary,
-                      width: `${(completedSteps / steps.length) * 100}%` as `${number}%`,
-                    },
-                  ]}
-                />
-              </View>
-              <View style={styles.stepRow}>
-                {steps.map((step, index) => (
-                  <View key={step.label} style={styles.stepItem}>
-                    <View
-                      style={[
-                        styles.stepDot,
-                        {
-                          backgroundColor: step.done ? colors.primarySoft : colors.surfaceAlt,
-                          borderColor: step.done ? colors.primary : colors.border,
-                        },
-                      ]}
-                    >
-                      {step.done ? (
-                        <Check size={13} color={colors.primaryDark} />
-                      ) : (
-                        <Text style={[typography.caption, { color: colors.textMuted }]}>{index + 1}</Text>
-                      )}
-                    </View>
-                    <Text style={[typography.caption, { color: step.done ? colors.text : colors.textMuted }]} numberOfLines={1}>
-                      {step.label}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          )}
-
-          {nextSteps.length ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/verification')}
-              style={[styles.alert, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}
-            >
-              <BadgeCheck size={18} color={colors.warning} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[typography.bodyStrong, { color: colors.warning }]}>{t("ui.finish-your-verification")}</Text>
-                <Text style={[typography.caption, { color: colors.warning }]}>{t("ui.next")} {nextSteps.map(humanize).join(', ')}</Text>
-              </View>
-              <ArrowRight size={18} color={colors.warning} />
-            </Pressable>
+      <View style={styles.row}>
+        <View style={styles.fill}>
+          <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>
+            {user?.firstName ? `${t('core.hello')}, ${user.firstName}` : t('core.hello')}
+          </Text>
+          {waiting > 0 ? (
+            <Text style={[typography.body, { color: colors.textSecondary }]}>{t('core.waiting')}</Text>
           ) : null}
-        </Card>
-
-        {priority ? (
-          <Card variant="elevated" style={[cardStyle, { borderColor: colors.primarySoft }]}>
-            <View style={styles.priority}>
-              <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>{priority.icon}</View>
-              <View style={{ flex: 1, gap: spacing.xs }}>
-                <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.next-best-action")}</Text>
-                <Text style={[typography.h3, { color: colors.text }]}>{priority.title}</Text>
-                <Text style={[typography.small, { color: colors.textSecondary }]}>{priority.message}</Text>
-                <Button
-                  label={t("language.continue")}
-                  size="sm"
-                  icon={<ArrowRight size={15} color={colors.white} />}
-                  onPress={() => router.push(priority.route)}
-                />
-              </View>
-            </View>
-          </Card>
-        ) : (
-          <Notice message={t("ui.nothing-needs-attention-based-on")} tone="info" />
-        )}
-
-        <View>
-          <SectionHeader
-            title={t("ui.performance")}
-            subtitle={periodLabel}
-            action={<RailAction label={t("ui.insights")} onPress={() => router.push('/provider/insights')} />}
-          />
-          {analytics.isError ? (
-            <ErrorState message={t("ui.analytics-could-not-be-loaded")} onRetry={() => void analytics.refetch()} />
-          ) : analytics.isLoading ? (
-            <View style={styles.metrics}>
-              {Array.from({ length: 6 }, (_, index) => (
-                <Skeleton key={index} height={84} style={styles.metric} />
-              ))}
-            </View>
-          ) : (
-            <View style={styles.metrics}>
-              <Metric icon={<Eye size={16} color={colors.primaryDark} />} label={t("ui.profile-views")} value={formatCount(profileViews)} />
-              <Metric icon={<Wrench size={16} color={colors.primaryDark} />} label={t("ui.service-views")} value={formatCount(serviceViews)} />
-              <Metric icon={<ClipboardList size={16} color={colors.primaryDark} />} label={t("customer.requests.requests")} value={formatCount(requestCount)} />
-              <Metric icon={<MessageSquareText size={16} color={colors.primaryDark} />} label={t("ui.quotes-sent")} value={formatCount(quotesSent)} />
-              <Metric icon={<BadgeCheck size={16} color={colors.primaryDark} />} label={t("customer.requests.bookings")} value={formatCount(bookingCount)} />
-              <Metric
-                icon={<TrendingUp size={16} color={colors.primaryDark} />}
-                label={t("ui.conversion")}
-                value={conversionRate === null ? '—' : `${conversionRate}%`}
-              />
-            </View>
-          )}
         </View>
-
-        {!analytics.isError && !analytics.isLoading ? (
-          <Card style={cardStyle}>
-            <View style={{ gap: spacing.sm }}>
-              <View style={styles.inline}>
-                <View style={[styles.iconTileSmall, { backgroundColor: colors.primarySoft }]}>
-                  <TrendingUp size={16} color={colors.primaryDark} />
-                </View>
-                <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{t("ui.activity-funnel")}</Text>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>{periodLabel ?? t("ui.current-period")}</Text>
-              </View>
-              {funnelMax === 0 ? (
-                <Text style={[typography.small, { color: colors.textMuted }]}>
-                  {t("ui.no-activity-recorded-yet-counts")}
-                </Text>
-              ) : (
-                funnel.map((step) => {
-                  const width = ((step.value ?? 0) / funnelMax) * 100;
-                  return (
-                    <View key={step.label} style={{ gap: spacing.xs }}>
-                      <View style={styles.inline}>
-                        <View style={{ width: 18, alignItems: 'center' }}>{step.icon}</View>
-                        <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>{step.label}</Text>
-                        <Text style={[typography.bodyStrong, { color: colors.text }]}>{formatCount(step.value)}</Text>
-                      </View>
-                      <View style={[styles.barTrack, { backgroundColor: colors.surfaceAlt }]}>
-                        <View style={[styles.barFill, { backgroundColor: colors.primary, width: `${width}%` as `${number}%` }]} />
-                      </View>
-                    </View>
-                  );
-                })
-              )}
-              <View style={[styles.divider, { backgroundColor: colors.border }]} />
-              <NamedCountRow label={t("ui.top-searched-service")} value={topSearchedService?.name} count={topSearchedService?.count} unit="searches" />
-              <NamedCountRow label={t("ui.most-viewed-service")} value={mostViewedService?.name} count={mostViewedService?.count} unit="views" />
-            </View>
-          </Card>
-        ) : null}
-
-        <View>
-          <SectionHeader
-            title={t("ui.incoming-requests")}
-            action={<RailAction label={t("ui.view-all")} onPress={() => router.push('/provider/requests')} />}
-          />
-          {requests.isError ? (
-            <ErrorState message={t("ui.requests-could-not-be-loaded")} onRetry={() => void requests.refetch()} />
-          ) : requests.isLoading ? (
-            <ListSkeleton rows={3} />
-          ) : requests.data?.length ? (
-            <View style={{ gap: spacing.md }}>
-              {requests.data.slice(0, 3).map((request) => (
-                <RequestCard
-                  key={request.id}
-                  request={request}
-                  onPress={() => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } })}
-                />
-              ))}
-            </View>
-          ) : (
-            <EmptyState title={t("ui.no-incoming-requests")} message={t("ui.new-client-requests-will-appear")} />
-          )}
-        </View>
-
-        <View>
-          <SectionHeader
-            title={t("ui.upcoming-bookings")}
-            action={<RailAction label={t("ui.view-all")} onPress={() => router.push('/provider/requests')} />}
-          />
-          {bookings.isError ? (
-            <ErrorState message={t("ui.bookings-could-not-be-loaded")} onRetry={() => void bookings.refetch()} />
-          ) : bookings.isLoading ? (
-            <ListSkeleton rows={2} />
-          ) : bookings.data?.length ? (
-            <View style={{ gap: spacing.md }}>
-              {bookings.data.slice(0, 3).map((booking) => (
-                <BookingCard key={booking.id} booking={booking} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: booking.id } })} />
-              ))}
-            </View>
-          ) : (
-            <EmptyState title={t("customer.requests.emptyBookings.title")} message={t("customer.requests.emptyBookings.body")} />
-          )}
-        </View>
-
-        <View>
-          <SectionHeader title={t("ui.shortcuts")} subtitle={t("ui.jump-straight-to-a-workspace")} />
-          <View style={styles.shortcutGrid}>
-            {shortcuts.map((shortcut) => {
-              const Icon = shortcut.icon;
-              return (
-                <Pressable
-                  key={shortcut.href}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(shortcut.labelKey)}
-                  onPress={() => router.push(shortcut.href)}
-                  style={({ pressed }) => [
-                    styles.shortcut,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                    elevation.subtle,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View style={[styles.shortcutIcon, { backgroundColor: colors.primarySoft }]}>
-                    <Icon size={18} color={colors.primaryDark} />
-                  </View>
-                  <View style={{ flex: 1, gap: 1 }}>
-                    <Text style={[typography.small, { color: colors.text, fontWeight: '600' }]} numberOfLines={1}>
-                      {t(shortcut.labelKey)}
-                    </Text>
-                    <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-                      {t(shortcut.hintKey)}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <Card variant="muted" style={[cardStyle, styles.insightCard]}>
-          <View style={[styles.iconTile, { backgroundColor: colors.surface }]}>
-            <Sparkles size={20} color={colors.gold} />
-          </View>
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            <Text style={[typography.h3, { color: colors.text }]}>{t("ui.keep-your-workspace-sharp")}</Text>
-            <Text style={[typography.small, { color: colors.textSecondary }]}>
-              {t("ui.fresh-photos-clear-pricing-and")}
-            </Text>
-            <Button label={t("ui.open-insights")} size="sm" variant="secondary" onPress={() => router.push('/provider/insights')} />
-          </View>
-        </Card>
+        <IconButton icon={<Bell size={20} color={colors.text} />} label={t('core.notifications')} variant="ghost" onPress={() => router.push('/notifications')} />
       </View>
+
+      {failed ? <Notice message={t('core.loadError')} tone="error" /> : null}
+      {loading ? <ListSkeleton rows={3} /> : null}
+      {!loading && !failed && waiting === 0 ? (
+        <Card variant="muted" style={styles.row}>
+          <CheckCircle2 size={20} color={colors.success} />
+          <Text style={[typography.small, styles.fill, { color: colors.textSecondary }]}>{t('core.noNew')}</Text>
+        </Card>
+      ) : null}
+
+      <TodoList title={t('core.newRequests')} items={newRequests} icon={<ClipboardList size={20} color={colors.primaryDark} />} />
+      <TodoList title={t('core.unread')} items={unread} icon={<MessageCircle size={20} color={colors.primaryDark} />} />
+      <TodoList title={t('core.yourJobs')} items={jobs} icon={<CalendarCheck size={20} color={colors.primaryDark} />} />
+
+      {missing.length > 0 ? (
+        <View>
+          <SectionHeader title={t('core.finishProfile')} />
+          <Card style={styles.list}>
+            {missing.map(({ key, label, route, icon: Icon }) => (
+              <MenuRow key={key} icon={<Icon size={20} color={colors.primaryDark} />} label={label} onPress={() => router.push(route)} />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+
+      <Card style={styles.list}>
+        <MenuRow icon={<Clock3 size={20} color={colors.textMuted} />} label={t('core.workingHours')} onPress={() => router.push('/availability')} />
+        <MenuRow icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.whereIWork')} onPress={() => router.push('/provider/service-areas')} />
+        <MenuRow icon={<BarChart3 size={20} color={colors.textMuted} />} label={t('core.results')} onPress={() => router.push('/provider/insights')} />
+        <MenuRow icon={<CreditCard size={20} color={colors.textMuted} />} label={t('core.planBilling')} onPress={() => router.push('/provider/subscription')} />
+      </Card>
     </Screen>
   );
 }
 
-function formatCount(value: number | null): string {
-  return value === null ? '—' : String(value);
-}
-
-function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  const { colors, spacing, borderWidth } = useTheme();
+function TodoList({ title, items, icon }: { title: string; items: Todo[]; icon: ReactNode }) {
+  const { colors } = useTheme();
+  if (items.length === 0) return null;
   return (
-    <View
-      style={[
-        styles.metric,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-          borderWidth: borderWidth.thin,
-          borderRadius: radius.lg,
-          gap: spacing.xs,
-        },
-        elevation.subtle,
-      ]}
-    >
-      <View style={styles.inline}>
-        <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]} numberOfLines={1}>
-          {label}
-        </Text>
-        <View style={[styles.metricIcon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
-      </View>
-      <Text style={[typography.metric, { color: colors.primaryDark }]} numberOfLines={1}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-function NamedCountRow({ label, value, count, unit }: { label: string; value?: string; count?: number | null; unit: string }) {
-  const { t } = useI18n();
-  const { colors, typography, spacing } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-      <Text style={[typography.small, { color: colors.textSecondary }]}>{label}</Text>
-      <Text style={[typography.bodyStrong, { color: value ? colors.text : colors.textMuted, flexShrink: 1, textAlign: 'right' }]} numberOfLines={1}>
-        {value ? `${value}${count !== null && count !== undefined ? ` · ${count} ${unit}` : ''}` : t("providerCard.noRating")}
-      </Text>
+    <View>
+      <SectionHeader title={`${title} (${items.length})`} />
+      <Card style={styles.list}>
+        {items.slice(0, SHOWN).map((item, index) => (
+          <Pressable
+            key={item.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${item.title}. ${item.action}`}
+            onPress={item.onPress}
+            style={({ pressed }) => [
+              styles.todo,
+              index > 0 && { borderTopColor: colors.border, borderTopWidth: borderWidth.thin },
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
+            <View style={styles.fill}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
+              {item.detail ? <Text style={[typography.small, { color: colors.textMuted }]} numberOfLines={1}>{item.detail}</Text> : null}
+              <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{item.action}</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </Pressable>
+        ))}
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.xl },
-  cardHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
-  iconTile: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  iconTileSmall: { width: 32, height: 32, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  priority: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  progressTrack: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
-  progressFill: { height: 8, borderRadius: radius.pill },
-  stepRow: { flexDirection: 'row', gap: spacing.sm },
-  stepItem: { flex: 1, alignItems: 'center', gap: spacing.xs },
-  stepDot: { width: 26, height: 26, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  alert: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-  },
-  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  metric: { flexGrow: 1, flexBasis: '47%', minWidth: 0, padding: spacing.md },
-  metricIcon: { width: 28, height: 28, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  barTrack: { height: 6, borderRadius: radius.pill, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: radius.pill },
-  divider: { height: 1 },
-  shortcutGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  shortcut: {
-    flexBasis: '48%',
-    flexGrow: 1,
-    minWidth: 0,
-    borderRadius: radius.lg,
-    borderWidth: borderWidth.thin,
-    padding: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  shortcutIcon: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  insightCard: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  pressed: { opacity: 0.86 },
+  screen: { gap: spacing.xl, paddingBottom: spacing.xxxl },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  fill: { flex: 1, minWidth: 0 },
+  list: { padding: 0, gap: 0, overflow: 'hidden' },
+  todo: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
+  icon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.85 },
 });

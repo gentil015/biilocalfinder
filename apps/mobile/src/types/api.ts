@@ -75,6 +75,8 @@ export interface AvailabilitySummary {
 }
 
 export interface ProviderSearchItem {
+  /** Up to three services this provider offers (search results only). */
+  serviceNames?: string[];
   id: string;
   businessName: string;
   avatarUrl: string | null;
@@ -372,6 +374,8 @@ export interface ServiceRequestItem {
   provider?: { id: string; businessName?: string; avatarUrl?: string | null } | null;
   client?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null } | null;
   quotes?: QuoteItem[];
+  /** The chat about this request, when this person is part of it. */
+  conversationId?: string | null;
   assignedTo?: { id: string; firstName?: string; lastName?: string } | null;
   assignedMembership?: { id: string; user?: { id: string; firstName?: string; lastName?: string } | null } | null;
   serviceOffering?: OfferingItem | null;

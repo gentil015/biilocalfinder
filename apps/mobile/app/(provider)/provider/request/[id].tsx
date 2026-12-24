@@ -24,6 +24,7 @@ import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
+import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { FormInput } from '@/src/components/ui/FormInput';
@@ -251,6 +252,7 @@ export default function ProviderRequestDetailScreen() {
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
 
+  const [skipOpen, setSkipOpen] = useState(false);
   const declineRequest = useMutation({
     mutationFn: (requestId: string) => requestsApi.decline(requestId),
     onSuccess: async () => {
@@ -395,39 +397,48 @@ export default function ProviderRequestDetailScreen() {
           </View>
         </Card>
 
-        <Card variant="elevated" style={cardStyle}>
-          <SectionHeader title={t('requestActions.title')} subtitle={t('requestActions.subtitle')} />
+        {canQuote || data.booking || data.conversationId ? (
           <View style={styles.buttonRow}>
-            <Button
-              label={t('requestActions.accept')}
-              size="sm"
-              icon={<Check size={16} color={colors.white} />}
-              style={styles.flexButton}
-              disabled={!canQuote || declineRequest.isPending}
-              onPress={openQuote}
-            />
-            <Button
-              label={t('requestActions.discuss')}
-              size="sm"
-              variant="secondary"
-              icon={<MessageCircle size={16} color={colors.primaryDark} />}
-              style={styles.flexButton}
-              onPress={() => router.push('/messages')}
-            />
-            <Button
-              label={declineRequest.isPending ? t('requestActions.declining') : t('requestActions.cantHelp')}
-              size="sm"
-              variant="ghost"
-              style={styles.flexButton}
-              loading={declineRequest.isPending}
-              disabled={declineRequest.isPending}
-              onPress={() => {
-                setNotice(null);
-                declineRequest.mutate(id);
-              }}
-            />
+            {data.booking ? (
+              <Button
+                label={t('core.openBooking')}
+                style={styles.flexButton}
+                onPress={() => router.push({ pathname: '/booking/[id]', params: { id: data.booking!.id } })}
+              />
+            ) : canQuote ? (
+              <Button
+                label={t('core.sendPrice')}
+                style={styles.flexButton}
+                disabled={declineRequest.isPending}
+                onPress={openQuote}
+              />
+            ) : null}
+            {data.conversationId ? (
+              <Button
+                label={t('core.message')}
+                variant="secondary"
+                icon={<MessageCircle size={16} color={colors.primaryDark} />}
+                style={styles.flexButton}
+                onPress={() => router.push({ pathname: '/messages/[id]', params: { id: data.conversationId! } })}
+              />
+            ) : null}
+            {canQuote && !data.quotes?.length ? (
+              <Button label={t('core.skip')} variant="ghost" loading={declineRequest.isPending} onPress={() => setSkipOpen(true)} />
+            ) : null}
           </View>
-        </Card>
+        ) : null}
+        <ConfirmDialog
+          visible={skipOpen}
+          title={t('core.skipTitle')}
+          message={t('core.skipBody')}
+          confirmLabel={t('core.skipConfirm')}
+          onConfirm={() => {
+            setSkipOpen(false);
+            setNotice(null);
+            declineRequest.mutate(id);
+          }}
+          onCancel={() => setSkipOpen(false)}
+        />
 
         {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
 

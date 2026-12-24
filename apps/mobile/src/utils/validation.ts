@@ -56,60 +56,6 @@ export const otpSchema = z.object({
   code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
 });
 
-export const serviceRequestSchema = z.object({
-  serviceId: uuidSchema.optional(),
-  providerId: uuidSchema.optional(),
-  serviceOfferingId: uuidSchema.optional(),
-  title: z.string().trim().max(120).optional().or(z.literal('')),
-  description: z.string().trim().max(4000).optional().or(z.literal('')),
-  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a preferred date'),
-  preferredTime: z.string().regex(/^\d{2}:\d{2}$/, 'Use HH:MM').optional().or(z.literal('')),
-  budgetMin: z.number().min(0).optional(),
-  budgetMax: z.number().min(0).optional(),
-  additionalNotes: z.string().max(2000).optional(),
-  locationNote: z.string().max(200).optional(),
-  locationId: uuidSchema.optional(),
-  images: z.array(z.string()).max(5).optional(),
-}).superRefine((data, ctx) => {
-  if (!data.serviceId && !data.serviceOfferingId) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['serviceId'], message: 'Select a service' });
-  }
-  if (!data.description || data.description.trim().length < 1) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['description'], message: 'Describe the work in a little more detail' });
-  }
-  if (!data.locationNote || !data.locationNote.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['locationNote'], message: 'Add a location' });
-  }
-});
-
-const serviceRequestFormBaseSchema = z.object({
-  serviceId: uuidSchema.optional(),
-  providerId: uuidSchema.optional(),
-  serviceOfferingId: uuidSchema.optional(),
-  title: z.string().trim().max(120).optional().or(z.literal('')),
-  description: z.string().trim().max(4000).optional().or(z.literal('')),
-  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a preferred date'),
-  preferredTime: z.string().regex(/^\d{2}:\d{2}$/, 'Use HH:MM').optional().or(z.literal('')),
-  budgetMin: z.union([z.literal(''), z.coerce.number().min(0)]).optional(),
-  budgetMax: z.union([z.literal(''), z.coerce.number().min(0)]).optional(),
-  additionalNotes: z.string().max(2000).optional(),
-  locationNote: z.string().max(200).optional(),
-  locationId: uuidSchema.optional(),
-  images: z.array(z.string()).max(5).optional(),
-});
-
-export const serviceRequestFormSchema = serviceRequestFormBaseSchema.superRefine((data, ctx) => {
-  if (!data.serviceId && !data.serviceOfferingId) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['serviceId'], message: 'Select a service' });
-  }
-  if (!data.description || !data.description.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['description'], message: 'Describe the work in a little more detail' });
-  }
-  if (!data.locationNote || !data.locationNote.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['locationNote'], message: 'Add a location' });
-  }
-});
-
 export const offeringSchema = z.object({
   serviceId: uuidSchema,
   title: z.string().trim().max(120).optional(),

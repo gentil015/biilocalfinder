@@ -2,7 +2,7 @@ import { BadgeCheck, Heart, MapPin, Shield } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { AvailabilityBadge, AvailabilityDetails, Avatar, Badge, RatingRow, VerificationBadge } from '@/src/components/ui/Badges';
+import { AvailabilityBadge, AvailabilityDetails, Avatar, RatingRow, VerificationBadge } from '@/src/components/ui/Badges';
 import { Card } from '@/src/components/ui/Card';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { useI18n } from '@/src/i18n';
@@ -30,8 +30,7 @@ export function ProviderCard({
     .filter(Boolean)
     .join(' · ');
   const displayName = formatBusinessName(provider.businessName);
-  const verifiedCount = provider.verifiedReviewCount;
-  const responsePct = provider.responseRateSummary?.percentage;
+  const doing = provider.serviceNames?.join(' · ');
 
   return (
     <Card onPress={onPress} variant="elevated" style={styles.card}>
@@ -48,13 +47,16 @@ export function ProviderCard({
             </Text>
             {provider.businessVerified ? <BadgeCheck size={16} color={colors.primary} /> : null}
           </View>
+          {doing ? (
+            <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '600' }]} numberOfLines={2}>{doing}</Text>
+          ) : null}
           {typeof provider.rating === 'number' && Number.isFinite(provider.rating) && provider.rating > 0 ? (
             <RatingRow
               rating={provider.rating}
               count={typeof provider.reviewCount === 'number' ? provider.reviewCount : undefined}
             />
           ) : (
-            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('providerCard.noRating')}</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('core.new')}</Text>
           )}
           <View style={styles.badges}>
             <VerificationBadge
@@ -87,16 +89,6 @@ export function ProviderCard({
           nextAvailableLabel={provider.availability?.nextAvailableLabel}
           todayHours={provider.availability?.todayHours}
         />
-        <View style={styles.chips}>
-          <Badge
-            label={verifiedCount != null ? t('providerCard.verifiedReviews', { count: verifiedCount }) : t('providerCard.verifiedReviewsNone')}
-            tone={verifiedCount ? 'success' : 'neutral'}
-          />
-          <Badge
-            label={responsePct != null ? t('providerCard.responseRate', { count: Math.round(responsePct) }) : t('providerCard.responseNone')}
-            tone={responsePct != null ? 'accent' : 'neutral'}
-          />
-        </View>
       </View>
       <View style={styles.meta}>
         <View style={styles.pricePill}>
@@ -130,7 +122,6 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 },
   details: { gap: spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   favorite: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   pricePill: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },

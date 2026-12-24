@@ -17,3 +17,14 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     multiRemove: jest.fn(() => Promise.resolve()),
   },
 }));
+
+// The icon package ships ES modules only; screens under test just need something
+// that renders nothing in their place. (`then` must stay undefined, or awaiting
+// the module waits forever.)
+jest.mock('@/src/components/icons', () => {
+  const Icon = () => null;
+  return new Proxy(
+    { __esModule: true },
+    { get: (target, name) => (name in target ? target[name] : typeof name === 'string' && /^[A-Z]/.test(name) ? Icon : undefined) },
+  );
+});

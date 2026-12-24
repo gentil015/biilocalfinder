@@ -37,9 +37,6 @@ const providerTypes: Values['providerType'][] = [
   'TEAM',
   'BUSINESS',
   'AGENCY',
-  'FREELANCER',
-  'TECHNICIAN',
-  'MOBILE_SERVICE',
 ];
 
 export default function ProviderOnboardingScreen() {

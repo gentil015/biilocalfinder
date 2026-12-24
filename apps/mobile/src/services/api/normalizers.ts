@@ -124,12 +124,24 @@ export function normalizeProvider(value: Loose): ProviderDetail {
   };
 }
 
+/** The API nests a client's name under `user`; screens read it from the client. */
+function normalizeClient(client: Loose) {
+  if (!client || typeof client !== 'object') return null;
+  return {
+    ...client,
+    firstName: text(client.firstName) ?? text(client.user?.firstName) ?? undefined,
+    lastName: text(client.lastName) ?? text(client.user?.lastName) ?? undefined,
+    avatarUrl: text(client.avatarUrl) ?? text(client.user?.avatarUrl),
+  };
+}
+
 export function normalizeBooking(value: Loose): BookingItem {
   const requestId = text(value.requestId) ?? text(value.serviceRequestId) ?? '';
   return {
     ...value,
     requestId,
     serviceRequestId: text(value.serviceRequestId) ?? requestId,
+    client: normalizeClient(value.client),
     request: value.request ?? value.serviceRequest ?? null,
     serviceRequest: value.serviceRequest ?? value.request ?? null,
     note: text(value.note) ?? text(value.paymentArrangementNote),
@@ -159,6 +171,7 @@ export function normalizeServiceRequest(value: Loose): ServiceRequestItem {
     : [];
   return {
     ...value,
+    client: normalizeClient(value.client),
     assignedTo,
     assignedMembership: value.assignedMembership ?? null,
     serviceOffering: value.serviceOffering ? normalizeOffering(value.serviceOffering) : null,

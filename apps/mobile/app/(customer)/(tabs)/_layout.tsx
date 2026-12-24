@@ -1,5 +1,5 @@
 import { Tabs, useFocusEffect } from 'expo-router';
-import { CalendarCheck, Compass, Home, MessageCircle, Sparkles, UserRound } from '@/src/components/icons';
+import { ClipboardList, Home, MessageCircle, Search, UserRound } from '@/src/components/icons';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
@@ -24,20 +24,19 @@ export default function CustomerTabsLayout() {
 
   return (
     <Tabs screenOptions={getTabScreenOptions(colors, bottom)}>
-      <Tabs.Screen name="home" options={{ title: t('tabs.home'), tabBarIcon: ({ color, size }) => <Home size={size} color={color} /> }} />
-      <Tabs.Screen name="explore" options={{ title: t('tabs.explore'), tabBarIcon: ({ color, size }) => <Compass size={size} color={color} /> }} />
-      <Tabs.Screen name="assistant" options={{ title: 'AI', tabBarIcon: ({ color, size }) => <Sparkles size={size} color={color} /> }} />
-      <Tabs.Screen name="requests" options={{ title: t('tabs.bookings'), tabBarIcon: ({ color, size }) => <CalendarCheck size={size} color={color} /> }} />
+      <Tabs.Screen name="home" options={{ title: t('core.home'), tabBarIcon: ({ color, size }) => <Home size={size} color={color} /> }} />
+      <Tabs.Screen name="explore" options={{ title: t('core.search'), tabBarIcon: ({ color, size }) => <Search size={size} color={color} /> }} />
+      <Tabs.Screen name="requests" options={{ title: t('core.myJobs'), tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} /> }} />
       <Tabs.Screen
         name="messages"
         options={{
-          title: t('tabs.messages'),
+          title: t('core.messages'),
           tabBarBadge: unread > 0 ? unread : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, color: colors.white },
           tabBarIcon: ({ color, size }) => <MessageCircle size={size} color={color} />,
         }}
       />
-      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: ({ color, size }) => <UserRound size={size} color={color} /> }} />
+      <Tabs.Screen name="profile" options={{ title: t('core.account'), tabBarIcon: ({ color, size }) => <UserRound size={size} color={color} /> }} />
     </Tabs>
   );
 }

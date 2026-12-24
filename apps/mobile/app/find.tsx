@@ -11,7 +11,7 @@ import {
   Wrench,
   X,
 } from '@/src/components/icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
@@ -160,6 +160,17 @@ export default function FindForMeScreen() {
     }
   }
 
+  // A sentence typed on Home is searched straight away, once.
+  const handedOver = useLocalSearchParams<{ q?: string }>().q?.trim();
+  const startedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!handedOver || startedFor.current === handedOver) return;
+    startedFor.current = handedOver;
+    void search(handedOver);
+    // Only the handed-over sentence may start a search here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handedOver]);
+
   async function contact(provider: FindForMeProvider) {
     if (!result || contacting) return;
     if (!user) {
@@ -192,9 +203,10 @@ export default function FindForMeScreen() {
     if (!result) return;
     router.push({
       pathname: '/request/new',
-      params: result.serviceId
-        ? { serviceId: result.serviceId, ...(result.serviceLabel ? { title: result.serviceLabel } : {}) }
-        : {},
+      params: {
+        ...(result.serviceId ? { serviceId: result.serviceId } : {}),
+        ...(latestQuery ? { description: latestQuery } : {}),
+      },
     });
   }
 

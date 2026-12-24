@@ -41,3 +41,19 @@ describe('simple pricing modes', () => {
     );
   });
 });
+
+describe('hourly and daily prices', () => {
+  it.each(['HOURLY', 'PER_DAY'] as const)('keeps %s when it is chosen', (priceType) => {
+    expect(resolvePricing({ priceType, basePrice: 5000 })).toEqual({ pricingMode: 'FIXED', priceType, basePrice: 5000 });
+  });
+
+  it('keeps the unit when only the amount changes', () => {
+    const existing = { pricingMode: 'FIXED', priceType: 'HOURLY', basePrice: 5000 } as any;
+    expect(resolvePricing({ basePrice: 6000 }, existing).priceType).toBe('HOURLY');
+  });
+
+  it('drops the unit when the mode no longer fits it', () => {
+    const existing = { pricingMode: 'FIXED', priceType: 'HOURLY', basePrice: 5000 } as any;
+    expect(resolvePricing({ pricingMode: 'STARTING_FROM' as any }, existing).priceType).toBe('STARTING_FROM');
+  });
+});

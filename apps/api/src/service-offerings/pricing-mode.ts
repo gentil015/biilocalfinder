@@ -49,9 +49,14 @@ export function resolvePricing(input: PricingInput, existing?: ResolvedPricing):
     );
   }
 
+  // "Per hour" and "per day" are kinds of fixed price. Keep them when they fit
+  // the mode; falling back to the mode's default turned hourly rates into
+  // one-off prices without telling anyone.
+  const requested = input.priceType ?? existing?.priceType;
+  const keepsUnit = requested != null && pricingModeForPriceType(requested) === mode;
   return {
     pricingMode: mode,
-    priceType: priceTypeForPricingMode(mode),
+    priceType: keepsUnit ? requested : priceTypeForPricingMode(mode),
     basePrice: price,
   };
 }

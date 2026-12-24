@@ -342,7 +342,7 @@ const PROVIDERS: ProviderSpec[] = [
     responseTimeMinutes: 20,
     offerings: [
       { service: 'Deep cleaning for homes and offices', price: 90000, priceType: 'HOURLY', duration: 'per hour', description: 'Kitchen, bathrooms, glass, floors and skirting. Materials and equipment supplied.' },
-      { service: 'Post-construction cleaning', price: 6, priceType: 'PER_DAY', duration: 'per day', description: 'Dust, adhesive, silicone and paint-spatter removal after renovation or fit-out.' },
+      { service: 'Post-construction cleaning', price: 60000, priceType: 'PER_DAY', duration: 'per day', description: 'Dust, adhesive, silicone and paint-spatter removal after renovation or fit-out.' },
     ],
     portfolio: [{ title: 'Office clean, 3 floors', description: 'Nightly service, 60 staff area, with a monthly deep clean.', monthsAgo: 2, service: 'Deep cleaning for homes and offices' }],
     workingDays: [1, 2, 3, 4, 5, 6],
@@ -363,7 +363,7 @@ const PROVIDERS: ProviderSpec[] = [
     responseRate: 85,
     responseTimeMinutes: 90,
     offerings: [
-      { service: 'Interior and exterior painting', price: 3800, priceType: 'PER_DAY', duration: 'per m²', description: 'Per square metre including preparation, two coats and cleanup.' },
+      { service: 'Interior and exterior painting', price: 38000, priceType: 'PER_DAY', duration: 'per day', description: 'Painter for the day, including preparation, two coats and cleanup.' },
       { service: 'Wall texture and finishing', price: 12000, priceType: 'PER_DAY', duration: 'per m²', description: 'Skimming, textured finishes and decorative painting.' },
     ],
     portfolio: [{ title: 'House repaint, Kicukiro', description: 'Full interior and exterior repaint with skimming on two rooms.', monthsAgo: 4, service: 'Interior and exterior painting' }],
@@ -807,17 +807,21 @@ async function main() {
   for (const cat of await prisma.serviceCategory.findMany({ where: { parentId: { not: null } } })) {
     categoryByChildName.set(cat.name, cat.id);
   }
+  // The taxonomy decides which categories are live. Demo rows for categories it
+  // has retired are skipped, so narrowing the catalogue never breaks this script.
   const missingCategories = Object.keys(SERVICES).filter((c) => !categoryByChildName.has(c));
+  if (missingCategories.length === Object.keys(SERVICES).length) {
+    throw new Error('No demo categories exist yet. Run `npm run prisma:seed` first.');
+  }
   if (missingCategories.length) {
-    throw new Error(
-      `Seed data references categories that prisma/seed.ts does not create: ${missingCategories.join(', ')}. ` +
-        'Run `npm run prisma:seed` first.',
-    );
+    // eslint-disable-next-line no-console
+    console.log(`Skipping demo data for categories not in the catalogue: ${missingCategories.join(', ')}`);
   }
 
   const serviceIdByName = new Map<string, string>();
   for (const [categoryName, serviceNames] of Object.entries(SERVICES)) {
-    const categoryId = categoryByChildName.get(categoryName)!;
+    const categoryId = categoryByChildName.get(categoryName);
+    if (!categoryId) continue;
     for (const serviceName of serviceNames) {
       const row = await prisma.service.upsert({
         where: { categoryId_slug: { categoryId, slug: slugify(serviceName) } },
@@ -833,6 +837,7 @@ async function main() {
   const offeringIdsByProvider = new Map<string, Array<{ id: string; serviceId: string; serviceName: string; basePrice: number | null }>>();
 
   for (const [index, spec] of PROVIDERS.entries()) {
+    if (!categoryByChildName.has(spec.category)) continue;
     const email = `${slugify(spec.businessName).slice(0, 28)}@demo.biilocalfinder.dev`;
     const phone = `+250788${String(100000 + index * 1111).slice(0, 6)}`;
     const businessVerified = spec.verification === 'VERIFIED' && (spec.type === 'BUSINESS' || spec.type === 'AGENCY');
@@ -1125,7 +1130,7 @@ async function main() {
   }
 
   // eslint-disable-next-line no-console
-  console.log(`  ${PROVIDERS.length} providers, ${serviceIdByName.size} services, ${await prisma.serviceOffering.count()} offerings`);
+  console.log(`  ${providerIdByName.size} providers, ${serviceIdByName.size} services, ${await prisma.serviceOffering.count()} offerings`);
 
   // --- Clients ------------------------------------------------------------
   const clientIds: Array<{ userId: string; profileId: string; locationId: string }> = [];
@@ -1162,7 +1167,10 @@ async function main() {
 
   for (const [sIndex, scenario] of SCENARIOS.entries()) {
     const providerId = providerIdByName.get(scenario.provider);
-    if (!providerId) throw new Error(`Scenario references unknown provider "${scenario.provider}"`);
+    if (!providerId) {
+      if (PROVIDERS.some((p) => p.businessName === scenario.provider)) continue; // category not in the catalogue
+      throw new Error(`Scenario references unknown provider "${scenario.provider}"`);
+    }
     const client = clientIds[scenario.client];
 
     const offering = offeringIdsByProvider
@@ -1443,6 +1451,7 @@ async function main() {
 
   // Favourites and a saved search for the same user.
   for (const [fIndex, business] of ['LensLight Studios', 'Umwenge Woodworks'].entries()) {
+    if (!providerIdByName.has(business)) continue;
     await prisma.favorite.upsert({
       where: { userId_providerId: { userId: interestUser.id, providerId: providerIdByName.get(business)! } },
       update: {},

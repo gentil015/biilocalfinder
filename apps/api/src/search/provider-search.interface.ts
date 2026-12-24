@@ -21,6 +21,9 @@ export interface ProviderSearchResultItem {
   // the search wasn't geo-scoped at all.
   servesArea: boolean | null;
   startingPrice: number | null;
+  // Up to three service names, so a result card can say what the provider does.
+  // Not called `services`: installed mobile apps read that as offering records.
+  serviceNames: string[];
   currency: string;
   latitude: number | null;
   longitude: number | null;

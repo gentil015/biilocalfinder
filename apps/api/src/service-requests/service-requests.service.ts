@@ -33,7 +33,30 @@ const REQUEST_INCLUDE = {
     },
   },
   attributeSnapshots: true,
+  conversation: { select: { id: true, participants: { select: { clientId: true, providerId: true } } } },
 } as const;
+
+type WithConversation = {
+  conversation?: { id: string; participants: { clientId: string | null; providerId: string | null }[] } | null;
+};
+
+/**
+ * Replaces the raw conversation with the one thing a screen needs: the id of
+ * the thread to open, and only when this viewer is actually in it. A competing
+ * provider must not learn that the client is already talking to someone else.
+ */
+function withConversationId<T extends WithConversation>(
+  request: T,
+  viewer: { clientId?: string; providerIds?: string[] },
+) {
+  const { conversation, ...rest } = request;
+  const mine = conversation?.participants.some(
+    (p) =>
+      (!!viewer.clientId && p.clientId === viewer.clientId) ||
+      (!!p.providerId && !!viewer.providerIds?.includes(p.providerId)),
+  );
+  return { ...rest, conversationId: mine ? conversation!.id : null };
+}
 
 // A request can still take quotes (new ones, or negotiation on existing
 // ones) in these statuses. BOOKED/CANCELLED leave the marketplace.
@@ -193,14 +216,14 @@ export class ServiceRequestsService {
       await this.providerMatching.enqueue(request.id);
     }
 
-    return request;
+    return withConversationId(request, { clientId: clientProfile.id });
   }
 
   async findMine(clientUserId: string) {
     const clientProfile = await this.prisma.clientProfile.findUnique({ where: { userId: clientUserId } });
     if (!clientProfile) throw new ForbiddenException('Client profile not found');
 
-    return this.prisma.serviceRequest.findMany({
+    const requests = await this.prisma.serviceRequest.findMany({
       where: { clientId: clientProfile.id },
       include: {
         ...REQUEST_INCLUDE,
@@ -210,6 +233,7 @@ export class ServiceRequestsService {
       orderBy: { createdAt: 'desc' },
       take: 100, // hard cap — never return unlimited records (spec §43)
     });
+    return requests.map((request) => withConversationId(request, { clientId: clientProfile.id }));
   }
 
   // Requests explicitly addressed to this provider, plus open/broadcast
@@ -231,7 +255,7 @@ export class ServiceRequestsService {
     const active = this.workspaceContext?.getForUser(providerUserId);
     const memberScope = active?.role === 'MEMBER' ? { assignedMembershipId: active.membershipId } : {};
 
-    return this.prisma.serviceRequest.findMany({
+    const requests = await this.prisma.serviceRequest.findMany({
       where: {
         ...memberScope,
         providerMatches: { none: { providerId: provider.id, declinedAt: { not: null } } },
@@ -279,6 +303,7 @@ export class ServiceRequestsService {
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
+    return requests.map((request) => withConversationId(request, { providerIds: [provider.id] }));
   }
 
   async declineForProvider(id: string, providerUserId: string) {
@@ -304,9 +329,14 @@ export class ServiceRequestsService {
           { providerMatches: { some: { providerId: provider.id } } },
         ],
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
     if (!request) throw new NotFoundException('Service request not found');
+    // Declining hides the request from this provider for good, so it must not
+    // be possible once the client has accepted and a job is agreed.
+    if (!ACCEPTING_STATUSES.includes(request.status as AcceptingStatus)) {
+      throw new BadRequestException('This request is already settled and can no longer be declined');
+    }
 
     await this.prisma.serviceRequestProviderMatch.upsert({
       where: {
@@ -336,7 +366,11 @@ export class ServiceRequestsService {
     const request = await this.prisma.serviceRequest.findUnique({ where: { id }, include: REQUEST_INCLUDE });
     if (!request) throw new NotFoundException('Service request not found');
     await this.assertParticipant(request, userId);
-    return request;
+    const [clientProfile, providerIds] = await Promise.all([
+      this.prisma.clientProfile.findUnique({ where: { userId }, select: { id: true } }),
+      this.providerContext.getProviderIdsForUser(userId),
+    ]);
+    return withConversationId(request, { clientId: clientProfile?.id, providerIds });
   }
 
   async getNegotiation(id: string, userId: string) {
@@ -456,7 +490,7 @@ export class ServiceRequestsService {
       );
     }
 
-    return updated;
+    return withConversationId(updated, { clientId: clientProfile.id });
   }
 
   // Opens or closes the competition on a direct (pinned) request. Client
@@ -495,7 +529,7 @@ export class ServiceRequestsService {
       await this.prisma.serviceRequestProviderMatch.deleteMany({ where: { serviceRequestId: id } });
     }
 
-    return updated;
+    return withConversationId(updated, { clientId: clientProfile.id });
   }
 
   // Who may view a request: its client, the pinned provider, a provider the

@@ -13,6 +13,8 @@
     "test": "jest",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
+    "db:setup": "prisma migrate deploy && npm run db:extensions",
+    "db:extensions": "prisma db execute --schema prisma/schema.prisma --file prisma/manual-sql/001_add_postgis.sql && prisma db execute --schema prisma/schema.prisma --file prisma/manual-sql/006_add_pgvector.sql && prisma db execute --schema prisma/schema.prisma --file prisma/manual-sql/011_case_insensitive_email.sql && prisma db execute --schema prisma/schema.prisma --file prisma/manual-sql/019_provider_name_search.sql",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node prisma/seed.ts",
     "prisma:seed:taxonomy": "ts-node prisma/seed-taxonomy.ts",

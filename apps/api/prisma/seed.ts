@@ -1,5 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'node:crypto';
 import { seedTaxonomy } from './taxonomy';
 
 const prisma = new PrismaClient();
@@ -91,7 +92,14 @@ async function main() {
     });
   }
 
-  const adminPasswordHash = await bcrypt.hash('ChangeMe123!', 12);
+  // Only a database on this machine may use the documented demo password.
+  // Anywhere else the first admin gets SEED_ADMIN_PASSWORD, or a random one that
+  // is printed once, so a real site never starts with a publicly known login.
+  const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? '');
+  const adminPassword =
+    process.env.SEED_ADMIN_PASSWORD || (isLocal ? 'ChangeMe123!' : randomBytes(18).toString('base64url'));
+  const existingAdmin = await prisma.user.findUnique({ where: { email: 'admin@biilocalfinder.dev' } });
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 12);
   await prisma.user.upsert({
     where: { email: 'admin@biilocalfinder.dev' },
     update: {},
@@ -106,7 +114,11 @@ async function main() {
   });
 
   // eslint-disable-next-line no-console
-  console.log('Seed complete. Demo admin: admin@biilocalfinder.dev / ChangeMe123!');
+  console.log(
+    existingAdmin
+      ? 'Seed complete. Existing admin account left unchanged.'
+      : `Seed complete. Admin: admin@biilocalfinder.dev / ${adminPassword}`,
+  );
 }
 
 main()

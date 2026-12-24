@@ -42,7 +42,8 @@ export class BookingsService {
   async findMine(userId: string, role: 'CLIENT' | 'PROVIDER') {
     if (role === 'CLIENT') {
       const clientProfile = await this.prisma.clientProfile.findUnique({ where: { userId } });
-      if (!clientProfile) throw new ForbiddenException('Client profile not found');
+      // A provider who has never hired anyone simply has no bookings as a client.
+      if (!clientProfile) return [];
       return this.prisma.booking.findMany({
         where: { clientId: clientProfile.id },
         include: BOOKING_INCLUDE,

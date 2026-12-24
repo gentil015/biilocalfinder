@@ -37,8 +37,29 @@ export class FavoritesService {
     return this.prisma.favorite.findMany({
       where: { userId },
       include: {
+        // Only what a saved-provider card shows. The full row carries private
+        // business details and the exact address, which are not public.
         provider: {
-          include: { user: { select: { avatarUrl: true } }, location: true },
+          select: {
+            id: true,
+            businessName: true,
+            description: true,
+            bio: true,
+            logoUrl: true,
+            rating: true,
+            reviewCount: true,
+            verifiedReviewCount: true,
+            verificationStatus: true,
+            businessVerified: true,
+            availabilityStatus: true,
+            yearsOfExperience: true,
+            user: { select: { avatarUrl: true } },
+            location: { select: { city: true, country: true } },
+            services: {
+              where: { isActive: true },
+              select: { basePrice: true, currency: true, service: { select: { name: true } } },
+            },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },

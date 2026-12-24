@@ -12,6 +12,11 @@ import { InitializePaymentDto } from './dto/initialize-payment.dto';
 export class PaymentsController {
   constructor(private payments: PaymentsService) {}
 
+  @Get('payments/availability')
+  availability() {
+    return this.payments.availability();
+  }
+
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('payments/initialize')

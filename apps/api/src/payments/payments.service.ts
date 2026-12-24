@@ -29,6 +29,11 @@ export class PaymentsService {
         : new MockPaymentGateway();
   }
 
+  /** Whether a real payment provider is connected, so screens can say so up front. */
+  availability() {
+    return { enabled: this.gateway.name !== 'mock' };
+  }
+
   async initialize(userId: string, planId: string) {
     const provider = await this.providerContext.resolveForUser(userId);
     const plan = await this.prisma.subscriptionPlan.findUnique({
@@ -74,7 +79,9 @@ export class PaymentsService {
         amount: Number(plan.price),
         currency: plan.currency,
         description: `BII LocalFinder ${plan.name} subscription`,
-        callbackUrl: `${process.env.API_PUBLIC_URL ?? ''}/payments/callback?merchantReference=${encodeURIComponent(merchantReference)}`,
+        // The provider's browser comes back to the web app, which then asks us
+        // to verify the payment. Being sent back is never proof of payment.
+        callbackUrl: `${(process.env.WEB_URL ?? '').replace(/\/$/, '')}/payment-return?payment=${encodeURIComponent(result.transaction.id)}`,
       });
     } catch (error) {
       await this.prisma.subscriptionTransaction.update({

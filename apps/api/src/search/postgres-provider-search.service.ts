@@ -144,6 +144,7 @@ interface Row {
   distance_km: number | null;
   serves_area: boolean | null;
   starting_price: Prisma.Decimal | null;
+  service_names: string[] | null;
   semantic_distance: number | null;
   subscription_visibility_multiplier: number;
   total_count: bigint;
@@ -547,6 +548,17 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         ${distanceExpr} AS distance_km,
         ${servesAreaExpr} AS serves_area,
         MIN(ps."basePrice") AS starting_price,
+        (
+          SELECT array_agg(top.name)
+          FROM (
+            SELECT DISTINCT sv_top.name
+            FROM service_offerings so_top
+            JOIN services sv_top ON sv_top.id = so_top."serviceId"
+            WHERE so_top."providerId" = p.id AND so_top."isActive" = true
+            ORDER BY sv_top.name
+            LIMIT 3
+          ) top
+        ) AS service_names,
         ${semanticDistanceExpr} AS semantic_distance,
         COALESCE((
           SELECT (spl.features->>'search_visibility_multiplier')::double precision
@@ -622,6 +634,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         distanceKm,
         servesArea: r.serves_area ?? null,
         startingPrice: r.starting_price != null ? Number(r.starting_price) : null,
+        serviceNames: r.service_names ?? [],
         // Display currency follows the searched launch region (RWF in live
         // Rwanda, the region's currency elsewhere) instead of assuming RWF.
         currency: getLaunchRegion(countryCode).currency ?? 'RWF',

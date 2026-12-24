@@ -8,6 +8,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { DataRetentionService } from './data-retention.service';
 import { DataRetentionProcessor } from './data-retention.processor';
 import { DATA_RETENTION_QUEUE } from './data-retention.constants';
+import { runInBackground } from '../common/utils/background';
 
 @Module({
   imports: [
@@ -24,15 +25,13 @@ export class UsersModule implements OnModuleInit {
 
   constructor(@InjectQueue(DATA_RETENTION_QUEUE) private queue: Queue) {}
 
-  async onModuleInit() {
-    try {
+  onModuleInit() {
+    runInBackground(this.logger, 'Scheduling the daily data-retention purge', async () => {
       await this.queue.upsertJobScheduler(
         'data-retention-daily-purge',
         { pattern: '30 3 * * *' },
         { name: 'purge' },
       );
-    } catch (err) {
-      this.logger.error('Could not schedule the daily data-retention purge', err as Error);
-    }
+    });
   }
 }

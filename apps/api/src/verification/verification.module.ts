@@ -13,6 +13,7 @@ import {
   ContactVerificationController,
   ProviderVerificationController,
 } from './verification.controller';
+import { runInBackground } from '../common/utils/background';
 
 @Module({
   imports: [
@@ -34,13 +35,11 @@ export class VerificationModule implements OnModuleInit {
 
   constructor(@InjectQueue(VERIFICATION_QUEUE) private queue: Queue) {}
 
-  async onModuleInit() {
-    try {
+  onModuleInit() {
+    runInBackground(this.logger, 'Scheduling the daily verification sweep', async () => {
       // Idempotent: the same scheduler id is upserted on every boot, so
       // running several API instances never multiplies the job.
       await this.queue.upsertJobScheduler('verification-daily-sweep', { pattern: '0 2 * * *' }, { name: 'sweep' });
-    } catch (err) {
-      this.logger.error('Could not schedule the daily verification sweep', err as Error);
-    }
+    });
   }
 }

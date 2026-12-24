@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   OnModuleDestroy,
   OnModuleInit,
@@ -13,6 +14,7 @@ import { AuditLogService } from '../common/services/audit-log.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ManagePlanDto } from './dto/manage-plan.dto';
 import { FEATURE_KEYS, FeatureKey, PLAN_FEATURES, PlanForRules, PlanRule, RuleValue, rulesForPlan } from './plan-rules';
+import { runInBackground } from '../common/utils/background';
 
 type PortfolioMediaKind = 'IMAGE' | 'VIDEO';
 
@@ -26,6 +28,7 @@ const PORTFOLIO_MEDIA_LIMITS: Record<
 
 @Injectable()
 export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(SubscriptionsService.name);
   private expiryTimer?: NodeJS.Timeout;
 
   constructor(
@@ -36,8 +39,10 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    void this.expireSubscriptions();
-    this.expiryTimer = setInterval(() => void this.expireSubscriptions(), 60 * 60 * 1000);
+    const sweep = () =>
+      runInBackground(this.logger, 'Expiring subscriptions', () => this.expireSubscriptions());
+    sweep();
+    this.expiryTimer = setInterval(sweep, 60 * 60 * 1000);
   }
 
   onModuleDestroy() {

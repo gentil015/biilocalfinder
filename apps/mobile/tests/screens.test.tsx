@@ -193,7 +193,7 @@ describe('booking', () => {
 
 describe('plan', () => {
   const free = { id: 'f', name: 'FREE', price: 0, currency: 'RWF', workspaceType: 'INDIVIDUAL', entitlements: [{ id: 'e', featureKey: 'max_active_services', numericValue: 3 }] };
-  const paid = { ...free, id: 's', name: 'STANDARD', price: 4890 };
+  const paid = { ...free, id: 's', name: 'STANDARD', price: 3000 };
 
   it.each([[true, 1], [false, 0]])('loads one kind of plan; online payment %s', async (enabled, buttons) => {
     mockData.useSubscriptionUsage = { plan: free, publishedServices: 1, maxActiveServices: 3 };
@@ -211,7 +211,7 @@ describe('a payment still waiting', () => {
   it('can be checked again', async () => {
     const plan = { id: 'f', name: 'FREE', price: 0, currency: 'RWF', entitlements: [] };
     mockData.useSubscriptionUsage = { plan, publishedServices: 0, maxActiveServices: 3 };
-    mockData.useSubscriptionPayments = [{ id: 't1', amount: 4890, currency: 'RWF', paymentStatus: 'PENDING', createdAt: '2026-01-01', plan }];
+    mockData.useSubscriptionPayments = [{ id: 't1', amount: 3000, currency: 'RWF', paymentStatus: 'PENDING', createdAt: '2026-01-01', plan }];
     mockPlans.mockResolvedValue([plan]);
     mockOnline.mockResolvedValue({ enabled: true });
     mockPaymentStatus.mockResolvedValue({ paymentStatus: 'SUCCEEDED' });

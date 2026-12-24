@@ -3,38 +3,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import type { ImagePickerAsset } from 'expo-image-picker';
-import {
-  ArrowRight,
-  BriefcaseBusiness,
-  Check,
-  Circle,
-  Film,
-  GraduationCap,
-  ImagePlus,
-  Images,
-  MapPin,
-  Pencil,
-  Trash2,
-} from '@/src/components/icons';
+import { ArrowRight, Film, ImagePlus, Pencil, Trash2 } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, StyleSheet, Switch, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
-import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { Chip } from '@/src/components/ui/Chip';
+import { Card } from '@/src/components/ui/Card';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
+import { Fold } from '@/src/components/ui/Fold';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
-import { MenuRow } from '@/src/components/ui/MenuRow';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { Skeleton } from '@/src/components/ui/Skeleton';
-import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
 import { queryKeys, useOfferings, useSubscriptionUsage } from '@/src/hooks/queries';
 import { filesApi } from '@/src/services/api/endpoints/files';
@@ -109,16 +96,14 @@ export default function ProviderPortfolioScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [serviceId, setServiceId] = useState('');
-  const [projectDate, setProjectDate] = useState('');
+  const [adding, setAdding] = useState(false);
   const [errors, setErrors] = useState<ProjectErrors>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editServiceId, setEditServiceId] = useState('');
   const [editProjectDate, setEditProjectDate] = useState('');
-  const [editPair, setEditPair] = useState(false);
   const [editErrors, setEditErrors] = useState<ProjectErrors>({});
-  const [pairPortfolioId, setPairPortfolioId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
@@ -131,16 +116,15 @@ export default function ProviderPortfolioScreen() {
 
   const create = useMutation({
     mutationFn: (dto: CreatePortfolioDto) => parityProviderApi.createPortfolio(dto),
-    onSuccess: async () => {
-      await invalidate();
+    onSuccess: async (project) => {
+      setAdding(false);
       setTitle('');
       setDescription('');
       setServiceId('');
-      setProjectDate('');
       setNotice(null);
-      showToast(t("ui.project-added-to-your-portfolio"), 'success');
+      await invalidate();
+      await pickMedia(project.id, 'IMAGE', false);
     },
-    onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
 
   const update = useMutation({
@@ -183,7 +167,6 @@ export default function ProviderPortfolioScreen() {
     },
     onSuccess: async () => {
       await invalidate();
-      setPairPortfolioId(null);
       setNotice(null);
       showToast(t("ui.media-added-to-your-portfolio"), 'success');
     },
@@ -202,21 +185,9 @@ export default function ProviderPortfolioScreen() {
 
   const submit = () => {
     const name = title.trim();
-    const date = projectDate.trim();
-    const nextErrors: ProjectErrors = {};
-    if (name.length === 0) nextErrors.title = t('provider.error.projectTitle');
-    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) nextErrors.projectDate = t('provider.error.dateFormat');
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
-      setNotice({ message: t("ui.check-the-highlighted-fields-before-2"), tone: 'warning' });
-      return;
-    }
-    create.mutate({
-      title: name,
-      description: description.trim() || undefined,
-      serviceId: serviceId || undefined,
-      projectDate: date || undefined,
-    });
+    setErrors(name ? {} : { title: t('provider.error.projectTitle') });
+    if (!name) return;
+    create.mutate({ title: name, description: description.trim() || undefined, serviceId: serviceId || undefined });
   };
 
   const openEdit = (project: PortfolioItem) => {
@@ -225,7 +196,6 @@ export default function ProviderPortfolioScreen() {
     setEditDescription(project.description ?? '');
     setEditServiceId(project.service?.id ?? (project as { serviceId?: string | null }).serviceId ?? '');
     setEditProjectDate(project.projectDate ? project.projectDate.slice(0, 10) : '');
-    setEditPair(pairPortfolioId === project.id || project.images.some((image) => Boolean(image.beforeAfterRole)));
     setEditErrors({});
     setNotice(null);
   };
@@ -244,7 +214,6 @@ export default function ProviderPortfolioScreen() {
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) nextErrors.projectDate = t('provider.error.dateFormat');
     setEditErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
-    setPairPortfolioId((current) => (editPair ? editingId : current === editingId ? null : current));
     update.mutate({
       id: editingId,
       dto: {
@@ -370,6 +339,25 @@ export default function ProviderPortfolioScreen() {
     </View>
   );
 
+  const servicePicker = (value: string, onChange: (id: string) => void) =>
+    offeringsData.length ? (
+      <View style={{ gap: theme.spacing.sm }}>
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("catalog.service")}</Text>
+        <SearchableChips
+          options={offeringsData.map((offering) => ({
+            id: offering.service?.id ?? offering.serviceId,
+            label: offering.title ?? offering.service?.name ?? t("catalog.service"),
+          }))}
+          selectedIds={value ? [value] : []}
+          onSelect={onChange}
+          onClear={() => onChange('')}
+          clearLabel={t("ui.no-service")}
+          placeholder={t("provider.services.searchPlaceholder")}
+          emptyLabel={t("provider.services.emptySearch")}
+        />
+      </View>
+    ) : null;
+
   return (
     <Screen
       contentStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}
@@ -383,77 +371,16 @@ export default function ProviderPortfolioScreen() {
         />
       }
     >
-      <AppScreenHeader eyebrow={t("ui.provider-tools")} title={t("ui.portfolio")} subtitle={t("ui.show-clients-your-real-work")} />
-
-      <Card variant="elevated">
-        <View style={styles.formGroup}>
-          <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.project-details")}</Text>
-          <Input
-            label={t("ui.project-title")}
-            value={title}
-            onChangeText={setTitle}
-            placeholder={t("ui.e-g-kitchen-renovation")}
-            error={errors.title}
-          />
-          <Input
-            label={t("provider.services.descriptionLabel")}
-            value={description}
-            onChangeText={setDescription}
-            placeholder={t("ui.what-did-the-job-involve")}
-            multiline
-            numberOfLines={3}
-          />
-        </View>
-        <View style={styles.formGroup}>
-          <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.date-and-service")}</Text>
-          <Input
-            label={t("ui.project-date")}
-            value={projectDate}
-            onChangeText={setProjectDate}
-            placeholder="YYYY-MM-DD"
-            hint={t("ui.optional-use-yyyy-mm-dd")}
-            error={errors.projectDate}
-          />
-          {offeringsData.length ? (
-            <View style={{ gap: theme.spacing.sm }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("catalog.service")}</Text>
-              <SearchableChips
-                options={offeringsData.map((offering) => ({
-                  id: offering.service?.id ?? offering.serviceId,
-                  label: offering.title ?? offering.service?.name ?? t("catalog.service"),
-                }))}
-                selectedIds={serviceId ? [serviceId] : []}
-                onSelect={setServiceId}
-                onClear={() => setServiceId('')}
-                clearLabel={t("ui.no-service")}
-                placeholder={t("provider.services.searchPlaceholder")}
-                emptyLabel={t("provider.services.emptySearch")}
-              />
-            </View>
-          ) : null}
-        </View>
-        <Button label={t("ui.add-project")} onPress={submit} loading={create.isPending} fullWidth />
-      </Card>
-
+      <AppScreenHeader title={t('core.photosWork')} subtitle={t('core.photosHint')} />
+      <Button label={t('core.addJobDone')} icon={<ImagePlus size={18} color={colors.textOnPrimary} />} onPress={() => setAdding(true)} fullWidth />
       <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'info'} />
 
       {usageData ? (
         <Card variant="muted">
-          <SectionHeader title={t('ui.portfolio-media')} subtitle={planName} />
-          <View style={styles.quotaRow}>
-            <View style={[styles.quotaBox, { backgroundColor: colors.surfaceAlt }]}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t('ui.portfolio-photos')}</Text>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                {imageCount} / {imageLimit == null ? t('ui.unlimited') : imageLimit}
-              </Text>
-            </View>
-            <View style={[styles.quotaBox, { backgroundColor: colors.surfaceAlt }]}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t('ui.portfolio-videos')}</Text>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                {videoCount} / {videoLimit == null ? t('ui.unlimited') : videoLimit}
-              </Text>
-            </View>
-          </View>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>
+            {t('ui.portfolio-photos')}: {imageCount} / {imageLimit == null ? t('ui.unlimited') : imageLimit} · {t('ui.portfolio-videos')}:{' '}
+            {videoCount} / {videoLimit == null ? t('ui.unlimited') : videoLimit}
+          </Text>
           {needsUpgrade ? (
             <View style={{ gap: theme.spacing.sm }}>
               <Text style={[typography.small, { color: colors.textSecondary }]}>
@@ -473,8 +400,7 @@ export default function ProviderPortfolioScreen() {
         </Card>
       ) : null}
 
-      <View style={{ gap: theme.spacing.sm }}>
-        <SectionHeader title={t("ui.your-projects")} subtitle={`${projects.length} projects`} />
+      <View style={{ gap: theme.spacing.md }}>
         {portfolios.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -490,15 +416,7 @@ export default function ProviderPortfolioScreen() {
         {portfolios.isError ? (
           <ErrorState message={t("ui.your-portfolio-could-not-be")} onRetry={() => void portfolios.refetch()} />
         ) : null}
-        {portfolios.isSuccess && projects.length === 0 ? (
-          <EmptyState
-            icon={<ImagePlus size={24} color={colors.primaryDark} />}
-            title={t("ui.no-portfolio-projects-yet")}
-            message={t("ui.add-a-project-above-then")}
-          />
-        ) : null}
         {projects.map((project) => {
-          const pairMode = pairPortfolioId === project.id;
           const uploading = upload.isPending && upload.variables?.portfolioId === project.id;
           const media = groupMedia(project.images);
           return (
@@ -547,13 +465,6 @@ export default function ProviderPortfolioScreen() {
                 {media.singles.length ? (
                   <View style={styles.grid}>{media.singles.map((image) => renderMedia(image))}</View>
                 ) : null}
-                <Chip
-                  label={t("ui.next-2-photos-are-a")}
-                  tone="neutral"
-                  selected={pairMode}
-                  icon={pairMode ? <Check size={16} /> : <Circle size={16} />}
-                  onPress={() => setPairPortfolioId(pairMode ? null : project.id)}
-                />
                 <View style={styles.actions}>
                   <Button
                     label={t("requests.simple.addPhotos")}
@@ -561,7 +472,14 @@ export default function ProviderPortfolioScreen() {
                     size="sm"
                     loading={uploading}
                     disabled={upload.isPending && !uploading}
-                    onPress={() => void pickMedia(project.id, 'IMAGE', pairMode)}
+                    onPress={() => void pickMedia(project.id, 'IMAGE', false)}
+                  />
+                  <Button
+                    label={t('core.beforeAfter')}
+                    variant="secondary"
+                    size="sm"
+                    disabled={upload.isPending}
+                    onPress={() => void pickMedia(project.id, 'IMAGE', true)}
                   />
                   <Button
                     label={t("ui.add-video")}
@@ -578,29 +496,34 @@ export default function ProviderPortfolioScreen() {
         })}
       </View>
 
-      <Card variant="muted">
-        <SectionHeader title={t("ui.more-provider-tools")} />
-        <MenuRow
-          icon={<MapPin size={18} color={colors.primaryDark} />}
-          label={t("ui.service-areas")}
-          onPress={() => router.push('/provider/service-areas')}
-        />
-        <MenuRow
-          icon={<BriefcaseBusiness size={18} color={colors.primaryDark} />}
-          label={t("ui.experience")}
-          onPress={() => router.push('/provider/experience')}
-        />
-        <MenuRow
-          icon={<GraduationCap size={18} color={colors.primaryDark} />}
-          label={t("ui.education")}
-          onPress={() => router.push('/provider/education')}
-        />
-        <MenuRow
-          icon={<Images size={18} color={colors.primaryDark} />}
-          label={t("ui.insights")}
-          onPress={() => router.push('/provider/insights')}
-        />
-      </Card>
+      <BottomSheet
+        visible={adding}
+        title={t('core.addJobDone')}
+        onClose={() => setAdding(false)}
+        footer={<Button label={t('core.nextPhotos')} onPress={submit} loading={create.isPending} fullWidth />}
+      >
+        <View style={{ gap: theme.spacing.md }}>
+          <Input
+            label={t('core.whatJob')}
+            value={title}
+            onChangeText={setTitle}
+            placeholder={t('core.whatJobExample')}
+            error={errors.title}
+          />
+          <Fold title={t('core.moreDetails')}>
+            <Input
+              label={t("provider.services.descriptionLabel")}
+              value={description}
+              onChangeText={setDescription}
+              placeholder={t("ui.what-did-the-job-involve")}
+              multiline
+              numberOfLines={3}
+            />
+            {servicePicker(serviceId, setServiceId)}
+          </Fold>
+          {create.isError ? <Notice message={toApiError(create.error).message} tone="error" /> : null}
+        </View>
+      </BottomSheet>
 
       <BottomSheet
         visible={editingId !== null}
@@ -631,38 +554,7 @@ export default function ProviderPortfolioScreen() {
             hint={t("ui.optional-use-yyyy-mm-dd")}
             error={editErrors.projectDate}
           />
-          {offeringsData.length ? (
-            <View style={{ gap: theme.spacing.sm }}>
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("catalog.service")}</Text>
-              <SearchableChips
-                options={offeringsData.map((offering) => ({
-                  id: offering.service?.id ?? offering.serviceId,
-                  label: offering.title ?? offering.service?.name ?? t("catalog.service"),
-                }))}
-                selectedIds={editServiceId ? [editServiceId] : []}
-                onSelect={setEditServiceId}
-                onClear={() => setEditServiceId('')}
-                clearLabel={t("ui.no-change")}
-                placeholder={t("provider.services.searchPlaceholder")}
-                emptyLabel={t("provider.services.emptySearch")}
-              />
-            </View>
-          ) : null}
-          <View style={styles.row}>
-            <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>
-              {t("ui.next-2-photos-are-a")}
-            </Text>
-            <Switch
-              value={editPair}
-              accessibilityLabel={t("ui.next-2-photos-are-a")}
-              onValueChange={setEditPair}
-              trackColor={{ true: colors.primary, false: colors.borderStrong }}
-              thumbColor={colors.white}
-            />
-          </View>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>
-            {t("ui.this-applies-to-the-next")}
-          </Text>
+          {servicePicker(editServiceId, setEditServiceId)}
         </View>
       </BottomSheet>
 
@@ -685,12 +577,9 @@ export default function ProviderPortfolioScreen() {
 }
 
 const styles = StyleSheet.create({
-  formGroup: { gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  quotaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  quotaBox: { flexGrow: 1, minWidth: 130, gap: spacing.xs, borderRadius: radius.md, padding: spacing.md },
   mediaWrap: { position: 'relative', alignItems: 'flex-start', gap: spacing.xs },
   media: { width: 72, height: 72, borderRadius: radius.md },
   beforeAfter: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

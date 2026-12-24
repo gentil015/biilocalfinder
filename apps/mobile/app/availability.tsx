@@ -1,29 +1,30 @@
 import { useI18n } from '@/src/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays } from '@/src/components/icons';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { Badge } from '@/src/components/ui/Badges';
+import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
-import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
-import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { Skeleton } from '@/src/components/ui/Skeleton';
-import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { ListSkeleton } from '@/src/components/ui/Skeleton';
+import { ErrorState } from '@/src/components/ui/States';
 import { queryKeys, useAvailability } from '@/src/hooks/queries';
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { providerApi } from '@/src/services/api/endpoints/provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { spacing, typography } from '@/src/theme/metrics';
+import { hit, spacing, typography } from '@/src/theme/metrics';
 
 const DAY_COUNT = 7;
+const DAYS_AHEAD = 60;
+/** Monday first, as people say it; the server counts from Sunday. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const TIMES = Array.from({ length: 48 }, (_, half) => `${String(Math.floor(half / 2)).padStart(2, '0')}:${half % 2 ? '30' : '00'}`);
 type Status = 'AVAILABLE' | 'BUSY' | 'UNAVAILABLE';
 type Slot = { dayOfWeek: number; startTime: string; endTime: string; isActive: boolean };
 type ExceptionItem = { id: string; date: string; isAvailable: boolean; note?: string | null };
@@ -42,16 +43,6 @@ const DAY_NAME_KEYS = [
   'weekday.full.4',
   'weekday.full.5',
   'weekday.full.6',
-] as const;
-
-const DAY_SHORT_KEYS = [
-  'weekday.short.0',
-  'weekday.short.1',
-  'weekday.short.2',
-  'weekday.short.3',
-  'weekday.short.4',
-  'weekday.short.5',
-  'weekday.short.6',
 ] as const;
 
 const DEFAULT_SLOTS: Slot[] = Array.from({ length: DAY_COUNT }, (_, dayOfWeek) => ({
@@ -101,8 +92,14 @@ function hydrateSlots(data: Record<string, unknown> | undefined): Slot[] {
 
 const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+function isoDay(offset: number): string {
+  const day = new Date();
+  day.setDate(day.getDate() + offset);
+  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+}
+
 export default function AvailabilityScreen() {
-  const { t } = useI18n();
+  const { t, date } = useI18n();
   const { ready } = useRoleGuard(['PROVIDER']);
   const queryClient = useQueryClient();
   const { colors } = useTheme();
@@ -111,10 +108,7 @@ export default function AvailabilityScreen() {
   const [slots, setSlots] = useState<Slot[]>(DEFAULT_SLOTS);
   const [weeklyDirty, setWeeklyDirty] = useState(false);
   const hydratedRef = useRef(false);
-  const [exceptionDate, setExceptionDate] = useState('');
-  const [exceptionNote, setExceptionNote] = useState('');
-  const [exceptionAvailable, setExceptionAvailable] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [picking, setPicking] = useState<{ day: number; edge: 'startTime' | 'endTime' } | null>(null);
 
   useEffect(() => {
     if (!availability.data) return;
@@ -132,7 +126,7 @@ export default function AvailabilityScreen() {
   const statusMutation = useMutation({
     mutationFn: (next: Status) => providerApi.setAvailabilityStatus(next),
     onSuccess: async () => {
-      setNotice({ message: t("ui.status-updated"), tone: 'success' });
+      setNotice({ message: t('core.saved'), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -142,24 +136,16 @@ export default function AvailabilityScreen() {
     onSuccess: async () => {
       hydratedRef.current = false;
       setWeeklyDirty(false);
-      setNotice({ message: t("ui.weekly-hours-saved"), tone: 'success' });
+      setNotice({ message: t('core.saved'), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
   const exceptions = ((availability.data?.exceptions ?? []) as ExceptionItem[]);
   const exceptionMutation = useMutation({
-    mutationFn: () =>
-      providerApi.addAvailabilityException({
-        date: exceptionDate,
-        isAvailable: exceptionAvailable,
-        note: exceptionNote.trim() || undefined,
-      }),
+    mutationFn: (day: string) => providerApi.addAvailabilityException({ date: day, isAvailable: false }),
     onSuccess: async () => {
-      setExceptionDate('');
-      setExceptionNote('');
-      setExceptionAvailable(false);
-      setNotice({ message: t("ui.date-exception-saved"), tone: 'success' });
+      setNotice({ message: t('core.saved'), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -167,8 +153,7 @@ export default function AvailabilityScreen() {
   const deleteException = useMutation({
     mutationFn: (id: string) => providerApi.deleteAvailabilityException(id),
     onSuccess: async () => {
-      setPendingDelete(null);
-      setNotice({ message: t("ui.date-exception-removed"), tone: 'success' });
+      setNotice({ message: t('core.saved'), tone: 'success' });
       await invalidate();
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -186,7 +171,7 @@ export default function AvailabilityScreen() {
         !VALID_TIME.test(slot.startTime) || !VALID_TIME.test(slot.endTime) || slot.startTime >= slot.endTime,
     );
     if (invalid) {
-      setNotice({ message: t("ui.use-hh-mm-times-with"), tone: 'error' });
+      setNotice({ message: t('core.hoursOrder'), tone: 'error' });
       return;
     }
     setNotice(null);
@@ -198,33 +183,35 @@ export default function AvailabilityScreen() {
   if (availability.isError) {
     return (
       <Screen contentStyle={{ gap: spacing.lg }}>
-        <AppScreenHeader title={t("ui.availability")} eyebrow={t("ui.provider-settings")} subtitle={t("ui.your-hours-and-open-status")} />
+        <AppScreenHeader title={t('core.workingHours')} />
         <ErrorState message={t("ui.availability-could-not-be-loaded")} onRetry={() => void availability.refetch()} />
       </Screen>
     );
   }
 
-  return (
-    <Screen contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl }}>
-      <AppScreenHeader
-        title={t("ui.availability")}
-        eyebrow={t("ui.provider-settings")}
-        subtitle={t("ui.clients-see-this-on-your")}
-        action={<Badge label={t(STATUS_LABEL_KEYS[status])} tone={status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral'} />}
-      />
-      <Notice message={notice?.message ?? null} tone={notice?.tone} />
+  const off = new Map(exceptions.map((item) => [item.date.slice(0, 10), item]));
+  const nextDays = Array.from({ length: DAYS_AHEAD }, (_, index) => isoDay(index));
+  // Days already saved but further away than the list stay visible.
+  const days = [...new Set([...nextDays, ...[...off.keys()].filter((day) => day > nextDays[0])])].sort();
+  const toggleDay = (day: string) => {
+    const saved = off.get(day);
+    if (saved) deleteException.mutate(saved.id);
+    else exceptionMutation.mutate(day);
+  };
+  const firstOpen = WEEK.map((day) => slots[day]).find((slot) => slot.isActive);
+  const editing = picking ? slots[picking.day] : null;
 
+  return (
+    <Screen contentStyle={{ gap: spacing.xl, paddingBottom: spacing.xxxl }}>
+      <AppScreenHeader title={t('core.workingHours')} />
+      <Notice message={notice?.message ?? null} tone={notice?.tone} />
       {availability.isPending ? (
-        <View style={{ gap: spacing.sm }}>
-          <Skeleton height={64} />
-          <Skeleton height={220} />
-          <Skeleton height={96} />
-        </View>
+        <ListSkeleton rows={4} />
       ) : (
         <>
-          <View style={{ gap: spacing.sm }}>
-            <SectionHeader title={t("ui.current-status")} subtitle={t("ui.clients-see-this-on-your")} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          <View>
+            <SectionHeader title={t('core.takingWork')} />
+            <View style={styles.chips}>
               {(['AVAILABLE', 'BUSY', 'UNAVAILABLE'] as Status[]).map((option) => (
                 <Chip
                   key={option}
@@ -237,108 +224,92 @@ export default function AvailabilityScreen() {
             </View>
           </View>
 
-          <View style={{ gap: spacing.sm }}>
-            <SectionHeader title={t("ui.weekly-hours")} subtitle={t("ui.saved-times-load-first-changes")} />
-            {slots.map((slot) => (
-              <Card key={slot.dayOfWeek}>
-                <View style={styles.dayRow}>
-                  <Text style={[typography.bodyStrong, { color: colors.text, width: 88 }]}>{t(DAY_SHORT_KEYS[slot.dayOfWeek])}</Text>
-                  <Switch
-                    value={slot.isActive}
-                    accessibilityLabel={t('availability.daySwitch', { day: t(DAY_NAME_KEYS[slot.dayOfWeek]) })}
-                    onValueChange={(isActive) => updateSlot(slot.dayOfWeek, { isActive })}
-                  />
-                </View>
-                {slot.isActive ? (
-                  <View style={styles.times}>
-                    <Input label={t("ui.from")} value={slot.startTime} onChangeText={(startTime) => updateSlot(slot.dayOfWeek, { startTime })} placeholder="09:00" />
-                    <Input label={t('availability.to')} value={slot.endTime} onChangeText={(endTime) => updateSlot(slot.dayOfWeek, { endTime })} placeholder="17:00" />
+          <View style={{ gap: spacing.md }}>
+            <SectionHeader title={t('core.workingHours')} />
+            <Card style={{ gap: 0 }}>
+              {WEEK.map((day) => {
+                const slot = slots[day];
+                const name = t(DAY_NAME_KEYS[day]);
+                return (
+                  <View key={day} style={styles.dayRow}>
+                    <Text style={[typography.bodyStrong, styles.fill, { color: colors.text }]}>{name}</Text>
+                    {slot.isActive ? (
+                      <>
+                        <Chip label={slot.startTime} tone="neutral" accessibilityLabel={`${name}, ${t('core.opens')} ${slot.startTime}`} onPress={() => setPicking({ day, edge: 'startTime' })} />
+                        <Chip label={slot.endTime} tone="neutral" accessibilityLabel={`${name}, ${t('core.closes')} ${slot.endTime}`} onPress={() => setPicking({ day, edge: 'endTime' })} />
+                      </>
+                    ) : (
+                      <Text style={[typography.small, { color: colors.textMuted }]}>{t('core.closed')}</Text>
+                    )}
+                    <Switch
+                      value={slot.isActive}
+                      accessibilityLabel={t('availability.daySwitch', { day: name })}
+                      onValueChange={(isActive) => updateSlot(day, { isActive })}
+                    />
                   </View>
-                ) : (
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.unavailable")}</Text>
-                )}
-              </Card>
-            ))}
-            <Button label={t("ui.save-weekly-hours")} onPress={saveWeekly} loading={weeklyMutation.isPending} fullWidth />
+                );
+              })}
+            </Card>
+            {firstOpen ? (
+              <Button
+                label={`${t('core.sameHours')}: ${firstOpen.startTime} – ${firstOpen.endTime}`}
+                variant="ghost"
+                size="sm"
+                onPress={() => {
+                  setWeeklyDirty(true);
+                  setSlots((all) => all.map((slot) => (slot.isActive ? { ...slot, startTime: firstOpen.startTime, endTime: firstOpen.endTime } : slot)));
+                }}
+              />
+            ) : null}
+            <Button label={t('core.saveHours')} onPress={saveWeekly} loading={weeklyMutation.isPending} fullWidth />
           </View>
 
           <View style={{ gap: spacing.sm }}>
-            <SectionHeader title={t("ui.date-exceptions")} subtitle={t("ui.open-or-block-a-specific")} />
-            <Card>
-              <View style={{ gap: spacing.sm }}>
-                <Input
-                  label={t("requests.simple.dateFormat")}
-                  value={exceptionDate}
-                  onChangeText={setExceptionDate}
-                  placeholder="2026-12-25"
-                  hint={t("ui.exception-dates-override-your-weekly")}
-                />
-                <View style={styles.dayRow}>
-                  <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{t("ui.available-on-this-date")}</Text>
-                  <Switch
-                    value={exceptionAvailable}
-                    accessibilityLabel={t("ui.available-on-this-date")}
-                    onValueChange={setExceptionAvailable}
+            <SectionHeader title={t('core.daysOff')} subtitle={t('core.daysOffHint')} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+              {days.map((day) => {
+                const exception = off.get(day);
+                const label = date(`${day}T00:00:00`, { weekday: 'short', day: 'numeric', month: 'short' });
+                return (
+                  <Chip
+                    key={day}
+                    label={exception?.isAvailable ? `${label} · ${t('ui.available')}` : label}
+                    selected={Boolean(exception)}
+                    disabled={exceptionMutation.isPending || deleteException.isPending}
+                    onPress={() => toggleDay(day)}
                   />
-                </View>
-                <Input label={t("booking.agreement.note")} value={exceptionNote} onChangeText={setExceptionNote} placeholder={t("ui.holiday-or-special-hours")} />
-                <Button
-                  label={t("ui.add-exception")}
-                  size="sm"
-                  disabled={!/^\d{4}-\d{2}-\d{2}$/.test(exceptionDate)}
-                  loading={exceptionMutation.isPending}
-                  onPress={() => exceptionMutation.mutate()}
-                />
-              </View>
-            </Card>
-            {exceptions.length ? (
-              <View style={{ gap: spacing.sm }}>
-                {exceptions.map((exception) => (
-                  <Card key={exception.id} variant="elevated">
-                    <View style={styles.dayRow}>
-                      <View style={{ flex: 1, gap: 3 }}>
-                        <Text style={[typography.bodyStrong, { color: colors.text }]}>{exception.date.slice(0, 10)}</Text>
-                        <Text style={[typography.caption, { color: colors.textMuted }]}>
-                          {exception.isAvailable ? t("ui.available") : t("ui.blocked")}
-                          {exception.note ? ` · ${exception.note}` : ''}
-                        </Text>
-                      </View>
-                      <Button
-                        label={t("ui.remove")}
-                        variant="danger"
-                        size="sm"
-                        onPress={() => setPendingDelete(exception.id)}
-                      />
-                    </View>
-                  </Card>
-                ))}
-              </View>
-            ) : (
-              <EmptyState
-                icon={<CalendarDays size={24} color={colors.primary} />}
-                title={t("ui.no-date-exceptions")}
-                message={t("ui.add-a-date-when-you")}
-              />
-            )}
+                );
+              })}
+            </ScrollView>
           </View>
         </>
       )}
 
-      <ConfirmDialog
-        visible={Boolean(pendingDelete)}
-        title={t("ui.remove-date-exception")}
-        message={t("ui.this-date-will-go-back")}
-        confirmLabel={t("ui.remove")}
-        destructive
-        loading={deleteException.isPending}
-        onConfirm={() => pendingDelete && deleteException.mutate(pendingDelete)}
-        onCancel={() => setPendingDelete(null)}
-      />
+      <BottomSheet
+        visible={Boolean(picking)}
+        title={picking ? `${t(DAY_NAME_KEYS[picking.day])} · ${t(picking.edge === 'startTime' ? 'core.opens' : 'core.closes')}` : ''}
+        onClose={() => setPicking(null)}
+      >
+        <View style={styles.chips}>
+          {TIMES.map((time) => (
+            <Chip
+              key={time}
+              label={time}
+              selected={picking && editing ? editing[picking.edge] === time : false}
+              onPress={() => {
+                if (picking) updateSlot(picking.day, { [picking.edge]: time });
+                setPicking(null);
+              }}
+            />
+          ))}
+        </View>
+      </BottomSheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  dayRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  times: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  dayRow: { minHeight: hit.min + spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  fill: { flex: 1 },
 });

@@ -216,8 +216,8 @@ export default function ProviderProfileScreen() {
 
       <Card style={styles.menuGroup}>
         <MenuRow icon={<CreditCard size={18} color={iconColor} />} label={t('core.planBilling')} onPress={() => router.push('/provider/subscription')} />
-        <MenuRow icon={<BarChart3 size={18} color={iconColor} />} label={t('ui.insights-profile-strength')} onPress={() => router.push('/provider/insights')} />
-        <MenuRow icon={<Building2 size={18} color={iconColor} />} label={t('ui.workspaces')} onPress={() => router.push('/workspaces')} />
+        <MenuRow icon={<BarChart3 size={18} color={iconColor} />} label={t('core.moreClients')} onPress={() => router.push('/provider/insights')} />
+        <MenuRow icon={<Building2 size={18} color={iconColor} />} label={t('core.teamBusinesses')} onPress={() => router.push('/workspaces')} />
         <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} onPress={() => router.push('/disputes')} />
         <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} onPress={() => router.push('/assistant')} />
         <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} onPress={() => router.push('/account')} />

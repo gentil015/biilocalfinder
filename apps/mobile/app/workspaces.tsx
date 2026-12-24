@@ -2,7 +2,7 @@ import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Mail, ShieldCheck, Trash2, UserRound, Users } from '@/src/components/icons';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
@@ -11,11 +11,11 @@ import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
+import { Fold } from '@/src/components/ui/Fold';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { SegmentedControl, type SegmentOption } from '@/src/components/ui/SegmentedControl';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
@@ -37,10 +37,6 @@ import { humanize } from '@/src/utils/format';
 import { emailSchema } from '@/src/utils/validation';
 
 const providerTypes: ProviderType[] = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
-const roleOptions: SegmentOption<'MEMBER' | 'MANAGER'>[] = [
-  { label: 'workspaces.role.member', value: 'MEMBER' },
-  { label: 'workspaces.role.manager', value: 'MANAGER' },
-];
 
 type PendingMemberAction = { kind: 'remove' | 'transfer'; member: WorkspaceMember } | null;
 
@@ -226,16 +222,12 @@ export default function WorkspacesScreen() {
 
   return (
     <Screen contentStyle={{ gap: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}>
-      <AppScreenHeader
-        eyebrow={t("notifications.account")}
-        title={t("ui.workspaces")}
-        subtitle={t("ui.switch-workspaces-and-manage-your")}
-      />
+      <AppScreenHeader title={t('core.teamBusinesses')} />
 
       <Notice message={notice?.message ?? null} tone={notice?.tone ?? 'error'} />
 
       <View style={{ gap: theme.spacing.sm }}>
-        <SectionHeader title={t("ui.your-workspaces")} />
+        <SectionHeader title={t('core.myBusinesses')} />
         {workspaces.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -292,14 +284,14 @@ export default function WorkspacesScreen() {
                   />
                 ) : null}
               </View>
-              {workspace.id === activeWorkspaceId ? <Badge label={t("provider.services.active")} tone="success" /> : null}
+              {workspace.id === activeWorkspaceId ? <Badge label={t('core.inUse')} tone="success" /> : null}
             </View>
           </Card>
         ))}
       </View>
 
       <Card variant="default">
-        <SectionHeader title={t("ui.members")} subtitle={activeWorkspace?.name ?? t("ui.choose-a-workspace-first")} />
+        <SectionHeader title={t('core.team')} subtitle={activeWorkspace?.name} />
         {members.isPending ? (
           <View style={{ gap: theme.spacing.sm }}>
             <Card variant="muted">
@@ -398,108 +390,85 @@ export default function WorkspacesScreen() {
       </Card>
 
       {canManage ? (
-        <Card variant="default">
-          <SectionHeader
-            title={t("ui.active-workspace-tools")}
-            subtitle={activeWorkspace?.name ?? t("ui.choose-a-workspace-first-2")}
+        <Card>
+          <SectionHeader title={t('core.addPerson')} />
+          <Input
+            label={t("ui.invite-by-email")}
+            value={inviteEmail}
+            onChangeText={setInviteEmail}
+            placeholder={t("ui.teammate-example-com")}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            error={inviteEmail.length > 0 && !emailValid ? t("ui.enter-a-valid-email-address") : undefined}
           />
-          <View style={styles.formGroup}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t("ui.workspace-name")}</Text>
-            <Input
-              label={t("ui.rename-workspace")}
-              value={renameName}
-              onChangeText={setRenameName}
-              placeholder={activeWorkspace?.name ?? t("ui.workspace-name-2")}
-              error={renameName.length > 0 && !renameValid ? t("ui.enter-at-least-2-characters") : undefined}
-            />
-            <Button
-              label={t("ui.save-name")}
-              variant="secondary"
-              disabled={!renameValid || rename.isPending}
-              loading={rename.isPending}
-              onPress={() => rename.mutate()}
+          <View style={styles.row}>
+            <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{t('core.canManage')}</Text>
+            <Switch
+              value={inviteRole === 'MANAGER'}
+              accessibilityLabel={t('core.canManage')}
+              onValueChange={(on) => setInviteRole(on ? 'MANAGER' : 'MEMBER')}
             />
           </View>
-          <View style={styles.formGroup}>
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('eyebrow.invitation')}</Text>
-            <Input
-              label={t("ui.invite-by-email")}
-              value={inviteEmail}
-              onChangeText={setInviteEmail}
-              placeholder={t("ui.teammate-example-com")}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              error={inviteEmail.length > 0 && !emailValid ? t("ui.enter-a-valid-email-address") : undefined}
-            />
-            <SegmentedControl
-              options={roleOptions.map((option) => ({ ...option, label: t(option.label as never) }))}
-              value={inviteRole}
-              onChange={setInviteRole}
-            />
-            <Button
-              label={t("ui.send-invitation")}
-              disabled={!emailValid || invite.isPending}
-              loading={invite.isPending}
-              onPress={() => invite.mutate()}
-              fullWidth
+          <Button
+            label={t("ui.send-invitation")}
+            disabled={!emailValid || invite.isPending}
+            loading={invite.isPending}
+            onPress={() => invite.mutate()}
+            fullWidth
+          />
+          {invitationsData.length ? (
+            <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('core.waitingAnswer')}</Text>
+          ) : null}
+        {invitations.isError ? (
+          <ErrorState
+            message={t("ui.invitations-could-not-be-loaded")}
+            onRetry={() => void invitations.refetch()}
+          />
+        ) : null}
+        {invitationsData.map((invitation) => (
+          <View key={invitation.id} style={styles.inviteRow}>
+            <View style={{ flex: 1, gap: theme.spacing.xs }}>
+              <Text numberOfLines={1} style={[typography.small, { color: colors.text }]}>
+                {invitation.email}
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                {[humanize(invitation.role), typeof invitation.status === 'string' ? humanize(invitation.status) : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
+            <IconButton
+              icon={<Trash2 size={18} />}
+              label={`Revoke invitation for ${invitation.email}`}
+              variant="ghost"
+              tone="danger"
+              size={theme.hit.compact}
+              disabled={revoke.isPending}
+              onPress={() => setPendingRevoke(invitation)}
             />
           </View>
-          <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={t("ui.pending-invitations")} />
-            {invitations.isPending ? (
-              <Card variant="muted">
-                <Skeleton height={16} />
-                <Skeleton width="60%" height={12} />
-              </Card>
-            ) : null}
-            {invitations.isError ? (
-              <ErrorState
-                message={t("ui.invitations-could-not-be-loaded")}
-                onRetry={() => void invitations.refetch()}
-              />
-            ) : null}
-            {invitations.isSuccess && invitationsData.length === 0 ? (
-              <EmptyState
-                icon={<Mail size={24} color={colors.primaryDark} />}
-                title={t("ui.no-pending-invitations")}
-                message={t("ui.invitations-you-send-will-appear")}
-              />
-            ) : null}
-            {invitationsData.map((invitation) => (
-              <View key={invitation.id} style={styles.inviteRow}>
-                <View style={{ flex: 1, gap: theme.spacing.xs }}>
-                  <Text numberOfLines={1} style={[typography.small, { color: colors.text }]}>
-                    {invitation.email}
-                  </Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    {[humanize(invitation.role), typeof invitation.status === 'string' ? humanize(invitation.status) : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                </View>
-                <IconButton
-                  icon={<Users size={18} />}
-                  label={`Revoke invitation for ${invitation.email}`}
-                  variant="ghost"
-                  tone="danger"
-                  size={theme.hit.compact}
-                  disabled={revoke.isPending}
-                  onPress={() => setPendingRevoke(invitation)}
-                />
-              </View>
-            ))}
-          </View>
+        ))}
         </Card>
       ) : null}
 
-      <Card variant="default">
-        <SectionHeader title={t("ui.accept-an-invitation")} subtitle={t("ui.paste-the-token-from-your")} />
-        <View style={styles.formGroup}>
+      <Card>
+        {canManage ? (
+          <Fold title={t('core.changeName')}>
+            <Input
+              label={t("ui.name")}
+              value={renameName}
+              onChangeText={setRenameName}
+              placeholder={activeWorkspace?.name}
+              error={renameName.length > 0 && !renameValid ? t("ui.enter-at-least-2-characters") : undefined}
+            />
+            <Button label={t('core.save')} disabled={!renameValid} loading={rename.isPending} onPress={() => rename.mutate()} />
+          </Fold>
+        ) : null}
+        <Fold title={t('core.joinTeam')}>
           <Input
-            label={t("ui.invitation-token")}
+            label={t('core.emailCode')}
             value={inviteToken}
             onChangeText={setInviteToken}
-            placeholder={t("ui.paste-token")}
             autoCapitalize="none"
           />
           <Button
@@ -538,12 +507,8 @@ export default function WorkspacesScreen() {
               />
             </View>
           ) : null}
-        </View>
-      </Card>
-
-      <Card variant="elevated">
-        <SectionHeader title={t("ui.create-workspace")} subtitle={t("ui.a-new-workspace-keeps-your")} />
-        <View style={styles.formGroup}>
+        </Fold>
+        <Fold title={t('core.openBusiness')}>
           <Input
             label={t("ui.name")}
             value={createName}
@@ -565,13 +530,13 @@ export default function WorkspacesScreen() {
             </View>
           </View>
           <Button
-            label={t("ui.create-workspace")}
+            label={t('core.openBusiness')}
             disabled={!nameValid || create.isPending}
             loading={create.isPending}
             onPress={() => create.mutate()}
             fullWidth
           />
-        </View>
+        </Fold>
       </Card>
 
       <ConfirmDialog
@@ -619,7 +584,6 @@ export default function WorkspacesScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
-  formGroup: { gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   inviteRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

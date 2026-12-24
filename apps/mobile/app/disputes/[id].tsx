@@ -1,262 +1,159 @@
-import { useI18n } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { CheckCheck, Paperclip, Send, Upload } from '@/src/components/icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '@/src/components/ui/Typography';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
-import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
-import { Card, SectionHeader } from '@/src/components/ui/Card';
+import { Card } from '@/src/components/ui/Card';
 import { Input } from '@/src/components/ui/Input';
-import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
+import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { Skeleton } from '@/src/components/ui/Skeleton';
-import { EmptyState, ErrorState } from '@/src/components/ui/States';
-import { useToast } from '@/src/components/ui/Toast';
-import {
-  parityCustomerApi,
-  type DisputeEvidence,
-} from '@/src/services/api/endpoints/parity-customer';
-import { toApiError } from '@/src/services/api/errors';
+import { ListSkeleton } from '@/src/components/ui/Skeleton';
+import { ErrorState } from '@/src/components/ui/States';
+import { Text } from '@/src/components/ui/Typography';
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
+import { useI18n } from '@/src/i18n';
+import { parityCustomerApi } from '@/src/services/api/endpoints/parity-customer';
+import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatDate, formatTime, humanize } from '@/src/utils/format';
+import { problemLabel, problemStatus } from '@/src/utils/dispute';
 
-type EvidenceFile = { uri: string; name: string; type: string };
+type Photo = { uri: string; name: string; type: string };
 
-const OPEN_STATUSES = ['OPEN', 'RESPONDED', 'UNDER_REVIEW'];
-
-function tone(status: string): 'warning' | 'success' | 'neutral' {
-  if (OPEN_STATUSES.includes(status)) return 'warning';
-  if (status === 'RESOLVED') return 'success';
-  return 'neutral';
-}
-
-export default function DisputeDetailScreen() {
-  const { t } = useI18n();
+export default function ProblemScreen() {
+  const { t, date } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
-  const params = useLocalSearchParams<{ id?: string }>();
-  const id = typeof params.id === 'string' ? params.id : '';
-  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
-  const { showToast } = useToast();
   const { colors } = useTheme();
   const [message, setMessage] = useState('');
-  const [description, setDescription] = useState('');
-  const [selectedFile, setSelectedFile] = useState<EvidenceFile | null>(null);
-  const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
-  const dispute = useQuery({
-    queryKey: ['dispute', id],
-    queryFn: () => parityCustomerApi.getDispute(id),
-    enabled: Boolean(id),
-  });
-
-  const refresh = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['dispute', id] }),
-      queryClient.invalidateQueries({ queryKey: ['disputes', 'mine'] }),
-    ]);
-  };
-
-  const showError = (error: unknown) => setNotice({ message: toApiError(error).message, tone: 'error' });
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [caption, setCaption] = useState('');
+  const problem = useQuery({ queryKey: ['dispute', id], queryFn: () => parityCustomerApi.getDispute(id), enabled: Boolean(id) });
+  const refresh = () =>
+    Promise.all([['dispute', id], ['disputes', 'mine']].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
   const send = useMutation({
-    mutationFn: (body: string) => parityCustomerApi.addDisputeMessage(id, body),
-    onSuccess: async () => {
+    mutationFn: () => parityCustomerApi.addDisputeMessage(id, message.trim()),
+    onSuccess: () => {
       setMessage('');
-      setNotice({ message: t("ui.message-sent"), tone: 'success' });
-      await refresh();
+      return refresh();
     },
-    onError: showError,
   });
-
   const upload = useMutation({
-    mutationFn: (input: { file: EvidenceFile; description?: string }) =>
-      parityCustomerApi.addDisputeEvidence(id, input.file, input.description),
-    onSuccess: async () => {
-      setSelectedFile(null);
-      setDescription('');
-      setNotice({ message: t("ui.evidence-uploaded"), tone: 'success' });
-      await refresh();
+    mutationFn: (file: Photo) => parityCustomerApi.addDisputeEvidence(id, file, caption.trim() || undefined),
+    onSuccess: () => {
+      setPhoto(null);
+      setCaption('');
+      return refresh();
     },
-    onError: showError,
   });
-
-  const closed = dispute.data ? !OPEN_STATUSES.includes(dispute.data.status) : false;
-
-  const pickImage = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (result.canceled || !result.assets[0]) return;
-    const asset = result.assets[0];
-    setSelectedFile({
-      uri: asset.uri,
-      name: asset.fileName ?? `evidence-${Date.now()}.jpg`,
-      type: asset.mimeType ?? 'image/jpeg',
-    });
-    setNotice(null);
+  const pick = async () => {
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    const asset = picked.assets?.[0];
+    if (picked.canceled || !asset) return;
+    setPhoto({ uri: asset.uri, name: asset.fileName ?? `photo-${Date.now()}.jpg`, type: asset.mimeType ?? 'image/jpeg' });
   };
 
   if (!ready) return <RoleGuardLoading />;
+  const data = problem.data;
+  if (!data) {
+    return (
+      <Screen contentStyle={styles.page}>
+        <AppScreenHeader title={t('core.problemTitle')} />
+        {problem.isError || !id ? (
+          <ErrorState message={t('core.loadError')} onRetry={() => void problem.refetch()} />
+        ) : (
+          <ListSkeleton rows={3} />
+        )}
+      </Screen>
+    );
+  }
+
+  const status = problemStatus(data.status);
+  const failure = send.error ?? upload.error;
+  const small = [typography.small, { color: colors.textSecondary }];
 
   return (
     <Screen
-      contentStyle={{ gap: spacing.lg }}
-      refreshControl={<RefreshControl refreshing={dispute.isRefetching} onRefresh={() => void dispute.refetch()} />}
+      contentStyle={styles.page}
+      refreshControl={<RefreshControl refreshing={problem.isRefetching} onRefresh={() => void problem.refetch()} tintColor={colors.primary} />}
     >
-      <AppScreenHeader
-        title={t("ui.dispute")}
-        eyebrow={dispute.data ? humanize(dispute.data.category) : t("ui.resolution-center")}
-        subtitle={dispute.data ? `Opened ${formatDate(dispute.data.createdAt)}` : t("ui.messages-and-evidence-stay-in-one-thread")}
-        action={dispute.data ? <Badge label={humanize(dispute.data.status)} tone={tone(dispute.data.status)} /> : undefined}
-      />
-      <Notice message={notice?.message ?? null} tone={notice?.tone} />
-
-      {!id ? (
-        <EmptyState title={t("ui.missing-dispute")} message={t("ui.open-this-screen-from-your")} actionLabel={t("ui.my-disputes")} onAction={() => router.push('/disputes')} />
-      ) : dispute.isError ? (
-        <ErrorState message={t("ui.this-dispute-could-not-be")} onRetry={() => void dispute.refetch()} />
-      ) : dispute.isPending ? (
-        <View style={{ gap: spacing.sm }}>
-          <Skeleton height={96} />
-          <Skeleton height={160} />
-          <Skeleton height={64} />
-        </View>
-      ) : dispute.data ? (
-        <View style={{ gap: spacing.lg }}>
-          <Card variant="elevated">
-            <Text style={[typography.h3, { color: colors.text }]}>{dispute.data.reason}</Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>
-              {humanize(dispute.data.category)} {t("ui.opened")} {formatDate(dispute.data.createdAt)}
-            </Text>
-            {dispute.data.details ? <Text style={[typography.small, { color: colors.textSecondary }]}>{dispute.data.details}</Text> : null}
-            {dispute.data.resolution ? (
-              <View style={[styles.resolution, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
-                <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.resolution")}</Text>
-                <Text style={[typography.small, { color: colors.text }]}>{dispute.data.resolution}</Text>
+      <AppScreenHeader title={t(problemLabel(data.category))} />
+      <View style={styles.row}>
+        <Badge label={t(status.label)} tone={status.tone} />
+        <Text style={small}>{date(data.createdAt, { dateStyle: 'medium' })}</Text>
+      </View>
+      {data.resolution ? (
+        <Card variant="muted">
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('core.ourDecision')}</Text>
+          <Text style={[typography.body, { color: colors.text }]}>{data.resolution}</Text>
+        </Card>
+      ) : null}
+      <Card>
+        <Text style={[typography.body, { color: colors.text }]}>{data.details || data.reason}</Text>
+        {data.evidence.length ? (
+          <View style={styles.photos}>
+            {data.evidence.map((item) => (
+              <View key={item.id} style={styles.photo}>
+                {item.url ? <Image source={{ uri: item.url }} style={styles.image} contentFit="cover" /> : null}
+                {item.description ? <Text style={small} numberOfLines={2}>{item.description}</Text> : null}
               </View>
-            ) : null}
-          </Card>
-
-          <View style={{ gap: spacing.sm }}>
-            <SectionHeader title={t("ui.evidence")} subtitle={t("ui.photos-attached-by-either-side")} />
-            {dispute.data.evidence.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-                {dispute.data.evidence.map((item: DisputeEvidence) => (
-                  <View key={item.id} style={{ width: 120, gap: spacing.xs }}>
-                    {item.url ? (
-                      <Image source={{ uri: item.url }} style={styles.evidenceImage} contentFit="cover" />
-                    ) : (
-                      <View style={[styles.evidenceImage, { backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }]}>
-                        <Paperclip size={20} color={colors.textMuted} />
-                      </View>
-                    )}
-                    <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-                      {item.description ?? t("ui.evidence")}
-                    </Text>
-                  </View>
-                ))}
-              </ScrollView>
-            ) : (
-              <EmptyState title={t("ui.no-evidence-yet")} message={t("ui.attach-a-photo-if-it")} />
-            )}
-            {!closed ? (
-              <Card>
-                <Button
-                  label={selectedFile ? t("ui.photo-selected") : t("ui.choose-a-photo")}
-                  variant="secondary"
-                  icon={<Upload size={16} color={colors.primaryDark} />}
-                  onPress={() => void pickImage()}
-                  fullWidth
-                />
-                {selectedFile ? (
-                  <View style={{ gap: spacing.sm }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                      <Image source={{ uri: selectedFile.uri }} style={styles.selectedImage} contentFit="cover" />
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={[typography.small, { color: colors.text }]} numberOfLines={2}>
-                          {selectedFile.name}
-                        </Text>
-                        <Text style={[typography.caption, { color: colors.success }]}>{t("ui.ready-to-upload")}</Text>
-                      </View>
-                    </View>
-                    <Input label={t("ui.description-optional")} value={description} onChangeText={setDescription} placeholder={t("ui.what-does-this-show")} />
-                    <Button
-                      label={t("ui.upload-evidence")}
-                      icon={<CheckCheck size={16} color={colors.textOnPrimary} />}
-                      onPress={() => selectedFile && upload.mutate({ file: selectedFile, description: description.trim() || undefined })}
-                      loading={upload.isPending}
-                      fullWidth
-                    />
-                  </View>
-                ) : null}
-              </Card>
-            ) : null}
+            ))}
           </View>
+        ) : null}
+      </Card>
 
-          <View style={{ gap: spacing.sm }}>
-            <SectionHeader title={t("messaging.conversation")} subtitle={t("ui.both-sides-see-the-same")} />
-            {dispute.data.messages.length ? (
-              <View style={{ gap: spacing.sm }}>
-                {dispute.data.messages.map((item) => (
-                  <Card key={item.id} variant="muted">
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
-                      <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>
-                        {[item.author?.firstName, item.author?.lastName].filter(Boolean).join(' ') || t("ui.member")}
-                      </Text>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>
-                        {formatDate(item.createdAt)} · {formatTime(item.createdAt)}
-                      </Text>
-                    </View>
-                    <Text style={[typography.small, { color: colors.textSecondary }]}>{item.body}</Text>
-                  </Card>
-                ))}
-              </View>
-            ) : (
-              <EmptyState title={t("messaging.noMessagesPreview")} message={t("ui.write-the-first-message-to")} />
-            )}
-            {!closed ? (
-              <Card>
-                <Input
-                  label={t("ui.your-message")}
-                  value={message}
-                  onChangeText={setMessage}
-                  placeholder={t("ui.write-a-message")}
-                  multiline
-                  numberOfLines={3}
-                />
-                <Button
-                  label={t("messaging.send")}
-                  icon={<Send size={16} color={colors.textOnPrimary} />}
-                  disabled={!message.trim()}
-                  loading={send.isPending}
-                  onPress={() => {
-                    if (!message.trim()) return;
-                    setNotice(null);
-                    send.mutate(message.trim());
-                  }}
-                  fullWidth
-                />
-              </Card>
-            ) : (
-              <Notice message={t("ui.this-dispute-is-closed-the")} tone="info" />
-            )}
-          </View>
-        </View>
-      ) : (
-        <EmptyState title={t("ui.dispute-not-found")} message={t("ui.it-may-have-been-removed")} />
-      )}
+      {data.messages.map((item) => (
+        <Card key={item.id} variant="muted">
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>
+            {[item.author?.firstName, item.author?.lastName].filter(Boolean).join(' ') || 'BII LocalFinder'}
+          </Text>
+          <Text style={[typography.body, { color: colors.text }]}>{item.body}</Text>
+          <Text style={small}>{date(item.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</Text>
+        </Card>
+      ))}
+
+      {failure ? <Notice message={toApiError(failure).message} tone="error" /> : null}
+      {status.open ? (
+        <Card>
+          <Input label={t('core.message')} hint={t('core.whoCanRead')} value={message} onChangeText={setMessage} multiline numberOfLines={3} />
+          <Button
+            label={t('messaging.send')}
+            disabled={!message.trim()}
+            loading={send.isPending}
+            onPress={() => send.mutate()}
+            fullWidth
+          />
+          {photo ? (
+            <>
+              <Image source={{ uri: photo.uri }} style={styles.image} contentFit="cover" />
+              <Input label={t('ui.description-optional')} value={caption} onChangeText={setCaption} />
+              <Button label={t('core.sendPhoto')} loading={upload.isPending} onPress={() => upload.mutate(photo)} fullWidth />
+            </>
+          ) : null}
+          <Button
+            label={t(photo ? 'core.chooseOther' : 'core.addPhotos')}
+            variant="secondary"
+            disabled={upload.isPending}
+            onPress={() => void pick()}
+            fullWidth
+          />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  resolution: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
-  evidenceImage: { width: 120, height: 120, borderRadius: radius.md },
-  selectedImage: { width: 52, height: 52, borderRadius: radius.sm },
+  page: { gap: spacing.md, paddingBottom: spacing.xxxl },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  photo: { width: 110, gap: spacing.xs },
+  image: { width: 110, height: 110, borderRadius: radius.md },
 });

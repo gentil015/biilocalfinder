@@ -37,18 +37,22 @@ them before starting the API locally. Pushing to `main` applies migrations to pr
 
 Same structure and wording as the website for: tabs, client home, provider home, provider
 requests, asking for help, Find for me, provider page, booking and review, search, account,
-settings, plan and billing. Checked with type checks, rendered-screen tests
-(`tests/screens.test.tsx`) and an Android bundle. **Not yet run on a phone.**
+settings, plan and billing, photos of work, working hours, verification, job problems, team
+and businesses, get more clients. Checked with type checks, rendered-screen tests
+(`tests/*screens.test.tsx`) and an Android bundle. **Not yet run on a phone.**
 
 Shared copy lives in `src/i18n/core-messages.ts`.
 
 Search results carry `serviceNames`, never `services`: installed app versions read
 `services` as full offering records and would break.
 
+## Plan prices
+
+Editable at `/admin/plans`; reasons in `docs/PRICING.md`.
+
 ## Remaining
 
-- Mobile: run it on a real phone. Smaller screens (portfolio, working hours, verification,
-  problems with a job, workspaces, insights) keep their old layout.
+- Mobile: run it on a real phone.
 - Live Pesapal payment: needs real keys; only covered by unit tests.
 - AI answers: no AI keys were used locally, so replies were not exercised.
 - Admin roles: there is a single ADMIN role. Limited roles (support, moderator) need a

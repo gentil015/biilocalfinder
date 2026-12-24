@@ -6,6 +6,8 @@ import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 
 interface ChipProps {
   label: string;
+  /** Read aloud instead of the label when the label alone is unclear. */
+  accessibilityLabel?: string;
   selected?: boolean;
   onPress: () => void;
   icon?: ReactNode;
@@ -15,6 +17,7 @@ interface ChipProps {
 
 export function Chip({
   label,
+  accessibilityLabel,
   selected = false,
   onPress,
   icon,
@@ -36,7 +39,7 @@ export function Chip({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}

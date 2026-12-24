@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { subscriptionsApi } from '@/lib/api';
-import { LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
+import { LoadingBlock, PageHeader, Panel, ErrorState } from '@/components/ui/page';
 import { useI18n } from '@/components/locale-provider';
 import { formatCurrency } from '@/lib/format';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/seo';
@@ -71,16 +71,12 @@ export default function BillingPage() {
     }
   }
 
-  if (loading) return <main className="page-narrow py-8"><LoadingBlock label={tr('Loading…')} /></main>;
+  if (loading) return <main className="page-narrow py-6 md:py-10"><LoadingBlock label={tr('Loading…')} /></main>;
 
   if (failed) {
     return (
-      <main className="page-narrow py-8">
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">{tr('We could not load your plan.')}</span>
-          <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>{tr('Try again')}</button>
-        </div>
+      <main className="page-narrow py-6 md:py-10">
+        <ErrorState title="We could not load your plan." onRetry={() => void load()} />
       </main>
     );
   }
@@ -96,8 +92,8 @@ export default function BillingPage() {
         description={tr('Your plan sets how many services you can offer. Clients pay you directly for jobs.')}
       />
 
-      <div className="rounded-2xl bg-home-mist p-5 text-ink-800">
-        <p className="text-lg font-bold text-ink-950">
+      <div className="rounded-lg bg-home-mist p-5 text-ink-800">
+        <p className="text-lg font-semibold text-ink-950">
           {tr('Your plan')}: {tr(planName(current?.name))}
         </p>
         <p className="mt-1 text-sm">
@@ -117,7 +113,7 @@ export default function BillingPage() {
             {tr('Online payment is not available yet. To change your plan, contact us:')}{' '}
             <a className="text-link" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
             {SUPPORT_PHONE && (
-              <> · <a className="text-link" href={`tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`}>{SUPPORT_PHONE}</a></>
+              <> <a className="text-link" href={`tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`}>{SUPPORT_PHONE}</a></>
             )}
           </span>
         </div>
@@ -129,10 +125,10 @@ export default function BillingPage() {
           const isFree = Number(plan.price) === 0;
           return (
             <li key={plan.id} className={`surface-card flex flex-col p-5 ${isCurrent ? 'ring-2 ring-brand-700' : ''}`}>
-              <h2 className="font-bold text-ink-950">{tr(planName(plan.name))}</h2>
+              <h2 className="font-semibold text-ink-950">{tr(planName(plan.name))}</h2>
               <p className="mt-1 font-display text-2xl font-bold text-ink-950">
-                {isFree ? tr('Free') : formatCurrency(plan.price, plan.currency)}
-                {!isFree && <span className="ml-1 font-sans text-sm font-medium text-ink-500">/ {tr('month')}</span>}
+                {isFree ? formatCurrency(0, plan.currency) : formatCurrency(plan.price, plan.currency)}
+                {!isFree && <span className="ml-1 whitespace-nowrap font-sans text-sm font-medium text-ink-600">{`/ ${tr('month')}`}</span>}
               </p>
               <ul className="mt-4 flex-1 space-y-2 text-sm text-ink-700">
                 {(plan.entitlements as any[])
@@ -162,16 +158,16 @@ export default function BillingPage() {
 
       {payments.length > 0 && (
         <Panel title={tr('Payments')} bodyClassName="p-0">
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-ink-200">
             {payments.map((payment) => (
               <li key={payment.id} className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
                 <span>
                   <span className="block font-semibold text-ink-900">{tr(planName(payment.plan?.name))}</span>
-                  <span className="text-ink-500">{formats.date(payment.createdAt)}</span>
+                  <span className="text-ink-600">{formats.date(payment.createdAt)}</span>
                 </span>
                 <span className="text-right">
                   <span className="block font-semibold text-ink-900">{formatCurrency(payment.amount, payment.currency)}</span>
-                  <span className="text-ink-500">{tr(PAYMENT_LABEL[payment.paymentStatus] ?? payment.paymentStatus)}</span>
+                  <span className="text-ink-600">{tr(PAYMENT_LABEL[payment.paymentStatus] ?? payment.paymentStatus)}</span>
                 </span>
               </li>
             ))}

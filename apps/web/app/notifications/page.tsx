@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Archive, Bell, CheckCheck, Search, Settings, Trash2 } from 'lucide-react';
+import { Archive, Check, Search, Settings, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 import { useSession } from '@/components/auth-provider';
-import { EmptyState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
+import { EmptyState, ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
 import { notificationsApi } from '@/lib/api';
 import { notificationHref } from '@/lib/notification-links';
@@ -33,7 +33,6 @@ export default function NotificationsPage() {
   const { isProvider, isAdmin } = useSession();
   const { allowed, loading: authLoading } = useAuthGate();
   const [items, setItems] = useState<NotificationItem[]>([]);
-  const [total, setTotal] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [scope, setScope] = useState<Scope>('all');
   const [filter, setFilter] = useState<QuickFilter>('all');
@@ -55,7 +54,6 @@ export default function NotificationsPage() {
         archived: scope === 'archived',
       });
       setItems(result.items ?? []);
-      setTotal(result.total ?? 0);
       setUnreadCount(result.unreadCount ?? 0);
     } catch {
       setError(tr('Could not load notifications.'));
@@ -102,170 +100,132 @@ export default function NotificationsPage() {
     }
   }
 
-  if (authLoading) return <main className="page-narrow py-6 md:py-8"><AuthLoading /></main>;
+  if (authLoading) return <main className="page-narrow py-6 md:py-10"><AuthLoading /></main>;
   if (!allowed) {
     return (
       <SignInRequired
-        eyebrow={tr('Inbox')}
-        title={tr('Notification center')}
-        description={tr('Review updates, open the right page, and manage what you receive.')}
+        title={tr('Notifications')}
       />
     );
   }
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow={tr('Inbox')}
-        title={tr('Notification center')}
-        description={tr('Review updates, open the right page, and manage what you receive.')}
+        title={tr('Notifications')}
         actions={
-          <Link href="/settings/notifications" className="btn-secondary btn-sm">
-            <Settings className="h-4 w-4" aria-hidden="true" />
-            {tr('Notification settings')}
-          </Link>
+          <>
+            {scope !== 'archived' && unreadCount > 0 && (
+              <button type="button" className="btn-secondary" disabled={busyId === 'all'} onClick={() => void markAll()}>
+                {tr('Mark all as read')}
+              </button>
+            )}
+            <Link href="/settings/notifications" className="icon-btn" aria-label={tr('Notification settings')} title={tr('Notification settings')}>
+              <Settings className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </>
         }
       />
 
-      {error ? (
-        <div className="alert alert-error mb-4 flex flex-wrap items-center gap-3" role="alert">
-          <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm shrink-0">
-            {tr('Try again')}
+      <div className="tabs" role="group" aria-label={tr('Show')}>
+        {(['all', 'unread', 'archived'] as Scope[]).map((value) => (
+          <button key={value} type="button" onClick={() => setScope(value)} aria-pressed={scope === value} className="tab">
+            {tr(value === 'all' ? 'All' : value === 'unread' ? 'Unread' : 'Archived')}
+            {value === 'unread' && unreadCount > 0 && <span className="count-pill">{unreadCount}</span>}
           </button>
-        </div>
-      ) : null}
+        ))}
+      </div>
 
-      <Panel
-        title={tr('Activity')}
-        description={`${total} ${tr(total === 1 ? 'notification' : 'notifications')} · ${unreadCount} ${tr('unread')}`}
-        bodyClassName="p-0"
-      >
-        <div className="flex flex-col gap-3 border-b border-ink-200 p-4 sm:flex-row sm:items-center">
-          <div className="flex flex-1 items-center gap-2 rounded-xl border border-ink-200 px-3">
-            <Search className="h-4 w-4 text-ink-400" aria-hidden="true" />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={tr('Search notifications')}
-              aria-label={tr('Search notifications')}
-              className="h-10 w-full bg-transparent text-sm outline-none"
-            />
-          </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label={tr('Notification category')}>
-            {QUICK_FILTERS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setFilter(value)}
-                aria-pressed={filter === value}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  filter === value ? 'bg-brand-700 text-white' : 'bg-ink-50 text-ink-600 hover:bg-ink-100'
-                }`}
-              >
-                {tr(value === 'all' ? 'All' : value === 'REMINDERS' ? 'Reminders' : value[0] + value.slice(1).toLowerCase())}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1 rounded-xl bg-ink-50 p-1">
-            {(['all', 'unread', 'archived'] as Scope[]).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setScope(value)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  scope === value ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-500'
-                }`}
-              >
-                {tr(value === 'all' ? 'All' : value === 'unread' ? 'Unread' : 'Archived')}
-              </button>
-            ))}
-          </div>
-          {scope !== 'archived' && unreadCount > 0 ? (
-            <button type="button" className="btn-secondary btn-sm" disabled={busyId === 'all'} onClick={() => void markAll()}>
-              <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              {tr('Mark all read')}
+      <div className="my-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="relative block sm:w-64">
+          <span className="sr-only">{tr('Search notifications')}</span>
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" aria-hidden="true" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tr('Search notifications')} className="!pl-10" />
+        </label>
+        <div className="scroll-x flex flex-1 gap-2" role="group" aria-label={tr('Notification category')}>
+          {QUICK_FILTERS.map((value) => (
+            <button key={value} type="button" onClick={() => setFilter(value)} aria-pressed={filter === value} className={`shrink-0 ${filter === value ? 'chip-active' : 'chip-interactive'}`}>
+              {tr(value === 'all' ? 'Everything' : value === 'REMINDERS' ? 'Reminders' : value[0] + value.slice(1).toLowerCase())}
             </button>
-          ) : null}
+          ))}
         </div>
+      </div>
 
-        {loading ? (
-          <div className="p-4"><LoadingBlock label={tr('Loading notifications')} /></div>
-        ) : error && filtered.length === 0 ? (
+      {error && <ErrorState className="mb-4" title={error} onRetry={() => void load()} />}
+
+      {loading ? (
+        <LoadingBlock label={tr('Loading notifications')} />
+      ) : filtered.length === 0 ? (
+        !error && (
           <EmptyState
-            icon={Bell}
-            title={tr('We couldn’t load your notifications.')}
-            body={tr('Check your connection and try again.')}
-            action={
-              <button type="button" onClick={() => void load()} className="btn-primary btn-sm">
-                {tr('Try again')}
-              </button>
-            }
-            className="border-0 py-12"
-          />
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            icon={Bell}
-            title={tr('You’re all caught up.')}
+            title={tr(search.trim() ? 'No notifications match your search.' : 'You’re all caught up.')}
             body={
               search.trim()
-                ? tr('No notifications match your search.')
+                ? undefined
                 : scope === 'unread'
                   ? tr('You have read everything here.')
                   : scope === 'archived'
                     ? tr('Nothing archived yet.')
-                    : tr('New updates about bookings, messages and payments will appear here.')
+                    : tr('News about your jobs, messages and account appears here.')
             }
-            className="border-0 py-12"
           />
-        ) : (
-          <ul className="divide-y divide-ink-100">
-            {filtered.map((item) => {
-              const href = notificationHref(item, isProvider, isAdmin);
-              return (
-                <li key={item.id} className={`flex gap-3 px-4 py-4 ${item.readAt ? '' : 'bg-brand-50/30'}`}>
-                  <Bell className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    {href ? (
-                      <Link
-                        href={href}
-                        onClick={() => {
-                          void notificationsApi.trackClick(item.id).catch(() => undefined);
-                          if (!item.readAt) void mutate(item.id, 'read');
-                        }}
-                        className="text-sm font-semibold text-ink-900 hover:underline"
-                      >
-                        {tr(item.title)}
-                      </Link>
-                    ) : (
-                      <p className="text-sm font-semibold text-ink-900">{tr(item.title)}</p>
-                    )}
-                    {item.body ? <p className="mt-1 text-sm text-ink-600">{tr(item.body)}</p> : null}
-                    <p className="mt-1 text-xs text-ink-400">
-                      <time dateTime={item.createdAt}>{formats.date(item.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time>
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-start gap-1">
-                    {!item.readAt && scope !== 'archived' ? (
-                      <button type="button" className="icon-btn h-8 w-8" aria-label={tr('Mark as read')} disabled={busyId === item.id} onClick={() => void mutate(item.id, 'read')}>
-                        <CheckCheck className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    ) : null}
-                    {!item.archivedAt && scope !== 'archived' ? (
-                      <button type="button" className="icon-btn h-8 w-8" aria-label={tr('Archive')} disabled={busyId === item.id} onClick={() => void mutate(item.id, 'archive')}>
-                        <Archive className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    ) : null}
-                    <button type="button" className="icon-btn h-8 w-8" aria-label={tr('Delete')} disabled={busyId === item.id} onClick={() => void mutate(item.id, 'remove')}>
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+        )
+      ) : (
+        <ul className="surface-card divide-y divide-ink-200 overflow-hidden">
+          {filtered.map((item) => {
+            const href = notificationHref(item, isProvider, isAdmin);
+            const unread = !item.readAt;
+            const content = (
+              <>
+                <span className="flex items-start gap-2">
+                  {unread && <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rotate-45 bg-sun" aria-hidden="true" />}
+                  <span className={`text-md text-ink-950 ${unread ? 'font-semibold' : 'font-medium'}`}>
+                    {tr(item.title)}
+                    {unread && <span className="sr-only"> ({tr('Unread')})</span>}
+                  </span>
+                </span>
+                {item.body && <span className="wrap-anywhere mt-0.5 block text-md text-ink-700">{tr(item.body)}</span>}
+                <time dateTime={item.createdAt} className="mt-1 block text-sm text-ink-600">
+                  {formats.date(item.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
+                </time>
+              </>
+            );
+            return (
+              <li key={item.id} className="sm:flex sm:items-center sm:gap-2 sm:pr-3">
+                {href ? (
+                  <Link
+                    href={href}
+                    onClick={() => {
+                      void notificationsApi.trackClick(item.id).catch(() => undefined);
+                      if (unread) void mutate(item.id, 'read');
+                    }}
+                    className="block min-w-0 flex-1 px-4 pb-1 pt-4 hover:bg-ink-50 sm:px-5 sm:pb-4"
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <div className="min-w-0 flex-1 px-4 pb-1 pt-4 sm:px-5 sm:pb-4">{content}</div>
+                )}
+                <div className="flex justify-end px-2 pb-1 sm:p-0">
+                  {unread && scope !== 'archived' && (
+                    <button type="button" className="icon-btn" aria-label={tr('Mark as read')} title={tr('Mark as read')} disabled={busyId === item.id} onClick={() => void mutate(item.id, 'read')}>
+                      <Check className="h-[18px] w-[18px]" aria-hidden="true" />
                     </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
+                  )}
+                  {!item.archivedAt && scope !== 'archived' && (
+                    <button type="button" className="icon-btn" aria-label={tr('Archive')} title={tr('Archive')} disabled={busyId === item.id} onClick={() => void mutate(item.id, 'archive')}>
+                      <Archive className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
+                  )}
+                  <button type="button" className="icon-btn" aria-label={tr('Delete')} title={tr('Delete')} disabled={busyId === item.id} onClick={() => void mutate(item.id, 'remove')}>
+                    <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </main>
   );
 }

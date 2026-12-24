@@ -148,7 +148,7 @@ export function ReportButton({
               </div>
               <div className="field">
                 <label htmlFor={detailsId} className="label">
-                  {tr('More details')} <span className="font-normal text-ink-500">{tr('(optional)')}</span>
+                  {tr('More details')} <span className="font-normal text-ink-600">{tr('(optional)')}</span>
                 </label>
                 <textarea id={detailsId} value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} rows={4} />
               </div>

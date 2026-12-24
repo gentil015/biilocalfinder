@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { BadgeCheck, ChevronRight, Clock, MapPin, Star } from 'lucide-react';
+import { ChevronRight, Clock, MapPin, Star } from 'lucide-react';
 import { offeringsApi } from '@/lib/api';
 import { BookingPath } from '@/components/booking-path';
-import { RequestServiceLink, ServicePricePanel } from '@/components/pricing';
-import { Panel } from '@/components/ui/page';
+import { FreeNote, RequestServiceLink, ServicePhotos, ServicePricePanel } from '@/components/pricing';
+import { Avatar } from '@/components/ui/avatar';
+import { VerificationLabel } from '@/components/verification-badge';
 import {
   SITE_NAME,
   SITE_URL,
@@ -91,8 +92,6 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
 
   const provider = offering.provider;
   const providerImage = provider.logoUrl ?? provider.user?.avatarUrl ?? null;
-  const verified = provider.verificationStatus === 'VERIFIED';
-  const adminVerified = !!provider.adminVerified;
   const requestHref = `/requests/new?providerId=${provider.id}&serviceOfferingId=${offering.id}&serviceId=${offering.service.id}`;
   const serviceName = offering.title || offering.service?.name || 'Local service';
   const serviceUrl = absoluteUrl(`/service-offerings/${offering.id}`);
@@ -187,130 +186,75 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
-      <main className="page-narrow py-8 pb-28 md:pb-10">
-      {/* Provider identity leads, because trust is the reason someone books a
-          specific provider rather than a generic listing. */}
-      <Link href={`/providers/${provider.id}`} className="group flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink-200 text-sm font-bold text-ink-500">
-          {providerImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={providerImage}
-              alt=""
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            provider.businessName?.charAt(0).toUpperCase()
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 text-sm font-bold text-ink-950 group-hover:text-brand-700">
-            <span className="truncate">{provider.businessName}</span>
-            {verified && (
-              <>
-                <BadgeCheck className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-                <span className="sr-only">Verified provider</span>
-              </>
+      <main className="page-shell py-6 pb-32 md:py-10">
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+          <div className="min-w-0">
+            {categoryName && <p className="text-md font-medium text-ink-600">{categoryName}</p>}
+            <h1 className="page-title mt-1">{serviceName}</h1>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-md text-ink-700">
+              {offering.duration && (
+                <li className="flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-ink-500" aria-hidden="true" />
+                  {offering.duration}
+                </li>
+              )}
+              {provider.location?.city && (
+                <li className="flex items-center gap-1.5">
+                  <MapPin className="h-4 w-4 text-ink-500" aria-hidden="true" />
+                  {provider.location.city}
+                </li>
+              )}
+            </ul>
+
+            <ServicePhotos images={offering.images ?? []} name={serviceName} />
+
+            {offering.description && (
+              <p className="wrap-anywhere mt-6 max-w-prose whitespace-pre-line text-ink-800">{offering.description}</p>
             )}
-            {adminVerified && (
-              <>
-                <BadgeCheck className="h-4 w-4 shrink-0 text-warning-600" aria-hidden="true" />
-                <span className="sr-only">Admin verified provider</span>
-              </>
+
+            {attributes.length > 0 && (
+              <dl className="detail-list mt-6 border-t border-ink-200">
+                {attributes.map((a: any) => (
+                  <div key={a.id} className="detail-row">
+                    <dt className="detail-key">{a.label}</dt>
+                    <dd className="detail-value">{a.display}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
-          </span>
-          <span className="mt-0.5 flex items-center gap-1 text-xs text-ink-500">
-            View profile
-            <ChevronRight className="h-3 w-3" aria-hidden="true" />
-          </span>
-        </span>
-      </Link>
 
-      <h1 className="page-title mt-6">{offering.title || offering.service?.name}</h1>
-      {offering.service?.category?.name && (
-        <p className="mt-1.5 text-sm font-medium text-ink-500">{offering.service.category.name}</p>
-      )}
+            <BookingPath className="mt-10" />
+          </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-600">
-        {offering.duration && (
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4 text-ink-400" aria-hidden="true" />
-            {offering.duration}
-          </span>
-        )}
-        {provider.location?.city && (
-          <span className="flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-ink-400" aria-hidden="true" />
-            {provider.location.city}
-          </span>
-        )}
-        <span className="flex items-center gap-1.5">
-          <span className="flex items-center gap-0.5" aria-hidden="true">
-            <Star className="h-4 w-4 fill-rating-400 text-rating-400" />
-          </span>
-          <span className="tabular font-bold text-ink-900">
-            {Number(provider.rating).toFixed(1)}
-          </span>
-          <span className="sr-only">out of 5</span>
-        </span>
-      </div>
-
-      {(offering.images?.length ?? 0) > 0 && (
-        <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {offering.images.slice(0, 6).map((img: any, i: number) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img loading="lazy" decoding="async"
-              key={img.id ?? img.storageKey ?? i}
-              src={img.url}
-              alt={`${serviceName} photo ${i + 1}`}
-              className={`rounded-xl border border-ink-200 object-cover ${i === 0 ? 'col-span-2 h-56 sm:col-span-2 sm:h-64' : 'h-28 sm:h-32'}`}
-            />
-          ))}
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <div className="surface-card p-5">
+              <ServicePricePanel offering={offering} />
+              <RequestServiceLink href={requestHref} className="btn-primary btn-lg mt-5 hidden w-full md:inline-flex" />
+              <FreeNote />
+            </div>
+            <Link href={`/providers/${provider.id}`} className="surface-card-interactive flex items-center gap-4 p-4">
+              <Avatar src={providerImage} name={provider.businessName} className="h-14 w-14 text-lg" />
+              <span className="min-w-0 flex-1">
+                <span className="card-title block">{provider.businessName}</span>
+                {Number(provider.reviewCount) > 0 && Number(provider.rating) > 0 && (
+                  <span className="tabular mt-0.5 flex items-center gap-1 text-md text-ink-700">
+                    <Star className="h-4 w-4 fill-rating-400 text-rating-400" aria-hidden="true" />
+                    <span className="font-semibold text-ink-950">{Number(provider.rating).toFixed(1)}</span>
+                    ({provider.reviewCount})
+                  </span>
+                )}
+                <VerificationLabel status={provider.verificationStatus} adminVerified={!!provider.adminVerified} />
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-ink-400" aria-hidden="true" />
+            </Link>
+          </aside>
         </div>
-      )}
 
-      <ServicePricePanel offering={offering} />
-
-      {offering.description && (
-        <p className="prose-copy mt-6 whitespace-pre-line">{offering.description}</p>
-      )}
-
-      {attributes.length > 0 && (
-        <Panel title="Details" className="mt-7">
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {attributes.map((a: any) => (
-              <div
-                key={a.id}
-                className="flex items-baseline justify-between gap-3 border-b border-ink-100 pb-2.5"
-              >
-                <dt className="text-xs text-ink-500">{a.label}</dt>
-                <dd className="text-right text-xs font-bold text-ink-900">{a.display}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-      )}
-
-      <div className="mt-8 hidden md:block">
-        <BookingPath variant="inline" showPayNote={false} className="mb-3" />
-        <RequestServiceLink href={requestHref} className="btn-primary btn-lg" />
-        <p className="mt-3 text-xs leading-relaxed text-ink-500">
-          Sending this request is free and does not confirm a booking. The provider quotes first,
-          and you pay them directly — never through the platform.
-        </p>
-      </div>
-
-      <BookingPath
-        variant="inline"
-        showPayNote={false}
-        className="mt-6 md:hidden"
-      />
-
-      {/* Mobile keeps the primary action pinned in reach at all times. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface p-3 md:hidden">
-        <RequestServiceLink href={requestHref} className="btn-primary btn-lg w-full" />
-      </div>
-    </main>
+        {/* The main action stays in reach of a thumb. */}
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <RequestServiceLink href={requestHref} className="btn-primary btn-lg w-full" />
+        </div>
+      </main>
     </>
   );
 }

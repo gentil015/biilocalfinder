@@ -54,15 +54,15 @@ function PaymentReturn() {
   const Icon = view.icon;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col items-center px-5 py-16 text-center" aria-live="polite">
+    <main className="page-narrow py-10 md:py-16" aria-live="polite">
       <Icon
-        className={`h-12 w-12 ${result === 'checking' ? 'animate-spin text-brand-700' : result === 'paid' ? 'text-success-600' : result === 'failed' ? 'text-danger-600' : 'text-ink-500'}`}
+        className={`h-9 w-9 ${result === 'checking' ? 'animate-spin text-brand-700' : result === 'paid' ? 'text-success-600' : result === 'failed' ? 'text-danger-600' : 'text-ink-500'}`}
         aria-hidden="true"
       />
       <h1 className="page-title mt-5">{tr(view.title)}</h1>
-      <p className="mt-2 text-ink-600">{tr(view.body)}</p>
+      <p className="body-text mt-2 max-w-prose">{tr(view.body)}</p>
       {result !== 'checking' && (
-        <div className="mt-6 flex w-full flex-col gap-2">
+        <div className="mt-6 flex flex-wrap gap-2">
           {result === 'waiting' && paymentId && (
             <button type="button" className="btn-primary" onClick={() => void check(() => true)}>{tr('Check again')}</button>
           )}

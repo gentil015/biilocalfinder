@@ -371,7 +371,7 @@
   }
 
   .chip-active {
-    @apply border-brand-700 bg-brand-50 text-brand-800 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-800;
+    @apply chip-interactive border-brand-700 bg-brand-50 text-brand-800 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-800;
   }
 
   /* One underlined row for switching between parts of a page. */
@@ -380,7 +380,7 @@
   }
 
   .tab {
-    @apply -mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-md font-medium text-ink-600
+    @apply -mb-px flex min-h-11 min-w-11 justify-center shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-md font-medium text-ink-600
       transition-colors duration-150 hover:text-ink-950;
   }
 
@@ -388,6 +388,15 @@
   .tab[aria-pressed='true'],
   .tab[aria-selected='true'] {
     @apply border-brand-700 font-semibold text-ink-950;
+  }
+
+  /* A few numbers read as one object, not a row of cards. */
+  .stat-strip {
+    @apply surface-card mb-6 grid grid-cols-2 gap-px overflow-hidden bg-ink-200 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none;
+  }
+
+  .stat-strip > :last-child:nth-child(odd) {
+    @apply col-span-2 lg:col-span-1;
   }
 
   .badge {
@@ -559,7 +568,7 @@
   }
 
   /* On a phone a table row becomes a block of labelled lines. */
-  @media (max-width: 767px) {
+  @media (max-width: 1023px) {
     .data-table thead {
       @apply sr-only;
     }
@@ -575,11 +584,20 @@
     }
 
     .data-table tbody td {
-      @apply flex items-baseline justify-between gap-4 border-0 !px-0 py-1 text-right text-md;
+      @apply grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 border-0 !px-0 py-1 text-right text-md;
+    }
+
+    .data-table tbody td:not(.is-primary, .is-actions) > * {
+      @apply col-start-2 justify-self-end;
+    }
+
+    .data-table .truncate {
+      @apply whitespace-normal;
+      overflow-wrap: anywhere;
     }
 
     .data-table tbody td::before {
-      @apply shrink-0 text-left text-sm text-ink-500;
+      @apply shrink-0 text-left text-sm text-ink-600;
       content: attr(data-label);
     }
 
@@ -600,7 +618,7 @@
   }
 
   .detail-list {
-    @apply divide-y divide-ink-100;
+    @apply divide-y divide-ink-200;
   }
 
   .detail-row {
@@ -608,7 +626,7 @@
   }
 
   .detail-key {
-    @apply shrink-0 text-sm text-ink-500;
+    @apply shrink-0 text-sm text-ink-600;
   }
 
   .detail-value {
@@ -638,6 +656,15 @@
 
   .empty-state {
     @apply flex flex-col items-start rounded-2xl border border-ink-200 bg-surface px-5 py-8 sm:px-8 sm:py-10;
+  }
+
+  /* Inside a card an empty state is a sentence, not a second card. */
+  .surface-card .empty-state {
+    @apply border-0 bg-transparent p-0;
+  }
+
+  .surface-card .empty-state > span[aria-hidden] {
+    @apply hidden;
   }
 
   .skeleton {
@@ -756,5 +783,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Phones open their own clock; the icon only hides the time on a small field. */
+@media (max-width: 640px) {
+  input[type='time']::-webkit-calendar-picker-indicator {
+    display: none;
   }
 }

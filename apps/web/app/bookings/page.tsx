@@ -54,7 +54,7 @@ export default function BookingsPage() {
   }, [reloadKey, user, sessionLoading, isProvider]);
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
         title={isProvider ? tr('Bookings') : tr('My jobs')}
       />

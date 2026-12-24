@@ -49,7 +49,7 @@ export function StatCard({
   const { translateMessage: tr } = useI18n();
   const valueTone = { neutral: '', brand: '!text-brand-700', success: '!text-success-700', warning: '!text-warning-700' }[tone];
   return (
-    <div className="surface-card px-4 py-3.5">
+    <div className="bg-surface px-4 py-3.5 sm:px-5">
       <p className="stat-label flex items-center gap-1.5">
         {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
         {tr(label)}

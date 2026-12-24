@@ -22,6 +22,7 @@ const STYLES: Record<string, string> = {
   IN_PROGRESS: 'bg-brand-100 text-brand-900',
   // Finished successfully.
   COMPLETED: 'bg-success-50 text-success-700',
+  SUCCEEDED: 'bg-success-50 text-success-700',
   // Terminal negatives.
   CANCELLED: 'bg-danger-50 text-danger-700',
   FAILED: 'bg-danger-50 text-danger-700',
@@ -86,11 +87,13 @@ const LABELS: Record<string, MessageKey> = {
   TRIALING: 'status.trialing',
 };
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status: raw }: { status: string }) {
+  // Payment statuses arrive in lower case; everything else in upper.
+  const status = raw.toUpperCase();
   const { t } = useI18n();
   const style = STYLES[status] ?? 'bg-ink-100 text-ink-600';
   const labelKey = LABELS[status];
-  const label = labelKey ? t(labelKey) : status.replace(/_/g, ' ').toLowerCase();
+  const label = labelKey ? t(labelKey) : status.charAt(0) + status.slice(1).replace(/_/g, ' ').toLowerCase();
   return (
     <span className={`badge ${style}`}>
       {label}

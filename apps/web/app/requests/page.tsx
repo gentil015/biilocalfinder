@@ -34,7 +34,7 @@ export default function MyRequestsPage() {
   }, [t, reloadKey]);
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
         title={translateMessage('My jobs')}
         actions={

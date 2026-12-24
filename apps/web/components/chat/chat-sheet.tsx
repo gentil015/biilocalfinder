@@ -21,7 +21,7 @@ export function SheetRow({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[3.25rem] w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-ink-50 ${
+      className={`flex min-h-[3.25rem] w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-ink-50 ${
         danger ? 'text-danger-700' : 'text-ink-900'
       }`}
     >
@@ -35,7 +35,7 @@ export function SheetRow({
       </span>
       <span>
         <span className="block text-sm font-semibold">{label}</span>
-        {hint && <span className="block text-xs text-ink-500">{hint}</span>}
+        {hint && <span className="block text-sm text-ink-600">{hint}</span>}
       </span>
     </button>
   );

@@ -2,18 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  Check,
-  ChevronDown,
-  LogOut,
-  Menu,
-  HelpCircle,
-  Loader2,
-  Mail,
-  Settings,
-  Store,
-  type LucideIcon,
-} from 'lucide-react';
+import { Check, ChevronDown, LogOut, Menu, HelpCircle, Loader2, Mail, Settings, Store, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   ApiError,
@@ -95,10 +84,10 @@ export function WorkspaceSwitcher({
     <>
       <WorkspaceAvatar name={active.workspace.name} />
       <div className="min-w-0 flex-1 text-left">
-        <p className={`truncate text-sm font-bold ${inverted ? 'text-white' : 'text-ink-950'}`}>
+        <p className={`truncate text-sm font-semibold ${inverted ? 'text-white' : 'text-ink-950'}`}>
           {active.workspace.name}
         </p>
-        <p className={`truncate text-2xs font-medium ${inverted ? 'text-white/45' : 'text-ink-500'}`}>
+        <p className={`truncate text-xs font-medium ${inverted ? 'text-white/45' : 'text-ink-600'}`}>
           {tr(WORKSPACE_TYPE_LABEL[active.workspace.type])}
         </p>
       </div>
@@ -116,14 +105,14 @@ export function WorkspaceSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className={`flex min-w-0 items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition ${
+        className={`flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1.5 ${
           inverted ? 'hover:bg-white/10' : 'hover:bg-ink-100'
         }`}
       >
         {identity}
         {pending.length > 0 && (
           <span
-            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-100 px-1.5 text-2xs font-bold text-warning-800"
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-100 px-1.5 text-xs font-semibold text-warning-800"
             aria-label={t('workspace.pendingInvitations', { count: pending.length })}
           >
             {pending.length}
@@ -139,9 +128,9 @@ export function WorkspaceSwitcher({
         <div
           role="listbox"
           aria-label={tr('Switch workspace')}
-          className="animate-scale-in absolute left-0 z-50 mt-1.5 w-72 origin-top-left overflow-hidden rounded-xl border border-ink-200 bg-surface p-1.5 shadow-xl"
+          className="animate-scale-in absolute left-0 z-50 mt-1.5 w-72 origin-top-left overflow-hidden rounded-lg border border-ink-200 bg-surface p-1.5 shadow-xl"
         >
-          <p className="eyebrow-muted px-2.5 py-2 flex items-center gap-1.5">
+          <p className="label px-2.5 py-2 flex items-center gap-1.5">
             {tr('Switch workspace')}
             <HelpCircle className="h-3.5 w-3.5" aria-label={tr('Switch between workspaces you own or belong to')} />
           </p>
@@ -156,14 +145,14 @@ export function WorkspaceSwitcher({
                 setActiveWorkspace(m.workspace.id, m.role);
                 router.push(`/dashboard/${m.workspace.id}`);
               }}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-ink-50 ${
+              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-ink-50 ${
                 m.workspace.id === activeWorkspaceId ? 'bg-brand-50' : ''
               }`}
             >
               <WorkspaceAvatar name={m.workspace.name} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-ink-900">{m.workspace.name}</p>
-                <p className="text-2xs text-ink-500">
+                <p className="text-xs text-ink-600">
                   {tr(WORKSPACE_TYPE_LABEL[m.workspace.type])} · {tr(m.role.toLowerCase())}
                 </p>
               </div>
@@ -175,23 +164,23 @@ export function WorkspaceSwitcher({
 
           {pending.length > 0 && (
             <>
-              <p className="eyebrow-muted mt-1.5 border-t border-ink-100 px-2.5 pb-1 pt-3">
+              <p className="label mt-1.5 border-t border-ink-200 px-2.5 pb-1 pt-3">
                 {tr('Pending invitations')}
               </p>
               {inviteError && (
-                <p className="mx-2.5 mb-1 rounded-lg bg-danger-50 px-2 py-1.5 text-2xs font-semibold text-danger-700" role="alert">
+                <p className="mx-2.5 mb-1 rounded-lg bg-danger-50 px-2 py-1.5 text-xs font-semibold text-danger-700" role="alert">
                   {tr(inviteError)}
                 </p>
               )}
               {pending.map((m) => (
                 <div
                   key={m.membershipId}
-                  className="flex items-center gap-2.5 rounded-xl px-2.5 py-2"
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2"
                 >
                   <WorkspaceAvatar name={m.workspace.name} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink-900">{m.workspace.name}</p>
-                    <p className="text-2xs text-ink-500">
+                    <p className="text-xs text-ink-600">
                       {tr(WORKSPACE_TYPE_LABEL[m.workspace.type])} ·{' '}
                       {t('workspace.invitedAs', { role: tr(m.role.toLowerCase()) })}
                     </p>
@@ -281,7 +270,7 @@ export function WorkspaceShell({
     <nav aria-label={navLabel} className="space-y-4">
       {groups.map((group, index) => (
         <div key={group.title ?? index}>
-          {group.title && <p className="mb-1 px-3 text-xs font-medium text-ink-500">{group.title}</p>}
+          {group.title && <p className="mb-1 px-3 text-sm font-medium text-ink-600">{group.title}</p>}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
               const active = item.href === activeHref;

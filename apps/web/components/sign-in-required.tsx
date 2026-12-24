@@ -34,8 +34,8 @@ export function SignInRequired({
   const next = encodeURIComponent(nextOverride ?? pathname);
 
   return (
-    <main className="page-narrow py-6 md:py-8">
-      <PageHeader eyebrow={eyebrow} title={title} description={description} />
+    <main className="page-narrow py-6 md:py-10">
+      <PageHeader title={title} description={description} />
       <EmptyState
         icon={Lock}
         title={t('authGate.title')}

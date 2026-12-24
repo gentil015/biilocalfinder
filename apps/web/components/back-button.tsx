@@ -108,7 +108,7 @@ export function BackButton({
       <button
         type="button"
         onClick={goBack}
-        className={`inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-surface px-3.5 py-2 text-sm font-semibold text-ink-700 shadow-card transition hover:border-ink-300 hover:text-ink-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25 ${className}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-surface px-3.5 py-2 text-sm font-semibold text-ink-700 shadow-card hover:border-ink-300 hover:text-ink-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25 ${className}`}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {label}

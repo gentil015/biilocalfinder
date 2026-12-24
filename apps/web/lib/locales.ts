@@ -87,13 +87,13 @@ const EN = {
   'booking.step.inProgress.description':
     'The provider is doing the job now. The booking can no longer be cancelled.',
   'booking.step.inProgress.next':
-    'The provider marks the job completed when it is finished. If something goes wrong, open a dispute instead.',
+    'The provider marks the job completed when it is finished. If something goes wrong, report a problem.',
   'booking.step.completed.label': 'Completed',
   'booking.step.completed.summary': 'Job done — the review window is open.',
   'booking.step.completed.description':
     'The job is finished. Payment is arranged directly between client and provider, never through the platform.',
   'booking.step.completed.next':
-    'The client can leave a review within 60 days. A dispute can still be opened if needed.',
+    'The client can leave a review for 60 days. If something is wrong, report it on this page.',
   'booking.step.cancelled.label': 'Cancelled',
   'booking.step.cancelled.summary': 'This booking was cancelled before completion.',
   'booking.step.cancelled.description':
@@ -984,7 +984,11 @@ const loaded: Partial<Record<LocaleCode, LocaleCatalog & { all: Record<MessageKe
 export async function loadLocale(code: LocaleCode): Promise<void> {
   if (loaded[code] || code === 'en') return;
   const { default: catalog } = await LOADERS[code]();
-  loaded[code] = { ...catalog, all: { ...EN, ...catalog.messages } };
+  // A key without its own translation can still have its English text translated.
+  const byPhrase = Object.fromEntries(
+    Object.entries(EN).flatMap(([key, text]) => (Object.hasOwn(catalog.copy, text) ? [[key, catalog.copy[text]]] : [])),
+  );
+  loaded[code] = { ...catalog, all: { ...EN, ...byPhrase, ...catalog.messages } };
 }
 
 /** Messages for a language; English until loadLocale(code) has resolved. */

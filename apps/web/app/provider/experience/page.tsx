@@ -2,24 +2,14 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  BriefcaseBusiness,
-  CalendarDays,
-  Check,
-  MapPin,
-  Pencil,
-  Plus,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { BriefcaseBusiness, CalendarDays, Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   ApiError,
   professionalProfileApi,
   type ExperienceInput,
   type ProviderExperience,
 } from '@/lib/api';
-import { PageHeader, Panel, EmptyState, LoadingBlock, StatCard } from '@/components/ui/page';
+import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { ProviderProfileNav } from '@/components/provider-profile-nav';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
@@ -83,11 +73,6 @@ export default function ProviderExperiencePage() {
     void load();
   }, []);
 
-  const currentRole = items.find((item) => item.isCurrent);
-  const organizations = useMemo(
-    () => new Set(items.map((item) => item.organization.trim().toLowerCase())).size,
-    [items],
-  );
 
   function openAdd() {
     setEditingId(null);
@@ -181,7 +166,6 @@ export default function ProviderExperiencePage() {
   return (
     <main className="page-narrow py-6 pb-24 md:py-8">
       <PageHeader
-        eyebrow={tr("Professional profile")}
         title={tr("Experience")}
         description={tr("Your work history. Clients see this on your public profile, so keep it short and specific.")}
         actions={
@@ -194,11 +178,6 @@ export default function ProviderExperiencePage() {
 
       <ProviderProfileNav className="mb-6" />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatCard icon={BriefcaseBusiness} label={tr("Entries")} value={String(items.length)} />
-        <StatCard icon={Sparkles} label={tr("Current role")} value={currentRole ? 'Active' : '—'} sub={currentRole?.title} tone="brand" />
-        <StatCard icon={CalendarDays} label={tr("Organizations")} value={String(organizations)} />
-      </div>
 
       {editorOpen && (
         <Panel
@@ -243,7 +222,7 @@ export default function ProviderExperiencePage() {
 
             <div className="field">
               <label htmlFor="exp-location" className="label">
-                {tr("Location")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                {tr("Location")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
               </label>
               <input
                 id="exp-location"
@@ -282,7 +261,7 @@ export default function ProviderExperiencePage() {
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-ink-200 bg-ink-50/50 px-4 py-3">
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-ink-200 bg-ink-50/50 px-4 py-3">
               <input
                 type="checkbox"
                 checked={form.isCurrent}
@@ -290,13 +269,13 @@ export default function ProviderExperiencePage() {
               />
               <span>
                 <span className="block text-sm font-semibold text-ink-900">{tr("I currently work here")}</span>
-                <span className="block text-2xs text-ink-500">{tr("The end date stays open (“Present”).")}</span>
+                <span className="block text-xs text-ink-600">{tr("The end date stays open (“Present”).")}</span>
               </span>
             </label>
 
             <div className="field">
               <label htmlFor="exp-description" className="label">
-                {tr("Description")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                {tr("Description")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
               </label>
               <textarea
                 id="exp-description"
@@ -323,7 +302,7 @@ export default function ProviderExperiencePage() {
               </button>
               <button type="submit" className="btn-primary" disabled={saving}>
                 <Check className="h-4 w-4" aria-hidden="true" />
-                {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add experience'}
+                {saving ? tr('Saving…') : editingId ? tr('Save changes') : tr('Add experience')}
               </button>
             </div>
           </form>
@@ -355,24 +334,24 @@ export default function ProviderExperiencePage() {
       {!loading && items.length > 0 && (
         <ol className="relative space-y-3 sm:space-y-4">
           <span
-            className="absolute bottom-6 left-[1.125rem] top-6 w-px bg-gradient-to-b from-brand-200 via-ink-200 to-transparent sm:left-[1.25rem]"
+            className="absolute bottom-6 left-[1.125rem] top-6 w-px bg-ink-200 sm:left-[1.25rem]"
             aria-hidden="true"
           />
           {items.map((item) => (
             <li key={item.id} className="relative">
-              <article className="surface-card group relative ml-11 overflow-hidden p-4 transition hover:border-brand-200 hover:shadow-md sm:ml-14 sm:p-5">
-                <span className="absolute -left-11 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100 sm:-left-14 sm:h-10 sm:w-10">
+              <article className="surface-card group relative ml-11 overflow-hidden p-4 hover:border-brand-200 hover:shadow-md sm:ml-14 sm:p-5">
+                <span className="absolute -left-11 top-4 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100 sm:-left-14 sm:h-10 sm:w-10">
                   <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
                 </span>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm font-bold tracking-tight text-ink-950 sm:text-base">{item.title}</h2>
+                      <h2 className="card-title">{item.title}</h2>
                       {item.isCurrent && <span className="badge badge-success">{tr("Current")}</span>}
                     </div>
                     <p className="mt-0.5 text-sm font-medium text-ink-700">{item.organization}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
                       <span className="inline-flex items-center gap-1">
                         <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                         {rangeLabel(item)}
@@ -410,7 +389,7 @@ export default function ProviderExperiencePage() {
                 </div>
 
                 {item.description && (
-                  <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-600">{item.description}</p>
+                  <p className="mt-3 whitespace-pre-line text-sm text-ink-600">{item.description}</p>
                 )}
               </article>
             </li>

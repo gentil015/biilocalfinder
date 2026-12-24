@@ -1,7 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import { Mail, Network, PhoneCall, Plus, X, AlertCircle } from 'lucide-react';
+import { Network, Plus, X, AlertCircle } from 'lucide-react';
 import { ApiError, providerOnboardingApi, type ProviderOnboardingState } from '@/lib/api';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
 
@@ -15,6 +16,7 @@ type ManagedProvider = ProviderOnboardingState['teamMembers'][number];
 // from the workspace Members page, which is about who can log into this
 // dashboard (see lib/workspace-nav.ts).
 export default function ManagedProvidersPage() {
+  const { translateMessage: tr } = useI18n();
   const [providers, setProviders] = useState<ManagedProvider[] | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -81,7 +83,7 @@ export default function ManagedProvidersPage() {
             }}
             className="btn-primary btn-sm"
           >
-            Try again
+            {tr('Try again')}
           </button>
         }
       />
@@ -94,16 +96,15 @@ export default function ManagedProvidersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Agency"
         title="Managed providers"
-        description="Providers this agency represents. This is separate from who can log into your dashboard — an agency doesn't automatically get access to a provider's messages or account by adding them here."
+        description="Businesses your agency represents. Adding one here does not open their messages or account to you."
       />
 
       {providers.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard icon={Network} label="Represented" value={String(providers.length)} sub="Provider businesses" />
-          <StatCard icon={Mail} label="Reachable by email" value={String(withEmail)} sub="On file" />
-          <StatCard icon={PhoneCall} label="Reachable by phone" value={String(withPhone)} sub="On file" />
+        <div className="stat-strip">
+          <StatCard label="Represented" value={String(providers.length)} sub="Provider businesses" />
+          <StatCard label="Reachable by email" value={String(withEmail)} sub="On file" />
+          <StatCard label="Reachable by phone" value={String(withPhone)} sub="On file" />
           <StatCard
             label="Incomplete records"
             tone={providers.length - withEmail > 0 ? 'warning' : 'neutral'}
@@ -123,18 +124,18 @@ export default function ManagedProvidersPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="field">
               <label className="label" htmlFor="provider-name">
-                Name
+                {tr('Name')}
               </label>
               <input
                 id="provider-name"
-                placeholder="Business or contact name"
+                placeholder={tr('Business or contact name')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div className="field">
               <label className="label" htmlFor="provider-email">
-                Email
+                {tr('Email')}
               </label>
               <input
                 id="provider-email"
@@ -146,7 +147,7 @@ export default function ManagedProvidersPage() {
             </div>
             <div className="field">
               <label className="label" htmlFor="provider-phone">
-                Phone
+                {tr('Phone')}
               </label>
               <input
                 id="provider-phone"
@@ -163,9 +164,9 @@ export default function ManagedProvidersPage() {
             className="btn-primary btn-sm"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            {adding ? 'Adding…' : 'Add provider'}
+            {adding ? tr('Adding…') : tr('Add provider')}
           </button>
-          <p className="hint">At least one of name, email or phone is enough to add a record.</p>
+          <p className="hint">{tr('At least one of name, email or phone is enough to add a record.')}</p>
         </form>
       </Panel>
 
@@ -178,23 +179,23 @@ export default function ManagedProvidersPage() {
       ) : (
         <Panel title="Represented providers" bodyClassName="p-0">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
-                  <th scope="col">Provider</th>
-                  <th scope="col">Contact</th>
+                  <th scope="col">{tr('Provider')}</th>
+                  <th scope="col">{tr('Contact')}</th>
                   <th scope="col" className="w-40">
-                    Role
+                    {tr('Role')}
                   </th>
                   <th scope="col" className="w-12 text-right">
-                    <span className="sr-only">Remove</span>
+                    <span className="sr-only">{tr('Remove')}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {providers.map((p) => (
                   <tr key={p.id}>
-                    <td className="max-w-[18rem]">
+                    <td className="max-w-[18rem] is-primary">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
                           <Network className="h-4 w-4" aria-hidden="true" />
@@ -204,24 +205,24 @@ export default function ManagedProvidersPage() {
                         </p>
                       </div>
                     </td>
-                    <td className="text-xs text-ink-500">
+                    <td data-label="Contact" className="text-sm text-ink-600">
                       <span className="block truncate">{p.email ?? '—'}</span>
                       <span className="block truncate tabular">{p.phone ?? '—'}</span>
                     </td>
-                    <td>
+                    <td data-label="Role">
                       {p.role ? (
-                        <span className="chip px-2 py-0.5 text-2xs font-semibold">{p.role}</span>
+                        <span className="chip px-2 py-0.5 text-xs font-semibold">{p.role}</span>
                       ) : (
-                        <span className="text-xs text-ink-400">—</span>
+                        <span className="text-sm text-ink-500">—</span>
                       )}
                     </td>
-                    <td className="text-right">
+                    <td className="text-right is-actions">
                       <button
                         type="button"
                         aria-label={`Remove ${p.name ?? p.email ?? p.phone}`}
                         disabled={busyId === p.id}
                         onClick={() => remove(p.id)}
-                        className="icon-btn h-8 w-8 hover:bg-danger-50 hover:text-danger-600"
+                        className="icon-btn hover:bg-danger-50 hover:text-danger-600"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>

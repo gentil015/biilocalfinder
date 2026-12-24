@@ -46,7 +46,6 @@ export const BOOKING_STEPS: BookingStepMeta[] = [
     summary: 'booking.step.completed.summary',
     description: 'booking.step.completed.description',
     next: 'booking.step.completed.next',
-    icon: CheckCircle2,
     tone: 'success',
   },
 ];

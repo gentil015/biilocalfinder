@@ -2,24 +2,14 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  CalendarDays,
-  Check,
-  GraduationCap,
-  Pencil,
-  Plus,
-  School,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { CalendarDays, Check, GraduationCap, Pencil, Plus, School, Trash2, X } from 'lucide-react';
 import {
   ApiError,
   professionalProfileApi,
   type EducationInput,
   type ProviderEducation,
 } from '@/lib/api';
-import { PageHeader, Panel, EmptyState, LoadingBlock, StatCard } from '@/components/ui/page';
+import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { ProviderProfileNav } from '@/components/provider-profile-nav';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
@@ -93,14 +83,6 @@ export default function ProviderEducationPage() {
     void load();
   }, []);
 
-  const schools = useMemo(
-    () => new Set(items.map((item) => item.school.trim().toLowerCase())).size,
-    [items],
-  );
-  const totalSkills = useMemo(
-    () => new Set(items.flatMap((item) => item.skills ?? []).map((skill) => skill.toLowerCase())).size,
-    [items],
-  );
   const availableSkills = useMemo(() => skillsForDegree(form.degree), [form.degree]);
   const isOtherDegree = form.degree === OTHER_DEGREE;
 
@@ -231,7 +213,6 @@ export default function ProviderEducationPage() {
   return (
     <main className="page-narrow py-6 pb-24 md:py-8">
       <PageHeader
-        eyebrow={tr("Professional profile")}
         title={tr("Education")}
         description={tr("Schools, training and qualifications. Pick a programme to unlock the skills that belong to it.")}
         actions={
@@ -244,11 +225,6 @@ export default function ProviderEducationPage() {
 
       <ProviderProfileNav className="mb-6" />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatCard icon={GraduationCap} label={tr("Qualifications")} value={String(items.length)} />
-        <StatCard icon={School} label={tr("Institutions")} value={String(schools)} tone="brand" />
-        <StatCard icon={Sparkles} label={tr("Skills added")} value={String(totalSkills)} />
-      </div>
 
       {editorOpen && (
         <Panel
@@ -297,7 +273,7 @@ export default function ProviderEducationPage() {
               </div>
               <div className="field">
                 <label htmlFor="edu-field" className="label">
-                  {tr("Specialization")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                  {tr("Specialization")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
                 </label>
                 <input
                   id="edu-field"
@@ -328,7 +304,7 @@ export default function ProviderEducationPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="field">
                 <label htmlFor="edu-start" className="label">
-                  {tr("Start date")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                  {tr("Start date")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
                 </label>
                 <input
                   id="edu-start"
@@ -339,7 +315,7 @@ export default function ProviderEducationPage() {
               </div>
               <div className="field">
                 <label htmlFor="edu-end" className="label">
-                  {tr("End date")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                  {tr("End date")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
                 </label>
                 <input
                   id="edu-end"
@@ -350,12 +326,12 @@ export default function ProviderEducationPage() {
               </div>
             </div>
 
-            <fieldset className="rounded-2xl border border-ink-200 bg-ink-50/40 p-4">
+            <fieldset className="rounded-lg border border-ink-200 bg-ink-50/40 p-4">
               <legend className="sr-only">{tr("Skills for this degree")}</legend>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-bold text-ink-950">{tr("Skills")}</p>
-                  <p className="text-xs text-ink-500">
+                  <p className="text-sm font-semibold text-ink-950">{tr("Skills")}</p>
+                  <p className="text-sm text-ink-600">
                     {form.degree
                       ? isOtherDegree
                         ? tr('Pick the skills that apply to your programme.')
@@ -367,7 +343,7 @@ export default function ProviderEducationPage() {
               </div>
 
               {!form.degree ? (
-                <p className="rounded-xl border border-dashed border-ink-200 bg-surface px-3 py-4 text-xs text-ink-500">
+                <p className="rounded-lg border border-dashed border-ink-200 bg-surface px-3 py-4 text-sm text-ink-600">
                   {tr("Skills unlock after you select a degree or programme above.")}
                 </p>
               ) : (
@@ -380,14 +356,14 @@ export default function ProviderEducationPage() {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleSkill(skill)}
-                        className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
+                        className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm font-semibold ${
                           selected
-                            ? 'border-brand-400 bg-brand-50 text-brand-800 shadow-sm'
+                            ? 'border-brand-400 bg-brand-50 text-brand-800'
                             : 'border-ink-200 bg-surface text-ink-600 hover:border-brand-200 hover:bg-brand-50/40'
                         }`}
                       >
                         <span
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                             selected ? 'border-brand-600 bg-brand-600 text-white' : 'border-ink-300 bg-surface'
                           }`}
                           aria-hidden="true"
@@ -404,7 +380,7 @@ export default function ProviderEducationPage() {
 
             <div className="field">
               <label htmlFor="edu-description" className="label">
-                {tr("Description")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                {tr("Description")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
               </label>
               <textarea
                 id="edu-description"
@@ -431,7 +407,7 @@ export default function ProviderEducationPage() {
               </button>
               <button type="submit" className="btn-primary" disabled={saving}>
                 <Check className="h-4 w-4" aria-hidden="true" />
-                {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add education'}
+                {saving ? tr('Saving…') : editingId ? tr('Save changes') : tr('Add education')}
               </button>
             </div>
           </form>
@@ -465,24 +441,17 @@ export default function ProviderEducationPage() {
           {items.map((item) => (
             <article
               key={item.id}
-              className="surface-card group relative overflow-hidden p-4 transition hover:border-brand-200 hover:shadow-md sm:p-5"
+              className="surface-card p-5"
             >
-              <span
-                className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-brand-50 opacity-0 blur-2xl transition group-hover:opacity-100"
-                aria-hidden="true"
-              />
               <div className="relative flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
-                  <GraduationCap className="h-5 w-5" aria-hidden="true" />
-                </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-sm font-bold tracking-tight text-ink-950 sm:text-base">{item.school}</h2>
+                  <h2 className="card-title">{item.school}</h2>
                   {(item.degree || item.fieldOfStudy) && (
                     <p className="mt-0.5 text-sm font-medium text-ink-700">
                       {[item.degree, item.fieldOfStudy].filter(Boolean).join(' · ')}
                     </p>
                   )}
-                  <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-500">
+                  <p className="mt-1 inline-flex items-center gap-1 text-sm text-ink-600">
                     <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                     {rangeLabel(item)}
                   </p>
@@ -492,8 +461,8 @@ export default function ProviderEducationPage() {
               {item.skills?.length > 0 && (
                 <div className="relative mt-3 flex flex-wrap gap-1.5">
                   {item.skills.map((skill) => (
-                    <span key={skill} className="chip py-0.5 text-2xs font-semibold">
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    <span key={skill} className="chip py-0.5 text-xs font-semibold">
+                      
                       {skill}
                     </span>
                   ))}
@@ -501,10 +470,10 @@ export default function ProviderEducationPage() {
               )}
 
               {item.description && (
-                <p className="relative mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-600">{item.description}</p>
+                <p className="relative mt-3 whitespace-pre-line text-sm text-ink-600">{item.description}</p>
               )}
 
-              <div className="relative mt-4 flex items-center gap-1 border-t border-ink-100 pt-3">
+              <div className="relative mt-4 flex items-center gap-1 border-t border-ink-200 pt-3">
                 <button
                   type="button"
                   onClick={() => openEdit(item)}
@@ -522,7 +491,7 @@ export default function ProviderEducationPage() {
                   aria-label={`Delete ${item.school}`}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  {deletingId === item.id ? 'Removing…' : 'Delete'}
+                  {deletingId === item.id ? tr('Removing…') : tr('Delete')}
                 </button>
               </div>
             </article>

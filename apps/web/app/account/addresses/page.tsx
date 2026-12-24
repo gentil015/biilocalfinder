@@ -34,9 +34,9 @@ export default function SavedAddressesPage() {
 
   return (
     <main className="page-narrow space-y-6 py-6 md:py-8">
-      <PageHeader title={tr('Saved addresses')} description={tr('Use them when you ask for help. They stay on this phone or computer.')} />
+      <PageHeader back={{ href: '/account', label: 'Account' }} title={tr('Saved addresses')} description={tr('Use them when you ask for help. They stay on this phone or computer.')} />
       {items.length > 0 && (
-        <ul className="surface-card divide-y divide-ink-100">
+        <ul className="surface-card divide-y divide-ink-200">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">

@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { Check } from 'lucide-react';
 
 export interface AttributeDef {
@@ -67,7 +68,7 @@ export function PriceAttribute({
 }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center rounded-l-lg border border-r-0 border-ink-200 bg-ink-50 px-3 text-2xs font-bold text-ink-500">
+      <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center rounded-l-lg border border-r-0 border-ink-200 bg-ink-50 px-3 text-xs font-semibold text-ink-600">
         {(attribute as any).currency || 'RWF'}
       </span>
       <input
@@ -122,9 +123,10 @@ export function SelectAttribute({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const { translateMessage: tr } = useI18n();
   return (
     <select className={fieldClass} value={value ?? ''} required={attribute.isRequired} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Select…</option>
+      <option value="">{tr('Select…')}</option>
       {(attribute.options ?? []).map((opt) => (
         <option key={opt} value={opt}>
           {opt}

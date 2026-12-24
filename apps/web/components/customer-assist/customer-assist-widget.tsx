@@ -2,29 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowUp,
-  Bookmark,
-  CalendarDays,
-  ChevronRight,
-  FileText,
-  Flag,
-  Languages,
-  MapPin,
-  MessageSquare,
-  Search,
-  Send,
-  Sparkles,
-  Star,
-  Store,
-  ToggleLeft,
-  UserCog,
-  Mic,
-  MicOff,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
+import { ArrowUp, Bookmark, CalendarDays, ChevronRight, FileText, Flag, Languages, MapPin, MessageSquare, Search, Send, Sparkles, Star, Store, ToggleLeft, UserCog, Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react';
 import {
   aiApi,
   isLoggedIn,
@@ -339,7 +317,7 @@ export function AssistantChat({
             {turns.length === 0 && (
               <>
                 <AssistantBubble text={tr(WELCOME)} avatar={<Sparkles className="h-4 w-4" aria-hidden="true" />} />
-                <p className="px-1 text-2xs leading-relaxed text-ink-400">
+                <p className="px-1 text-xs text-ink-500">
                   {tr('Your messages are processed by an outside AI service, with a summary of your account when you are signed in. Do not share passwords, ID numbers or payment details.')}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -348,7 +326,7 @@ export function AssistantChat({
                       key={q}
                       type="button"
                       onClick={() => send(tr(q))}
-                      className="rounded-full border border-brand-200 bg-brand-50/70 px-3.5 py-2 text-left text-xs font-semibold text-brand-800 transition hover:border-brand-300 hover:bg-brand-50"
+                      className="chip-interactive !whitespace-normal py-2 text-left"
                     >
                       {tr(q)}
                     </button>
@@ -379,7 +357,7 @@ export function AssistantChat({
             {busy && !streamingText && (
               <div className="flex items-end gap-2">
                 <AssistantAvatar />
-                <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-ink-200 bg-surface px-4 py-3 shadow-sm">
+                <div className="flex items-center gap-1.5 rounded-lg rounded-bl-sm border border-ink-200 bg-surface px-4 py-3">
                   <span className="h-2 w-2 animate-bounce rounded-full bg-brand-500" />
                   <span className="h-2 w-2 animate-bounce rounded-full bg-brand-500 [animation-delay:120ms]" />
                   <span className="h-2 w-2 animate-bounce rounded-full bg-brand-500 [animation-delay:240ms]" />
@@ -387,7 +365,7 @@ export function AssistantChat({
               </div>
             )}
 
-            {voiceError && <p className="text-xs text-danger-600" role="alert">{tr(voiceError)}</p>}
+            {voiceError && <p className="text-sm text-danger-600" role="alert">{tr(voiceError)}</p>}
 
             {turns.length > 0 && (
               <button
@@ -405,7 +383,7 @@ export function AssistantChat({
             )}
 
             {error && (
-              <p className="text-xs text-danger-600" role="alert">
+              <p className="text-sm text-danger-600" role="alert">
                 {tr('We could not get an answer. Check your connection and try again.')}
               </p>
             )}
@@ -433,14 +411,14 @@ export function AssistantChat({
               onChange={(e) => setInput(e.target.value)}
               placeholder={tr('Type your question…')}
               aria-label={tr('Type your question…')}
-              className="min-w-0 flex-1 rounded-xl border border-ink-200 bg-ink-50/50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:bg-surface"
+              className="min-w-0 flex-1"
             />
             {busy ? (
               <button
                 type="button"
                 onClick={stop}
-                aria-label="Stop generating"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ink-200 bg-surface text-ink-600 shadow-sm transition hover:bg-ink-50 hover:text-ink-900"
+                aria-label={tr('Stop generating')}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-ink-200 bg-surface text-ink-600 hover:bg-ink-50 hover:text-ink-900"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -448,8 +426,8 @@ export function AssistantChat({
               <button
                 type="submit"
                 disabled={!input.trim()}
-                aria-label="Send"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white dark:text-home-night shadow-sm transition hover:bg-brand-800 disabled:opacity-40"
+                aria-label={tr('Send')}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-white dark:text-home-night hover:bg-brand-800 disabled:opacity-40"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -461,7 +439,7 @@ export function AssistantChat({
 
 function AssistantAvatar() {
   return (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-100 text-brand-800">
       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
     </span>
   );
@@ -471,14 +449,14 @@ function AssistantBubble({ text, avatar }: { text: string; avatar?: React.ReactN
   return (
     <div className="flex items-end gap-2">
       {avatar ? (
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-100 text-brand-800">
           {avatar}
         </span>
       ) : (
         <AssistantAvatar />
       )}
       <div className="min-w-0 max-w-[85%]">
-        <p className="whitespace-pre-line rounded-2xl rounded-bl-sm border border-ink-200 bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink-800 shadow-sm">
+        <p className="whitespace-pre-line rounded-lg rounded-bl-sm border border-ink-200 bg-surface px-3.5 py-2.5 text-sm text-ink-800">
           {text}
         </p>
       </div>
@@ -489,7 +467,7 @@ function AssistantBubble({ text, avatar }: { text: string; avatar?: React.ReactN
 function UserBubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
-      <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-brand-700 px-3.5 py-2.5 text-sm leading-relaxed text-white dark:text-home-night shadow-sm">
+      <p className="max-w-[85%] whitespace-pre-line rounded-lg rounded-br-sm bg-brand-700 px-3.5 py-2.5 text-sm text-white dark:text-home-night">
         {text}
       </p>
     </div>
@@ -513,6 +491,7 @@ function AssistantTurn({
   translateLabel: string;
   busy: boolean;
 }) {
+  const { translateMessage: tr } = useI18n();
   const services = result?.suggestions.services ?? [];
   const providers = result?.suggestions.providers ?? [];
   const questions = result?.questions ?? [];
@@ -526,7 +505,7 @@ function AssistantTurn({
           type="button"
           disabled={busy}
           onClick={onTranslate}
-          className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-surface px-3 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-50"
+          className="chip-interactive font-semibold text-ink-600 hover:bg-ink-50"
         >
           <Languages className="h-3 w-3" aria-hidden="true" />
           {translateLabel}
@@ -549,8 +528,8 @@ function AssistantTurn({
 
       {services.length > 0 && (
         <div className="pl-9">
-          <p className="mb-1.5 text-2xs font-bold text-ink-400">
-            Services
+          <p className="mb-1.5 text-xs font-semibold text-ink-500">
+            {tr('Services')}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {services.map((s) => (
@@ -558,7 +537,7 @@ function AssistantTurn({
                 key={s.id}
                 type="button"
                 onClick={() => onGo(`/requests/new?serviceId=${s.id}`)}
-                className="rounded-full border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-left text-xs font-semibold text-brand-800 transition hover:border-brand-300 hover:bg-brand-50"
+                className="chip-interactive !whitespace-normal py-2 text-left"
               >
                 {s.name}
                 {s.providerCount > 0 ? (
@@ -574,8 +553,8 @@ function AssistantTurn({
 
       {providers.length > 0 && (
         <div className="pl-9">
-          <p className="mb-1.5 text-2xs font-bold text-ink-400">
-            Providers
+          <p className="mb-1.5 text-xs font-semibold text-ink-500">
+            {tr('Providers')}
           </p>
           <div className="space-y-1.5">
             {providers.map((p) => (
@@ -583,30 +562,30 @@ function AssistantTurn({
                 key={p.id}
                 type="button"
                 onClick={() => onGo(`/providers/${p.id}`)}
-                className="flex w-full items-center gap-3 rounded-xl border border-ink-200 bg-surface p-2.5 text-left shadow-sm transition hover:border-brand-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25"
+                className="flex w-full items-center gap-3 rounded-lg border border-ink-200 bg-surface p-2.5 text-left hover:border-brand-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25"
               >
                 {p.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={p.avatarUrl}
                     alt=""
-                    className="h-9 w-9 shrink-0 rounded-full object-cover"
+                    className="h-11 w-11 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-sm font-semibold text-brand-700">
                     {p.businessName.charAt(0)?.toUpperCase() ?? 'P'}
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-sm font-bold text-ink-900">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
                     <span className="truncate">{p.businessName}</span>
                     {p.verified && (
-                      <span className="rounded-full bg-success-50 px-1.5 py-px text-2xs font-bold text-success-700">
-                        Verified
+                      <span className="rounded-full bg-success-50 px-1.5 py-px text-xs font-semibold text-success-700">
+                        {tr('Verified')}
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-500">
+                  <span className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-600">
                     <Star className="h-3 w-3 fill-rating-400 text-rating-400" aria-hidden="true" />
                     <span className="font-semibold tabular text-ink-700">{p.rating}</span>
                     <span>({p.reviewCount})</span>
@@ -653,6 +632,7 @@ function ActionButton({
   onRun: (action: CustomerAssistAction) => void;
   busy: boolean;
 }) {
+  const { translateMessage: tr } = useI18n();
   const [confirming, setConfirming] = useState(false);
   const Icon = ACTION_ICONS[action.kind] ?? ChevronRight;
   const primary = action.kind === 'search';
@@ -660,7 +640,7 @@ function ActionButton({
 
   if (confirming) {
     return (
-      <span className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-brand-300 bg-brand-50 px-2.5 py-1.5 text-xs text-brand-900 shadow-sm">
+      <span className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-brand-300 bg-brand-50 px-2.5 py-1.5 text-sm text-brand-900">
         <span className="font-semibold">{action.summary ?? action.label}</span>
         <button
           type="button"
@@ -669,16 +649,16 @@ function ActionButton({
             setConfirming(false);
             onRun(action);
           }}
-          className="rounded-full bg-brand-700 px-2.5 py-1 font-bold text-white dark:text-home-night disabled:opacity-40"
+          className="btn-primary btn-sm"
         >
-          Confirm
+          {tr('Confirm')}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="rounded-full border border-brand-200 bg-surface px-2.5 py-1 font-semibold text-brand-800"
+          className="btn-secondary btn-sm"
         >
-          Cancel
+          {tr('Cancel')}
         </button>
       </span>
     );
@@ -699,8 +679,8 @@ function ActionButton({
       }}
       className={
         primary
-          ? 'inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-3.5 py-2 text-xs font-bold text-white dark:text-home-night shadow-sm transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:opacity-40'
-          : 'inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-surface px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:border-brand-300 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/25 disabled:opacity-40'
+          ? 'btn-primary btn-sm'
+          : 'btn-secondary btn-sm'
       }
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />

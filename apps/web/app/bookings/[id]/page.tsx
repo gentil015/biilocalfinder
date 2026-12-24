@@ -70,7 +70,7 @@ export default function BookingDetailPage() {
     );
   }
   if (!allowed) {
-    return <SignInRequired eyebrow={tr('Schedule')} title={tr('Booking')} />;
+    return <SignInRequired title={tr('Booking')} />;
   }
 
   if (loading) {
@@ -143,7 +143,7 @@ export default function BookingDetailPage() {
 
       <section className="surface-card mt-6" aria-labelledby="agreement-heading">
         <h2 id="agreement-heading" className="card-title px-5 pt-5">{tr('What you agreed')}</h2>
-        <dl className="mt-3 grid grid-cols-2 gap-5 px-5 pb-5">
+        <dl className="mt-3 grid gap-4 px-5 pb-5 sm:grid-cols-2 sm:gap-5">
           <div>
             <dt className="text-sm text-ink-600">{tr('Price')}</dt>
             <dd className="tabular mt-0.5 font-display text-h2 text-ink-950">{price}</dd>
@@ -157,7 +157,7 @@ export default function BookingDetailPage() {
             </dd>
           </div>
           {(booking.agreement?.conditions || booking.status === 'ACCEPTED') && (
-            <div className="col-span-2 border-t border-ink-200 pt-4">
+            <div className="border-t border-ink-200 pt-4 sm:col-span-2">
               <dt className="text-sm text-ink-600">{t('pricing.conditions')}</dt>
               <dd className="wrap-anywhere mt-0.5 whitespace-pre-line text-ink-900">{booking.agreement?.conditions || t('pricing.noConditions')}</dd>
             </div>

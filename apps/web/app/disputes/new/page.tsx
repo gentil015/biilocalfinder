@@ -1,8 +1,9 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, AlertTriangle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { disputesApi, ApiError } from '@/lib/api';
 import { PageHeader, Panel, LoadingBlock } from '@/components/ui/page';
 
@@ -16,6 +17,7 @@ const CATEGORIES = [
 ];
 
 function NewDisputeContent() {
+  const { translateMessage: tr } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const bookingId = searchParams.get('bookingId') ?? '';
@@ -47,19 +49,18 @@ function NewDisputeContent() {
   }
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow="Dispute"
         title="Report a problem"
-        description="This opens a structured conversation with the other party, reviewed by our team if you can't resolve it together. We don't process payments for external transactions — this is for sorting out what happened."
+        description="The other person can answer, and our team reads both sides. We cannot move or return money."
       />
 
       {/* A dispute is always opened against a booking, so a link without one
           can't produce anything worth submitting. */}
       {!bookingId && (
         <div className="alert alert-info mb-4">
-          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Open this from the booking page so we know which booking you&apos;re reporting a problem on.
+          
+          {tr('Open the booking first and choose Report a problem there, so we know which job it is about.')}
         </div>
       )}
 
@@ -67,7 +68,7 @@ function NewDisputeContent() {
         <div className="space-y-5">
           <div className="field">
             <label className="label" htmlFor="dispute-category">
-              Category
+              {tr('What is it about?')}
             </label>
             <select
               id="dispute-category"
@@ -76,32 +77,32 @@ function NewDisputeContent() {
             >
               {CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.label}
+                  {tr(c.label)}
                 </option>
               ))}
             </select>
-            <p className="hint">This is what routes it to the right reviewer — pick the closest fit.</p>
+            
           </div>
 
           <div className="field">
             <label className="label" htmlFor="dispute-reason">
-              What happened?
+              {tr('What happened, in one line?')}
             </label>
             <input
               id="dispute-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={200}
-              placeholder="Short summary"
+              placeholder={tr('e.g. The work was not finished')}
             />
             <p className="hint">
-              Up to 200 characters. The other party sees this first, so make it specific.
+              {tr('The other person sees this first.')}
             </p>
           </div>
 
           <div className="field">
             <label className="label" htmlFor="dispute-details">
-              Details <span className="font-normal text-ink-400">(optional)</span>
+              {tr('Details')}{' '}<span className="font-normal text-ink-500">{tr('(optional)')}</span>
             </label>
             <textarea
               id="dispute-details"
@@ -109,15 +110,15 @@ function NewDisputeContent() {
               onChange={(e) => setDetails(e.target.value)}
               maxLength={2000}
               rows={5}
-              placeholder="Dates, amounts, what was agreed, what happened instead"
+              placeholder={tr('Dates, amounts, what was agreed, what happened instead')}
             />
-            <p className="hint">You can attach photos or PDFs once the dispute is open.</p>
+            <p className="hint">{tr('You can add photos or PDF files on the next page.')}</p>
           </div>
 
           {error && (
             <p className="error-text" role="alert">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {error}
+              {tr(error)}
             </p>
           )}
 
@@ -125,9 +126,9 @@ function NewDisputeContent() {
             type="button"
             onClick={submit}
             disabled={busy}
-            className="btn-danger w-full"
+            className="btn-primary w-full"
           >
-            {busy ? 'Submitting…' : 'Open dispute'}
+            {busy ? tr('Submitting…') : tr('Send report')}
           </button>
         </div>
       </Panel>
@@ -139,7 +140,7 @@ export default function NewDisputePage() {
   return (
     <Suspense
       fallback={
-        <main className="page-narrow py-6 md:py-8">
+        <main className="page-narrow py-6 md:py-10">
           <LoadingBlock label="Opening the form…" />
         </main>
       }

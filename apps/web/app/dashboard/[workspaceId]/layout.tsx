@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { providerOnboardingApi, workspacesApi, type Workspace, type WorkspaceMembershipSummary } from '@/lib/api';
@@ -17,6 +18,7 @@ export default function WorkspaceDashboardLayout({
   children: React.ReactNode;
   params: Promise<{ workspaceId: string }>;
 }) {
+  const { translateMessage: tr } = useI18n();
   const { workspaceId } = use(params);
   const router = useRouter();
   const [memberships, setMemberships] = useState<WorkspaceMembershipSummary[] | null>(null);
@@ -95,9 +97,9 @@ export default function WorkspaceDashboardLayout({
     return (
       <main className="page-narrow py-16">
         <div className="empty-state">
-          <p className="text-sm font-bold text-ink-900">You don&rsquo;t have access to that workspace</p>
-          <p className="mt-1.5 text-sm text-ink-500">
-            You may not be an active member, or the invite is still pending.
+          <p className="text-sm font-semibold text-ink-900">{tr('You don’t have access to that workspace')}</p>
+          <p className="mt-1.5 text-sm text-ink-600">
+            {tr('You may not be an active member, or the invite is still pending.')}
           </p>
           {firstActive && (
             <button
@@ -105,7 +107,7 @@ export default function WorkspaceDashboardLayout({
               className="btn-primary btn-sm mt-5"
               onClick={() => router.replace(`/dashboard/${firstActive.workspace.id}`)}
             >
-              Go to {firstActive.workspace.name}
+              {tr('Go to')}{' '}{firstActive.workspace.name}
             </button>
           )}
         </div>

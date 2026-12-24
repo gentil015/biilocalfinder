@@ -145,7 +145,7 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
           {items.length === 0 ? (
             <EmptyState icon={Bell} title={tr("No notifications yet.")} className="!rounded-none border-0" />
           ) : (
-            <ul className="max-h-96 divide-y divide-ink-100 overflow-y-auto">
+            <ul className="max-h-96 divide-y divide-ink-200 overflow-y-auto">
               {items.map((n) => {
                 const href = notificationHref(n, isProvider, isAdmin);
                 const content = (

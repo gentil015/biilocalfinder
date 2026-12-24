@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
 
@@ -45,6 +46,7 @@ export function PromptDialog({
   onSubmit: (value: string) => void;
   onCancel: () => void;
 }) {
+  const { translateMessage: tr } = useI18n();
   const titleId = useId();
   const bodyId = useId();
   const inputId = useId();
@@ -115,7 +117,7 @@ export function PromptDialog({
             />
           )}
           {minLength > 1 && (
-            <p className="mt-1 text-xs text-ink-500">At least {minLength} characters.</p>
+            <p className="mt-1 text-xs text-ink-500">{tr('At least')}{' '}{minLength}{' '}{tr('characters.')}</p>
           )}
         </div>
 

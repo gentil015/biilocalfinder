@@ -17,11 +17,11 @@ export function OnboardingProgress({
         {Array.from({ length: total }, (_, index) => (
           <span
             key={index}
-            className={`h-1.5 flex-1 rounded-full ${index < step ? 'bg-brand-600' : 'bg-ink-200'}`}
+            className={`h-1.5 flex-1 rounded-sm ${index < step ? 'bg-brand-700' : 'bg-ink-200'}`}
           />
         ))}
       </div>
-      <p className="mt-2 text-xs font-semibold text-ink-400">
+      <p className="mt-2 text-sm font-semibold text-ink-500">
         {t('onboarding.step', { step, total })}
         {label ? ` · ${label}` : ''}
       </p>

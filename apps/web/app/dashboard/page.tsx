@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,6 +16,7 @@ import { EmptyState, PageHeader, Panel, Skeleton } from '@/components/ui/page';
 // pending invites, or send them to onboarding" logic, so it keeps working
 // once a user can hold several.
 export default function DashboardEntryPage() {
+  const { translateMessage: tr } = useI18n();
   const router = useRouter();
   const [memberships, setMemberships] = useState<WorkspaceMembershipSummary[] | null>(null);
   const [accepting, setAccepting] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export default function DashboardEntryPage() {
         <Skeleton className="h-7 w-52" />
         <div className="mt-6 space-y-3">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-xl" />
+            <Skeleton key={i} className="h-20 w-full rounded-lg" />
           ))}
         </div>
       </main>
@@ -101,7 +103,7 @@ export default function DashboardEntryPage() {
               }}
               className="btn-primary btn-sm"
             >
-              Try again
+              {tr('Try again')}
             </button>
           }
         />
@@ -127,7 +129,6 @@ export default function DashboardEntryPage() {
   return (
     <main className="page-workspace py-8">
       <PageHeader
-        eyebrow="Workspaces"
         title="Pending invitations"
         description="Accept an invitation to get access to the workspace's dashboard."
       />
@@ -142,18 +143,18 @@ export default function DashboardEntryPage() {
           {pending.map((m) => (
             <li
               key={m.membershipId}
-              className="flex flex-col gap-3 rounded-xl border border-ink-200 p-4 transition hover:border-ink-300 hover:shadow-xs sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-lg border border-ink-200 p-4 hover:border-ink-300 hover:shadow-xs sm:flex-row sm:items-center"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
                 <Users className="h-5 w-5" aria-hidden="true" />
               </span>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-ink-950">{m.workspace.name}</p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-500">
+                <p className="truncate text-sm font-semibold text-ink-950">{m.workspace.name}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-600">
                   <span>{WORKSPACE_TYPE_LABEL[m.workspace.type]}</span>
                   <span aria-hidden="true">·</span>
-                  <span>invited as {m.role.toLowerCase()}</span>
+                  <span>{tr('invited as')}{' '}{m.role.toLowerCase()}</span>
                 </p>
               </div>
 
@@ -166,12 +167,12 @@ export default function DashboardEntryPage() {
                 {accepting === m.membershipId ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Joining…
+                    {tr('Joining…')}
                   </>
                 ) : (
                   <>
                     <Mail className="h-4 w-4" aria-hidden="true" />
-                    Accept
+                    {tr('Accept')}
                   </>
                 )}
               </button>
@@ -181,11 +182,11 @@ export default function DashboardEntryPage() {
       </Panel>
 
       {firstActive && (
-        <p className="mt-4 text-sm text-ink-500">
+        <p className="mt-4 text-sm text-ink-600">
           <Link href={`/dashboard/${firstActive.workspace.id}`} className="text-link">
-            Continue to {firstActive.workspace.name}
+            {tr('Continue to')}{' '}{firstActive.workspace.name}
           </Link>{' '}
-          without accepting.
+          {tr('without accepting.')}
         </p>
       )}
     </main>

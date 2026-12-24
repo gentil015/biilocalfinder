@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, authApi, type GoogleOnboardingRequired } from '@/lib/api';
@@ -24,6 +25,7 @@ export function GoogleAuthButton({
   onError?: (message: string) => void;
   countryCode?: string;
 }) {
+  const { translateMessage: tr } = useI18n();
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const { login: adoptSession } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -61,7 +63,7 @@ export function GoogleAuthButton({
         <div className="relative mb-5">
           <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-ink-200/80" /></div>
           <div className="relative flex justify-center">
-            <span className="bg-surface px-3 text-2xs font-semibold text-ink-400">or continue with</span>
+            <span className="bg-surface px-3 text-2xs font-semibold text-ink-400">{tr('or continue with')}</span>
           </div>
         </div>
         <div ref={googleWrapRef} className={`flex min-h-[44px] w-full justify-center ${loading ? 'pointer-events-none opacity-70' : ''}`}>
@@ -146,20 +148,20 @@ export function GoogleAuthButton({
         </div>
         {pendingOnboarding ? (
           <div className="mt-4 rounded-2xl border border-brand-200 bg-brand-50/40 p-4">
-            <p className="text-sm font-semibold text-ink-900">Finish creating your account</p>
+            <p className="text-sm font-semibold text-ink-900">{tr('Finish creating your account')}</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-600">
-              Your Google account was verified. Choose your role and accept the Terms to continue. No account is created until you confirm.
+              {tr('Your Google account was verified. Choose your role and accept the Terms to continue. No account is created until you confirm.')}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {(['CLIENT','PROVIDER'] as const).map((v) => (
                 <button key={v} type="button" onClick={() => setOnboardingRole(v)} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${onboardingRole===v ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-ink-200 bg-white text-ink-700'}`}>
-                  {v === 'CLIENT' ? 'I need a service' : 'I offer services'}
+                  {v === 'CLIENT' ? tr('I need a service') : tr('I offer services')}
                 </button>
               ))}
             </div>
             <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-ink-600">
               <input type="checkbox" checked={onboardingTerms} onChange={(e) => setOnboardingTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600 accent-brand-600" />
-              <span>I agree to the <a href="/terms" target="_blank" className="font-semibold text-brand-700 underline">Terms and Conditions</a> and <a href="/terms#terms-section-12" target="_blank" className="font-semibold text-brand-700 underline">Privacy Policy</a>.</span>
+              <span>{tr('I agree to the')}{' '}<a href="/terms" target="_blank" className="font-semibold text-brand-700 underline">{tr('Terms and Conditions')}</a>{' '}{tr('and')}{' '}<a href="/terms#terms-section-12" target="_blank" className="font-semibold text-brand-700 underline">{tr('Privacy Policy')}</a>.</span>
             </label>
             <div className="mt-3 flex gap-2">
               <button type="button" className="btn-primary btn-sm" disabled={loading || !onboardingTerms} onClick={async () => {
@@ -186,16 +188,16 @@ export function GoogleAuthButton({
                 } catch (err) {
                   onError?.(err instanceof ApiError ? err.message : 'Could not complete Google registration.');
                 } finally { setLoading(false); }
-              }}>{loading ? 'Creating account...' : 'Create account'}</button>
-              <button type="button" className="btn-secondary btn-sm" disabled={loading} onClick={() => { setPendingOnboarding(null); setOnboardingTerms(false); }}>Cancel</button>
+              }}>{loading ? tr('Creating account...') : tr('Create account')}</button>
+              <button type="button" className="btn-secondary btn-sm" disabled={loading} onClick={() => { setPendingOnboarding(null); setOnboardingTerms(false); }}>{tr('Cancel')}</button>
             </div>
           </div>
         ) : null}
         {pendingLink ? (
           <div className="mt-4 rounded-2xl border border-ink-200 bg-ink-25/70 p-4">
-            <p className="text-sm font-semibold text-ink-900">Link Google to your existing account</p>
+            <p className="text-sm font-semibold text-ink-900">{tr('Link Google to your existing account')}</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-600">
-              An account for <span className="font-medium">{pendingLink.email}</span> already exists. Enter your BII LocalFinder password to confirm you own this account and link Google sign-in. We never link accounts without your confirmation.
+              {tr('An account for')}{' '}<span className="font-medium">{pendingLink.email}</span>{' '}{tr('already exists. Enter your BII LocalFinder password to confirm you own this account and link Google sign-in. We never link accounts without your confirmation.')}
             </p>
             <div className="group relative mt-3">
               <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400" aria-hidden="true" />
@@ -204,15 +206,15 @@ export function GoogleAuthButton({
                 autoComplete="current-password"
                 value={linkPassword}
                 onChange={(e) => setLinkPassword(e.target.value)}
-                placeholder="Your account password"
+                placeholder={tr('Your account password')}
                 className="auth-input auth-input-with-toggle"
-                aria-label="Account password"
+                aria-label={tr('Account password')}
               />
               <button
                 type="button"
                 onClick={() => setShowLinkPassword((v) => !v)}
                 className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700"
-                aria-label={showLinkPassword ? 'Hide password' : 'Show password'}
+                aria-label={showLinkPassword ? tr('Hide password') : tr('Show password')}
               >
                 {showLinkPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
               </button>
@@ -241,7 +243,7 @@ export function GoogleAuthButton({
                   }
                 }}
               >
-                {loading ? 'Linking...' : 'Confirm and link'}
+                {loading ? tr('Linking...') : tr('Confirm and link')}
               </button>
               <button
                 type="button"
@@ -249,7 +251,7 @@ export function GoogleAuthButton({
                 disabled={loading}
                 onClick={() => { setPendingLink(null); setLinkPassword(''); }}
               >
-                Cancel
+                {tr('Cancel')}
               </button>
             </div>
           </div>

@@ -146,7 +146,7 @@ export function SearchablePicker({
 
       {open && (
         <div className="absolute z-40 mt-1 w-full overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-card">
-          <div className="border-b border-ink-100 p-2">
+          <div className="border-b border-ink-200 p-2">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"

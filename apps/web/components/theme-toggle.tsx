@@ -78,9 +78,9 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
           id={menuId}
           role="menu"
           aria-label={tr('Theme')}
-          className="animate-scale-in absolute right-0 top-[calc(100%+6px)] z-50 w-44 overflow-hidden rounded-xl border border-ink-200 bg-surface p-1 shadow-lg"
+          className="animate-scale-in absolute right-0 top-[calc(100%+6px)] z-50 w-44 overflow-hidden rounded-lg border border-ink-200 bg-surface p-1"
         >
-          <p className="px-2.5 pb-1 pt-2 text-2xs font-bold text-ink-400">
+          <p className="px-2.5 pb-1 pt-2 text-xs font-semibold text-ink-500">
             {tr('Theme')}
           </p>
           {OPTIONS.map((option) => {
@@ -96,7 +96,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
                   setTheme(option.value);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center gap-2.5 min-h-10 rounded-lg px-2.5 text-left text-sm font-medium transition ${
+                className={`flex w-full items-center gap-2.5 min-h-10 rounded-lg px-2.5 text-left text-sm font-medium ${
                   active
                     ? 'bg-brand-50 text-brand-800'
                     : 'text-ink-700 hover:bg-ink-50 hover:text-ink-950'
@@ -132,10 +132,10 @@ export function ThemeSegmentedControl({ className = '' }: { className?: string }
               role="radio"
               aria-checked={active}
               onClick={() => setTheme(option.value)}
-              className={`flex flex-1 items-center justify-center min-h-11 gap-1.5 rounded-lg px-2 text-sm font-medium transition ${
+              className={`flex flex-1 items-center justify-center min-h-11 gap-1.5 rounded-lg px-2 text-sm font-medium ${
                 active
                   ? 'bg-surface text-ink-950 shadow-xs'
-                  : 'text-ink-500 hover:text-ink-800'
+                  : 'text-ink-600 hover:text-ink-800'
               }`}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden="true" />

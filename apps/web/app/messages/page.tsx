@@ -8,12 +8,12 @@ import { messagingApi } from '@/lib/api';
 import { messagePreview } from '@/lib/chat';
 import { getSocket, reviveSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
+import { Avatar } from '@/components/ui/avatar';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { AuthLoading, SignInRequired, useAuthGate } from '@/components/sign-in-required';
 import {
   formatBusinessName,
   formatDisplayName,
-  formatInitials,
   formatServiceTitle,
 } from '@/lib/format';
 
@@ -58,11 +58,10 @@ export default function ConversationsPage() {
     };
   }, [allowed, refresh]);
 
-  if (authLoading) return <main className="page-narrow py-6 md:py-8"><AuthLoading /></main>;
+  if (authLoading) return <main className="page-narrow py-6 md:py-10"><AuthLoading /></main>;
   if (!allowed) {
     return (
       <SignInRequired
-        eyebrow={tr('Inbox')}
         title={tr('Messages')}
         description={tr('Chats with providers, whether you messaged them directly or started with a service request.')}
       />
@@ -70,7 +69,7 @@ export default function ConversationsPage() {
   }
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
         title={tr('Messages')}
       />
@@ -111,7 +110,7 @@ export default function ConversationsPage() {
       )}
 
       {!loading && conversations.length > 0 && (
-        <ul className="surface-card divide-y divide-ink-100 overflow-hidden">
+        <ul className="surface-card divide-y divide-ink-200 overflow-hidden">
         {conversations.map((c) => {
           const other = c.participants?.find((p: any) => {
             const participantUserId = p.provider?.user?.id ?? p.client?.user?.id;
@@ -127,51 +126,42 @@ export default function ConversationsPage() {
               ? formatDisplayName(otherPersonName)
               : tr('Conversation');
           const lastMessage = c.messages?.[0];
-          const initial = formatInitials(name);
+          const unread = c.unreadCount > 0;
           return (
             <li key={c.id}>
               <Link
                 href={`/messages/${c.id}`}
-                className="flex items-center gap-3.5 p-4 transition hover:bg-ink-50/70 sm:px-5"
+                className="flex items-center gap-3.5 p-4 hover:bg-ink-50/70 sm:px-5"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 font-display text-sm font-bold text-white dark:text-home-night">
-                  {initial}
-                </span>
+                <Avatar src={other?.provider?.logoUrl ?? other?.provider?.user?.avatarUrl ?? other?.client?.user?.avatarUrl} name={name} className="h-12 w-12 text-base" />
 
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-sm font-bold text-ink-950" title={name}>
-                    <span className="truncate">{name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-3">
+                    <span className={`min-w-0 flex-1 truncate text-md text-ink-950 ${unread ? 'font-bold' : 'font-semibold'}`}>{name}</span>
                     {lastMessage && (
-                      <time dateTime={lastMessage.createdAt} className="ml-auto shrink-0 text-2xs font-medium text-ink-500">
+                      <time dateTime={lastMessage.createdAt} className="shrink-0 text-sm text-ink-600">
                         {new Date(lastMessage.createdAt).toDateString() === new Date().toDateString()
                           ? formats.date(lastMessage.createdAt, { hour: '2-digit', minute: '2-digit' })
                           : formats.date(lastMessage.createdAt, { day: 'numeric', month: 'short' })}
                       </time>
                     )}
-                    {c.unreadCount > 0 && (
-                      <span className="shrink-0 rounded-full bg-brand-700 px-2 py-0.5 text-2xs font-bold text-white dark:text-home-night">
-                        {c.unreadCount} {tr('new')}
+                  </span>
+                  {c.serviceRequest?.title && (
+                    <span className="block truncate text-sm text-ink-600">{formatServiceTitle(c.serviceRequest.title)}</span>
+                  )}
+                  <span className="mt-0.5 flex items-center gap-3">
+                    <span className={`min-w-0 flex-1 truncate text-md ${unread ? 'font-semibold text-ink-950' : 'text-ink-600'}`}>
+                      {!lastMessage
+                        ? tr('No messages yet')
+                        : `${lastMessage.senderId === user?.id && !lastMessage.deletedAt ? `${tr('You')}: ` : ''}${messagePreview(lastMessage, tr)}`}
+                    </span>
+                    {unread && (
+                      <span className="count-pill" aria-label={`${c.unreadCount} ${tr('new')}`}>
+                        {c.unreadCount}
                       </span>
                     )}
-                  </p>
-                  {lastMessage ? (
-                    <p className={`wrap-anywhere mt-0.5 line-clamp-1 text-sm ${c.unreadCount > 0 ? 'font-semibold text-ink-900' : 'text-ink-500'}`}>
-                      {lastMessage.senderId === user?.id && !lastMessage.deletedAt ? `${tr('You')}: ` : ''}
-                      {messagePreview(lastMessage, tr)}
-                    </p>
-                  ) : (
-                    <p className="mt-0.5 text-sm text-ink-400">{tr('No messages yet')}</p>
-                  )}
-                </div>
-
-                {c.serviceRequest?.title && (
-                  <span
-                    className="hidden max-w-[40%] truncate rounded-full bg-ink-100 px-2.5 py-1 text-2xs font-semibold text-ink-600 sm:block"
-                    title={formatServiceTitle(c.serviceRequest.title)}
-                  >
-                    {formatServiceTitle(c.serviceRequest.title)}
                   </span>
-                )}
+                </span>
               </Link>
             </li>
           );

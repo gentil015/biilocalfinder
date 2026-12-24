@@ -37,17 +37,12 @@ export default function HelpPage() {
     }
   }
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6">
+    <main className="page-narrow max-w-2xl py-6">
       <h1 className="page-title">{tr('Help')}</h1>
-      <p className="mb-4 mt-1 text-sm text-ink-600">
+      <p className="body-text mb-4 mt-1.5 flex flex-wrap items-center gap-x-4">
         {tr('Ask a question below, or contact us:')}{' '}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="text-link">{SUPPORT_EMAIL}</a>
-        {SUPPORT_PHONE && (
-          <>
-            {' · '}
-            <a href={`tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`} className="text-link">{SUPPORT_PHONE}</a>
-          </>
-        )}
+        {SUPPORT_PHONE && <a href={`tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`} className="text-link">{SUPPORT_PHONE}</a>}
       </p>
       {chats.length > 0 && (
         <div className="mb-3 flex flex-wrap items-start gap-2">
@@ -59,7 +54,7 @@ export default function HelpPage() {
             <ul className="mt-2 max-h-60 overflow-y-auto">
               {chats.map((chat) => (
                 <li key={chat.id} className="flex items-center gap-2">
-                  <button type="button" onClick={() => setActiveId(chat.id)} className={`min-h-11 min-w-0 flex-1 truncate text-left text-sm ${chat.id === activeId ? 'font-bold text-brand-800' : 'text-ink-700'}`}>
+                  <button type="button" onClick={() => setActiveId(chat.id)} className={`min-h-11 min-w-0 flex-1 truncate text-left text-sm ${chat.id === activeId ? 'font-semibold text-brand-800' : 'text-ink-700'}`}>
                     {chat.title}
                   </button>
                   <button type="button" className="icon-btn h-11 w-11" aria-label={`${tr('Delete chat')}: ${chat.title}`} onClick={() => void remove(chat.id)}>
@@ -74,7 +69,7 @@ export default function HelpPage() {
       )}
       {failed && <p className="alert alert-error mb-3" role="alert">{tr('We could not delete it. Try again.')}</p>}
       <AssistantChat conversationId={activeId} onConversationCreated={(id) => { setActiveId(id); loadChats(); }} />
-      {user && <p className="mt-2 text-xs text-ink-500">{tr('Your chats are saved in your account when you are signed in.')}</p>}
+      {user && <p className="mt-2 text-sm text-ink-600">{tr('Your chats are saved in your account when you are signed in.')}</p>}
       {dialog}
     </main>
   );

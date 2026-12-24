@@ -90,7 +90,7 @@ export function SiteHeader() {
                     <span className="max-sm:sr-only">{tr(home.label)}</span>
                   </Link>
                 ) : (
-                  <Link href="/requests/new" className="btn-primary btn-sm hidden md:inline-flex">
+                  <Link href="/requests/new" className="btn-primary btn-sm hidden lg:inline-flex">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     {tr('Ask for help')}
                   </Link>

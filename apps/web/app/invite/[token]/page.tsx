@@ -1,9 +1,10 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { CheckCircle2, Loader2, MailWarning, Users } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import {
   ApiError,
   setActiveWorkspace,
@@ -14,6 +15,7 @@ import { useSession } from '@/components/auth-provider';
 import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
 
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  const { translateMessage: tr, formats } = useI18n();
   const { token } = use(params);
   const router = useRouter();
   const pathname = usePathname();
@@ -57,15 +59,16 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 
   if (error && !invitation) {
     return (
-      <main className="page-narrow py-16">
-        <EmptyState icon={MailWarning} title="Invitation unavailable" body={error} />
+      <main className="page-narrow py-6 md:py-10">
+        <PageHeader title="This invitation does not work" />
+        <EmptyState title={error} body="Ask the person who invited you to send a new one." action={<Link href="/" className="btn-primary">{tr('Go to the home page')}</Link>} />
       </main>
     );
   }
 
   if (!invitation) {
     return (
-      <main className="page-narrow py-10">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label="Checking your invitation…" />
       </main>
     );
@@ -76,9 +79,8 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const wrongAccount = !!user && user.email.toLowerCase() !== invitation.email.toLowerCase();
 
   return (
-    <main className="page-narrow py-10">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow="Workspace invitation"
         title={invitation.workspace.name}
         description={`${invitation.inviterName || 'A workspace owner'} invited you to join as ${
           invitation.role.charAt(0) + invitation.role.slice(1).toLowerCase()
@@ -87,13 +89,10 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 
       <Panel>
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-            <Users className="h-5 w-5" aria-hidden="true" />
-          </span>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-ink-950">Invitation for {invitation.email}</p>
-            <p className="mt-1 text-sm text-ink-500">
-              Expires {new Date(invitation.expiresAt).toLocaleString()}.
+            <p className="text-sm font-semibold text-ink-950">{tr('Invitation for')}{' '}{invitation.email}</p>
+            <p className="mt-1 text-sm text-ink-600">
+              {tr('Expires')}{' '}{formats.date(invitation.expiresAt)}.
             </p>
           </div>
         </div>
@@ -105,23 +104,23 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         )}
 
         {sessionLoading ? (
-          <p className="mt-6 text-sm text-ink-400">Checking your account…</p>
+          <p className="mt-6 text-sm text-ink-500">{tr('Checking your account…')}</p>
         ) : !user ? (
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link href={loginHref} className="btn-primary">
-              Log in to accept
+              {tr('Log in to accept')}
             </Link>
             <Link href={registerHref} className="btn-secondary">
-              Create an account
+              {tr('Create an account')}
             </Link>
           </div>
         ) : wrongAccount ? (
           <div className="mt-6">
             <div className="alert alert-warning py-3" role="alert">
-              You are signed in as {user.email}. Log in with {invitation.email} to accept this invitation.
+              {tr('You are signed in as')}{' '}{user.email}{tr('. Log in with')}{' '}{invitation.email}{' '}{tr('to accept this invitation.')}
             </div>
             <Link href={loginHref} className="btn-secondary mt-4">
-              Use a different account
+              {tr('Use a different account')}
             </Link>
           </div>
         ) : (
@@ -129,12 +128,12 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
             {accepting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Joining…
+                {tr('Joining…')}
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                Accept invitation
+                
+                {tr('Accept invitation')}
               </>
             )}
           </button>

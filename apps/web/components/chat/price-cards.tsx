@@ -32,14 +32,14 @@ export function PriceOfferCard({
   const conditions = revision?.message || quote?.description || t('pricing.noConditions');
 
   return (
-    <div className="w-full max-w-sm rounded-2xl border border-brand-200 bg-surface p-4 shadow-xs">
-      <p className="eyebrow-muted">{t('pricing.servicePriceOffer')}</p>
-      <p className="mt-1.5 font-display text-2xl font-bold tabular tracking-tight text-ink-950">
+    <div className="w-full max-w-sm rounded-lg border border-brand-200 bg-surface p-4 shadow-xs">
+      <p className="label">{t('pricing.servicePriceOffer')}</p>
+      <p className="mt-1.5 font-display text-2xl font-bold tabular text-ink-950">
         {priceValue != null ? money(priceValue, currency) : t('pricing.priceUnavailable')}
       </p>
-      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-600">{conditions}</p>
+      <p className="mt-2 whitespace-pre-line text-sm text-ink-600">{conditions}</p>
       {(canAccept || canSuggest) && (
-        <div className="mt-3 space-y-3 border-t border-ink-100 pt-3">
+        <div className="mt-3 space-y-3 border-t border-ink-200 pt-3">
           <div className="flex flex-wrap gap-2">
             {canAccept && (
               <button type="button" disabled={busy} onClick={onAccept} className="btn-primary btn-sm">
@@ -116,13 +116,13 @@ export function PriceAgreementCard({
   const { t } = useI18n();
   const money = useMoneyLabel();
   return (
-    <div className="w-full max-w-sm rounded-2xl border border-success-200 bg-success-50 p-4 shadow-xs">
-      <p className="eyebrow-muted text-success-700">{confirmed ? t('pricing.bookingConfirmed') : t('pricing.priceAgreed')}</p>
-      <p className="mt-1.5 text-xs font-semibold text-ink-500">{t('pricing.finalAmount')}</p>
-      <p className="font-display text-2xl font-bold tabular tracking-tight text-ink-950">
+    <div className="w-full max-w-sm rounded-lg border border-success-200 bg-success-50 p-4 shadow-xs">
+      <p className="label text-success-700">{confirmed ? t('pricing.bookingConfirmed') : t('pricing.priceAgreed')}</p>
+      <p className="mt-1.5 text-sm font-semibold text-ink-600">{t('pricing.finalAmount')}</p>
+      <p className="font-display text-2xl font-bold tabular text-ink-950">
         {money(agreement?.finalPrice, agreement?.currency)}
       </p>
-      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-600">
+      <p className="mt-2 whitespace-pre-line text-sm text-ink-600">
         {agreement?.conditions || t('pricing.noConditions')}
       </p>
       {canConfirm && !confirmed && (

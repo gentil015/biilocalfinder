@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ChevronDown, ImagePlus, LocateFixed, MapPin, X } from 'lucide-react';
+import { ChevronDown, ImagePlus, LocateFixed, MapPin, X } from 'lucide-react';
 import {
   ApiError,
   categoriesApi,
@@ -174,10 +174,10 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
           <PriceFields type={priceType} amount={amount} onType={setPriceType} onAmount={setAmount} />
           <DynamicAttributeForm attributes={required} values={answers} onChange={answer} />
 
-          <details className="group rounded-xl border border-ink-200">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-ink-800">
+          <details className="group rounded-lg border border-ink-200">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-md font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
               {tr('Add photos and details (optional)')}
-              <ChevronDown className="h-4 w-4 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 text-ink-400 group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="space-y-5 border-t border-ink-200 p-4">
               <div>
@@ -204,7 +204,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
                 <p className="mb-2 text-sm font-semibold text-ink-900">{tr('Photos')} ({photos.length}/{MAX_PHOTOS})</p>
                 <ul className="grid grid-cols-4 gap-2">
                   {photos.map((photo, index) => (
-                    <li key={photo.storageKey} className="relative aspect-square overflow-hidden rounded-xl bg-ink-100">
+                    <li key={photo.storageKey} className="relative aspect-square overflow-hidden rounded-lg bg-ink-100">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={photo.url} alt="" className={`h-full w-full object-cover ${photo.uploading ? 'opacity-40' : ''}`} />
                       <button
@@ -219,7 +219,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
                   ))}
                   {photos.length < MAX_PHOTOS && (
                     <li>
-                      <label className="flex aspect-square cursor-pointer items-center justify-center rounded-xl border border-dashed border-ink-300 text-brand-700 focus-within:ring-2 focus-within:ring-brand-600/25">
+                      <label className="flex aspect-square cursor-pointer items-center justify-center rounded-lg border border-dashed border-ink-300 text-brand-700 focus-within:ring-2 focus-within:ring-brand-600/25">
                         <ImagePlus className="h-6 w-6" aria-hidden="true" />
                         <span className="sr-only">{tr('Add photos')}</span>
                         <input
@@ -247,7 +247,6 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
 
       {error && (
         <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}
@@ -326,7 +325,7 @@ function PlaceField({ place, onChange }: { place: Place | null; onChange: (place
         <button type="button" onClick={() => void find()} disabled={busy} className="btn-secondary shrink-0">{tr('Search')}</button>
       </div>
       {results && results.length > 0 && (
-        <ul className="mt-2 divide-y divide-ink-100 rounded-xl border border-ink-200">
+        <ul className="mt-2 divide-y divide-ink-200 rounded-lg border border-ink-200">
           {results.map((result) => (
             <li key={`${result.latitude},${result.longitude},${result.label}`}>
               <button
@@ -368,14 +367,14 @@ function PlaceField({ place, onChange }: { place: Place | null; onChange: (place
       {message && <p className="error-text" role="alert">{message}</p>}
       {place && (
         <div className="mt-2">
-          <div className="overflow-hidden rounded-xl border border-ink-200">
+          <div className="overflow-hidden rounded-lg border border-ink-200">
             <LocationPickerMap
               height={180}
               center={{ lat: place.latitude, lng: place.longitude }}
               onCenterChange={({ lat, lng }) => onChange({ ...place, latitude: lat, longitude: lng })}
             />
           </div>
-          <p className="mt-1.5 text-xs text-ink-500">{tr('Move the pin if it is not right. Clients only see the general area.')}</p>
+          <p className="mt-1.5 text-sm text-ink-600">{tr('Move the pin if it is not right. Clients only see the general area.')}</p>
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ImagePlus, UserRound } from 'lucide-react';
@@ -30,6 +31,7 @@ function describeError(err: unknown, fallback: string): string {
  * were frozen at registration.
  */
 export default function ClientProfilePage() {
+  const { translateMessage: tr } = useI18n();
   const { user, loading: sessionLoading, refresh } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -129,7 +131,7 @@ export default function ClientProfilePage() {
 
   if (sessionLoading || loading) {
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label="Loading your profile…" />
       </main>
     );
@@ -139,10 +141,10 @@ export default function ClientProfilePage() {
     return (
       <main className="page-workspace py-16">
         <div className="empty-state">
-          <p className="text-sm font-bold text-ink-900">You are signed out</p>
-          <p className="mt-1.5 text-sm text-ink-500">Log in to edit your profile.</p>
+          <p className="text-sm font-semibold text-ink-900">{tr('You are signed out')}</p>
+          <p className="mt-1.5 text-sm text-ink-600">{tr('Log in to edit your profile.')}</p>
           <Link href="/login" className="btn-primary btn-sm mt-5">
-            Log in
+            {tr('Log in')}
           </Link>
         </div>
       </main>
@@ -153,14 +155,14 @@ export default function ClientProfilePage() {
     return (
       <main className="page-narrow py-16">
         <div className="empty-state">
-          <p className="text-sm font-bold text-ink-900">This page is for client accounts</p>
-          <p className="mt-1.5 text-sm text-ink-500">
+          <p className="text-sm font-semibold text-ink-900">{tr('This page is for client accounts')}</p>
+          <p className="mt-1.5 text-sm text-ink-600">
             {user.role === 'PROVIDER'
-              ? 'Manage your business details from your provider profile.'
-              : 'Your account is managed from the admin console.'}
+              ? tr('Manage your business details from your provider profile.')
+              : tr('Your account is managed from the admin console.')}
           </p>
           <Link href={user.role === 'PROVIDER' ? '/provider/profile' : '/account'} className="btn-secondary btn-sm mt-5">
-            Go back
+            {tr('Go back')}
           </Link>
         </div>
       </main>
@@ -170,23 +172,18 @@ export default function ClientProfilePage() {
   const initials = `${form.firstName?.[0] ?? ''}${form.lastName?.[0] ?? ''}`.toUpperCase();
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow="Account"
         title="Profile"
         description="Update the name, photo and short bio attached to your account."
-        actions={
-          <Link href="/account" className="btn-secondary btn-sm">
-            Back to account
-          </Link>
-        }
+        back={{ href: '/account', label: 'Account' }}
       />
 
-      <form onSubmit={onSubmit} className="grid gap-5 lg:grid-cols-[1fr_18rem] lg:items-start">
+      <form onSubmit={onSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
         <div className="space-y-5">
           <Panel title="Photo">
             <div className="flex items-center gap-4">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-ink-100 text-ink-500">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ink-100 text-ink-500">
                 {form.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={form.avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -205,7 +202,7 @@ export default function ClientProfilePage() {
                     className="btn-secondary btn-sm"
                   >
                     <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                    {uploading ? 'Uploading…' : 'Change photo'}
+                    {uploading ? tr('Uploading…') : tr('Change photo')}
                   </button>
                   {form.avatarUrl && (
                     <button
@@ -213,11 +210,11 @@ export default function ClientProfilePage() {
                       onClick={() => set('avatarUrl', '')}
                       className="btn-secondary btn-sm border-ink-200 text-ink-700 hover:border-danger-200 hover:bg-danger-50 hover:text-danger-700"
                     >
-                      Remove
+                      {tr('Remove')}
                     </button>
                   )}
                 </div>
-                <p className="hint mt-2">JPG or PNG, up to 5MB.</p>
+                <p className="hint mt-2">{tr('JPG or PNG, up to 5MB.')}</p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -233,7 +230,7 @@ export default function ClientProfilePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="field">
                 <label htmlFor="firstName" className="label">
-                  First name
+                  {tr('First name')}
                 </label>
                 <input
                   id="firstName"
@@ -245,7 +242,7 @@ export default function ClientProfilePage() {
               </div>
               <div className="field">
                 <label htmlFor="lastName" className="label">
-                  Last name
+                  {tr('Last name')}
                 </label>
                 <input
                   id="lastName"
@@ -259,7 +256,7 @@ export default function ClientProfilePage() {
 
             <div className="field mt-4">
               <label htmlFor="bio" className="label">
-                About you <span className="font-normal text-ink-400">(optional)</span>
+                {tr('About you')}{' '}<span className="font-normal text-ink-500">{tr('(optional)')}</span>
               </label>
               <textarea
                 id="bio"
@@ -267,7 +264,7 @@ export default function ClientProfilePage() {
                 value={form.bio}
                 onChange={(e) => set('bio', e.target.value)}
                 maxLength={1000}
-                placeholder="A short line providers can see when you get in touch."
+                placeholder={tr('A short line providers can see when you get in touch.')}
               />
               <p className="hint">
                 <span className="tabular">{form.bio.length}/1000</span>
@@ -276,18 +273,18 @@ export default function ClientProfilePage() {
           </Panel>
 
           {error && (
-            <p role="alert" className="rounded-lg bg-danger-50 px-4 py-3 text-sm text-danger-700">
+            <p role="alert" className="alert alert-error">
               {error}
             </p>
           )}
 
           <div className="flex items-center gap-3">
             <button type="submit" disabled={saving || uploading} className="btn-primary">
-              {saving ? 'Saving…' : 'Save changes'}
+              {saving ? tr('Saving…') : tr('Save changes')}
             </button>
             {saved && !error && (
               <span role="status" className="flex items-center gap-1.5 text-sm font-semibold text-success-600">
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Saved
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />{' '}{tr('Saved')}
               </span>
             )}
           </div>
@@ -296,16 +293,16 @@ export default function ClientProfilePage() {
         <Panel title="Account" className="lg:sticky lg:top-6">
           <dl className="space-y-3 text-sm">
             <div>
-              <dt className="text-2xs text-ink-400">Email</dt>
-              <dd className="mt-0.5 truncate font-medium text-ink-800">{profile?.user.email ?? user.email}</dd>
+              <dt className="text-xs text-ink-500">{tr('Email')}</dt>
+              <dd className="wrap-anywhere mt-0.5 font-medium text-ink-800">{profile?.user.email ?? user.email}</dd>
             </div>
             <div>
-              <dt className="text-2xs text-ink-400">Phone</dt>
+              <dt className="text-xs text-ink-500">{tr('Phone')}</dt>
               <dd className="mt-0.5 font-medium text-ink-800">{profile?.user.phone ?? 'Not set'}</dd>
             </div>
           </dl>
-          <p className="mt-4 text-2xs leading-relaxed text-ink-400">
-            Email and phone are used for account security and cannot be changed here.
+          <p className="mt-4 text-xs text-ink-500">
+            {tr('Email and phone are used for account security and cannot be changed here.')}
           </p>
         </Panel>
       </form>

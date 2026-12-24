@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Film, ImagePlus, Images, Plus, Trash2, Wand2 } from 'lucide-react';
+import { AlertTriangle, Film, ImagePlus, Images, Plus, Trash2 } from 'lucide-react';
 import { ApiError, offeringsApi, portfolioApi } from '@/lib/api';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
@@ -95,9 +95,8 @@ export default function ProviderPortfolioPage() {
   return (
     <main className="page-narrow py-6 pb-24 md:py-8">
       <PageHeader
-        eyebrow={tr("Provider")}
         title={tr("Portfolio")}
-        description={tr("Show off past work with photos, videos, and before/after pairs — clients trust a portfolio far more than a plain description.")}
+        description={tr("Photos and videos of jobs you have done. Clients see them on your page.")}
       />
 
       <div className="alert alert-warning mb-8" role="note">
@@ -105,7 +104,7 @@ export default function ProviderPortfolioPage() {
         <div>
           <p className="font-semibold">{tr("Only upload your own real work")}</p>
           <p className="mt-1">
-            {tr("AI-generated videos, stock footage, or anyone else's work is not allowed in your portfolio. Content that breaks this rule may be removed.")}
+            {tr("No AI pictures, stock photos or work done by others. We remove what breaks this rule.")}
           </p>
         </div>
       </div>
@@ -125,7 +124,7 @@ export default function ProviderPortfolioPage() {
           </div>
           <div className="field">
             <label htmlFor="project-description" className="label">
-              {tr("Description")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+              {tr("Description")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
             </label>
             <textarea
               id="project-description"
@@ -138,7 +137,7 @@ export default function ProviderPortfolioPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="field">
               <label htmlFor="project-service" className="label">
-                {tr("Service")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                {tr("Service")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
               </label>
               <SearchablePicker
                 id="project-service"
@@ -152,7 +151,7 @@ export default function ProviderPortfolioPage() {
             </div>
             <div className="field">
               <label htmlFor="project-date" className="label">
-                {tr("Project date")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                {tr("Project date")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
               </label>
               <input
                 id="project-date"
@@ -172,7 +171,7 @@ export default function ProviderPortfolioPage() {
             className="btn-primary btn-lg w-full"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            {creating ? 'Adding…' : 'Add project'}
+            {tr(creating ? 'Adding…' : 'Add project')}
           </button>
         </form>
       </Panel>
@@ -196,7 +195,7 @@ export default function ProviderPortfolioPage() {
         <EmptyState
           icon={Images}
           title={tr("No portfolio projects yet")}
-          body="Add your first project above — then attach photos and videos to it."
+          body={tr('Add your first project above, then add its photos.')}
         />
       )}
 
@@ -218,7 +217,7 @@ function ProjectCard({
   onChanged: () => void;
   onRemove: () => void;
 }) {
-  const { translateMessage: tr } = useI18n();
+  const { translateMessage: tr, formats } = useI18n();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingBeforeAfter, setPendingBeforeAfter] = useState(false);
@@ -272,11 +271,11 @@ function ProjectCard({
     <div className="surface-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-ink-950">{project.title}</p>
-          <p className="mt-0.5 text-xs text-ink-500">
+          <p className="card-title">{project.title}</p>
+          <p className="mt-0.5 text-sm text-ink-600">
             {project.service?.name}
             {project.service && project.projectDate ? ' · ' : ''}
-            {project.projectDate ? new Date(project.projectDate).toLocaleDateString() : ''}
+            {project.projectDate ? formats.date(project.projectDate) : ''}
           </p>
         </div>
         <button
@@ -300,21 +299,21 @@ function ProjectCard({
                 <img loading="lazy" decoding="async" src={img.url} alt="" className="h-full w-full object-cover" />
               )}
               {img.beforeAfterRole && (
-                <span className="absolute left-1 top-1 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold text-white">
-                  {img.beforeAfterRole}
+                <span className="absolute left-1 top-1 rounded bg-home-night px-1.5 py-0.5 text-xs font-semibold text-white">
+                  {tr(img.beforeAfterRole === 'BEFORE' ? 'Before' : 'After')}
                 </span>
               )}
               {img.mediaType === 'VIDEO' && (
-                <span className="absolute right-1 top-1 rounded bg-home-night/70 p-1 text-white" aria-hidden="true">
+                <span className="absolute right-1 top-1 rounded bg-home-night p-1 text-white" aria-hidden="true">
                   <Film className="h-3 w-3" />
                 </span>
               )}
               <button
                 onClick={() => removeMedia(img.id)}
                 aria-label={`${tr(img.mediaType === 'VIDEO' ? 'Remove video from' : 'Remove photo from')} ${project.title}`}
-                className="absolute inset-0 flex items-center justify-center bg-home-forest/60 text-white opacity-0 transition focus:opacity-100 group-hover:opacity-100"
+                className="absolute bottom-0 right-0 flex h-11 w-11 items-end justify-end p-1.5 text-white"
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                <span className="rounded-md bg-home-night p-1.5"><Trash2 className="h-4 w-4" aria-hidden="true" /></span>
               </button>
             </div>
           ))}
@@ -328,27 +327,23 @@ function ProjectCard({
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <label className="btn-secondary btn-sm cursor-pointer">
+        <label className="btn-secondary cursor-pointer">
           <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" /> {tr("Add photos")}
           <input type="file" accept="image/*" multiple hidden onChange={(e) => handleImageFiles(e.target.files)} disabled={uploading} />
         </label>
-        <label className="btn-secondary btn-sm cursor-pointer">
+        <label className="btn-secondary cursor-pointer">
           <Film className="h-3.5 w-3.5" aria-hidden="true" /> {tr("Add video")}
           <input type="file" accept="video/*" hidden onChange={(e) => handleVideoFile(e.target.files)} disabled={uploading} />
         </label>
-        <label className="btn-secondary btn-sm cursor-pointer text-ink-700">
+        <label className="check-row w-full">
           <input
             type="checkbox"
-            className="h-3.5 w-3.5"
             checked={pendingBeforeAfter}
             onChange={(e) => setPendingBeforeAfter(e.target.checked)}
           />
-          <Wand2 className="h-3.5 w-3.5" aria-hidden="true" /> {tr("Next 2 photos are a before/after pair")}
+          {tr("The next 2 photos show before and after")}
         </label>
-        {uploading && <span className="text-xs font-medium text-ink-400">{tr("Uploading…")}</span>}
-        <p className="w-full text-2xs leading-relaxed text-ink-400">
-          {tr("Videos must be your own real work — AI-generated, stock, or borrowed clips are not allowed.")}
-        </p>
+        {uploading && <span className="text-sm font-medium text-ink-500">{tr("Uploading…")}</span>}
       </div>
     </div>
   );

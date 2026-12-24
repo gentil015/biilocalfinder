@@ -4,12 +4,12 @@ import { loadSavedAddresses, savedAddressText, type SavedAddress } from '@/lib/s
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { ApiError, offeringsApi, providersApi, requestsApi, servicesApi } from '@/lib/api';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { FieldLabel } from '@/components/ui/field-label';
 import { useI18n } from '@/components/locale-provider';
-import { PageHeader } from '@/components/ui/page';
+import { PageHeader, ErrorState } from '@/components/ui/page';
 import { useAuth } from '@/components/auth-provider';
 
 const DESCRIPTION_MAX = 2000;
@@ -233,8 +233,8 @@ function NewServiceRequestForm() {
       id={id}
       onClick={onClick}
       aria-pressed={active}
-      className={`min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold transition ${
-        active ? 'border-brand-700 bg-brand-50 text-brand-800' : 'border-ink-200 bg-surface text-ink-700 hover:border-brand-300'
+      className={`min-h-11 flex-1 whitespace-nowrap rounded-lg border px-2 text-md font-semibold ${
+        active ? 'border-brand-700 bg-brand-50 text-brand-800 ring-1 ring-brand-700' : 'border-ink-300 bg-surface text-ink-800 hover:border-ink-500'
       }`}
     >
       {tr(label)}
@@ -253,13 +253,7 @@ function NewServiceRequestForm() {
       />
 
       {offeringError && (
-        <div className="alert alert-error mb-5" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">
-            {tr('We couldn’t load this provider’s details, so the request can’t be sent yet.')}
-          </span>
-          <button type="button" onClick={loadOffering} className="btn-secondary btn-sm">{tr('Try again')}</button>
-        </div>
+        <ErrorState className="mb-5" title="We couldn’t load this provider’s details, so the request can’t be sent yet." onRetry={loadOffering} />
       )}
 
       <form onSubmit={onSubmit} noValidate className="surface-card space-y-6 p-5 sm:p-6">
@@ -324,7 +318,7 @@ function NewServiceRequestForm() {
 
         <fieldset>
           <legend className="mb-2 text-sm font-semibold text-ink-900">{tr('When do you need it?')}</legend>
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             {dateChoice('Today', !customDate && form.preferredDate === today, () => {
               setPickingDate(false);
               update({ preferredDate: today });
@@ -353,8 +347,7 @@ function NewServiceRequestForm() {
 
         {submitError && (
           <div className="alert alert-error" role="alert">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {submitError}
+          {submitError}
           </div>
         )}
 
@@ -368,7 +361,7 @@ function NewServiceRequestForm() {
             {sending ? t('requests.new.sending') : tr('Send request')}
           </button>
           {!authLoading && !user && (
-            <p className="mt-3 text-center text-sm text-ink-500">
+            <p className="mt-3 text-center text-sm text-ink-600">
               {tr('You will create a free account next. Your request is saved.')}
             </p>
           )}

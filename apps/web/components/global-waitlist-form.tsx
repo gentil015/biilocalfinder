@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/components/locale-provider';
 import { useId, useState } from 'react';
 import { growthApi } from '@/lib/api';
 import { COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';
@@ -6,6 +7,7 @@ import { COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';
 type Status = { tone: 'success' | 'error'; message: string } | null;
 
 export function GlobalWaitlistForm() {
+  const { translateMessage: tr } = useI18n();
   const [form, setForm] = useState({
     email: '',
     countryCode: DEFAULT_COUNTRY,
@@ -45,7 +47,7 @@ export function GlobalWaitlistForm() {
     <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
       <div className="sm:col-span-2">
         <label htmlFor={emailId} className="label">
-          Email address <span className="text-danger-700">*</span>
+          {tr('Email address')}{' '}<span className="text-danger-700">*</span>
         </label>
         <input
           id={emailId}
@@ -62,7 +64,7 @@ export function GlobalWaitlistForm() {
 
       <div>
         <label htmlFor={countryId} className="label">
-          Country
+          {tr('Country')}
         </label>
         <select
           id={countryId}
@@ -71,7 +73,7 @@ export function GlobalWaitlistForm() {
         >
           {COUNTRIES.map((country) => (
             <option key={country.code} value={country.code}>
-              {country.flag} {country.name}
+              {country.name}
             </option>
           ))}
         </select>
@@ -79,13 +81,13 @@ export function GlobalWaitlistForm() {
 
       <div>
         <label htmlFor={cityId} className="label">
-          City <span className="text-danger-700">*</span>
+          {tr('City')}{' '}<span className="text-danger-700">*</span>
         </label>
         <input
           id={cityId}
           required
           autoComplete="address-level2"
-          placeholder="e.g. Nairobi"
+          placeholder={tr('e.g. Nairobi')}
           value={form.city}
           onChange={(e) => setForm({ ...form, city: e.target.value })}
         />
@@ -93,33 +95,29 @@ export function GlobalWaitlistForm() {
 
       <div className="sm:col-span-2">
         <label htmlFor={roleId} className="label">
-          I am joining as
+          {tr('I am joining as')}
         </label>
         <select
           id={roleId}
           value={form.role}
           onChange={(e) => setForm({ ...form, role: e.target.value as 'customer' | 'provider' })}
         >
-          <option value="customer">Someone who needs services</option>
-          <option value="provider">A service provider</option>
+          <option value="customer">{tr('Someone who needs services')}</option>
+          <option value="provider">{tr('A service provider')}</option>
         </select>
       </div>
 
       <button disabled={loading} className="btn-primary sm:col-span-2" type="submit">
-        {loading ? 'Saving…' : 'Notify me when my area opens'}
+        {loading ? tr('Saving…') : tr('Notify me when my area opens')}
       </button>
 
       {status && (
         <p
           role={status.tone === 'error' ? 'alert' : 'status'}
           aria-live="polite"
-          className={`sm:col-span-2 rounded-xl border px-3.5 py-3 text-sm ${
-            status.tone === 'error'
-              ? 'border-danger-200 bg-danger-50 text-danger-700'
-              : 'border-success-200 bg-success-50 text-success-800'
-          }`}
+          className={`alert sm:col-span-2 ${status.tone === 'error' ? 'alert-error' : 'alert-success'}`}
         >
-          {status.message}
+          {tr(status.message)}
         </p>
       )}
     </form>

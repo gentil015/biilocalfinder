@@ -39,7 +39,7 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
 
   if (state === 'checking') {
     return (
-      <p className="flex items-center gap-2 text-xs font-medium text-ink-500" role="status">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink-600" role="status">
         <span
           aria-hidden="true"
           className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink-300 border-t-brand-600"
@@ -51,7 +51,7 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
 
   if (state === 'error') {
     return (
-      <p className="flex items-start gap-2 text-xs font-medium text-ink-500" role="status">
+      <p className="flex items-start gap-2 text-sm font-medium text-ink-600" role="status">
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
         {tr('We could not check your location.')}
       </p>
@@ -62,7 +62,7 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
 
   return (
     <p
-      className={`flex items-start gap-2 px-3 py-2.5 text-xs font-medium ${
+      className={`flex items-start gap-2 px-3 py-2.5 text-sm font-medium ${
         state.serves ? 'border-success-100 bg-success-50 text-success-700' : 'surface-panel text-ink-600'
       }`}
       role="status"

@@ -2,16 +2,7 @@
 
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useState } from 'react';
-import {
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  LockKeyhole,
-  Mail,
-  ShieldCheck,
-  Unlink,
-} from 'lucide-react';
+import { CheckCircle2, LoaderCircle, Mail, Unlink } from 'lucide-react';
 import { ApiError, authApi, type GoogleLinkStatus } from '@/lib/api';
 import { useI18n } from '@/components/locale-provider';
 import { useAuth } from '@/components/auth-provider';
@@ -47,7 +38,6 @@ export function ConnectedAccounts() {
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
 
   if (!user) return null;
 
@@ -103,23 +93,14 @@ export function ConnectedAccounts() {
 
   return (
     <section className="surface-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-900/10 px-5 py-4">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-100 text-ink-600">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <h2 className="card-title">{tr('Signing in')}</h2>
-        </div>
-      </div>
+      <h2 className="card-title px-4 pb-1 pt-4">{tr('Logging in')}</h2>
 
-      <div className="divide-y divide-ink-100">
-        <div className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ink-50 text-ink-600">
-            <Mail className="h-5 w-5" aria-hidden="true" />
-          </span>
+      <div className="divide-y divide-ink-200">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3">
+          <Mail className="h-5 w-5 shrink-0 text-ink-500" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink-900">{tr('Email and password')}</p>
-            <p className="mt-0.5 truncate text-xs text-ink-500">{user.email}</p>
+            <p className="text-md font-semibold text-ink-900">{tr('Email and password')}</p>
+            <p className="mt-0.5 truncate text-sm text-ink-600">{user.email}</p>
           </div>
           {hasPassword ? (
             <span className="badge badge-success">{tr('On')}</span>
@@ -128,13 +109,11 @@ export function ConnectedAccounts() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-ink-200 bg-white">
-            <GoogleGlyph />
-          </span>
+        <div className="flex min-h-14 flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3">
+          <GoogleGlyph className="h-5 w-5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink-900">Google</p>
-            <p className="mt-0.5 truncate text-xs text-ink-500">
+            <p className="text-md font-semibold text-ink-900">Google</p>
+            <p className="mt-0.5 truncate text-sm text-ink-600">
               {linked
                 ? googleEmail ?? tr('Connected')
                 : tr('Not connected')}
@@ -143,7 +122,7 @@ export function ConnectedAccounts() {
 
           {linked ? (
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-2xs font-bold text-success-700">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-xs font-semibold text-success-700">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {tr('Connected')}
               </span>
@@ -176,7 +155,7 @@ export function ConnectedAccounts() {
                     setMessage({ tone: 'error', text: 'Google sign-in was cancelled or failed.' })
                   }
                   theme="outline"
-                  shape="pill"
+                  shape="rectangular"
                   size="large"
                   text="continue_with"
                   width="240"
@@ -184,7 +163,7 @@ export function ConnectedAccounts() {
               </GoogleOAuthProvider>
             </div>
           ) : (
-            <span className="text-xs font-medium text-ink-400">{tr('Not available')}</span>
+            <span className="text-sm font-medium text-ink-500">{tr('Not available')}</span>
           )}
         </div>
       </div>
@@ -192,28 +171,19 @@ export function ConnectedAccounts() {
       {message && (
         <div className="px-5 pb-1 pt-3 sm:px-6">
           <div
-            className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${
-              message.tone === 'success'
-                ? 'border-success-200/80 bg-success-50/90 text-success-800'
-                : 'border-danger-200/80 bg-danger-50/90 text-danger-700'
-            }`}
+            className={`alert ${message.tone === 'success' ? 'alert-success' : 'alert-error'}`}
             role="status"
             aria-live="polite"
           >
-            {message.tone === 'success' ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
-            )}
             <span>{tr(message.text)}</span>
           </div>
         </div>
       )}
 
       {disconnectOpen && (
-        <div className="mx-5 my-4 rounded-2xl border border-ink-200 bg-ink-25/70 p-4 sm:mx-6">
+        <div className="mx-5 my-4 rounded-lg border border-ink-200 bg-ink-25/70 p-4 sm:mx-6">
           <p className="text-sm font-semibold text-ink-900">{tr('Disconnect Google?')}</p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-600">
+          <p className="mt-1 text-sm text-ink-600">
             {tr('You can still log in with your email and password.')}{' '}
             {hasPassword
               ? tr('Enter your password to confirm.')
@@ -221,35 +191,21 @@ export function ConnectedAccounts() {
           </p>
 
           {hasPassword ? (
-            <div className="group relative mt-3">
-              <LockKeyhole
-                className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400"
-                aria-hidden="true"
-              />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={tr('Password')}
-                className="auth-input auth-input-with-toggle"
-                aria-label={tr('Password')}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700"
-                aria-label={tr(showPassword ? 'Hide password' : 'Show password')}
-              >
-                {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-              </button>
-            </div>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={tr('Password')}
+              className="mt-3"
+              aria-label={tr('Password')}
+            />
           ) : null}
 
           <div className="mt-3 flex gap-2">
             <button
               type="button"
-              className="btn-primary btn-sm bg-danger-600 hover:bg-danger-700"
+              className="btn-danger"
               disabled={busy || (hasPassword && !password)}
               onClick={() => void disconnect()}
             >

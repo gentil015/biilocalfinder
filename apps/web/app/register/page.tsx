@@ -160,7 +160,7 @@ function RegisterForm() {
 
         <div>
           <label htmlFor="email" className="auth-label">
-            {t('auth.email')} <span className="font-normal text-ink-500">{tr('(optional if you add a phone)')}</span>
+            {t('auth.email')} <span className="font-normal text-ink-600">{tr('(optional if you add a phone)')}</span>
           </label>
           <input
             id="email"

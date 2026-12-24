@@ -29,6 +29,7 @@ import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
 import { isSmsConfigured } from './channels/sms-sender';
 import { isWhatsAppConfigured } from './channels/whatsapp-sender';
 import { notificationLink } from './notification-links';
+import { runInBackground } from '../common/utils/background';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
 export const NOTIFICATION_OUTBOX_RECOVERY_JOB = 'recover-outbox';
@@ -89,8 +90,8 @@ export class NotificationsService implements OnModuleInit {
     @InjectQueue(NOTIFICATIONS_QUEUE) private queue: Queue<NotificationJobData>,
   ) {}
 
-  async onModuleInit() {
-    try {
+  onModuleInit() {
+    runInBackground(this.logger, 'Scheduling outbox recovery', async () => {
       await this.queue.add(
         NOTIFICATION_OUTBOX_RECOVERY_JOB,
         {} as NotificationJobData,
@@ -101,9 +102,7 @@ export class NotificationsService implements OnModuleInit {
           removeOnFail: true,
         },
       );
-    } catch (err) {
-      this.logger.warn(`Could not schedule outbox recovery: ${(err as Error).message}`);
-    }
+    });
   }
 
   async notify(input: NotificationJobData) {

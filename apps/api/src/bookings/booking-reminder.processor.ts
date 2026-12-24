@@ -4,6 +4,7 @@ import { Logger, OnModuleInit } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { runInBackground } from '../common/utils/background';
 
 export const BOOKING_REMINDER_QUEUE = 'booking-reminders';
 const REMIND_JOB = 'remind';
@@ -32,12 +33,10 @@ export class BookingReminderProcessor extends WorkerHost implements OnModuleInit
     super();
   }
 
-  async onModuleInit() {
-    try {
+  onModuleInit() {
+    runInBackground(this.logger, 'Scheduling booking reminders', async () => {
       await this.queue.upsertJobScheduler('booking-reminder-5min', { every: 5 * MINUTE }, { name: REMIND_JOB });
-    } catch (err) {
-      this.logger.error('Could not schedule booking reminder sweep', err as Error);
-    }
+    });
   }
 
   async process(job: Job) {

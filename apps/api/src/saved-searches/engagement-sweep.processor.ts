@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EngagementCampaignService } from '../notifications/engagement-campaign.service';
 import { SavedSearchesService } from './saved-searches.service';
+import { runInBackground } from '../common/utils/background';
 
 export const ENGAGEMENT_QUEUE = 'engagement-campaigns';
 const SWEEP_JOB = 'sweep';
@@ -26,13 +27,11 @@ export class EngagementSweepProcessor extends WorkerHost implements OnModuleInit
     super();
   }
 
-  async onModuleInit() {
-    await this.campaigns.ensureDefaults();
-    try {
+  onModuleInit() {
+    runInBackground(this.logger, 'Scheduling engagement campaigns', async () => {
+      await this.campaigns.ensureDefaults();
       await this.queue.upsertJobScheduler('engagement-campaigns-every-5-min', { every: 5 * MINUTE }, { name: SWEEP_JOB });
-    } catch (error) {
-      this.logger.error('Could not schedule engagement campaigns', error as Error);
-    }
+    });
   }
 
   async process(job: Job) {

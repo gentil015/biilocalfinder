@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Briefcase, Clock, UserCog, AlertCircle } from 'lucide-react';
+import { ArrowRight, Briefcase } from 'lucide-react';
 import { adminProviderApplicationsApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
-import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED'] as const;
 
@@ -47,56 +47,30 @@ export default function AdminProviderApplicationsPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Moderation"
         title="Provider applications"
-        description="Clients asking to trade on the platform. Approving upgrades their existing account in place — same login, same history. Oldest first."
+        description="Clients who want to offer services. Oldest first."
       />
 
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter applications by status">
+      <div className="tabs mb-5" role="group" aria-label="Filter applications by status">
         {STATUSES.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setStatus(s)}
             aria-pressed={status === s}
-            className={`chip-interactive ${status === s ? 'chip-active' : ''}`}
+            className="tab"
           >
             {statusLabel(s)}
-            {s === 'PENDING' && pendingCount > 0 && ` (${pendingCount})`}
+            {s === 'PENDING' && pendingCount > 0 && <span className="count-pill">{pendingCount}</span>}
           </button>
         ))}
       </div>
 
-      {all.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <StatCard
-            icon={Clock}
-            label="Awaiting review"
-            value={String(pendingCount)}
-            sub="Needs a decision"
-            tone={pendingCount > 0 ? 'brand' : 'neutral'}
-          />
-          <StatCard icon={UserCog} label="Approved" value={String(all.filter((r) => r.status === 'APPROVED').length)} sub="All time" />
-          <StatCard icon={Briefcase} label="Rejected" value={String(all.filter((r) => r.status === 'REJECTED').length)} sub="All time" />
-        </div>
-      )}
 
       {loading && <LoadingBlock label="Loading applications…" />}
 
       {!loading && loadError && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p>Could not load provider applications. Check your connection and try again.</p>
-            <button
-              type="button"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="btn-secondary btn-sm mt-2"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <ErrorState title="Could not load provider applications. Check your connection and try again." onRetry={() => setReloadKey((key) => key + 1)} />
       )}
 
       {!loading && !loadError && items.length === 0 && (
@@ -110,7 +84,7 @@ export default function AdminProviderApplicationsPage() {
       {!loading && items.length > 0 && (
         <Panel bodyClassName="p-0">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
                   <th scope="col">Applicant</th>
@@ -135,25 +109,25 @@ export default function AdminProviderApplicationsPage() {
               <tbody>
                 {items.map((a) => (
                   <tr key={a.id}>
-                    <td>
+                    <td className="is-primary">
                       <span className="block font-semibold text-ink-900">
                         {a.user?.firstName} {a.user?.lastName}
                       </span>
-                      <span className="block text-xs text-ink-400">{a.user?.email}</span>
+                      <span className="block text-sm text-ink-500">{a.user?.email}</span>
                     </td>
-                    <td>
+                    <td data-label="Business">
                       <span className="block text-ink-800">{a.businessName}</span>
-                      {a.phone && <span className="block text-xs text-ink-400">{a.phone}</span>}
+                      {a.phone && <span className="block text-sm text-ink-500">{a.phone}</span>}
                     </td>
-                    <td className="text-xs uppercase text-ink-500">{a.providerType}</td>
-                    <td className="text-right tabular">{a.categories?.length ?? 0}</td>
-                    <td className="whitespace-nowrap text-xs text-ink-500">
-                      {new Date(a.createdAt).toLocaleDateString()}
+                    <td data-label="Type" className="text-sm capitalize text-ink-600">{a.providerType.toLowerCase()}</td>
+                    <td data-label="Services" className="text-right tabular">{a.categories?.length ?? 0}</td>
+                    <td data-label="Submitted" className="whitespace-nowrap text-sm text-ink-600">
+                      {new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <StatusBadge status={a.status} />
                     </td>
-                    <td className="text-right">
+                    <td className="text-right is-actions">
                       <Link
                         href={`/admin/provider-applications/${a.id}`}
                         className="btn-secondary btn-sm whitespace-nowrap"

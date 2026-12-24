@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import { adminApi, type AdminAuditLogsPage } from '@/lib/api';
-import { EmptyState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
+import { EmptyState, LoadingBlock, PageHeader, Panel, ErrorState } from '@/components/ui/page';
 
 const PAGE_SIZE = 50;
 
@@ -98,26 +98,16 @@ export default function AdminAuditLogsPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Oversight"
         title="Audit logs"
-        description="Review who performed administrative and workspace actions, what they changed, and when."
+        description="Who changed what, and when."
       />
 
       {error && (
-        <div className="alert alert-error mb-4" role="alert">
-          <span className="flex-1">{error}</span>
-          <button
-            type="button"
-            onClick={() => setReloadKey((key) => key + 1)}
-            className="btn-secondary btn-sm shrink-0"
-          >
-            Try again
-          </button>
-        </div>
+        <ErrorState className="mb-4" title={error} onRetry={() => setReloadKey((key) => key + 1)} />
       )}
 
       <Panel className="mb-5" bodyClassName="p-4">
-        <div className="grid gap-3 md:grid-cols-[minmax(16rem,1fr)_14rem_14rem]">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_14rem_14rem]">
           <label>
             <span className="sr-only">Search audit logs</span>
             <input
@@ -164,7 +154,7 @@ export default function AdminAuditLogsPage() {
       </Panel>
 
       {!loading && data && (
-        <p className="mb-3 text-sm text-ink-500" aria-live="polite">
+        <p className="mb-3 text-sm text-ink-600" aria-live="polite">
           {data.total.toLocaleString()} {data.total === 1 ? 'audit entry' : 'audit entries'}
         </p>
       )}
@@ -186,7 +176,7 @@ export default function AdminAuditLogsPage() {
           bodyClassName="p-0"
         >
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
                   <th scope="col" className="w-44">When</th>
@@ -199,42 +189,42 @@ export default function AdminAuditLogsPage() {
               <tbody>
                 {data.items.map((entry) => (
                   <tr key={entry.id}>
-                    <td className="whitespace-nowrap text-sm text-ink-600">
+                    <td className="whitespace-nowrap text-sm text-ink-600 is-primary">
                       <time dateTime={entry.createdAt}>
-                        {new Date(entry.createdAt).toLocaleString()}
+                        {new Date(entry.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </time>
                     </td>
-                    <td>
+                    <td data-label="Actor">
                       {entry.actor ? (
                         <>
                           <span className="block font-semibold text-ink-900">
                             {entry.actor.firstName} {entry.actor.lastName}
                           </span>
-                          <span className="block text-xs text-ink-500">{entry.actor.email}</span>
+                          <span className="block text-sm text-ink-600">{entry.actor.email}</span>
                         </>
                       ) : (
-                        <span className="text-sm text-ink-400">Unknown actor</span>
+                        <span className="text-sm text-ink-500">Unknown actor</span>
                       )}
                     </td>
-                    <td className="font-semibold text-ink-800">{humanize(entry.action)}</td>
-                    <td>
+                    <td className="font-semibold text-ink-800 is-actions">{humanize(entry.action)}</td>
+                    <td data-label="Target">
                       <span className="block text-sm font-medium text-ink-800">{humanize(entry.entity)}</span>
                       {entry.entityId && (
-                        <span className="block max-w-48 truncate font-mono text-xs text-ink-500" title={entry.entityId}>
+                        <span className="block max-w-48 truncate font-mono text-sm text-ink-600" title={entry.entityId}>
                           {entry.entityId}
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Details">
                       {entry.metadata && Object.keys(entry.metadata).length > 0 ? (
                         <details className="max-w-56">
                           <summary className="cursor-pointer text-sm font-semibold text-brand-700">View details</summary>
-                          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-2 text-xs text-ink-700">
+                          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-2 text-sm text-ink-700">
                             {JSON.stringify(entry.metadata, null, 2)}
                           </pre>
                         </details>
                       ) : (
-                        <span className="text-xs text-ink-400">—</span>
+                        <span className="text-sm text-ink-500">—</span>
                       )}
                     </td>
                   </tr>
@@ -252,7 +242,7 @@ export default function AdminAuditLogsPage() {
               >
                 Previous
               </button>
-              <span className="text-sm tabular text-ink-500">
+              <span className="text-sm tabular text-ink-600">
                 {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total}
               </span>
               <button

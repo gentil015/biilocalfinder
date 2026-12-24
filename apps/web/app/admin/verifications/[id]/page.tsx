@@ -2,15 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  AlertCircle,
-  ExternalLink,
-  FileText,
-  Flag,
-  History,
-  MailCheck,
-  ShieldCheck,
-} from 'lucide-react';
+import { AlertCircle, ExternalLink, FileText, Flag, History, MailCheck, ShieldCheck } from 'lucide-react';
 import { adminVerificationApi, ApiError } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
@@ -97,7 +89,6 @@ export default function AdminVerificationDetailPage() {
       <BackButton variant="link" label="Back to queue" fallbackHref="/admin/verifications" className="mb-3" />
 
       <PageHeader
-        eyebrow={`Admin · ${record.type} verification`}
         title={record.provider.businessName}
         description={`${record.provider.user.firstName} ${record.provider.user.lastName} · ${record.provider.user.email}`}
         actions={<StatusBadge status={record.status} />}
@@ -137,14 +128,14 @@ export default function AdminVerificationDetailPage() {
               )}
               <div className="detail-row">
                 <dt className="detail-key">Submitted</dt>
-                <dd className="detail-value tabular">{new Date(record.submittedAt).toLocaleDateString()}</dd>
+                <dd className="detail-value tabular">{new Date(record.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd>
               </div>
               <div className="detail-row">
                 <dt className="detail-key">Email verified</dt>
                 <dd className="detail-value">
                   <span className="flex flex-wrap items-center gap-2 sm:justify-end sm:gap-3">
                     <span
-                      className={`inline-flex items-center gap-1 text-xs ${
+                      className={`inline-flex items-center gap-1 text-sm ${
                         record.provider.user.emailVerified ? 'text-success-700' : 'text-warning-700'
                       }`}
                     >
@@ -158,8 +149,8 @@ export default function AdminVerificationDetailPage() {
 
             {record.submitterNote && (
               <div className="surface-panel mt-4 p-4">
-                <p className="eyebrow-muted mb-1.5">Note from the provider</p>
-                <p className="text-sm leading-relaxed text-ink-700">{record.submitterNote}</p>
+                <p className="label mb-1.5">Note from the provider</p>
+                <p className="text-sm text-ink-700">{record.submitterNote}</p>
               </div>
             )}
           </Panel>
@@ -194,7 +185,7 @@ export default function AdminVerificationDetailPage() {
                       <span className="block truncate text-sm font-semibold text-ink-950">
                         {d.documentType.replace(/_/g, ' ').toLowerCase()}
                       </span>
-                      <span className="block text-xs tabular text-ink-500">
+                      <span className="block text-sm tabular text-ink-600">
                         {(d.sizeBytes / 1024).toFixed(0)} KB
                       </span>
                     </span>
@@ -216,11 +207,11 @@ export default function AdminVerificationDetailPage() {
                         <StatusBadge status={h.status} />
                       </p>
                       {h.decisionNote && (
-                        <p className="mt-1 text-xs leading-relaxed text-ink-500">{h.decisionNote}</p>
+                        <p className="mt-1 text-sm text-ink-600">{h.decisionNote}</p>
                       )}
                     </div>
-                    <span className="shrink-0 whitespace-nowrap text-xs tabular text-ink-500">
-                      {new Date(h.submittedAt).toLocaleDateString()}
+                    <span className="shrink-0 whitespace-nowrap text-sm tabular text-ink-600">
+                      {new Date(h.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
                   </li>
                 ))}

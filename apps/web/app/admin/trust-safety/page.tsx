@@ -1,14 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, RefreshCw, ShieldAlert, Users } from 'lucide-react';
-import { PageHeader, Panel, Skeleton, StatCard } from '@/components/ui/page';
+import { RefreshCw } from 'lucide-react';
+import { PageHeader, Panel, Skeleton, StatCard, ErrorState } from '@/components/ui/page';
 import { usePrompt } from '@/components/ui/prompt-dialog';
 import {
   trustSafetyAdminApi,
   type TrustFlaggedAccount,
   type TrustOverview,
 } from '@/lib/api';
+
+function words(value: string) {
+  const text = value.replaceAll('_', ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export default function TrustSafetyPage() {
   const { prompt, dialog } = usePrompt();
@@ -181,9 +186,8 @@ export default function TrustSafetyPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Trust & safety"
-        title="Investigation console"
-        description="Review explainable risk signals and user reports. Automated signals are not proof of fraud and do not impose restrictions."
+        title="Trust and safety"
+        description="Accounts and reports to check. A signal is not proof, and nothing is blocked automatically."
         actions={
           <button type="button" className="btn-secondary btn-sm" onClick={() => void load()} disabled={busy}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -193,59 +197,48 @@ export default function TrustSafetyPage() {
       />
 
       {error && (
-        <div className="alert alert-error mb-6" role="alert">
-          <span className="flex-1">{error}</span>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="btn-secondary btn-sm shrink-0"
-          >
-            Try again
-          </button>
-        </div>
+        <ErrorState className="mb-6" title={error} onRetry={() => void load()} />
       )}
 
       {overview ? (
-        <section aria-label="Trust and safety overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
-          <StatCard icon={Users} label="Monitored accounts" value={String(overview.totalUsers)} />
-          <StatCard icon={ShieldAlert} label="Provider applications" value={String(overview.pendingProviderApplications)} />
-          <StatCard icon={ShieldAlert} label="Pending verifications" value={String(overview.pendingProviderVerifications)} />
-          <StatCard icon={AlertTriangle} label="Flagged accounts" value={String(overview.flaggedAccounts)} tone={overview.flaggedAccounts ? 'warning' : 'neutral'} />
-          <StatCard icon={AlertTriangle} label="High-risk reviews" value={String(overview.highRiskInvestigations)} tone={overview.highRiskInvestigations ? 'warning' : 'neutral'} />
-          <StatCard icon={AlertTriangle} label="Open reports" value={String(overview.openReports)} tone={overview.openReports ? 'warning' : 'neutral'} />
-          <StatCard icon={ShieldAlert} label="Confirmed cases" value={String(overview.confirmedCases)} />
+        <section aria-label="Trust and safety overview" className="stat-strip">
+          <StatCard label="Monitored accounts" value={String(overview.totalUsers)} />
+          <StatCard label="Flagged accounts" value={String(overview.flaggedAccounts)} tone={overview.flaggedAccounts ? 'warning' : 'neutral'} />
+          <StatCard label="High-risk reviews" value={String(overview.highRiskInvestigations)} tone={overview.highRiskInvestigations ? 'warning' : 'neutral'} />
+          <StatCard label="Open reports" value={String(overview.openReports)} tone={overview.openReports ? 'warning' : 'neutral'} />
+          <StatCard label="Confirmed cases" value={String(overview.confirmedCases)} />
         </section>
       ) : (
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
-          {Array.from({ length: 7 }, (_, index) => <Skeleton key={index} className="h-24 rounded-xl" />)}
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-24 rounded-lg" />)}
         </section>
       )}
 
-      <div className="mt-6 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid items-start gap-5 xl:grid-cols-[1.2fr_0.8fr]">
         <Panel title="Flagged accounts">
           {accounts.length ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] text-left text-sm">
-                <thead className="border-b border-ink-200 text-xs uppercase text-ink-500">
+              <table className="w-full min-w-[620px] text-left text-sm data-table">
+                <thead className="border-b border-ink-200 text-sm text-ink-600">
                   <tr><th className="py-2 pr-3">Account</th><th className="py-2 pr-3">Risk</th><th className="py-2 pr-3">Main reasons</th><th className="py-2">Action</th></tr>
                 </thead>
-                <tbody className="divide-y divide-ink-100">
+                <tbody className="divide-y divide-ink-200">
                   {accounts.map((account) => {
                     const assessment = account.riskAssessments[0];
                     return (
                       <tr key={account.id} className="align-top">
-                        <td className="py-3 pr-3">
+                        <td className="py-3 pr-3 is-primary">
                           <div className="font-semibold">{account.firstName} {account.lastName}</div>
-                          <div className="text-xs text-ink-500">{account.role} · joined {new Date(account.createdAt).toLocaleDateString()}</div>
+                          <div className="text-sm text-ink-600">{words(account.role)} · joined {new Date(account.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
                         </td>
-                        <td className="py-3 pr-3">
-                          <span className="font-bold">{assessment?.riskScore ?? 0}/100</span>
-                          <div className="text-xs text-ink-500">{assessment?.riskLevel ?? 'LOW'}</div>
+                        <td data-label="Risk" className="py-3 pr-3">
+                          <span className="font-semibold">{assessment?.riskScore ?? 0}/100</span>
+                          <div className="text-sm text-ink-600">{words(assessment?.riskLevel ?? 'LOW')}</div>
                         </td>
-                        <td className="max-w-xs py-3 pr-3 text-ink-600">
+                        <td data-label="Main reasons" className="max-w-xs py-3 pr-3 text-ink-600">
                           {assessment?.indicators.map((indicator) => indicator.reason).join(' ') || 'No indicator details'}
                         </td>
-                        <td className="py-3">
+                        <td className="py-3 is-actions">
                           <button type="button" className="btn-secondary btn-sm" onClick={() => void openAccount(account)}>Investigate</button>
                         </td>
                       </tr>
@@ -254,35 +247,35 @@ export default function TrustSafetyPage() {
                 </tbody>
               </table>
             </div>
-          ) : <p className="py-6 text-sm text-ink-500">No accounts are currently flagged for review.</p>}
+          ) : <p className="text-md text-ink-600">No accounts are currently flagged for review.</p>}
         </Panel>
 
         <Panel title="Recent security events">
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-ink-200">
             {(overview?.recentEvents ?? []).map((event) => (
               <li key={event.id} className="flex items-start justify-between gap-3 py-3 text-sm">
                 <span>
-                  <span className="block font-semibold">{event.eventType.replaceAll('_', ' ')}</span>
-                  <span className="text-xs text-ink-500">{event.userId ? `Account ${event.userId}` : 'Unlinked event'}</span>
+                  <span className="block font-semibold">{words(event.eventType)}</span>
+                  <span className="text-sm text-ink-600">{event.userId ? `Account ${event.userId}` : 'Unlinked event'}</span>
                 </span>
-                <time className="shrink-0 text-xs text-ink-500">{new Date(event.createdAt).toLocaleString()}</time>
+                <time className="shrink-0 text-sm text-ink-600">{new Date(event.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</time>
               </li>
             ))}
-            {!overview?.recentEvents.length && <li className="py-5 text-sm text-ink-500">No events recorded yet.</li>}
+            {!overview?.recentEvents.length && <li className="text-md text-ink-600">No events recorded yet.</li>}
           </ul>
         </Panel>
       </div>
 
       <Panel title="Open fraud reports" className="mt-5">
         {reports.length ? (
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-ink-200">
             {reports.map((report) => (
               <li key={report.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <div className="font-semibold">{report.category.replaceAll('_', ' ')} · {report.status.replaceAll('_', ' ')}</div>
+                  <div className="font-semibold">{words(report.category)} · {words(report.status)}</div>
                   <p className="mt-1 max-w-3xl text-sm text-ink-600">{report.description}</p>
-                  <p className="mt-1 text-xs text-ink-500">
-                    Reported account: {report.reportedUser.firstName} {report.reportedUser.lastName} · {new Date(report.createdAt).toLocaleString()}
+                  <p className="mt-1 text-sm text-ink-600">
+                    Reported account: {report.reportedUser.firstName} {report.reportedUser.lastName} · {new Date(report.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -293,14 +286,14 @@ export default function TrustSafetyPage() {
               </li>
             ))}
           </ul>
-        ) : <p className="py-5 text-sm text-ink-500">No open fraud reports.</p>}
+        ) : <p className="text-md text-ink-600">No open fraud reports.</p>}
       </Panel>
 
       {selected && (
         <Panel title={`Investigation · ${selected.firstName} ${selected.lastName}`} className="mt-5">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <p className="text-sm text-ink-600">{selected.role} · {selected.status}</p>
+              <p className="text-sm text-ink-600">{words(selected.role)} · {words(selected.status)}</p>
               <p className="text-sm text-ink-600">Email verified: {selected.emailVerified ? 'Yes' : 'No'}</p>
               <p className="text-sm text-ink-600">Account ID: {selected.id}</p>
               <button type="button" className="btn-secondary btn-sm mt-3" disabled={busy} onClick={() => void reassess(selected.id)}>Reassess signals</button>
@@ -313,25 +306,25 @@ export default function TrustSafetyPage() {
                 <ul className="mt-2 space-y-2 text-sm">
                   {selected.providers.flatMap((provider: any) => provider.verificationChecks).map((check: any) => (
                     <li key={check.id}>
-                      <span>{check.checkType.replaceAll('_', ' ')} · {check.status}</span>
-                      {check.details && <span className="mt-1 block text-xs text-ink-500">{check.details}</span>}
+                      <span>{words(check.checkType)} · {words(check.status)}</span>
+                      {check.details && <span className="mt-1 block text-sm text-ink-600">{check.details}</span>}
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-2 text-sm text-ink-500">No provider checks recorded.</p>}
+              ) : <p className="mt-2 text-sm text-ink-600">No provider checks recorded.</p>}
             </div>
           </div>
           <div className="mt-5 space-y-3">
             <h3 className="font-semibold">Assessment history</h3>
             {selected.riskAssessments.map((assessment: any) => (
-              <div key={assessment.id} className="rounded-xl border border-ink-200 p-4">
+              <div key={assessment.id} className="rounded-lg border border-ink-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <strong>{assessment.riskScore}/100 · {assessment.riskLevel} · {assessment.assessmentStatus}</strong>
-                  <span className="text-xs text-ink-500">{new Date(assessment.createdAt).toLocaleString()}</span>
+                  <strong>{assessment.riskScore}/100 · {words(assessment.riskLevel)} · {words(assessment.assessmentStatus)}</strong>
+                  <span className="text-sm text-ink-600">{new Date(assessment.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
                 <p className="mt-2 text-sm text-ink-600">{assessment.summary}</p>
                 {assessment.indicators.map((indicator: any) => (
-                  <p key={indicator.id} className="mt-1 text-xs text-ink-500">+{indicator.points} · {indicator.reason}</p>
+                  <p key={indicator.id} className="mt-1 text-sm text-ink-600">+{indicator.points} · {indicator.reason}</p>
                 ))}
                 {assessment.assessmentStatus === 'PENDING' && (
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -349,18 +342,18 @@ export default function TrustSafetyPage() {
               <ul className="mt-2 space-y-2 text-sm">
                 {relatedBookings.map((booking: any) => (
                   <li key={booking.id} className="rounded-lg bg-ink-50 p-3">
-                    Booking {booking.id} · {booking.status} · {new Date(booking.createdAt).toLocaleDateString()}
+                    Booking {booking.id} · {words(booking.status)} · {new Date(booking.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                     {booking.provider?.businessName ? ` · ${booking.provider.businessName}` : ''}
                     {booking.review ? ` · review ${booking.review.rating}/5` : ''}
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-2 text-sm text-ink-500">No recent bookings.</p>}
+            ) : <p className="mt-2 text-sm text-ink-600">No recent bookings.</p>}
             {relatedReviews.length > 0 && (
               <ul className="mt-2 space-y-2 text-sm">
                 {relatedReviews.map((review: any) => (
                   <li key={review.id} className="rounded-lg bg-ink-50 p-3">
-                    Provider review · {review.rating}/5 · {new Date(review.createdAt).toLocaleDateString()}
+                    Provider review · {review.rating}/5 · {new Date(review.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </li>
                 ))}
               </ul>
@@ -372,12 +365,12 @@ export default function TrustSafetyPage() {
               <ul className="mt-2 space-y-2 text-sm">
                 {selected.fraudReportsAgainst.map((report: any) => (
                   <li key={report.id} className="rounded-lg bg-ink-50 p-3">
-                    {report.category.replaceAll('_', ' ')} · {report.status.replaceAll('_', ' ')} · {new Date(report.createdAt).toLocaleDateString()}
+                    {words(report.category)} · {words(report.status)} · {new Date(report.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                     {report.resolution ? ` · ${report.resolution}` : ''}
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-2 text-sm text-ink-500">No reports against this account.</p>}
+            ) : <p className="mt-2 text-sm text-ink-600">No reports against this account.</p>}
           </div>
           <div className="mt-5">
             <h3 className="font-semibold">Previous restrictions</h3>
@@ -385,7 +378,7 @@ export default function TrustSafetyPage() {
               <ul className="mt-2 space-y-2 text-sm">
                 {selected.accountRestrictions.map((restriction: any) => (
                   <li key={restriction.id} className="rounded-lg bg-ink-50 p-3">
-                    <span>{restriction.restrictionType.replaceAll('_', ' ')} · {restriction.status} · {restriction.reason}</span>
+                    <span>{words(restriction.restrictionType)} · {words(restriction.status)} · {restriction.reason}</span>
                     {restriction.status === 'ACTIVE' && (
                       <button
                         type="button"
@@ -399,7 +392,7 @@ export default function TrustSafetyPage() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-2 text-sm text-ink-500">No restrictions recorded.</p>}
+            ) : <p className="mt-2 text-sm text-ink-600">No restrictions recorded.</p>}
           </div>
         </Panel>
       )}

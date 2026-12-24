@@ -3,27 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  ArrowRight,
-  BadgeCheck,
-  Briefcase,
-  Building2,
-  CalendarDays,
-  ExternalLink,
-  FileCheck2,
-  Flag,
-  Mail,
-  MailCheck,
-  MapPin,
-  Pencil,
-  Phone,
-  ShieldCheck,
-  ShieldOff,
-  Star,
-  Trash2,
-  Users,
-  Wallet,
-} from 'lucide-react';
+import { ArrowRight, BadgeCheck, Building2, CalendarDays, ExternalLink, FileCheck2, Mail, MailCheck, MapPin, Pencil, Phone, ShieldCheck, ShieldOff, Star, Trash2, Users, Wallet } from 'lucide-react';
 import { adminApi, ApiError, type AdminProviderDetail, type AdminUserDetail } from '@/lib/api';
 import { BackButton } from '@/components/back-button';
 import { StatusBadge } from '@/components/status-badge';
@@ -42,17 +22,17 @@ function formatMoney(value: string | number | null | undefined, currency = 'RWF'
 }
 
 function formatDate(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleDateString() : '—';
+  return value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 }
 
 function formatDateTime(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleString() : '—';
+  return value ? new Date(value).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap justify-between gap-2 border-b border-ink-100 py-2.5 last:border-0">
-      <dt className="text-sm text-ink-500">{label}</dt>
+    <div className="flex flex-wrap justify-between gap-2 border-b border-ink-200 py-2.5 last:border-0">
+      <dt className="text-sm text-ink-600">{label}</dt>
       <dd className="text-right text-sm font-medium text-ink-900">{value ?? '—'}</dd>
     </div>
   );
@@ -299,15 +279,15 @@ function ProviderCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-lg font-bold tracking-tight text-ink-950">
+            <h3 className="section-title text-ink-950">
               {provider.businessName}
             </h3>
             <StatusBadge status={provider.verificationStatus} />
-            <span className="chip px-2 py-0.5 text-2xs font-semibold uppercase">
-              {provider.providerType ?? 'No type'}
+            <span className="chip px-2 py-0.5 text-xs font-semibold capitalize">
+              {provider.providerType?.toLowerCase() ?? 'No type'}
             </span>
           </div>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
             <span className="inline-flex items-center gap-1">
               <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
               {provider.workspace?.name ?? 'Workspace'}
@@ -411,7 +391,7 @@ function ProviderCard({
       {provider.services.length > 0 && (
         <Panel title={`Services (${provider.services.length})`} bodyClassName="p-0">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
                   <th scope="col">Service</th>
@@ -423,18 +403,18 @@ function ProviderCard({
               <tbody>
                 {provider.services.map((service: any) => (
                   <tr key={service.id}>
-                    <td>
+                    <td className="is-primary">
                       <span className="block font-medium text-ink-900">{service.title || service.service?.name}</span>
-                      <span className="block text-xs text-ink-500">
+                      <span className="block text-sm text-ink-600">
                         {service.service?.category?.name ?? service.service?.name}
                       </span>
                     </td>
-                    <td className="text-sm tabular text-ink-700">
+                    <td data-label="Price" className="text-sm tabular text-ink-700">
                       {formatMoney(service.basePrice, service.currency)}
-                      <span className="block text-2xs uppercase text-ink-400">{service.priceType.replace(/_/g, ' ')}</span>
+                      <span className="block text-sm capitalize text-ink-600">{service.priceType.replace(/_/g, ' ').toLowerCase()}</span>
                     </td>
-                    <td className="text-sm text-ink-600">{service.duration ?? '—'}</td>
-                    <td>
+                    <td data-label="Duration" className="text-sm text-ink-600">{service.duration ?? '—'}</td>
+                    <td data-label="Status">
                       <span className={`badge ${service.isActive ? 'badge-success' : 'badge-neutral'}`}>
                         {service.isActive ? 'Active' : 'Inactive'}
                       </span>
@@ -450,7 +430,7 @@ function ProviderCard({
       {provider.verifications.length > 0 && (
         <Panel title="Verification history" bodyClassName="p-0">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
                   <th scope="col">Type</th>
@@ -463,19 +443,19 @@ function ProviderCard({
               <tbody>
                 {provider.verifications.map((record: any) => (
                   <tr key={record.id}>
-                    <td className="text-sm text-ink-700">
+                    <td className="text-sm text-ink-700 is-primary">
                       {record.type.toLowerCase()}
                       {record.serviceOffering && (
-                        <span className="block text-xs text-ink-400">
+                        <span className="block text-sm text-ink-500">
                           {record.serviceOffering.title || record.serviceOffering.service?.name}
                         </span>
                       )}
                     </td>
-                    <td><StatusBadge status={record.status} /></td>
-                    <td className="whitespace-nowrap text-xs text-ink-500">{formatDate(record.submittedAt)}</td>
-                    <td className="whitespace-nowrap text-xs text-ink-500">{formatDate(record.expiresAt)}</td>
-                    <td className="text-right">
-                      <Link href={`/admin/verifications/${record.id}`} className="text-link text-xs">
+                    <td data-label="Status"><StatusBadge status={record.status} /></td>
+                    <td data-label="Submitted" className="whitespace-nowrap text-sm text-ink-600">{formatDate(record.submittedAt)}</td>
+                    <td data-label="Expires" className="whitespace-nowrap text-sm text-ink-600">{formatDate(record.expiresAt)}</td>
+                    <td data-label="Review" className="text-right">
+                      <Link href={`/admin/verifications/${record.id}`} className="text-link text-sm">
                         Open <ArrowRight className="inline h-3 w-3" aria-hidden="true" />
                       </Link>
                     </td>
@@ -490,7 +470,7 @@ function ProviderCard({
       {provider.subscriptions.length > 0 && (
         <Panel title="Subscriptions" bodyClassName="p-0">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
                   <th scope="col">Plan</th>
@@ -502,16 +482,16 @@ function ProviderCard({
               <tbody>
                 {provider.subscriptions.map((subscription: any) => (
                   <tr key={subscription.id}>
-                    <td>
+                    <td className="is-primary">
                       <span className="block font-medium text-ink-900">{subscription.plan?.name}</span>
-                      <span className="block text-xs text-ink-500">
+                      <span className="block text-sm text-ink-600">
                         {formatMoney(subscription.plan?.price, subscription.plan?.currency)} ·{' '}
                         {subscription.plan?.billingInterval?.toLowerCase()}
                       </span>
                     </td>
-                    <td><StatusBadge status={subscription.status} /></td>
-                    <td className="text-xs text-ink-500">{formatDate(subscription.startDate)}</td>
-                    <td className="text-xs text-ink-500">{formatDate(subscription.renewalDate ?? subscription.endDate)}</td>
+                    <td data-label="Status"><StatusBadge status={subscription.status} /></td>
+                    <td data-label="Started" className="text-sm text-ink-600">{formatDate(subscription.startDate)}</td>
+                    <td data-label="Renewal" className="text-sm text-ink-600">{formatDate(subscription.renewalDate ?? subscription.endDate)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -629,8 +609,8 @@ export default function AdminUserDetailPage() {
   if (!data) {
     return (
       <main className="page-workspace py-6 md:py-8">
-        <PageHeader eyebrow="Admin · Users" title="Account not found" />
-        <p className="text-sm text-ink-500">{error ?? 'It may have been removed.'}</p>
+        <PageHeader title="Account not found" />
+        <p className="text-sm text-ink-600">{error ?? 'It may have been removed.'}</p>
         <Link href="/admin/users" className="btn-secondary btn-sm mt-4">
           Back to users
         </Link>
@@ -650,7 +630,6 @@ export default function AdminUserDetailPage() {
       <BackButton variant="link" label="Back to users" fallbackHref="/admin/users" className="mb-3" />
 
       <PageHeader
-        eyebrow="Admin · User account"
         title={`${data.firstName} ${data.lastName}`}
         description={`${data.email}${data.phone ? ` · ${data.phone}` : ''} · joined ${formatDate(data.createdAt)}`}
         actions={
@@ -684,18 +663,16 @@ export default function AdminUserDetailPage() {
         </div>
       )}
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="stat-strip">
         <StatCard
-          icon={Briefcase}
           label="Provider profiles"
           value={String(data.providers.length)}
           sub={data.providers.length === 1 ? 'Workspace' : 'Workspaces'}
           tone={data.providers.length > 0 ? 'brand' : 'neutral'}
         />
-        <StatCard icon={CalendarDays} label="Bookings" value={String(totalBookings)} sub="Across providers" />
-        <StatCard icon={Star} label="Reviews" value={String(totalReviews)} sub="Across providers" />
+        <StatCard label="Bookings" value={String(totalBookings)} sub="Across providers" />
+        <StatCard label="Reviews" value={String(totalReviews)} sub="Across providers" />
         <StatCard
-          icon={Flag}
           label="Reports / disputes"
           value={`${data._count.reportsFiled} / ${data._count.disputesAgainst}`}
           sub="Filed / against them"
@@ -738,7 +715,7 @@ export default function AdminUserDetailPage() {
               />
             ) : (
               <div className="table-wrap">
-                <table className="table">
+                <table className="table data-table">
                   <thead>
                     <tr>
                       <th scope="col">Business</th>
@@ -751,16 +728,16 @@ export default function AdminUserDetailPage() {
                   <tbody>
                     {data.providerApplications.map((application) => (
                       <tr key={application.id}>
-                        <td>
+                        <td className="is-primary">
                           <span className="block font-medium text-ink-900">{application.businessName}</span>
                           {application.decisionNote && (
-                            <span className="block text-xs text-ink-500">{application.decisionNote}</span>
+                            <span className="block text-sm text-ink-600">{application.decisionNote}</span>
                           )}
                         </td>
-                        <td className="text-xs uppercase text-ink-500">{application.providerType}</td>
-                        <td><StatusBadge status={application.status} /></td>
-                        <td className="whitespace-nowrap text-xs text-ink-500">{formatDate(application.createdAt)}</td>
-                        <td className="text-right">
+                        <td data-label="Type" className="text-sm capitalize text-ink-600">{application.providerType.toLowerCase()}</td>
+                        <td data-label="Status"><StatusBadge status={application.status} /></td>
+                        <td data-label="Submitted" className="whitespace-nowrap text-sm text-ink-600">{formatDate(application.createdAt)}</td>
+                        <td data-label="Review" className="text-right">
                           <Link
                             href={`/admin/provider-applications/${application.id}`}
                             className="btn-secondary btn-sm whitespace-nowrap"
@@ -782,7 +759,7 @@ export default function AdminUserDetailPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink-900">Delete this account</p>
-                  <p className="mt-1 max-w-xl text-sm leading-relaxed text-ink-500">
+                  <p className="mt-1 max-w-xl text-sm text-ink-600">
                     Deactivates the account, removes personal and business profile details, and revokes all
                     sessions. Booking, review and payment history is kept for the other party.
                   </p>
@@ -826,9 +803,9 @@ export default function AdminUserDetailPage() {
                 <Row label="Disputes against" value={data._count.disputesAgainst} />
               </dl>
               {data.clientProfile.bio && (
-                <div className="mt-4 border-t border-ink-100 pt-4">
+                <div className="mt-4 border-t border-ink-200 pt-4">
                   <p className="label">Client bio</p>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-700">{data.clientProfile.bio}</p>
+                  <p className="whitespace-pre-wrap text-sm text-ink-700">{data.clientProfile.bio}</p>
                 </div>
               )}
             </Panel>

@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ExternalLink, Flag, MessageSquareWarning, ShieldAlert, User, Check } from 'lucide-react';
+import { AlertCircle, ExternalLink, Flag, User, Check } from 'lucide-react';
 import { adminReportsApi, ApiError } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
-import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 
 const STATUSES = ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'];
 
@@ -29,7 +29,8 @@ const TARGET_LABEL: Record<string, string> = {
 };
 
 function statusLabel(status: string) {
-  return status.replace(/_/g, ' ').toLowerCase();
+  const text = status.replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function targetHref(report: any): string | null {
@@ -49,10 +50,10 @@ function TargetSummary({ report }: { report: any }) {
   const href = targetHref(report);
 
   return (
-    <div className="rounded-xl border border-ink-200 bg-surface p-3.5">
-      <p className="eyebrow-muted mb-1.5">Reported {TARGET_LABEL[report.targetType] ?? report.targetType}</p>
+    <div className="rounded-lg border border-ink-200 bg-surface p-3.5">
+      <p className="label mb-1.5">Reported {TARGET_LABEL[report.targetType] ?? report.targetType}</p>
       {!target ? (
-        <p className="text-xs leading-relaxed text-ink-500">
+        <p className="text-sm text-ink-600">
           The reported content no longer exists. The report record is still available for the audit trail.
         </p>
       ) : report.targetType === 'PROVIDER' ? (
@@ -61,20 +62,20 @@ function TargetSummary({ report }: { report: any }) {
           <span className="badge badge-neutral">{statusLabel(target.verificationStatus)}</span>
         </div>
       ) : report.targetType === 'REVIEW' ? (
-        <p className="text-xs leading-relaxed text-ink-600">
+        <p className="text-sm text-ink-600">
           {target.rating} star review · {target.comment || 'No comment'}
           {target.status === 'HIDDEN' && <span className="ml-2 badge badge-warning">Hidden</span>}
         </p>
       ) : report.targetType === 'BOOKING' ? (
-        <p className="text-xs text-ink-600">Booking status: {statusLabel(target.status)}</p>
+        <p className="text-sm text-ink-600">Booking status: {statusLabel(target.status)}</p>
       ) : report.targetType === 'MESSAGE' ? (
-        <p className="line-clamp-3 text-xs leading-relaxed text-ink-600">{target.body}</p>
+        <p className="line-clamp-3 text-sm text-ink-600">{target.body}</p>
       ) : report.targetType === 'SERVICE_OFFERING' ? (
-        <p className="text-xs text-ink-600">
+        <p className="text-sm text-ink-600">
           {target.title || 'Untitled service'} · {target.isActive ? 'active' : 'inactive'}
         </p>
       ) : (
-        <p className="text-xs text-ink-600">
+        <p className="text-sm text-ink-600">
           {target.firstName} {target.lastName} · {target.email} · {statusLabel(target.status)}
         </p>
       )}
@@ -83,7 +84,7 @@ function TargetSummary({ report }: { report: any }) {
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+          className="mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
         >
           Open reported content
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -163,67 +164,35 @@ export default function AdminReportsPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Moderation"
         title="Reports"
-        description="User-submitted reports about providers, reviews, and listings. Newest first — decide the ones that are still protecting a live listing first."
+        description="Problems people reported about providers, reviews and services."
       />
 
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter reports by status">
+      <div className="tabs mb-5" role="group" aria-label="Filter reports by status">
         {STATUSES.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setStatus(s)}
             aria-pressed={status === s}
-            className={`chip-interactive ${status === s ? 'chip-active' : ''}`}
+            className="tab"
           >
             {statusLabel(s)}
           </button>
         ))}
       </div>
 
-      {!loading && items.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            icon={Flag}
-            label="In queue"
-            tone={status === 'OPEN' ? 'warning' : 'neutral'}
-            value={String(data?.total ?? items.length)}
-            sub={statusLabel(status)}
-          />
-          <StatCard icon={ShieldAlert} label="Against providers" value={String(countTarget('PROVIDER'))} sub="On this page" />
-          <StatCard icon={User} label="Against users" value={String(countTarget('USER'))} sub="On this page" />
-          <StatCard
-            icon={MessageSquareWarning}
-            label="Against reviews"
-            value={String(countTarget('REVIEW'))}
-            sub="On this page"
-          />
-        </div>
-      )}
 
       {loading && <LoadingBlock label="Loading reports…" />}
 
       {!loading && loadError && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p>Could not load reports. Check your connection and try again.</p>
-            <button
-              type="button"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="btn-secondary btn-sm mt-2"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <ErrorState title="Could not load reports. Check your connection and try again." onRetry={() => setReloadKey((key) => key + 1)} />
       )}
 
       {!loading && !loadError && items.length === 0 && (
         <EmptyState
           icon={Flag}
-          title={`Nothing ${statusLabel(status)}`}
+          title={`Nothing ${statusLabel(status).toLowerCase()}`}
           body="No reports are waiting in this state. Try another status above."
         />
       )}
@@ -231,7 +200,7 @@ export default function AdminReportsPage() {
       {!loading && items.length > 0 && (
         <Panel bodyClassName="p-0">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
                   <th scope="col">Report</th>
@@ -255,33 +224,33 @@ export default function AdminReportsPage() {
                   const open = r.status !== 'RESOLVED' && r.status !== 'DISMISSED';
                   return (
                     <tr key={r.id}>
-                      <td className="max-w-[22rem]">
+                      <td className="max-w-[22rem] is-primary">
                         <p className="truncate text-sm font-semibold text-ink-950">
                           {CATEGORY_LABEL[r.category] ?? r.category.replace(/_/g, ' ').toLowerCase()}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-ink-500">{r.reason}</p>
+                        <p className="mt-0.5 line-clamp-2 text-sm text-ink-600">{r.reason}</p>
                         {r.details && (
-                          <p className="mt-1 line-clamp-2 text-xs text-ink-400">{r.details}</p>
+                          <p className="mt-1 line-clamp-2 text-sm text-ink-500">{r.details}</p>
                         )}
                       </td>
-                      <td>
-                        <span className="chip px-2 py-0.5 text-2xs font-semibold">
+                      <td data-label="Target">
+                        <span className="chip px-2 py-0.5 text-xs font-semibold">
                           {TARGET_LABEL[r.targetType] ?? r.targetType}
                         </span>
                       </td>
-                      <td className="text-xs text-ink-600">
+                      <td data-label="Reporter" className="text-sm text-ink-600">
                         <span className="block truncate">
                           {r.reporter.firstName} {r.reporter.lastName}
                         </span>
-                        <span className="block truncate text-ink-400">{r.reporter.email}</span>
+                        <span className="block truncate text-ink-500">{r.reporter.email}</span>
                       </td>
-                      <td className="whitespace-nowrap tabular text-xs text-ink-500">
-                        {new Date(r.createdAt).toLocaleDateString()}
+                      <td data-label="Reported" className="whitespace-nowrap tabular text-sm text-ink-600">
+                        {new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <StatusBadge status={r.status} />
                       </td>
-                      <td className="text-right">
+                      <td className="text-right is-actions">
                         {open ? (
                           <button
                             type="button"
@@ -293,7 +262,7 @@ export default function AdminReportsPage() {
                             {expanded === r.id ? 'Close' : 'Handle'}
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-400">
+                          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500">
                             <Check className="h-3.5 w-3.5" aria-hidden="true" /> Closed
                           </span>
                         )}
@@ -317,7 +286,7 @@ export default function AdminReportsPage() {
                               </p>
                             )}
                             {detailLoading ? (
-                              <p className="mb-3 text-xs text-ink-500">Loading reported content…</p>
+                              <p className="mb-3 text-sm text-ink-600">Loading reported content…</p>
                             ) : (
                               detail?.id === r.id && <div className="mb-3"><TargetSummary report={detail} /></div>
                             )}

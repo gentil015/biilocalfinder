@@ -116,7 +116,6 @@ export default function AdminDisputeDetailPage() {
       <BackButton variant="link" label="Back to queue" fallbackHref="/admin/disputes" className="mb-3" />
 
       <PageHeader
-        eyebrow={`Admin · ${CATEGORY_LABEL[dispute.category] ?? dispute.category.replace(/_/g, ' ').toLowerCase()}`}
         title={dispute.reason}
         description={`${dispute.raisedBy.firstName} ${dispute.raisedBy.lastName} vs ${dispute.respondent.firstName} ${dispute.respondent.lastName}`}
         actions={<StatusBadge status={dispute.status} />}
@@ -150,17 +149,17 @@ export default function AdminDisputeDetailPage() {
               <div className="detail-row">
                 <dt className="detail-key">Opened</dt>
                 <dd className="detail-value tabular">
-                  {new Date(dispute.createdAt).toLocaleDateString()}
+                  {new Date(dispute.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </dd>
               </div>
             </dl>
 
             {dispute.details ? (
-              <p className="mt-4 border-t border-ink-100 pt-4 text-sm leading-relaxed text-ink-700">
+              <p className="mt-4 border-t border-ink-200 pt-4 text-sm text-ink-700">
                 {dispute.details}
               </p>
             ) : (
-              <p className="hint mt-4 border-t border-ink-100 pt-4">
+              <p className="hint mt-4 border-t border-ink-200 pt-4">
                 The person who raised this didn&apos;t add any detail beyond the headline.
               </p>
             )}
@@ -213,14 +212,14 @@ export default function AdminDisputeDetailPage() {
                 {dispute.messages.map((m: any) => (
                   <li key={m.id} className="surface-panel p-3.5">
                     <p className="mb-1 flex items-center justify-between gap-3">
-                      <span className="text-xs font-semibold text-ink-700">
+                      <span className="text-sm font-semibold text-ink-700">
                         {m.author.firstName} {m.author.lastName}
                       </span>
-                      <span className="text-2xs tabular text-ink-400">
-                        {new Date(m.createdAt).toLocaleDateString()}
+                      <span className="text-xs tabular text-ink-500">
+                        {new Date(m.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </span>
                     </p>
-                    <p className="text-sm leading-relaxed text-ink-700">{m.body}</p>
+                    <p className="text-sm text-ink-700">{m.body}</p>
                   </li>
                 ))}
               </ul>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowDown, ArrowUp, ListPlus, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { adminCategoriesApi, ApiError } from '@/lib/api';
-import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 import { BackButton } from '@/components/back-button';
 
 const TYPES = ['TEXT', 'NUMBER', 'BOOLEAN', 'SELECT', 'MULTI_SELECT', 'PRICE'];
@@ -82,26 +82,16 @@ export default function AdminCategoryAttributesPage() {
       <BackButton variant="link" label="All categories" fallbackHref="/admin/categories" className="mb-3" />
 
       <PageHeader
-        eyebrow="Admin · Category"
-        title="Attributes"
-        description="The fields providers fill in for a listing and the facets clients filter on. Order here is the order they appear in the form."
+        title="Questions for providers"
+        description="What providers must fill in for this service. Clients can filter by the answers."
       />
 
       {error && (
-        <div className="alert alert-error mb-4" role="alert">
-          <span className="flex-1">{error}</span>
-          <button
-            type="button"
-            onClick={() => {
+        <ErrorState className="mb-4" title={error} onRetry={() => {
               setLoading(true);
               setError(null);
               load();
-            }}
-            className="btn-secondary btn-sm shrink-0"
-          >
-            Try again
-          </button>
-        </div>
+            }} />
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
@@ -119,14 +109,14 @@ export default function AdminCategoryAttributesPage() {
               <div className="p-5">
                 <EmptyState
                   icon={ListPlus}
-                  title="No attributes yet"
+                  title="No questions yet"
                   body="Add the first field to this category — providers will see it on their listing form and clients will see it as a filter."
                 />
               </div>
             )
           ) : (
             <div className="table-wrap">
-              <table className="table">
+              <table className="table data-table">
                 <thead>
                   <tr>
                     <th scope="col" className="w-10">
@@ -147,34 +137,34 @@ export default function AdminCategoryAttributesPage() {
                 <tbody>
                   {attributes.map((a, i) => (
                     <tr key={a.id}>
-                      <td className="tabular text-xs font-semibold text-ink-400">{i + 1}</td>
-                      <td className="max-w-[18rem]">
+                      <td className="tabular text-sm font-semibold text-ink-500 is-primary">{i + 1}</td>
+                      <td data-label="Attribute" className="max-w-[18rem]">
                         <p className="truncate text-sm font-semibold text-ink-950">{a.name}</p>
                         {!a.isActive && (
-                          <p className="mt-0.5 text-xs text-ink-400">Disabled — hidden from providers</p>
+                          <p className="mt-0.5 text-sm text-ink-500">Disabled — hidden from providers</p>
                         )}
                       </td>
-                      <td>
-                        <span className="chip px-2 py-0.5 text-2xs font-semibold">
+                      <td data-label="Type">
+                        <span className="chip px-2 py-0.5 text-xs font-semibold">
                           {a.type.replace('_', ' ')}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Behaviour">
                         <div className="flex flex-wrap gap-1.5">
                           {a.isRequired && <span className="badge badge-brand">Required</span>}
                           {a.isFilterable && <span className="badge badge-info">Filterable</span>}
                           {!a.isRequired && !a.isFilterable && (
-                            <span className="text-xs text-ink-400">Optional</span>
+                            <span className="text-sm text-ink-500">Optional</span>
                           )}
                         </div>
                       </td>
-                      <td>
+                      <td className="is-actions">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
                             onClick={() => move(i, -1)}
                             disabled={i === 0}
-                            className="icon-btn h-8 w-8 disabled:pointer-events-none disabled:opacity-30"
+                            className="icon-btn disabled:pointer-events-none disabled:opacity-30"
                             aria-label={`Move ${a.name} up`}
                           >
                             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -183,7 +173,7 @@ export default function AdminCategoryAttributesPage() {
                             type="button"
                             onClick={() => move(i, 1)}
                             disabled={i === attributes.length - 1}
-                            className="icon-btn h-8 w-8 disabled:pointer-events-none disabled:opacity-30"
+                            className="icon-btn disabled:pointer-events-none disabled:opacity-30"
                             aria-label={`Move ${a.name} down`}
                           >
                             <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -191,7 +181,7 @@ export default function AdminCategoryAttributesPage() {
                           <button
                             type="button"
                             onClick={() => remove(a.id)}
-                            className="icon-btn h-8 w-8 hover:bg-danger-50 hover:text-danger-600"
+                            className="icon-btn hover:bg-danger-50 hover:text-danger-600"
                             aria-label={`Remove ${a.name}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -206,7 +196,7 @@ export default function AdminCategoryAttributesPage() {
           )}
         </Panel>
 
-        <Panel title="Add attribute" className="lg:sticky lg:top-6">
+        <Panel title="Add question" className="lg:sticky lg:top-6">
           <form onSubmit={addAttribute} className="space-y-4">
             <div className="field">
               <label className="label" htmlFor="attribute-name">
@@ -252,7 +242,7 @@ export default function AdminCategoryAttributesPage() {
               </div>
             )}
 
-            <div className="space-y-1 border-t border-ink-100 pt-3">
+            <div className="space-y-1 border-t border-ink-200 pt-3">
               <label className="check-row" htmlFor="attribute-required">
                 <input
                   id="attribute-required"
@@ -262,7 +252,7 @@ export default function AdminCategoryAttributesPage() {
                 />
                 <span>
                   <span className="block font-semibold text-ink-900">Required</span>
-                  <span className="block text-xs text-ink-500">
+                  <span className="block text-sm text-ink-600">
                     Providers can&apos;t publish a listing without it.
                   </span>
                 </span>
@@ -276,7 +266,7 @@ export default function AdminCategoryAttributesPage() {
                 />
                 <span>
                   <span className="block font-semibold text-ink-900">Filterable</span>
-                  <span className="block text-xs text-ink-500">
+                  <span className="block text-sm text-ink-600">
                     Exposed as a facet on the search results page.
                   </span>
                 </span>
@@ -284,7 +274,7 @@ export default function AdminCategoryAttributesPage() {
             </div>
 
             <button type="submit" className="btn-primary w-full">
-              <Plus className="h-4 w-4" aria-hidden="true" /> Add attribute
+              <Plus className="h-4 w-4" aria-hidden="true" /> Add question
             </button>
           </form>
         </Panel>

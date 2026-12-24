@@ -1,55 +1,97 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { aiApi } from '@/lib/api';
-import { PageHeader, Panel, StatCard, Skeleton } from '@/components/ui/page';
-import { Activity, Bot, Shield } from 'lucide-react';
+import { ErrorState, LoadingBlock, PageHeader, Panel, StatCard } from '@/components/ui/page';
+import { Switch } from '@/components/ui/switch';
+
+const FEATURES: Record<string, string> = {
+  assistant_chat: 'Help chat',
+  search_parse: 'Understand search sentences',
+  request_assist: 'Help clients write a request',
+  booking_assist: 'Help with bookings',
+  provider_description: 'Write a business description',
+  provider_profile_tips: 'Profile advice',
+  provider_reply: 'Draft replies to clients',
+  quote_draft: 'Draft offers',
+  business_insights: 'Business advice',
+  translation: 'Translation',
+  support_answer: 'Support answers',
+  ai_assistant: 'Assistant',
+  ai_voice: 'Voice',
+};
 
 export default function AdminAiPage() {
   const [settings, setSettings] = useState<any>(null);
   const [usage, setUsage] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
+    setError(false);
     try {
-      const [s, u] = await Promise.all([aiApi.adminSettings(), aiApi.adminUsage(30)]);
-      setSettings(s); setUsage(u);
-    } catch (e: any) { setError(e?.message || 'Failed to load AI settings'); }
-  };
-  useEffect(() => { load(); }, []);
+      const [nextSettings, nextUsage] = await Promise.all([aiApi.adminSettings(), aiApi.adminUsage(30)]);
+      setSettings(nextSettings);
+      setUsage(nextUsage);
+    } catch {
+      setError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const toggle = async (key: string) => {
     if (!settings?.settings) return;
     setSaving(true);
+    setSaveError(false);
     try {
       const next = { ...settings.settings, features: { ...settings.settings.features, [key]: !settings.settings.features[key] } };
-      const res = await aiApi.adminUpdateSettings(next);
-      setSettings((p: any) => ({ ...p, settings: res.settings, providers: res.providers }));
-    } finally { setSaving(false); }
+      const saved = await aiApi.adminUpdateSettings(next);
+      setSettings((current: any) => ({ ...current, settings: saved.settings, providers: saved.providers }));
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const services: any[] = settings?.providers ?? [];
+  const connected = services.filter((service) => service.configured);
+  const errors = usage?.errors ?? 0;
 
   return (
     <main className="page-workspace py-6 md:py-8">
-      <PageHeader eyebrow="Admin" title="AI management" description="Control BII AI features, provider availability, and usage. Existing marketplace features continue working even when AI is disabled." />
-      {error && <div className="alert alert-error mb-6" role="alert"><span>{error}</span></div>}
-      {!settings ? <div className="grid gap-3 sm:grid-cols-3">{Array.from({length:3},(_,i)=><Skeleton key={i} className="h-24 rounded-xl" />)}</div> : (
+      <PageHeader title="AI tools" description="Turn each AI tool on or off. The rest of the site works without them." />
+      {error && <ErrorState title="We could not load the AI settings" onRetry={() => void load()} />}
+      {!settings && !error && <LoadingBlock label="Loading AI settings…" />}
+      {settings && (
         <>
-          <section className="grid gap-3 sm:grid-cols-3 mb-6">
-            <StatCard icon={Bot} label="AI enabled" value={settings.settings.enabled ? 'Yes' : 'No'} sub={`Default provider: ${settings.settings.defaultProvider}`} />
-            <StatCard icon={Activity} label="AI requests (30d)" value={String(usage?.total ?? 0)} sub={`${usage?.errors ?? 0} errors`} tone={(usage?.errors ?? 0) > 0 ? 'warning' : 'neutral'} />
-            <StatCard icon={Shield} label="Configured providers" value={String((settings.providers||[]).filter((p:any)=>p.configured).length)} sub={(settings.providers||[]).map((p:any)=>`${p.name}:${p.configured?'on':'off'}`).join(' · ')} />
+          <section className="stat-strip" aria-label="AI overview">
+            <StatCard label="AI tools" value={settings.settings.enabled ? 'On' : 'Off'} />
+            <StatCard label="Used in 30 days" value={(usage?.total ?? 0).toLocaleString()} sub={`${errors} failed`} tone={errors > 0 ? 'warning' : 'neutral'} />
+            <StatCard
+              label="AI services connected"
+              value={`${connected.length} of ${services.length}`}
+              sub={connected.length ? connected.map((service) => service.name).join(', ') : 'Add a key on the server to connect one'}
+              tone={connected.length ? 'neutral' : 'warning'}
+            />
           </section>
-          <Panel title="Feature controls">
-            <div className="grid gap-2 sm:grid-cols-2">
-              {Object.entries(settings.settings.features || {}).map(([key, enabled]: any) => (
-                <label key={key} className="flex items-center justify-between rounded-lg border border-ink-200 px-3 py-2 text-sm">
-                  <span className="text-ink-800">{key.replaceAll('_',' ')}</span>
-                  <button disabled={saving} onClick={() => toggle(key)} className={`rounded-full px-3 py-1 text-xs font-semibold ${enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-ink-100 text-ink-600'}`}>{enabled ? 'Enabled' : 'Disabled'}</button>
-                </label>
-              ))}
-            </div>
-            <p className="mt-4 text-xs text-ink-500">Provider keys are configured via server environment variables and are never exposed to the browser. Model/provider routing uses configured providers with automatic fallback.</p>
+          {saveError && <p className="alert alert-error mb-5" role="alert">The change was not saved. Try again.</p>}
+          <Panel title="Tools" bodyClassName="p-0">
+            <ul className="divide-y divide-ink-200">
+              {Object.entries(settings.settings.features ?? {}).map(([key, enabled]) => {
+                const label = FEATURES[key] ?? key.replaceAll('_', ' ');
+                return (
+                  <li key={key} className="flex items-center justify-between gap-4 px-5 py-2">
+                    <span className="text-md font-medium text-ink-950">{label}</span>
+                    <Switch checked={Boolean(enabled)} label={label} disabled={saving} onClick={() => void toggle(key)} />
+                  </li>
+                );
+              })}
+            </ul>
           </Panel>
         </>
       )}

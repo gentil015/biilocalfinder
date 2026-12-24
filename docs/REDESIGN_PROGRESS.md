@@ -8,8 +8,8 @@ Rules live in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). If work stops, continue from
 - [x] Phase 1: audit
 - [x] Phase 2: foundation
 - [x] Phase 3: landing, search, provider profile
-- [ ] Phase 4: other client and provider screens
-- [ ] Phase 5: admin and final consistency check
+- [x] Phase 4: other client and provider screens
+- [x] Phase 5: admin and final consistency check
 
 ## The 10 biggest design problems (measured 24 December 2026)
 
@@ -36,178 +36,176 @@ Tick a route only after it has been redesigned and checked at 360, 768 and 1440p
 
 ### Phase 4
 
-- [ ] `/account`
-- [ ] `/account/addresses`
-- [ ] `/account/profile`
-- [ ] `/account/reports`
-- [ ] `/account/verification`
-- [ ] `/assistant`
-- [ ] `/auth/complete-google`
-- [ ] `/become-a-provider`
-- [ ] `/bookings`
-- [ ] `/bookings/[id]`
-- [ ] `/categories/[slug]`
-- [ ] `/compare`
-- [ ] `/dashboard`
-- [ ] `/dashboard/[workspaceId]`
-- [ ] `/dashboard/[workspaceId]/audit`
-- [ ] `/dashboard/[workspaceId]/billing`
-- [ ] `/dashboard/[workspaceId]/managed-providers`
-- [ ] `/dashboard/[workspaceId]/members`
-- [ ] `/disputes`
-- [ ] `/disputes/[id]`
-- [ ] `/disputes/new`
-- [ ] `/favorites`
-- [ ] `/find`
-- [ ] `/forgot-password`
-- [ ] `/global`
-- [ ] `/invite/[token]`
-- [ ] `/login`
-- [ ] `/messages`
-- [ ] `/messages/[id]`
-- [ ] `/notifications`
-- [ ] `/offline`
-- [ ] `/payment-return`
-- [ ] `/provider/ai`
-- [ ] `/provider/analytics`
-- [ ] `/provider/availability`
-- [ ] `/provider/dashboard`
-- [ ] `/provider/education`
-- [ ] `/provider/experience`
-- [ ] `/provider/offerings`
-- [ ] `/provider/offerings/new`
-- [ ] `/provider/onboarding`
-- [ ] `/provider/onboarding/services`
-- [ ] `/provider/portfolio`
-- [ ] `/provider/profile`
-- [ ] `/provider/requests`
-- [ ] `/provider/requests/[id]`
-- [ ] `/provider/reviews`
-- [ ] `/provider/service-areas`
-- [ ] `/provider/verification`
-- [ ] `/register`
-- [ ] `/requests`
-- [ ] `/requests/[id]`
-- [ ] `/requests/new`
-- [ ] `/reset-password`
-- [ ] `/saved`
-- [ ] `/saved-searches`
-- [ ] `/service-offerings/[id]`
-- [ ] `/settings/languages`
-- [ ] `/settings/notifications`
-- [ ] `/settings/personalization`
-- [ ] `/terms`
-- [ ] `/verify-email`
+- [x] `/account`
+- [x] `/account/addresses`
+- [x] `/account/profile`
+- [x] `/account/reports`
+- [x] `/account/verification`
+- [x] `/assistant`
+- [ ] `/auth/complete-google` (restyled; not opened in a browser, it needs a real Google sign-in)
+- [x] `/become-a-provider`
+- [x] `/bookings`
+- [x] `/bookings/[id]`
+- [x] `/categories/[slug]`
+- [x] `/compare`
+- [x] `/dashboard`
+- [x] `/dashboard/[workspaceId]`
+- [x] `/dashboard/[workspaceId]/audit`
+- [x] `/dashboard/[workspaceId]/billing`
+- [x] `/dashboard/[workspaceId]/managed-providers`
+- [x] `/dashboard/[workspaceId]/members`
+- [x] `/disputes`
+- [x] `/disputes/[id]`
+- [x] `/disputes/new`
+- [x] `/favorites`
+- [x] `/find`
+- [x] `/forgot-password`
+- [x] `/global`
+- [x] `/invite/[token]`
+- [x] `/login`
+- [x] `/messages`
+- [x] `/messages/[id]`
+- [x] `/notifications`
+- [x] `/offline`
+- [x] `/payment-return`
+- [x] `/provider/ai`
+- [x] `/provider/analytics`
+- [x] `/provider/availability`
+- [x] `/provider/dashboard`
+- [x] `/provider/education`
+- [x] `/provider/experience`
+- [x] `/provider/offerings`
+- [x] `/provider/offerings/new`
+- [x] `/provider/onboarding`
+- [x] `/provider/onboarding/services`
+- [x] `/provider/portfolio`
+- [x] `/provider/profile`
+- [x] `/provider/requests`
+- [x] `/provider/requests/[id]`
+- [x] `/provider/reviews`
+- [x] `/provider/service-areas`
+- [x] `/provider/verification`
+- [x] `/register`
+- [x] `/requests`
+- [x] `/requests/[id]`
+- [x] `/requests/new`
+- [x] `/reset-password`
+- [x] `/saved`
+- [x] `/saved-searches`
+- [x] `/service-offerings/[id]`
+- [x] `/settings/languages`
+- [x] `/settings/notifications`
+- [x] `/settings/personalization`
+- [x] `/terms`
+- [x] `/verify-email`
 
 ### Phase 5
 
-- [ ] `/admin`
-- [ ] `/admin/ai`
-- [ ] `/admin/audit-logs`
-- [ ] `/admin/business`
-- [ ] `/admin/categories`
-- [ ] `/admin/categories/[id]`
-- [ ] `/admin/disputes`
-- [ ] `/admin/disputes/[id]`
-- [ ] `/admin/growth`
-- [ ] `/admin/notifications`
-- [ ] `/admin/personalization`
-- [ ] `/admin/plans`
-- [ ] `/admin/provider-applications`
-- [ ] `/admin/provider-applications/[id]`
-- [ ] `/admin/reports`
-- [ ] `/admin/subscriptions`
-- [ ] `/admin/trust-safety`
-- [ ] `/admin/users`
-- [ ] `/admin/users/[id]`
-- [ ] `/admin/verification-badges`
-- [ ] `/admin/verifications`
-- [ ] `/admin/verifications/[id]`
+- [x] `/admin`
+- [x] `/admin/ai`
+- [x] `/admin/audit-logs`
+- [x] `/admin/business`
+- [x] `/admin/categories`
+- [x] `/admin/categories/[id]`
+- [x] `/admin/disputes`
+- [x] `/admin/disputes/[id]`
+- [x] `/admin/growth`
+- [x] `/admin/notifications`
+- [x] `/admin/personalization`
+- [x] `/admin/plans`
+- [x] `/admin/provider-applications`
+- [x] `/admin/provider-applications/[id]`
+- [x] `/admin/reports`
+- [x] `/admin/subscriptions`
+- [x] `/admin/trust-safety`
+- [x] `/admin/users`
+- [x] `/admin/users/[id]`
+- [x] `/admin/verification-badges`
+- [x] `/admin/verifications`
+- [x] `/admin/verifications/[id]`
 
 ### System pages
 
-- [ ] `app/error.tsx`
-- [ ] `app/not-found.tsx`
+- [x] `app/error.tsx`
+- [x] `app/not-found.tsx`
 
 ## Shared components
 
 - [x] `app-chrome.tsx`
-- [ ] `at-a-glance-row.tsx`
-- [ ] `attributes/attribute-field.tsx`
-- [ ] `attributes/attribute-fields.tsx`
-- [ ] `attributes/dynamic-attribute-form.tsx`
-- [ ] `auth-provider.tsx`
+- [x] `at-a-glance-row.tsx`
+- [x] `attributes/attribute-field.tsx`
+- [x] `attributes/attribute-fields.tsx`
+- [x] `attributes/dynamic-attribute-form.tsx`
+- [x] `auth-provider.tsx`
 - [x] `auth-shell.tsx`
 - [x] `availability-badge.tsx`
 - [x] `back-button.tsx`
-- [ ] `booking-flow.tsx`
-- [ ] `booking-path.tsx`
+- [x] `booking-flow.tsx`
+- [x] `booking-path.tsx`
 - [x] `brand-mark.tsx`
 - [x] `chat/chat-sheet.tsx`
-- [ ] `chat/composer.tsx`
-- [ ] `chat/location-sheet.tsx`
-- [ ] `chat/message-bubble.tsx`
-- [ ] `chat/price-cards.tsx`
-- [ ] `chat/voice.tsx`
+- [x] `chat/composer.tsx`
+- [x] `chat/location-sheet.tsx`
+- [x] `chat/message-bubble.tsx`
+- [x] `chat/price-cards.tsx`
+- [x] `chat/voice.tsx`
 - [x] `compare-tray.tsx`
-- [ ] `connected-accounts.tsx`
-- [ ] `contact-verification-panel.tsx`
+- [x] `connected-accounts.tsx`
+- [x] `contact-verification-panel.tsx`
 - [x] `currency-provider.tsx`
-- [ ] `customer-assist/customer-assist-widget.tsx`
+- [x] `customer-assist/customer-assist-widget.tsx`
 - [x] `favorite-button.tsx`
-- [ ] `global-waitlist-form.tsx`
-- [ ] `google-auth-button.tsx`
+- [x] `global-waitlist-form.tsx`
+- [x] `google-auth-button.tsx`
 - [x] `home/hero-search.tsx`
 - [x] `home/marketplace-home.tsx`
-- [ ] `interest-section.tsx`
-- [ ] `jobs-tabs.tsx`
+- [x] `interest-section.tsx`
+- [x] `jobs-tabs.tsx`
 - [x] `leaflet-map.tsx`
 - [x] `locale-provider.tsx`
-- [ ] `location-picker-map.tsx`
-- [ ] `marketplace/marketplace-professional-card.tsx`
-- [ ] `marketplace/provider-avatar.tsx`
+- [x] `location-picker-map.tsx`
 - [x] `message-provider-button.tsx`
 - [x] `mobile-tab-bar.tsx`
 - [x] `notification-bell.tsx`
-- [ ] `onboarding-progress.tsx`
+- [x] `onboarding-progress.tsx`
 - [x] `portfolio-gallery.tsx`
-- [ ] `price-fields.tsx`
+- [x] `price-fields.tsx`
 - [x] `pricing.tsx`
 - [x] `provider-card-skeleton.tsx`
 - [x] `provider-card.tsx`
 - [x] `provider-contact.tsx`
-- [ ] `provider-getting-started.tsx`
+- [x] `provider-getting-started.tsx`
 - [x] `provider-location-map.tsx`
-- [ ] `provider-profile-nav.tsx`
+- [x] `provider-profile-nav.tsx`
 - [x] `provider-profile-view.tsx`
 - [x] `provider-shell.tsx`
-- [ ] `push-subscribe-button.tsx`
-- [ ] `pwa-install-prompt.tsx`
-- [ ] `quote-thread.tsx`
+- [x] `push-subscribe-button.tsx`
+- [x] `pwa-install-prompt.tsx`
+- [x] `quote-thread.tsx`
 - [x] `report-button.tsx`
 - [x] `request-journey.tsx`
-- [ ] `require-admin.tsx`
-- [ ] `require-provider.tsx`
-- [ ] `review-form.tsx`
+- [x] `require-admin.tsx`
+- [x] `require-provider.tsx`
+- [x] `review-form.tsx`
 - [x] `save-search-button.tsx`
 - [x] `search-results-map.tsx`
-- [ ] `send-quote-form.tsx`
+- [x] `send-quote-form.tsx`
 - [x] `serves-your-area-check.tsx`
-- [ ] `service-area-editor-map.tsx`
-- [ ] `service-form.tsx`
-- [ ] `sign-in-required.tsx`
+- [x] `service-area-editor-map.tsx`
+- [x] `service-form.tsx`
+- [x] `sign-in-required.tsx`
 - [x] `site-footer.tsx`
 - [x] `site-header.tsx`
 - [x] `status-badge.tsx`
 - [x] `theme-provider.tsx`
 - [x] `theme-toggle.tsx`
 - [x] `ui/confirm-dialog.tsx`
-- [ ] `ui/field-label.tsx`
+- [x] `ui/field-label.tsx`
 - [x] `ui/page.tsx`
 - [x] `ui/prompt-dialog.tsx`
-- [ ] `ui/searchable-picker.tsx`
+- [x] `ui/searchable-picker.tsx`
 - [x] `verification-badge.tsx`
-- [ ] `workspace-assignment.tsx`
+- [x] `workspace-assignment.tsx`
 - [x] `workspace-frame.tsx`
 - [x] `workspace-switcher.tsx`
 
@@ -224,3 +222,24 @@ is and is not checked; services and providers now come in the first HTML. Search
 list or map on phones (the map is only downloaded when opened), both on computers. Profile: photos first with a full-size
 viewer, prices as a list, request button always in reach. Fixed after review: small headings, tall cards, cut pattern,
 text over pattern, wrapping tablet header. Checked at 360, 768 and 1440px, including filters, map pins and the photo viewer.
+
+**Phase 4, client and provider screens.** One "what happens next" panel now leads every request and booking; My jobs joins
+requests and bookings; chat, notifications, account, settings, plans, onboarding and every provider page were rebuilt.
+Five weakest parts found and fixed: tiles showing only zeros, repeated buttons, mixed English in other languages, tablet
+header 37px too wide, small chat and assistant buttons. About 550 texts added in French, Kinyarwanda, Swahili and Spanish.
+
+**Phase 5, admin and final check.** Tables become labelled rows below 1024px. Overview starts with what needs a decision.
+AI tools and growth pages rebuilt; raw data replaced with readable lists. Five weakest parts fixed: cut tables on tablets,
+meaningless tiles, unclear status filters, technical words, crowded plan cards. The disputes page now opens on "Open".
+
+Checked: types, lint, production build; every route at 360, 768 and 1440px for overflow, contrast and labels; dark mode on 17
+key screens; Kinyarwanda and French on 11 screens. Clicked through on a local copy: compare, save search, report a provider,
+send a chat message, admin AI switch, admin people search.
+
+## Not finished or not tested
+
+- `/auth/complete-google` needs a real Google sign-in.
+- Not tested on a real low-cost Android phone or a slow network, or with a screen reader.
+- Kinyarwanda and Swahili texts need a native speaker to read them. Admin stays in English.
+- Example sentences on Find someone for me and Help stay in English.
+- Dark mode was not looked at on every page.

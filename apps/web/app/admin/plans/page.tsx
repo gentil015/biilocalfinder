@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, type PlanChanges, type SubscriptionPlan } from '@/lib/api';
 import { formatCurrency } from '@/lib/format';
-import { LoadingBlock, PageHeader } from '@/components/ui/page';
+import { LoadingBlock, PageHeader, ErrorState } from '@/components/ui/page';
 
 const TYPES: { value: string; label: string }[] = [
   { value: 'INDIVIDUAL', label: 'Individual' },
@@ -36,30 +36,27 @@ export default function AdminPlansPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        title="Plans & prices"
-        description="Set what each kind of provider pays per month and what they get. A new price applies to the next payment; time already paid for does not change."
+        title="Plans and prices"
+        description="A new price starts with the next payment. Time already paid for does not change."
       />
       {error && (
-        <div className="alert alert-error mb-4" role="alert">
-          <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm shrink-0">Try again</button>
-        </div>
+        <ErrorState className="mb-4" title={error} onRetry={() => void load()} />
       )}
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Kind of provider">
+      <div className="tabs mb-5" role="group" aria-label="Kind of provider">
         {TYPES.map((option) => (
           <button
             key={option.value}
             type="button"
             aria-pressed={type === option.value}
             onClick={() => setType(option.value)}
-            className={`${type === option.value ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+            className="tab"
           >
             {option.label}
           </button>
         ))}
       </div>
       {!plans && !error && <LoadingBlock label="Loading plans…" />}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         {plans
           ?.filter((plan) => plan.workspaceType === type)
           .map((plan) => (
@@ -108,9 +105,9 @@ function PlanForm({ plan, onSaved }: { plan: SubscriptionPlan; onSaved: (plan: S
   const id = (field: string) => `${plan.id}-${field}`;
   return (
     <form onSubmit={save} aria-label={`${plan.name} plan`} className="surface-card flex flex-col gap-4 p-5">
-      <h2 className="font-bold text-ink-950">{plan.name.charAt(0) + plan.name.slice(1).toLowerCase()}</h2>
+      <h2 className="card-title">{plan.name.charAt(0) + plan.name.slice(1).toLowerCase()}</h2>
       {plan.isDefault ? (
-        <p className="text-sm text-ink-500">Always free. Providers start here and return here when a paid plan ends.</p>
+        <p className="text-sm text-ink-600">Always free. Providers start here and return here when a paid plan ends.</p>
       ) : (
         <div>
           <label htmlFor={id('price')} className="label">Price per month ({plan.currency})</label>
@@ -125,14 +122,14 @@ function PlanForm({ plan, onSaved }: { plan: SubscriptionPlan; onSaved: (plan: S
           </div>
         ))}
       </div>
-      <p className="text-xs text-ink-500">Leave a limit empty for no limit.</p>
+      <p className="text-sm text-ink-600">Leave a limit empty for no limit.</p>
       {!plan.isDefault && (
-        <label className="flex items-center gap-2 text-sm text-ink-700">
+        <label className="flex min-h-11 items-center gap-2 text-sm text-ink-700">
           <input type="checkbox" checked={offered} onChange={(event) => setOffered(event.target.checked)} />
           Providers can choose this plan
         </label>
       )}
-      <button type="submit" disabled={saving} className="btn-primary mt-auto">{saving ? 'Saving…' : 'Save'}</button>
+      <button type="submit" disabled={saving} className="btn-primary mt-auto">{saving ? 'Saving…' : `Save ${plan.name.toLowerCase()} plan`}</button>
       {result && <p role={result.ok ? 'status' : 'alert'} className={`text-sm ${result.ok ? 'text-success-600' : 'text-danger-600'}`}>{result.text}</p>}
     </form>
   );

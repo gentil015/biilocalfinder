@@ -1,15 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  BadgeCheck,
-  Building2,
-  Search,
-  ShieldCheck,
-  ShieldOff,
-  UserRound,
-  Users,
-} from 'lucide-react';
+import { BadgeCheck, Building2, Search, ShieldCheck, ShieldOff, UserRound, Users } from 'lucide-react';
 import {
   adminApi,
   type AdminBadge,
@@ -153,9 +145,8 @@ export default function AdminVerificationBadgesPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Trust"
-        title="Verification management"
-        description="Grant or revoke the admin-granted verification badge for a user or provider. This badge is separate from identity and email verification — changing it never alters those checks."
+        title="Admin badges"
+        description="Give or remove the admin badge. This does not change identity, email or phone checks."
       />
 
       {error && (
@@ -181,7 +172,7 @@ export default function AdminVerificationBadgesPage() {
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search name, email, phone, or business name"
-            className="w-full pl-9"
+            className="w-full !pl-10"
           />
         </label>
       </Panel>
@@ -366,7 +357,7 @@ function UserBadgeRow({
                   mode: 'grant',
                 })
               }
-              className="btn-primary btn-sm"
+              className="btn-secondary btn-sm"
             >
               Grant user badge
             </button>
@@ -375,7 +366,7 @@ function UserBadgeRow({
       </div>
 
       {user.providers.length > 0 && (
-        <ul className="mt-3 space-y-2 border-t border-ink-100 pt-3">
+        <ul className="mt-3 space-y-2 border-t border-ink-200 pt-3">
           {user.providers.map((provider) => (
             <li
               key={provider.id}
@@ -426,7 +417,7 @@ function UserBadgeRow({
                         mode: 'grant',
                       })
                     }
-                    className="btn-primary btn-sm"
+                    className="btn-secondary btn-sm"
                   >
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     Grant

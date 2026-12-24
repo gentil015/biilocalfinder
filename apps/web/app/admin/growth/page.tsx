@@ -1,69 +1,100 @@
 'use client';
-import { useEffect, useState } from 'react';
+
+import { useCallback, useEffect, useState } from 'react';
 import { API_URL } from '@/lib/api';
+import { ErrorState, LoadingBlock, PageHeader, Panel, StatCard } from '@/components/ui/page';
+
+interface CountRow {
+  name?: string;
+  countryCode?: string | null;
+  _count?: { _all?: number };
+}
+
+interface GrowthSummary {
+  total?: number;
+  byName?: CountRow[];
+  byCountry?: CountRow[];
+}
+
+const LAUNCH_STEPS = [
+  'Choose a city where people joined the waiting list.',
+  'Keep the region on “waitlist” while you collect providers.',
+  'Get 5 to 10 verified providers for one service in that city.',
+  'Ask a developer to set the region to “live” and release it.',
+  'Watch the numbers on this page for the first weeks.',
+];
 
 export default function AdminGrowthPage() {
-  const [data, setData] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const [data, setData] = useState<GrowthSummary | null>(null);
+  const [error, setError] = useState(false);
+
+  const load = useCallback(async () => {
+    setError(false);
+    try {
+      const response = await fetch(`${API_URL}/api/analytics-events/admin/summary?days=30`, { credentials: 'include' });
+      if (!response.ok) throw new Error(String(response.status));
+      setData(await response.json());
+    } catch {
+      setError(true);
+    }
+  }, []);
+
   useEffect(() => {
-    let cancelled = false;
-    setError(null);
-    (async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/analytics-events/admin/summary?days=30`, { credentials: 'include' });
-        if (!res.ok) throw new Error(`Failed (${res.status})`);
-        const json = await res.json();
-        if (!cancelled) setData(json);
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Failed');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
+    void load();
+  }, [load]);
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink-950">Growth / Global Expansion</h1>
-        <p className="text-sm text-ink-500">Analytics events summary. Feature flags are env-controlled (default off in production).</p>
-      </div>
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <p>{error}</p>
-          <button
-            type="button"
-            onClick={() => setReloadKey((key) => key + 1)}
-            className="btn-secondary btn-sm mt-2"
-          >
-            Try again
-          </button>
-        </div>
+    <main className="page-workspace py-6 md:py-8">
+      <PageHeader title="Growth" description="What visitors did in the last 30 days, and where they came from." />
+      {error && <ErrorState title="We could not load the numbers" onRetry={() => void load()} />}
+      {!data && !error && <LoadingBlock label="Loading growth numbers…" />}
+      {data && (
+        <>
+          <section className="stat-strip" aria-label="Last 30 days">
+            <StatCard label="Recorded actions" value={(data.total ?? 0).toLocaleString()} />
+            <StatCard label="Live region" value="Rwanda" sub="Other countries join a waiting list" />
+          </section>
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <CountList title="Actions" rows={(data.byName ?? []).map((row) => [humanise(row.name ?? 'Unknown'), row._count?._all ?? 0])} empty="No actions recorded yet." />
+            <CountList title="Countries" rows={(data.byCountry ?? []).map((row) => [row.countryCode || 'Unknown', row._count?._all ?? 0])} empty="No country recorded yet." />
+          </div>
+        </>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs text-ink-400">Events (30d)</div><div className="mt-2 text-3xl font-bold">{data?.total ?? '—'}</div></div>
-        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs text-ink-400">Live region</div><div className="mt-2 text-3xl font-bold">RW</div><p className="mt-1 text-xs text-ink-500">Others waitlist via LaunchRegion config</p></div>
-        <div className="rounded-2xl border border-ink-200 bg-white p-5"><div className="text-xs text-ink-400">Flags (env)</div><div className="mt-2 text-sm text-ink-700">FEATURE_GLOBAL_REGISTRATION<br/>FEATURE_NEARBY_DISCOVERY<br/>FEATURE_GLOBAL_LANDING<br/>FEATURE_REFERRALS</div></div>
-      </div>
-      <div className="rounded-2xl border border-ink-200 bg-white p-5">
-        <h2 className="font-semibold">Events by name</h2>
-        <div className="mt-3 space-y-2 text-sm">{(data?.byName||[]).map((r:any)=><div key={r.name} className="flex justify-between border-b border-ink-100 py-1"><span>{r.name}</span><span className="font-medium">{r._count?._all ?? 0}</span></div>)}{(!data?.byName?.length) && <p className="text-ink-400">No events yet.</p>}</div>
-      </div>
-      <div className="rounded-2xl border border-ink-200 bg-white p-5">
-        <h2 className="font-semibold">Events by country</h2>
-        <div className="mt-3 space-y-2 text-sm">{(data?.byCountry||[]).map((r:any,i:number)=><div key={i} className="flex justify-between border-b border-ink-100 py-1"><span>{r.countryCode || 'Unknown'}</span><span className="font-medium">{r._count?._all ?? 0}</span></div>)}{(!data?.byCountry?.length) && <p className="text-ink-400">No country data yet.</p>}</div>
-      </div>
-      <div className="rounded-2xl border border-ink-200 bg-white p-5">
-        <h2 className="font-semibold">Seed a City (manual playbook)</h2>
-        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-700">
-          <li>Pick a target city/country (waitlist demand + referrals).</li>
-          <li>Set LaunchRegion status to <code>waitlist</code> (default) while collecting providers.</li>
-          <li>Onboard 5-10 verified providers in the same category/city.</li>
-          <li>Flip region to <code>live</code> in <code>apps/api/src/common/launch-regions.ts</code> and deploy.</li>
-          <li>Enable flags as needed; monitor analytics/waitlist conversion.</li>
+      <Panel title="Opening a new city" className="mt-5">
+        <ol className="max-w-prose list-decimal space-y-2 pl-5 text-md text-ink-700">
+          {LAUNCH_STEPS.map((step) => <li key={step}>{step}</li>)}
         </ol>
-      </div>
-    </div>
+      </Panel>
+    </main>
+  );
+}
+
+function humanise(name: string) {
+  const text = name.replace(/[_.]/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function CountList({ title, rows, empty }: { title: string; rows: [string, number][]; empty: string }) {
+  const most = Math.max(1, ...rows.map(([, count]) => count));
+  return (
+    <Panel title={title}>
+      {rows.length === 0 ? (
+        <p className="text-md text-ink-600">{empty}</p>
+      ) : (
+        <ul className="space-y-4">
+          {rows.map(([label, count], index) => (
+            <li key={`${label}-${index}`}>
+              <span className="flex justify-between gap-4 text-md">
+                <span className="wrap-anywhere text-ink-700">{label}</span>
+                <span className="tabular font-semibold text-ink-950">{count.toLocaleString()}</span>
+              </span>
+              <span className="mt-1.5 block h-2 rounded-sm bg-ink-100" aria-hidden="true">
+                <span className="block h-full rounded-sm bg-brand-700" style={{ width: `${(count / most) * 100}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }

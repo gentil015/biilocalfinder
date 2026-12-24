@@ -11,8 +11,8 @@ import { BackButton } from '@/components/back-button';
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap justify-between gap-2 border-b border-ink-100 py-2.5 last:border-0">
-      <dt className="text-sm text-ink-500">{label}</dt>
+    <div className="flex flex-wrap justify-between gap-2 border-b border-ink-200 py-2.5 last:border-0">
+      <dt className="text-sm text-ink-600">{label}</dt>
       <dd className="text-sm font-medium text-ink-900">{value ?? '—'}</dd>
     </div>
   );
@@ -72,8 +72,8 @@ export default function AdminProviderApplicationReviewPage() {
   if (!application) {
     return (
       <main className="page-workspace py-6 md:py-8">
-        <PageHeader eyebrow="Admin" title="Application not found" />
-        <p className="text-sm text-ink-500">{error ?? 'It may have been deleted.'}</p>
+        <PageHeader title="Application not found" />
+        <p className="text-sm text-ink-600">{error ?? 'It may have been deleted.'}</p>
         <Link href="/admin/provider-applications" className="btn-secondary btn-sm mt-4">
           Back to applications
         </Link>
@@ -86,10 +86,9 @@ export default function AdminProviderApplicationReviewPage() {
 
   return (
     <main className="page-workspace py-6 md:py-8">
-      <BackButton variant="icon" label="Back to applications" fallbackHref="/admin/provider-applications" className="mb-4" />
+      <BackButton variant="link" label="Back to applications" fallbackHref="/admin/provider-applications" className="mb-3" />
 
       <PageHeader
-        eyebrow="Admin · Provider application"
         title={application.businessName}
         description="Approving turns this applicant's existing client account into a provider account."
         actions={<StatusBadge status={application.status} />}
@@ -103,14 +102,14 @@ export default function AdminProviderApplicationReviewPage() {
               <Row label="Email" value={user.email} />
               <Row label="Phone on account" value={user.phone} />
               <Row label="Email verified" value={user.emailVerified ? 'Yes' : 'No'} />
-              <Row label="Account created" value={user.createdAt ? new Date(user.createdAt).toLocaleDateString() : null} />
+              <Row label="Account created" value={user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null} />
             </dl>
           </Panel>
 
           <Panel title="What they applied with">
             <dl>
               <Row label="Business name" value={application.businessName} />
-              <Row label="Provider type" value={<span className="uppercase">{application.providerType}</span>} />
+              <Row label="Provider type" value={<span className="capitalize">{application.providerType.toLowerCase()}</span>} />
               <Row label="Phone" value={application.phone} />
               <Row label="Years of experience" value={application.yearsOfExperience} />
               <Row label="Registration number" value={application.registrationNumber} />
@@ -134,9 +133,9 @@ export default function AdminProviderApplicationReviewPage() {
             </dl>
 
             {application.description && (
-              <div className="mt-4 border-t border-ink-100 pt-4">
+              <div className="mt-4 border-t border-ink-200 pt-4">
                 <p className="label">Description</p>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-700">
+                <p className="whitespace-pre-wrap text-sm text-ink-700">
                   {application.description}
                 </p>
               </div>
@@ -147,7 +146,7 @@ export default function AdminProviderApplicationReviewPage() {
             <Panel title={`Services offered (${application.categories.length})`}>
               <div className="flex flex-wrap gap-2">
                 {application.categories.map((c: string) => (
-                  <span key={c} className="rounded-full bg-ink-100 px-3 py-1 text-xs font-medium text-ink-700">
+                  <span key={c} className="rounded-full bg-ink-100 px-3 py-1 text-sm font-medium text-ink-700">
                     {c.replace(/-/g, ' ')}
                   </span>
                 ))}
@@ -160,7 +159,7 @@ export default function AdminProviderApplicationReviewPage() {
               <div className="space-y-4">
                 <div className="field">
                   <label htmlFor="note" className="label">
-                    Note for the approval <span className="font-normal text-ink-400">(optional)</span>
+                    Note for the approval <span className="font-normal text-ink-500">(optional)</span>
                   </label>
                   <textarea
                     id="note"
@@ -174,7 +173,7 @@ export default function AdminProviderApplicationReviewPage() {
 
                 <div className="field">
                   <label htmlFor="reason" className="label">
-                    Reason for rejection <span className="font-normal text-ink-400">(required to reject)</span>
+                    Reason for rejection <span className="font-normal text-ink-500">(required to reject)</span>
                   </label>
                   <textarea
                     id="reason"
@@ -224,8 +223,8 @@ export default function AdminProviderApplicationReviewPage() {
               <li className="flex gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <span>
-                  Flips <code className="text-xs">role</code> to <strong>PROVIDER</strong> on{' '}
-                  <code className="text-xs">{user.email}</code> — no new login is created.
+                  Flips <code className="text-sm">role</code> to <strong>PROVIDER</strong> on{' '}
+                  <code className="text-sm">{user.email}</code> — no new login is created.
                 </span>
               </li>
               <li className="flex gap-2.5">
@@ -245,7 +244,7 @@ export default function AdminProviderApplicationReviewPage() {
             <Panel title="Decision on record">
               <dl>
                 <Row label="Status" value={<StatusBadge status={application.status} />} />
-                <Row label="Reviewed" value={application.reviewedAt ? new Date(application.reviewedAt).toLocaleString() : null} />
+                <Row label="Reviewed" value={application.reviewedAt ? new Date(application.reviewedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null} />
                 <Row
                   label="Reviewer"
                   value={

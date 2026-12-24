@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MessageSquareWarning, Paperclip, MessagesSquare, Timer, ArrowRight, AlertCircle } from 'lucide-react';
+import { MessageSquareWarning, ArrowRight } from 'lucide-react';
 import { adminDisputesApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
-import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 
 const STATUSES = ['OPEN', 'RESPONDED', 'UNDER_REVIEW', 'RESOLVED', 'REJECTED'];
 
@@ -19,7 +19,8 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 function statusLabel(status: string) {
-  return status.replace(/_/g, ' ').toLowerCase();
+  const text = status.replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function ageInDays(iso: string) {
@@ -27,7 +28,7 @@ function ageInDays(iso: string) {
 }
 
 export default function AdminDisputesPage() {
-  const [status, setStatus] = useState('UNDER_REVIEW');
+  const [status, setStatus] = useState('OPEN');
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -51,78 +52,35 @@ export default function AdminDisputesPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Moderation"
         title="Disputes"
-        description="Structured problem reports between clients and providers. Oldest first — the queue is worked in the order it arrived."
+        description="Oldest first. Read both sides, then decide."
       />
 
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter disputes by status">
+      <div className="tabs mb-5" role="group" aria-label="Filter disputes by status">
         {STATUSES.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setStatus(s)}
             aria-pressed={status === s}
-            className={`chip-interactive ${status === s ? 'chip-active' : ''}`}
+            className="tab"
           >
             {statusLabel(s)}
           </button>
         ))}
       </div>
 
-      {!loading && items.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            icon={MessageSquareWarning}
-            label="In queue"
-            tone={status === 'UNDER_REVIEW' ? 'brand' : 'neutral'}
-            value={String(data?.total ?? items.length)}
-            sub={statusLabel(status)}
-          />
-          <StatCard
-            icon={MessagesSquare}
-            label="With messages"
-            value={String(items.filter((d) => d._count.messages > 0).length)}
-            sub="On this page"
-          />
-          <StatCard
-            icon={Paperclip}
-            label="With evidence"
-            value={String(items.filter((d) => d._count.evidence > 0).length)}
-            sub="On this page"
-          />
-          <StatCard
-            icon={Timer}
-            label="Oldest"
-            tone={oldestDays > 3 ? 'warning' : 'neutral'}
-            value={`${oldestDays}d`}
-            sub="Waiting"
-          />
-        </div>
-      )}
 
       {loading && <LoadingBlock label="Loading disputes…" />}
 
       {!loading && loadError && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p>Could not load disputes. Check your connection and try again.</p>
-            <button
-              type="button"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="btn-secondary btn-sm mt-2"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <ErrorState title="Could not load disputes. Check your connection and try again." onRetry={() => setReloadKey((key) => key + 1)} />
       )}
 
       {!loading && !loadError && items.length === 0 && (
         <EmptyState
           icon={MessageSquareWarning}
-          title={`Nothing ${statusLabel(status)}`}
+          title={`Nothing ${statusLabel(status).toLowerCase()}`}
           body="No disputes are sitting in this state. Try another status above."
         />
       )}
@@ -130,7 +88,7 @@ export default function AdminDisputesPage() {
       {!loading && items.length > 0 && (
         <Panel bodyClassName="p-0">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
                   <th scope="col">Dispute</th>
@@ -152,37 +110,37 @@ export default function AdminDisputesPage() {
               <tbody>
                 {items.map((d: any) => (
                   <tr key={d.id}>
-                    <td className="max-w-[20rem]">
+                    <td className="max-w-[20rem] is-primary">
                       <Link href={`/admin/disputes/${d.id}`} className="group block min-w-0">
                         <p className="truncate text-sm font-semibold text-ink-950 group-hover:text-brand-700">
                           {d.reason}
                         </p>
-                        <p className="mt-1 text-xs text-ink-500">
+                        <p className="mt-1 text-sm text-ink-600">
                           {CATEGORY_LABEL[d.category] ?? d.category.replace(/_/g, ' ').toLowerCase()}
                         </p>
                       </Link>
                     </td>
-                    <td className="text-xs text-ink-600">
+                    <td data-label="Parties" className="text-sm text-ink-600">
                       <span className="block truncate">
                         {d.raisedBy.firstName} {d.raisedBy.lastName}
                       </span>
-                      <span className="block truncate text-ink-400">vs {d.respondent.firstName} {d.respondent.lastName}</span>
+                      <span className="block truncate text-ink-500">vs {d.respondent.firstName} {d.respondent.lastName}</span>
                     </td>
-                    <td>
-                      <span className="block text-xs tabular text-ink-500">#{d.booking.id.slice(0, 8)}</span>
+                    <td data-label="Booking">
+                      <span className="block text-sm tabular text-ink-600">#{d.booking.id.slice(0, 8)}</span>
                       <StatusBadge status={d.booking.status} />
                     </td>
-                    <td className="text-right">
+                    <td data-label="Activity" className="text-right">
                       <span className="block text-sm font-semibold tabular text-ink-900">
                         {d._count.messages}
-                        <span className="ml-1 text-2xs font-medium text-ink-400">msg</span>
+                        <span className="ml-1 text-xs font-medium text-ink-500">msg</span>
                       </span>
-                      <span className="block text-xs tabular text-ink-500">{d._count.evidence} evidence</span>
+                      <span className="block text-sm tabular text-ink-600">{d._count.evidence} evidence</span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <StatusBadge status={d.status} />
                     </td>
-                    <td className="text-right">
+                    <td className="text-right is-actions">
                       <Link
                         href={`/admin/disputes/${d.id}`}
                         className="btn-secondary btn-sm"

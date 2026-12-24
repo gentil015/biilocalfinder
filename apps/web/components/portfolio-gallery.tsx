@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Film, Images } from 'lucide-react';
-import { EmptyState } from '@/components/ui/page';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { useI18n } from '@/components/locale-provider';
+import { Sheet } from '@/components/ui/sheet';
 
 interface PortfolioImage {
   id: string;
@@ -19,149 +20,127 @@ interface PortfolioProject {
   images: PortfolioImage[];
 }
 
-// Groups a project's images into: ordinary tiles, and before/after pairs
-// (matched by beforeAfterGroup) rendered as a single side-by-side tile.
-function groupMedia(images: PortfolioImage[]) {
-  const pairs = new Map<string, { before?: PortfolioImage; after?: PortfolioImage }>();
-  const singles: PortfolioImage[] = [];
+type Item = PortfolioImage & { title: string };
 
-  for (const img of images) {
-    if (img.beforeAfterGroup && img.beforeAfterRole) {
-      const entry = pairs.get(img.beforeAfterGroup) ?? {};
-      entry[img.beforeAfterRole === 'BEFORE' ? 'before' : 'after'] = img;
-      pairs.set(img.beforeAfterGroup, entry);
-    } else {
-      singles.push(img);
-    }
-  }
+const FIRST = 5;
 
-  return { pairs: [...pairs.values()].filter((p) => p.before && p.after), singles };
+/** Before and after belong side by side, wherever they were uploaded. */
+function inOrder(project: PortfolioProject): Item[] {
+  const rank = (image: PortfolioImage) => (image.beforeAfterRole === 'BEFORE' ? 0 : 1);
+  const images = [...(project.images ?? [])];
+  const grouped = images
+    .filter((image) => image.beforeAfterGroup && image.beforeAfterRole)
+    .sort((a, b) => a.beforeAfterGroup!.localeCompare(b.beforeAfterGroup!) || rank(a) - rank(b));
+  const singles = images.filter((image) => !(image.beforeAfterGroup && image.beforeAfterRole));
+  return [...grouped, ...singles].map((image) => ({ ...image, title: project.title }));
 }
 
+/** The provider's work: one large picture, the rest beside it, all of them openable. */
 export function PortfolioGallery({ projects }: { projects: PortfolioProject[] }) {
-  const [serviceFilter, setServiceFilter] = useState<string | null>(null);
+  const { translateMessage: tr } = useI18n();
+  const [service, setService] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<number | null>(null);
 
-  const services = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of projects) if (p.service) map.set(p.service.id, p.service.name);
-    return [...map.entries()];
-  }, [projects]);
+  const services = useMemo(
+    () => [...new Map(projects.filter((p) => p.service).map((p) => [p.service!.id, p.service!.name])).entries()],
+    [projects],
+  );
+  const items = useMemo(
+    () => (service ? projects.filter((p) => p.service?.id === service) : projects).flatMap(inOrder),
+    [projects, service],
+  );
+  const shown = all ? items : items.slice(0, FIRST);
+  const current = open === null ? null : items[open];
 
-  const visibleProjects = serviceFilter ? projects.filter((p) => p.service?.id === serviceFilter) : projects;
-  const hasAnyMedia = visibleProjects.some((p) => p.images?.length);
-  const hasVideo = visibleProjects.some((p) => p.images?.some((img) => img.mediaType === 'VIDEO'));
-  const visibleCount = visibleProjects.reduce((total, p) => total + (p.images?.length ?? 0), 0);
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') setOpen((i) => (i === null ? i : (i + 1) % items.length));
+      if (event.key === 'ArrowLeft') setOpen((i) => (i === null ? i : (i - 1 + items.length) % items.length));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, items.length]);
+
+  const role = (item: Item) => (item.beforeAfterRole ? tr(item.beforeAfterRole === 'BEFORE' ? 'Before' : 'After') : null);
 
   return (
     <div>
-      {services.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Filter portfolio by service">
-          <button
-            type="button"
-            onClick={() => setServiceFilter(null)}
-            aria-pressed={serviceFilter === null}
-            className={`chip-interactive ${serviceFilter === null ? 'chip-active' : ''}`}
-          >
-            All
-          </button>
-          {services.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setServiceFilter(id)}
-              aria-pressed={serviceFilter === id}
-              className={`chip-interactive ${serviceFilter === id ? 'chip-active' : ''}`}
-            >
+      {services.length > 1 && (
+        <div className="scroll-x mb-3 flex gap-2" role="group" aria-label={tr('Show photos of')}>
+          {[[null, tr('All')] as const, ...services].map(([id, name]) => (
+            <button key={id ?? 'all'} type="button" onClick={() => setService(id)} aria-pressed={service === id} className={`chip-interactive shrink-0 ${service === id ? 'chip-active' : ''}`}>
               {name}
             </button>
           ))}
-          {hasAnyMedia && (
-            <span className="tabular ml-auto text-xs font-medium text-ink-400">
-              {visibleCount} {visibleCount === 1 ? 'item' : 'items'}
-            </span>
-          )}
         </div>
       )}
 
-      {hasAnyMedia ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-          {visibleProjects.flatMap((project) => {
-            const { pairs, singles } = groupMedia(project.images ?? []);
-            return [
-              ...pairs.map((pair, i) => (
-                <div
-                  key={`${project.id}-pair-${i}`}
-                  className="col-span-2 grid aspect-square grid-cols-2 overflow-hidden rounded-xl bg-ink-100 ring-1 ring-inset ring-ink-200 sm:col-span-1"
-                >
-                  <div className="relative min-w-0 border-r border-ink-950/10">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={pair.before!.url}
-                      alt={`${project.title} before`}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                    <span className="absolute left-1.5 top-1.5 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold text-white">
-                      Before
-                    </span>
-                  </div>
-                  <div className="relative min-w-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={pair.after!.url}
-                      alt={`${project.title} after`}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                    <span className="absolute left-1.5 top-1.5 rounded bg-home-night/70 px-1.5 py-0.5 text-2xs font-bold text-white">
-                      After
-                    </span>
-                  </div>
-                </div>
-              )),
-              ...singles.map((img) =>
-                img.mediaType === 'VIDEO' ? (
-                  <div
-                    key={img.id}
-                    className="relative col-span-2 aspect-video overflow-hidden rounded-xl bg-home-night ring-1 ring-inset ring-ink-200 sm:col-span-1 sm:aspect-square"
-                  >
-                    <video
-                      src={img.url}
-                      className="h-full w-full object-contain"
-                      muted
-                      controls
-                      playsInline
-                      preload="metadata"
-                      aria-label={`${project.title} video`}
-                    />
-                    <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-home-night/70 p-1 text-white">
-                      <Film className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                  </div>
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={img.id}
-                    src={img.url}
-                    alt={project.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-square w-full rounded-xl bg-ink-100 object-cover ring-1 ring-inset ring-ink-200"
-                  />
-                ),
-              ),
-            ];
-          })}
-          {hasVideo && (
-            <p className="col-span-full mt-1 text-2xs leading-relaxed text-ink-400">
-              Videos are submitted by the provider. AI-generated or borrowed clips are not allowed.
-            </p>
+      <ul className="grid grid-cols-2 gap-1.5 overflow-hidden rounded-2xl sm:grid-cols-4">
+        {shown.map((item, index) => (
+          <li key={item.id} className={index === 0 ? 'col-span-2 row-span-2' : ''}>
+            <button
+              type="button"
+              onClick={() => setOpen(index)}
+              aria-label={[tr('Open'), item.title, role(item)].filter(Boolean).join(': ')}
+              className={`relative block w-full overflow-hidden bg-ink-100 focus-visible:z-10 ${index === 0 ? 'aspect-[4/3] sm:aspect-auto sm:h-full' : 'aspect-square'}`}
+            >
+              {item.mediaType === 'VIDEO' ? (
+                <span className="flex h-full min-h-32 w-full items-center justify-center bg-home-night text-white">
+                  <Play className="h-8 w-8" aria-hidden="true" />
+                </span>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.url}
+                  alt=""
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={index === 0 ? 'high' : undefined}
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              )}
+              {role(item) && (
+                <span className="absolute bottom-2 left-2 rounded-md bg-home-night px-2 py-0.5 text-xs font-semibold text-white">{role(item)}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {!all && items.length > FIRST && (
+        <button type="button" onClick={() => setAll(true)} className="btn-secondary mt-3">
+          {tr('Show all photos')} ({items.length})
+        </button>
+      )}
+
+      {current && (
+        <Sheet
+          size="lg"
+          title={[current.title, role(current)].filter(Boolean).join(' · ')}
+          onClose={() => setOpen(null)}
+          footer={
+            items.length > 1 ? (
+              <div className="flex items-center justify-between">
+                <button type="button" onClick={() => setOpen((open! - 1 + items.length) % items.length)} className="btn-secondary" aria-label={tr('Previous photo')}>
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
+                <span className="tabular text-sm text-ink-600" role="status">{open! + 1} / {items.length}</span>
+                <button type="button" onClick={() => setOpen((open! + 1) % items.length)} className="btn-secondary" aria-label={tr('Next photo')}>
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+            ) : undefined
+          }
+        >
+          {current.mediaType === 'VIDEO' ? (
+            <video key={current.id} src={current.url} controls playsInline preload="metadata" aria-label={current.title} className="max-h-[65dvh] w-full bg-home-night" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={current.id} src={current.url} alt={current.title} className="mx-auto max-h-[65dvh] w-auto max-w-full object-contain" />
           )}
-        </div>
-      ) : (
-        <EmptyState icon={Images} title="No portfolio items yet." className="py-10" />
+        </Sheet>
       )}
     </div>
   );

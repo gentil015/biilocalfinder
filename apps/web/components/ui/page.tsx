@@ -121,10 +121,10 @@ export function EmptyState({
 }
 
 /** Something failed. Always names what, and always offers another try. */
-export function ErrorState({ title, body, onRetry }: { title: string; body?: string; onRetry?: () => void }) {
+export function ErrorState({ title, body, onRetry, className = '' }: { title: string; body?: string; onRetry?: () => void; className?: string }) {
   const { translateMessage: tr } = useI18n();
   return (
-    <div className="alert alert-error flex-col sm:flex-row sm:items-center" role="alert">
+    <div className={`alert alert-error flex-col sm:flex-row sm:items-center ${className}`} role="alert">
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{tr(title)}</p>
         {body && <p className="mt-0.5 text-sm">{tr(body)}</p>}

@@ -7,7 +7,7 @@ Rules live in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). If work stops, continue from
 
 - [x] Phase 1: audit
 - [x] Phase 2: foundation
-- [ ] Phase 3: landing, search, provider profile
+- [x] Phase 3: landing, search, provider profile
 - [ ] Phase 4: other client and provider screens
 - [ ] Phase 5: admin and final consistency check
 
@@ -30,9 +30,9 @@ Tick a route only after it has been redesigned and checked at 360, 768 and 1440p
 
 ### Phase 3
 
-- [ ] `/`
-- [ ] `/providers/[id]`
-- [ ] `/search`
+- [x] `/`
+- [x] `/providers/[id]`
+- [x] `/search`
 
 ### Phase 4
 
@@ -157,8 +157,8 @@ Tick a route only after it has been redesigned and checked at 360, 768 and 1440p
 - [x] `favorite-button.tsx`
 - [ ] `global-waitlist-form.tsx`
 - [ ] `google-auth-button.tsx`
-- [ ] `home/hero-search.tsx`
-- [ ] `home/marketplace-home.tsx`
+- [x] `home/hero-search.tsx`
+- [x] `home/marketplace-home.tsx`
 - [ ] `interest-section.tsx`
 - [ ] `jobs-tabs.tsx`
 - [x] `leaflet-map.tsx`
@@ -170,16 +170,16 @@ Tick a route only after it has been redesigned and checked at 360, 768 and 1440p
 - [x] `mobile-tab-bar.tsx`
 - [x] `notification-bell.tsx`
 - [ ] `onboarding-progress.tsx`
-- [ ] `portfolio-gallery.tsx`
+- [x] `portfolio-gallery.tsx`
 - [ ] `price-fields.tsx`
-- [ ] `pricing.tsx`
+- [x] `pricing.tsx`
 - [x] `provider-card-skeleton.tsx`
 - [x] `provider-card.tsx`
-- [ ] `provider-contact.tsx`
+- [x] `provider-contact.tsx`
 - [ ] `provider-getting-started.tsx`
-- [ ] `provider-location-map.tsx`
+- [x] `provider-location-map.tsx`
 - [ ] `provider-profile-nav.tsx`
-- [ ] `provider-profile-view.tsx`
+- [x] `provider-profile-view.tsx`
 - [x] `provider-shell.tsx`
 - [ ] `push-subscribe-button.tsx`
 - [ ] `pwa-install-prompt.tsx`
@@ -190,9 +190,9 @@ Tick a route only after it has been redesigned and checked at 360, 768 and 1440p
 - [ ] `require-provider.tsx`
 - [ ] `review-form.tsx`
 - [x] `save-search-button.tsx`
-- [ ] `search-results-map.tsx`
+- [x] `search-results-map.tsx`
 - [ ] `send-quote-form.tsx`
-- [ ] `serves-your-area-check.tsx`
+- [x] `serves-your-area-check.tsx`
 - [ ] `service-area-editor-map.tsx`
 - [ ] `service-form.tsx`
 - [ ] `sign-in-required.tsx`
@@ -217,4 +217,10 @@ Tick a route only after it has been redesigned and checked at 360, 768 and 1440p
 redone. Rebuilt: page frame, header, footer, workspace menu, login frame, sheet, dialogs, data table, status, provider card,
 job timeline, map pins, error pages. Prices now show in RWF for visitors. Login pages use the new frame.
 Checked: types, lint, production build; login, sign-up, not-found and provider home at 360 and 1440px.
-No library added. Not done yet: translations for the new texts (added at the end of each later phase).
+No library added. Not done yet: translations for the new texts (added together at the end, before the final check).
+
+**Phase 3, landing, search and provider profile.** Landing: service and place search, services as an index, how it works, what
+is and is not checked; services and providers now come in the first HTML. Search: one-tap filters, all filters in a sheet,
+list or map on phones (the map is only downloaded when opened), both on computers. Profile: photos first with a full-size
+viewer, prices as a list, request button always in reach. Fixed after review: small headings, tall cards, cut pattern,
+text over pattern, wrapping tablet header. Checked at 360, 768 and 1440px, including filters, map pins and the photo viewer.

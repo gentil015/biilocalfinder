@@ -186,6 +186,12 @@
     @apply bg-brand-700 text-white dark:text-home-night;
   }
 
+  /* Panels take focus so screen readers start there; the ring is for controls. */
+  [tabindex='-1']:focus-visible {
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
   :focus-visible {
     @apply outline-none ring-2 ring-brand-600 ring-offset-2 ring-offset-canvas;
   }
@@ -366,6 +372,22 @@
 
   .chip-active {
     @apply border-brand-700 bg-brand-50 text-brand-800 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-800;
+  }
+
+  /* One underlined row for switching between parts of a page. */
+  .tabs {
+    @apply scroll-x flex gap-1 border-b border-ink-200;
+  }
+
+  .tab {
+    @apply -mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-md font-medium text-ink-600
+      transition-colors duration-150 hover:text-ink-950;
+  }
+
+  .tab[aria-current='page'],
+  .tab[aria-pressed='true'],
+  .tab[aria-selected='true'] {
+    @apply border-brand-700 font-semibold text-ink-950;
   }
 
   .badge {

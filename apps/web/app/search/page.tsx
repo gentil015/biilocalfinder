@@ -3,20 +3,7 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Search,
-  SlidersHorizontal,
-  Map as MapIcon,
-  Bookmark,
-  LocateFixed,
-  X,
-  Star,
-  Sparkles,
-  MapPin,
-  BadgeCheck,
-  Zap,
-  Wrench,
-} from 'lucide-react';
+import { Bookmark, List, LocateFixed, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
 import {
   searchApi,
   searchAssistApi,
@@ -32,7 +19,9 @@ import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { SaveSearchButton } from '@/components/save-search-button';
 import { CompareTray, useCompareSelection } from '@/components/compare-tray';
 import { SearchResultsMap } from '@/components/search-results-map';
-import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { PlaceInput, ServiceInput } from '@/components/service-input';
+import { EmptyState, ErrorState } from '@/components/ui/page';
+import { Sheet } from '@/components/ui/sheet';
 import { useI18n } from '@/components/locale-provider';
 import { useCurrency } from '@/components/currency-provider';
 import type { MessageKey } from '@/lib/locales';
@@ -62,13 +51,13 @@ type SortOption =
   | 'most_experienced'
   | 'available_now';
 
-const SORTS: { value: SortOption; label: string; hint: string }[] = [
-  { value: 'recommended', label: 'Recommended', hint: 'Best overall match' },
-  { value: 'nearest', label: 'Nearest', hint: 'Closest to you' },
-  { value: 'highest_rated', label: 'Highest rated', hint: 'Top rated first' },
-  { value: 'lowest_price', label: 'Lowest price', hint: 'Cheapest first' },
-  { value: 'most_experienced', label: 'Most experienced', hint: 'Most years in trade' },
-  { value: 'available_now', label: 'Available now', hint: 'Free today' },
+const SORTS: { value: SortOption; label: string }[] = [
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'nearest', label: 'Nearest' },
+  { value: 'highest_rated', label: 'Highest rated' },
+  { value: 'lowest_price', label: 'Lowest price' },
+  { value: 'most_experienced', label: 'Most experienced' },
+  { value: 'available_now', label: 'Available now' },
 ];
 
 function hasAiCriteria(chips: SearchChip[]): boolean {
@@ -77,82 +66,49 @@ function hasAiCriteria(chips: SearchChip[]): boolean {
 
 type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;
 
-/** One parsed AI criterion. Display-only: everything it shows was validated
- *  against the real catalog server-side; budgets/ratings arrive pre-formatted
- *  as language-neutral strings, attribute chips carry the database's own
- *  attribute name, and only the urgency label itself is translated here. */
-function AiChip({ chip, t }: { chip: SearchChip; t: Translate }) {
-  const base =
-    'inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-surface px-2.5 py-1 text-xs font-semibold text-brand-800';
+/** One criterion the assistant understood. Values were checked against the real
+ *  catalogue on the server; only the labels are translated here. */
+function chipText(chip: SearchChip, t: Translate): string | null {
   switch (chip.key) {
     case 'service':
-      return (
-        <span className={base}>
-          <Wrench className="h-3 w-3 text-brand-600" aria-hidden="true" />
-          {t('aiSearch.chipService')}: {chip.value}
-        </span>
-      );
+      return `${t('aiSearch.chipService')}: ${chip.value}`;
     case 'provider':
-      return (
-        <span className={base}>
-          <Search className="h-3 w-3 text-brand-600" aria-hidden="true" />
-          {t('aiSearch.chipProvider')}: {chip.value}
-        </span>
-      );
+      return `${t('aiSearch.chipProvider')}: ${chip.value}`;
     case 'location':
-      return (
-        <span className={base} aria-label={t('aiSearch.chipLocation')}>
-          <MapPin className="h-3 w-3 text-brand-600" aria-hidden="true" />
-          {chip.value}
-        </span>
-      );
+      return `${t('aiSearch.chipLocation')}: ${chip.value}`;
     case 'urgency':
-      return (
-        <span className={base}>
-          <Zap className="h-3 w-3 text-brand-600" aria-hidden="true" />
-          {chip.value === 'urgent' ? t('aiSearch.urgencyUrgent') : t('aiSearch.urgencyNormal')}
-        </span>
-      );
+      return chip.value === 'urgent' ? t('aiSearch.urgencyUrgent') : t('aiSearch.urgencyNormal');
     case 'budget':
-      return (
-        <span className={base}>
-          {t('aiSearch.chipBudget')}: {chip.value}
-        </span>
-      );
+      return `${t('aiSearch.chipBudget')}: ${chip.value}`;
     case 'experience':
-      return (
-        <span className={base}>
-          {t('aiSearch.chipExperience')}: {chip.value}
-        </span>
-      );
+      return `${t('aiSearch.chipExperience')}: ${chip.value}`;
     case 'rating':
-      return (
-        <span className={base} aria-label={t('aiSearch.chipRating')}>
-          <Star className="h-3 w-3 fill-rating-400 text-rating-400" aria-hidden="true" />
-          {chip.value}
-        </span>
-      );
+      return `${t('aiSearch.chipRating')}: ${chip.value}`;
     case 'verified':
-      return (
-        <span className={base}>
-          <BadgeCheck className="h-3 w-3 text-brand-600" aria-hidden="true" />
-          {t('aiSearch.chipVerified')}
-        </span>
-      );
+      return t('aiSearch.chipVerified');
     case 'attribute':
-      return (
-        <span className={base}>
-          {chip.name}: {chip.value}
-        </span>
-      );
+      return `${chip.name}: ${chip.value}`;
     default:
       return null;
   }
 }
 
+/** The map costs data and memory, so it is only built where it is shown. */
+function useWideScreen() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return wide;
+}
+
 function SearchResults() {
   const searchParams = useSearchParams();
-  const { t, locale, translateMessage, displayCurrency } = useI18n();
+  const { t, locale, translateMessage: tr } = useI18n();
   const { formatMoney } = useCurrency();
   const compare = useCompareSelection();
   const urlQuery = searchParams.get('q') ?? '';
@@ -168,7 +124,10 @@ function SearchResults() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [availableNow, setAvailableNow] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [mapOpen, setMapOpen] = useState(false);
+  // On a phone the results are a list or a map; on a computer they are both.
+  const [view, setView] = useState<'list' | 'map'>('list');
+  const [pinned, setPinned] = useState<string | null>(null);
+  const wide = useWideScreen();
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationText, setLocationText] = useState(urlLocation);
   const [locationCenter, setLocationCenter] = useState<{ lat: number; lng: number; label: string } | null>(null);
@@ -176,7 +135,7 @@ function SearchResults() {
   const [radiusKm, setRadiusKm] = useState<number | undefined>(25);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const locationFieldId = useId();
+  const fieldId = useId();
 
   // AI natural-language search. `ai=1` in the URL (set by the homepage AI
   // toggle) kicks off a parse of the sentence in `q`; while it is pending no
@@ -251,19 +210,11 @@ function SearchResults() {
     if (searchParams.get('availableNow') === '1') setAvailableNow(true);
   }, [searchParams]);
 
-  const localizedSorts = SORTS.map((s) => ({
-    ...s,
-    label: translateMessage(s.label),
-    hint: translateMessage(s.hint),
-  }));
-
   const [items, setItems] = useState<ProviderSearchItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const filtersRef = useDialogA11y<HTMLDivElement>(filtersOpen, () => setFiltersOpen(false));
-  const mapRef = useDialogA11y<HTMLDivElement>(mapOpen, () => setMapOpen(false));
   // Tracks the last keyword the request effect actually saw, so only typing is
   // debounced — filter changes and first paint stay instant.
   const lastRequestedQuery = useRef(query);
@@ -395,7 +346,7 @@ function SearchResults() {
 
   function useMyLocation() {
     if (!navigator.geolocation) {
-      setLocationError("Your browser doesn't support location");
+      setLocationError('Your browser cannot share your location.');
       return;
     }
     setLocating(true);
@@ -410,7 +361,7 @@ function SearchResults() {
         setLocating(false);
       },
       () => {
-        setLocationError('Could not get your location');
+        setLocationError('We could not get your location. Allow it in your browser, or type a place.');
         setLocating(false);
       },
       { timeout: 8000 },
@@ -479,479 +430,324 @@ function SearchResults() {
     setQuery('');
   }
 
-  const FiltersPanel = (
-    <div className="space-y-7">
-      <div>
-        <h3 className="eyebrow-muted mb-3">Sort by</h3>
-        <div role="radiogroup" aria-label="Sort results" className="space-y-0.5">
-          {localizedSorts.map((s) => {
-            const active = sort === s.value;
-            return (
-              <button
-                key={s.value}
-                role="radio"
-                aria-checked={active}
-                onClick={() => setSort(s.value)}
-                className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${
-                  active
-                    ? 'bg-brand-50 font-bold text-brand-800'
-                    : 'font-medium text-ink-700 hover:bg-ink-50 hover:text-ink-950'
-                }`}
-              >
-                <span>{s.label}</span>
-                <span className={`text-2xs font-medium ${active ? 'text-brand-600' : 'text-ink-400'}`}>{s.hint}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+  function clearPlace() {
+    setLocationText('');
+    setLocationCenter(null);
+    setLocationLookup('idle');
+    setUserLocation(null);
+  }
 
-      <div className="section-divider" />
+  const money = (value: number) => formatMoney(value, filterBaseCurrency, { maximumFractionDigits: 0 });
+  const around = userLocation ? tr('your location') : locationCenter?.label;
+  const pinnedProvider = items.find((item) => item.id === pinned);
+  const toggles = [
+    { label: tr('Verified'), on: verifiedOnly, press: () => setVerifiedOnly(!verifiedOnly) },
+    { label: tr('Available today'), on: availableNow, press: () => setAvailableNow(!availableNow) },
+    { label: tr('Rated 4 or more'), on: minRating === 4, press: () => setMinRating(minRating === 4 ? undefined : 4) },
+    { label: `${tr('Under')} ${money(priceSteps[0])}`, on: maxPrice === priceSteps[0], press: () => setMaxPrice(maxPrice === priceSteps[0] ? undefined : priceSteps[0]) },
+  ];
 
-      <div>
-        <h3 className="eyebrow-muted mb-3">Location</h3>
-        <label htmlFor={locationFieldId} className="mb-1.5 block text-xs font-medium text-ink-600">
-          City or area
-        </label>
-        <div className="relative">
-          <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-600" aria-hidden="true" />
-          <input
-            id={locationFieldId}
-            type="text"
-            value={locationText}
-            onChange={(event) => setLocationText(event.target.value)}
-            placeholder="e.g. Kigali, Gasabo"
-            autoComplete="address-level2"
-            className="w-full rounded-xl border border-ink-200 bg-surface py-2.5 pl-9 pr-9 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-600/25"
-          />
-          {locationText && (
-            <button
-              type="button"
-              onClick={() => {
-                setLocationText('');
-                setLocationCenter(null);
-                setLocationLookup('idle');
-              }}
-              aria-label="Clear location"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <p className="mt-1.5 text-xs text-ink-500">
-          {locationLookup === 'pending'
-            ? `Looking up “${locationText}”…`
-            : locationLookup === 'idle' && locationCenter
-              ? `Around ${locationCenter.label}`
-              : 'Type a city, or share your location for exact distance.'}
-        </p>
-        {locationLookup === 'notfound' && (
-          <p className="error-text mt-1.5" role="alert">
-            We couldn’t find “{locationText}”. Try a city such as Kigali.
-          </p>
-        )}
-        {locationLookup === 'error' && (
-          <p className="error-text mt-1.5" role="alert">
-            We couldn’t look that up right now. Try again or use your location.
-          </p>
-        )}
-
-        <button
-          onClick={useMyLocation}
-          disabled={locating}
-          className={`btn btn-sm mt-3 w-full ${
-            userLocation
-              ? 'border border-success-100 bg-success-50 text-success-700'
-              : 'border border-ink-200 bg-surface text-ink-700 shadow-xs hover:bg-ink-50'
-          }`}
-        >
-          <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
-          {locating ? 'Locating…' : userLocation ? 'Using your location' : 'Use my location'}
-        </button>
-        {locationError && <p className="error-text" role="alert">{locationError}</p>}
-
-        {(userLocation || locationCenter) && (
-          <div className="mt-3">
-            <p className="mb-2 text-xs text-ink-500">Within</p>
-            <div className="flex flex-wrap gap-1.5">
-              {RADIUS_OPTIONS_KM.map((km) => (
-                <button
-                  key={km}
-                  onClick={() => setRadiusKm(radiusKm === km ? undefined : km)}
-                  aria-pressed={radiusKm === km}
-                  className={`chip-interactive ${radiusKm === km ? 'chip-active' : ''}`}
-                >
-                  {km} km
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="section-divider" />
-
-      <div>
-        <h3 className="eyebrow-muted mb-3">Minimum rating</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {[3, 4, 4.5].map((r) => (
-            <button
-              key={r}
-              onClick={() => setMinRating(minRating === r ? undefined : r)}
-              aria-pressed={minRating === r}
-              className={`chip-interactive ${minRating === r ? 'chip-active' : ''}`}
-            >
-              <Star className="h-3 w-3 fill-rating-400 text-rating-400" aria-hidden="true" />
-              {r}+
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="section-divider" />
-
-      <div>
-        <h3 className="eyebrow-muted mb-3">Starting price</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {priceSteps.map((price) => (
-            <button
-              key={price}
-              onClick={() => setMaxPrice(maxPrice === price ? undefined : price)}
-              aria-pressed={maxPrice === price}
-              className={`chip-interactive ${maxPrice === price ? 'chip-active' : ''}`}
-            >
-              {`Under ${formatMoney(price, filterBaseCurrency, { maximumFractionDigits: 0 })}`}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="section-divider" />
-
-      <div className="space-y-1">
-        <label className="check-row">
-          <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} />
-          <span>
-            Verified providers only
-            <span className="block text-xs text-ink-500">Identity-checked businesses</span>
-          </span>
-        </label>
-        <label className="check-row">
-          <input type="checkbox" checked={availableNow} onChange={(e) => setAvailableNow(e.target.checked)} />
-          <span>
-            Available today
-            <span className="block text-xs text-ink-500">Free in the next 24 hours</span>
-          </span>
-        </label>
-      </div>
-
-      {activeFilterCount > 0 && (
-        <button onClick={clearFilters} className="btn-link w-full justify-center text-xs">
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
-          Clear {activeFilterCount} filter{activeFilterCount === 1 ? '' : 's'}
-        </button>
-      )}
-    </div>
+  const sortSelect = (id: string) => (
+    <select id={id} value={sort} onChange={(e) => setSort(e.target.value as SortOption)} className="input">
+      {SORTS.map((option) => (
+        <option key={option.value} value={option.value}>
+          {tr(option.label)}
+        </option>
+      ))}
+    </select>
   );
 
   return (
-    <main className="page-shell py-6 md:py-8">
-      <div className="mb-5">
-        <h1 className="page-title">{translateMessage('Find a provider')}</h1>
-        {locationText && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-500">
-            {locationLookup === 'pending' && <span>Looking up “{locationText}”…</span>}
-            {locationLookup === 'notfound' && (
-              <span role="alert" className="text-danger-700">
-                We couldn’t find “{locationText}”. Try a city such as Kigali, or use your location.
-              </span>
-            )}
-            {locationLookup === 'error' && (
-              <span role="alert" className="text-danger-700">
-                We couldn’t look up that location right now. Use your location or try again.
-              </span>
-            )}
-            {locationLookup === 'idle' && locationCenter && (
-              <span>
-                Around <span className="font-bold text-ink-700">{locationCenter.label}</span>
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setLocationText('');
-                setLocationCenter(null);
-                setLocationLookup('idle');
-              }}
-              className="inline-flex items-center gap-1 font-semibold text-brand-700 underline-offset-2 hover:underline"
-            >
-              <X className="h-3 w-3" aria-hidden="true" /> Clear location
-            </button>
+    <main>
+      <div className={`border-b border-ink-200 bg-surface ${view === 'map' ? 'max-lg:hidden' : ''}`}>
+        <div className="page-shell py-5">
+          <h1 className="page-title">{tr('Find a provider')}</h1>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="relative">
+              <label htmlFor={`${fieldId}-q`} className="label">{tr('Service or name')}</label>
+              <ServiceInput id={`${fieldId}-q`} value={query} onChange={setQuery} placeholder={tr('e.g. plumber')} className="input !pr-12" />
+              {query && (
+                <button type="button" onClick={() => setQuery('')} aria-label={tr('Clear search')} className="icon-btn absolute bottom-0 right-0.5">
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <div>
+              <label htmlFor={`${fieldId}-place`} className="label">{tr('Where?')}</label>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  {userLocation ? (
+                    <div className="flex h-11 items-center justify-between rounded-lg border border-ink-300 bg-surface pl-3.5 text-md text-ink-900">
+                      {tr('Near your location')}
+                      <button type="button" onClick={clearPlace} aria-label={tr('Stop using my location')} className="icon-btn">
+                        <X className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <PlaceInput id={`${fieldId}-place`} value={locationText} onChange={setLocationText} />
+                  )}
+                </div>
+                {!userLocation && (
+                  <button type="button" onClick={useMyLocation} disabled={locating} aria-label={tr('Use my location')} title={tr('Use my location')} className="btn-secondary !px-3">
+                    <LocateFixed className={`h-5 w-5 ${locating ? 'animate-pulse' : ''}`} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-        )}
+          {(locationError || locationLookup === 'notfound' || locationLookup === 'error') && (
+            <p className="error-text mt-2" role="alert">
+              {tr(
+                locationError ??
+                  (locationLookup === 'notfound'
+                    ? 'We could not find that place. Try a town or district, such as Kigali.'
+                    : 'We could not look up that place. Try again, or use your location.'),
+              )}
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Search bar — the one control that has to work everywhere, so it sits
-          above the fold and stays above it while scrolling. */}
-      <div className="sticky top-14 z-30 sm:top-16 -mx-5 mb-5 border-b border-ink-200 bg-canvas px-5 py-3 sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:px-2 md:shadow-xs">
-        <div className="flex items-center gap-2">
-          <Search className="ml-1 h-4 w-4 shrink-0 text-brand-600 md:ml-3" aria-hidden="true" />
-          <input
-            className="bare-input min-w-0 flex-1 px-1 py-2 text-sm"
-            aria-label={translateMessage('Search for a service or provider')}
-            placeholder={translateMessage('Search for a service or provider…')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {query && (
-            <button onClick={() => setQuery('')} aria-label={translateMessage('Clear search')} className="icon-btn h-8 w-8">
-              <X className="h-4 w-4" />
-            </button>
-          )}
-          <div className="hidden shrink-0 items-center gap-2 md:flex">
-            <SaveSearchButton />
-            <Link href="/saved-searches" className="btn-secondary btn-sm">
-              <Bookmark className="h-4 w-4" aria-hidden="true" /> {translateMessage('Saved')}
-            </Link>
-          </div>
-          <button onClick={() => setFiltersOpen(true)} className="btn-secondary btn-sm shrink-0 md:hidden">
+      <div className="sticky top-14 z-30 border-b border-ink-200 bg-surface sm:top-16">
+        <div className="page-shell scroll-x flex gap-2 py-2">
+          <button type="button" onClick={() => setFiltersOpen(true)} className="btn-secondary shrink-0">
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            {translateMessage('Filters')}
+            {tr('Filters')}
             {activeFilterCount > 0 && <span className="count-pill">{activeFilterCount}</span>}
           </button>
+          {toggles.map((toggle) => (
+            <button key={toggle.label} type="button" onClick={toggle.press} aria-pressed={toggle.on} className={`chip-interactive shrink-0 ${toggle.on ? 'chip-active' : ''}`}>
+              {toggle.label}
+            </button>
+          ))}
+          <div className="ml-auto hidden shrink-0 gap-2 lg:flex">
+            <SaveSearchButton className="btn-ghost" />
+            <Link href="/saved-searches" className="btn-ghost">
+              <Bookmark className="h-5 w-5" aria-hidden="true" /> {tr('Saved searches')}
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* AI search panel — sits with the parsed criteria while they are in
-          effect, and always offers a way back to a plain search. */}
-      {(aiState === 'pending' || aiState === 'ready' || aiState === 'failed') && (
-        <div className="mb-4 rounded-xl border border-brand-200 bg-brand-50/60 p-4">
-          {aiState === 'pending' && (
-            <div className="flex items-center gap-2.5 text-sm font-semibold text-brand-800" aria-live="polite">
-              <Sparkles className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-              {t('aiSearch.thinking')}
-            </div>
-          )}
-
-          {aiState === 'ready' && aiParsed && (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-                  <p className="text-sm font-medium text-ink-800">
+      <div className="page-shell lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-6">
+        <section aria-label={tr('Results')} className={`min-w-0 py-5 ${view === 'map' ? 'hidden lg:block' : ''}`}>
+          {aiState !== 'off' && (
+            <div className="surface-panel mb-5 p-4" aria-live="polite">
+              {aiState === 'pending' && <p className="text-md font-semibold text-ink-900">{t('aiSearch.thinking')}</p>}
+              {aiState === 'failed' && <p className="text-md text-ink-800">{t('aiSearch.failed')}</p>}
+              {aiState === 'ready' && aiParsed && (
+                <>
+                  <p className="text-md text-ink-800">
                     {aiParsed.reply}
                     {aiParsed.skippedCount > 0 &&
-                      t(aiParsed.skippedCount === 1 ? 'aiSearch.skipped' : 'aiSearch.skippedPlural', {
-                        count: aiParsed.skippedCount,
-                      })}
+                      t(aiParsed.skippedCount === 1 ? 'aiSearch.skipped' : 'aiSearch.skippedPlural', { count: aiParsed.skippedCount })}
                   </p>
-                </div>
-                <button onClick={clearAi} aria-label={t('aiSearch.clear')} className="icon-btn h-7 w-7 shrink-0">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {aiParsed.chips.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {aiParsed.chips.map((chip, i) => (
-                    <AiChip key={`${chip.key}-${i}`} chip={chip} t={t} />
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-2 pl-6 text-xs text-ink-500">{t('aiSearch.noCriteria')}</p>
-              )}
-
-              <button onClick={clearAi} className="btn-link mt-3 text-xs">
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('aiSearch.clear')}
-              </button>
-            </>
-          )}
-
-          {aiState === 'failed' && (
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-                <p className="text-sm font-medium text-ink-800">{t('aiSearch.failed')}</p>
-              </div>
-              <button onClick={clearAi} className="btn-link shrink-0 text-xs">
-                {t('aiSearch.clear')}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr_360px]">
-        {/* Desktop filters (left) */}
-        <aside className="hidden lg:block">
-          <div className="surface-card sticky top-36 max-h-[calc(100vh-9rem)] overflow-y-auto p-5">
-            {FiltersPanel}
-          </div>
-        </aside>
-
-        {/* Results (center) */}
-        <section className="min-w-0">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-ink-500" aria-live="polite">
-              {loading ? (
-                <span className="font-medium text-ink-700">{translateMessage('Searching…')}</span>
-              ) : (
-                <>
-                  <span className="font-bold tabular text-ink-950">{total}</span>{' '}
-                  {total === 1 ? translateMessage('provider') : translateMessage('providers')} {translateMessage('found')}
+                  {aiParsed.chips.length > 0 ? (
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {aiParsed.chips.map((chip, i) => {
+                        const text = chipText(chip, t);
+                        return text && <li key={`${chip.key}-${i}`} className="chip">{text}</li>;
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-sm text-ink-600">{t('aiSearch.noCriteria')}</p>
+                  )}
                 </>
               )}
-            </p>
-            {/* Sort stays reachable from the results themselves — the left
-                panel's radios share this same state, so the two never drift. */}
-            <label className="flex shrink-0 items-center gap-2 text-xs text-ink-500">
-              <span className="hidden font-medium sm:inline">{translateMessage('Sort')}</span>
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortOption)}
-                aria-label={translateMessage('Sort results')}
-                className="rounded-lg border border-ink-200 bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-800 shadow-xs transition hover:border-ink-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-600/25"
-              >
-                {localizedSorts.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {!error && !loading && items.length > 0 && (
-            <p className="-mt-1 mb-4 text-xs leading-relaxed text-ink-500">
-              {translateMessage('Starting prices are a guide — request a booking to get an exact quote.')}
-            </p>
-          )}
-
-          {error && (
-            <div className="alert alert-error" role="alert">
-              <span className="flex-1">{translateMessage(error)}</span>
-              <button
-                type="button"
-                onClick={() => setReloadKey((key) => key + 1)}
-                className="shrink-0 rounded-lg border border-danger-200 bg-surface px-3 py-1.5 text-xs font-bold text-danger-700 transition hover:bg-danger-50"
-              >
-                {translateMessage('Try again')}
-              </button>
+              {aiState !== 'pending' && (
+                <button type="button" onClick={clearAi} className="btn-link mt-1">
+                  {t('aiSearch.clear')}
+                </button>
+              )}
             </div>
           )}
 
-          {!error && loading && (
-            <div className="space-y-3">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <ProviderCardSkeleton key={i} />
-              ))}
-            </div>
-          )}
-
-          {!error && !loading && items.length === 0 && (
-            <div className="empty-state">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-ink-100 text-ink-400">
-                <Search className="h-5 w-5" aria-hidden="true" />
+          {error ? (
+            <ErrorState title={error} body="Check your internet and try again." onRetry={() => setReloadKey((key) => key + 1)} />
+          ) : (
+            <>
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <p className="text-md text-ink-600" role="status">
+                  {loading ? (
+                    tr('Searching…')
+                  ) : (
+                    <>
+                      <span className="tabular font-semibold text-ink-950">{total}</span> {tr(total === 1 ? 'provider' : 'providers')}
+                      {around && !loading && ` · ${tr('near')} ${around}`}
+                    </>
+                  )}
+                </p>
+                <div className="hidden w-48 sm:block">
+                  <label htmlFor={`${fieldId}-sort`} className="sr-only">{tr('Sort by')}</label>
+                  {sortSelect(`${fieldId}-sort`)}
+                </div>
               </div>
-              <p className="mt-4 text-sm font-bold text-ink-900">{translateMessage('No providers match these filters')}</p>
-              <p className="mt-1.5 max-w-xs text-sm text-ink-500">
-                {translateMessage('Try widening your radius, or clear a filter. If no provider is nearby yet, invite one or join the waitlist.')}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2 justify-center">
-                {(activeFilterCount > 0 || query || aiState !== 'off') && <button onClick={clearAll} className="btn-secondary btn-sm">{translateMessage('Clear filters')}</button>}
-                <a href="/global" className="btn-secondary btn-sm">Invite a provider</a>
-                <a href="/global#waitlist" className="btn-primary btn-sm">Notify me</a>
-              </div>
-            </div>
-          )}
 
-          {!error && !loading && items.length > 0 && (
-            <div className="space-y-3">
-              {items.map((p) => (
-                <ProviderCard key={p.id} provider={p} compare={compare} />
-              ))}
-            </div>
+              {loading ? (
+                <div className="space-y-4">
+                  {[0, 1, 2, 3].map((i) => (
+                    <ProviderCardSkeleton key={i} />
+                  ))}
+                </div>
+              ) : items.length === 0 ? (
+                <EmptyState
+                  title={tr('No provider matches this search')}
+                  body={tr('Remove a filter or search a wider area. You can also post the job and let providers write to you.')}
+                  action={
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Link href="/requests/new" className="btn-primary">{tr('Post your job')}</Link>
+                      {(activeFilterCount > 0 || query || aiState !== 'off') && (
+                        <button type="button" onClick={clearAll} className="btn-secondary">{tr('Clear the search')}</button>
+                      )}
+                      <Link href="/global" className="btn-ghost">{tr('Invite a provider')}</Link>
+                    </div>
+                  }
+                />
+              ) : (
+                <>
+                  <ul className="space-y-4">
+                    {items.map((provider) => (
+                      <li key={provider.id}>
+                        <ProviderCard provider={provider} compare={compare} />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="meta-text mt-5">{tr('Prices are where each provider starts. Ask for a price to know the cost of your job.')}</p>
+                </>
+              )}
+            </>
           )}
         </section>
 
-        {/* Desktop map (right) */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-36 h-[520px] overflow-hidden rounded-xl border border-ink-200 shadow-xs">
-            <SearchResultsMap providers={items} userLocation={userLocation} height={520} />
-          </div>
-        </aside>
+        {(wide || view === 'map') && (
+          <aside
+            aria-label={tr('Map')}
+            className="relative -mx-4 h-[calc(100dvh-11.25rem-env(safe-area-inset-bottom))] sm:-mx-6 md:h-[calc(100dvh-7.75rem)] lg:sticky lg:top-[7.75rem] lg:mx-0 lg:my-5 lg:h-[calc(100dvh-9.5rem)]"
+          >
+            <div className="isolate h-full overflow-hidden border-ink-200 lg:rounded-2xl lg:border">
+              <SearchResultsMap providers={items} userLocation={userLocation} onSelect={setPinned} />
+            </div>
+            {pinnedProvider && (
+              <div className="absolute inset-x-3 bottom-3 z-10">
+                <ProviderCard provider={pinnedProvider} />
+                <button type="button" onClick={() => setPinned(null)} aria-label={tr('Close')} className="icon-btn absolute right-0.5 top-0.5 z-10">
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
 
-      {/* Mobile map button — sits above the mobile tab bar. */}
-      <button
-        onClick={() => setMapOpen(true)}
-        className="btn btn-md fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 border border-ink-200 bg-surface text-ink-900 shadow-xl hover:bg-ink-50 lg:hidden"
-      >
-        <MapIcon className="h-4 w-4" aria-hidden="true" /> Map
-      </button>
-
-      {/* Mobile filters bottom sheet */}
-      {filtersOpen && (
-        <div
-          className="fixed inset-0 z-40 flex items-end bg-home-forest/60 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Filters"
-          onClick={() => setFiltersOpen(false)}
+      {compare.ids.length === 0 && !(view === 'map' && pinnedProvider) && (
+        <button
+          type="button"
+          onClick={() => {
+            setView(view === 'map' ? 'list' : 'map');
+            window.scrollTo({ top: 0 });
+          }}
+          className="btn fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 bg-home-night text-white shadow-xl md:bottom-6 lg:hidden dark:border dark:border-ink-300"
         >
-          <div
-            ref={filtersRef}
-            tabIndex={-1}
-            className="animate-slide-up-sheet max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 outline-none"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-ink-200" />
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-ink-950">Filters</h2>
-              <button onClick={() => setFiltersOpen(false)} aria-label="Close filters" className="icon-btn">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {FiltersPanel}
-            <button onClick={() => setFiltersOpen(false)} className="btn-primary mt-6 w-full">
-              Show {loading ? '…' : `${total} result${total === 1 ? '' : 's'}`}
-            </button>
-          </div>
-        </div>
+          {view === 'map' ? <List className="h-5 w-5" aria-hidden="true" /> : <MapIcon className="h-5 w-5" aria-hidden="true" />}
+          {view === 'map' ? tr('Show list') : tr('Show map')}
+        </button>
       )}
 
-      {/* Mobile map bottom sheet */}
-      {mapOpen && (
-        <div
-          className="fixed inset-0 z-40 flex items-end bg-home-forest/60 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Map"
-          onClick={() => setMapOpen(false)}
-        >
-          <div
-            ref={mapRef}
-            tabIndex={-1}
-            className="animate-slide-up-sheet h-[80vh] w-full overflow-hidden rounded-t-2xl bg-surface p-4 outline-none"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-200" />
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-ink-950">Map</h2>
-              <button onClick={() => setMapOpen(false)} aria-label="Close map" className="icon-btn">
-                <X className="h-5 w-5" />
+      {filtersOpen && (
+        <Sheet
+          title={tr('Filters')}
+          onClose={() => setFiltersOpen(false)}
+          footer={
+            <div className="flex gap-2">
+              <button type="button" onClick={clearFilters} disabled={activeFilterCount === 0 && sort === 'recommended'} className="btn-secondary">
+                {tr('Clear')}
+              </button>
+              <button type="button" onClick={() => setFiltersOpen(false)} className="btn-primary flex-1">
+                {tr('Show results')} {!loading && !error && <span className="tabular">({total})</span>}
               </button>
             </div>
-            <div className="h-[calc(100%-3rem)] overflow-hidden rounded-xl border border-ink-200">
-              <SearchResultsMap providers={items} userLocation={userLocation} height="100%" />
+          }
+        >
+          <div className="space-y-6">
+            <div>
+              <label htmlFor={`${fieldId}-sort2`} className="label">{tr('Sort by')}</label>
+              {sortSelect(`${fieldId}-sort2`)}
+            </div>
+            <Choice
+              label={tr('Distance')}
+              hint={around ? `${tr('From')} ${around}` : tr('Type a place or share your location first.')}
+              options={RADIUS_OPTIONS_KM.map((km) => ({ value: km, label: `${km} km` }))}
+              value={radiusKm}
+              disabled={!around}
+              onChange={(value) => setRadiusKm(value ?? 25)}
+            />
+            <Choice label={tr('Rating')} options={[3, 4, 4.5].map((value) => ({ value, label: `${value}+` }))} value={minRating} onChange={setMinRating} />
+            <Choice
+              label={tr('Starting price')}
+              options={priceSteps.map((value) => ({ value, label: `${tr('Under')} ${money(value)}` }))}
+              value={maxPrice}
+              onChange={setMaxPrice}
+            />
+            <div className="border-t border-ink-200 pt-3">
+              <label className="check-row">
+                <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} />
+                <span>
+                  {tr('Verified providers only')}
+                  <span className="block text-sm text-ink-600">{tr('We checked their ID.')}</span>
+                </span>
+              </label>
+              <label className="check-row">
+                <input type="checkbox" checked={availableNow} onChange={(e) => setAvailableNow(e.target.checked)} />
+                <span>{tr('Available today')}</span>
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-ink-200 pt-5 lg:hidden">
+              <SaveSearchButton />
+              <Link href="/saved-searches" className="btn-ghost">{tr('Saved searches')}</Link>
             </div>
           </div>
-        </div>
+        </Sheet>
       )}
       <CompareTray compare={compare} />
     </main>
+  );
+}
+
+/** Pick one, or press it again to pick none. */
+function Choice({
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  hint?: string;
+  options: { value: number; label: string }[];
+  value: number | undefined;
+  onChange: (value: number | undefined) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="label">{label}</p>
+      {hint && <p className="-mt-1 mb-2 text-sm text-ink-600">{hint}</p>}
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            disabled={disabled}
+            aria-pressed={!disabled && value === option.value}
+            onClick={() => onChange(value === option.value ? undefined : option.value)}
+            className={`chip-interactive disabled:opacity-50 ${!disabled && value === option.value ? 'chip-active' : ''}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -963,24 +759,18 @@ export default function SearchPage() {
   );
 }
 
-/**
- * The page reads `useSearchParams`, so Next renders this fallback during the
- * static pass and on the server. Keep the H1 here as well as in the real page:
- * a crawler or screen reader that meets the loading state should still get the
- * page's topic instead of an empty document.
- */
+/** Shown until the address bar can be read. Keeps the heading for readers and
+ *  search engines. */
 function SearchPageFallback() {
+  const { translateMessage: tr } = useI18n();
   return (
-    <main className="page-shell py-6 md:py-8">
-      <div className="mb-5">
-        <p className="eyebrow">Marketplace</p>
-        <h1 className="page-title mt-1.5">Find a provider</h1>
-      </div>
-      <div className="skeleton h-12 w-full rounded-xl" />
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="skeleton h-56 rounded-2xl" />
-        <div className="skeleton h-56 rounded-2xl" />
-        <div className="skeleton h-56 rounded-2xl" />
+    <main className="page-shell py-5">
+      <h1 className="page-title">{tr('Find a provider')}</h1>
+      <div className="skeleton mt-6 h-11 w-full" />
+      <div className="mt-8 space-y-4 lg:max-w-2xl">
+        {[0, 1, 2].map((i) => (
+          <ProviderCardSkeleton key={i} />
+        ))}
       </div>
     </main>
   );

@@ -21,11 +21,11 @@ export function VerificationBadge({ status, businessVerified, adminVerified, siz
 }
 
 /** The same facts in words. */
-export function VerificationLabel({ status, businessVerified, adminVerified }: Trust) {
+export function VerificationLabel({ status, businessVerified, adminVerified, short = false }: Trust & { short?: boolean }) {
   const { t } = useI18n();
   const marks = [
     status === 'SUSPENDED' && { key: 'suspended', icon: ShieldAlert, tone: 'text-danger-700', text: t('verification.suspended') },
-    status === 'VERIFIED' && { key: 'verified', icon: BadgeCheck, tone: 'text-brand-700', text: t('verification.verifiedProvider') },
+    status === 'VERIFIED' && { key: 'verified', icon: BadgeCheck, tone: 'text-brand-700', text: t(short ? 'aiSearch.chipVerified' : 'verification.verifiedProvider') },
     status === 'VERIFIED' && businessVerified && { key: 'business', icon: Building2, tone: 'text-brand-700', text: t('verification.businessVerified') },
     adminVerified && { key: 'admin', icon: ShieldCheck, tone: 'text-ink-700', text: t('verification.adminVerified') },
   ].filter((mark) => !!mark);

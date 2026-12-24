@@ -26,14 +26,14 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
   return (
     <article className={`surface-card-interactive relative flex h-full flex-col ${selected ? '!border-brand-600 ring-1 ring-brand-600' : ''}`}>
       <div className="flex flex-1 gap-4 p-4">
-        <Avatar src={provider.avatarUrl} name={name} className="h-20 w-20 text-2xl sm:h-24 sm:w-24" />
+        <Avatar src={provider.avatarUrl} name={name} className="h-[72px] w-[72px] text-xl sm:h-24 sm:w-24 sm:text-2xl" />
         <div className="min-w-0 flex-1">
           <h3 className="card-title line-clamp-2">
             <Link href={`/providers/${provider.id}`} className="after:absolute after:inset-0 after:content-['']">
               {name}
             </Link>
           </h3>
-          {services && <p className="mt-0.5 line-clamp-2 text-md text-ink-600">{services}</p>}
+          {services && <p className="mt-0.5 line-clamp-2 text-md text-ink-600 [text-wrap:wrap]">{services}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-700">
             <span className="tabular inline-flex items-center gap-1 font-semibold text-ink-950">
               <Star className="h-4 w-4 fill-rating-400 text-rating-400" aria-hidden="true" />
@@ -46,7 +46,7 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
                 <span className="font-normal text-ink-600">{tr('No reviews yet')}</span>
               )}
             </span>
-            <VerificationLabel status={provider.verificationStatus} adminVerified={provider.adminVerified} />
+            <VerificationLabel short status={provider.verificationStatus} adminVerified={provider.adminVerified} />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
             {provider.distanceKm != null && (

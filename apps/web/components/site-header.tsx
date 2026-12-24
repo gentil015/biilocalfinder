@@ -70,7 +70,7 @@ export function SiteHeader() {
                 key={link.href}
                 href={link.href}
                 aria-current={isCurrent(link) ? 'page' : undefined}
-                className={`flex h-16 items-center border-b-2 px-3 text-md font-medium transition-colors ${
+                className={`${link.href.includes('#') ? 'max-lg:hidden' : ''} flex h-16 items-center whitespace-nowrap border-b-2 px-3 text-md font-medium transition-colors ${
                   isCurrent(link)
                     ? 'border-brand-700 text-ink-950'
                     : 'border-transparent text-ink-600 hover:text-ink-950'

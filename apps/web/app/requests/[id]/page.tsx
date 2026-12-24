@@ -2,25 +2,12 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useI18n } from '@/components/locale-provider';
-import {
-  ArrowLeft,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  Globe,
-  Inbox,
-  Lock,
-  MapPin,
-  MessageSquare,
-} from 'lucide-react';
+import { Globe, Lock } from 'lucide-react';
 import { requestsApi, quotesApi, ApiError } from '@/lib/api';
-import { StatusBadge } from '@/components/status-badge';
 import { QuoteThread } from '@/components/quote-thread';
 import { RequestJourney } from '@/components/request-journey';
-import { EmptyState, PageHeader, Panel, Skeleton } from '@/components/ui/page';
-import { BackButton } from '@/components/back-button';
+import { EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui/page';
 
 /** Parse a `YYYY-MM-DD` value as a local calendar date, not UTC midnight. */
 function localDateFromIso(value: string): Date {
@@ -62,44 +49,25 @@ export default function RequestDetailPage() {
 
   if (loading) {
     return (
-      <main className="page-narrow py-8">
-        <Skeleton className="h-7 w-56" />
-        <Skeleton className="mt-3 h-4 w-40" />
-        <Panel className="mt-8 p-6">
-          <Skeleton className="h-20 w-full" />
-        </Panel>
-        <Panel className="mt-5 p-6">
-          <Skeleton className="h-40 w-full" />
-        </Panel>
+      <main className="page-narrow py-6 md:py-10">
+        <Skeleton className="h-8 w-3/5" />
+        <Skeleton className="mt-6 h-36 w-full" />
+        <Skeleton className="mt-6 h-64 w-full" />
       </main>
     );
   }
 
   if (!request) {
     return (
-      <main className="page-narrow py-8">
-        <EmptyState
-          icon={Inbox}
-          title="We couldn't load this request"
-          body={error ?? 'Not found'}
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoading(true);
-                  setError(null);
-                  void load();
-                }}
-                className="btn-primary btn-sm"
-              >
-                Try again
-              </button>
-              <Link href="/requests" className="btn-secondary btn-sm">
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to requests
-              </Link>
-            </div>
-          }
+      <main className="page-narrow py-6 md:py-10">
+        <PageHeader title={tr('We could not open this request')} back={{ href: '/requests', label: tr('All requests') }} />
+        <ErrorState
+          title={error ?? 'Not found'}
+          onRetry={() => {
+            setLoading(true);
+            setError(null);
+            void load();
+          }}
         />
       </main>
     );
@@ -126,154 +94,95 @@ export default function RequestDetailPage() {
       .finally(() => setToggling(false));
   }
 
+  const facts: [string, string][] = [
+    ...(request.preferredDate
+      ? ([[tr('When'), [formats.date(localDateFromIso(request.preferredDate)), request.preferredTime].filter(Boolean).join(', ')]] as [string, string][])
+      : []),
+    ...(request.locationNote ? ([[tr('Where'), request.locationNote]] as [string, string][]) : []),
+    ...attributes.map((a: any) => [a.attributeName, a.attributeValue] as [string, string]),
+    ...(request.additionalNotes ? ([[tr('Notes'), request.additionalNotes]] as [string, string][]) : []),
+  ];
+
   return (
-    <main className="page-narrow py-8">
-      <BackButton variant="link" label="All requests" fallbackHref="/requests" />
+    <main className="page-narrow py-6 md:py-10">
+      <PageHeader title={request.title} description={request.service?.name} back={{ href: '/requests', label: tr('All requests') }} />
 
       {error && (
-        <div className="alert alert-error mt-4" role="alert">
-          {error}
+        <div className="alert alert-error mb-5" role="alert">
+          {tr(error)}
         </div>
       )}
-
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="page-title">{request.title}</h1>
-          <p className="mt-1.5 text-sm font-medium text-ink-500">{request.service?.name}</p>
-          {request.provider &&
-            (request.isPublic ? (
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-brand-700">
-                <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {tr('Other providers can see this request and send offers too.')}
-              </p>
-            ) : (
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-brand-700">
-                <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {tr('Sent only to')} {request.provider.businessName}
-              </p>
-            ))}
-          {request.provider && privacyEditable && (
-            <button
-              type="button"
-              disabled={toggling}
-              onClick={togglePrivacy}
-              className="btn-secondary btn-sm mt-2 inline-flex items-center gap-1.5"
-            >
-              {request.isPublic ? (
-                <>
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  {tr(toggling ? 'Updating…' : 'Stop new offers')}
-                </>
-              ) : (
-                <>
-                  <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                  {tr(toggling ? 'Updating…' : 'Ask other providers too')}
-                </>
-              )}
-            </button>
-          )}
-        </div>
-        <StatusBadge status={request.status} />
-      </div>
-
       {justSent && (
-        <div className="alert alert-success mt-6" role="status">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="alert alert-success mb-5" role="status">
           <div>
-            <p className="font-bold">{tr('Your request was sent')}</p>
-            <p className="mt-0.5 leading-relaxed">
+            <p className="font-semibold">{tr('Your request was sent')}</p>
+            <p className="mt-0.5">
               {tr('Providers will reply with a price. We will tell you when they do. Nothing is booked or paid until you accept an offer.')}
             </p>
           </div>
         </div>
       )}
 
-      {/* Offers come first: they are what the client opened this page for. */}
-      <div className="mt-6 flex items-baseline justify-between gap-3">
-        <h2 className="section-title">{tr('Offers')}</h2>
-        {quotes.length > 0 && <span className="text-sm font-semibold text-ink-500">{quotes.length}</span>}
-      </div>
+      <RequestJourney request={request} quotes={quotes} />
 
-      {quotes.length === 0 ? (
-        <EmptyState
-          className="mt-4"
-          icon={MessageSquare}
-          title={tr('No offers yet')}
-          body={tr('Prices from providers appear here. We will tell you as soon as one arrives.')}
-        />
-      ) : (
-        <div className="mt-4 space-y-4">
-          {quotes.map((q) => (
-            <QuoteThread
-              key={q.id}
-              quote={q}
-              viewerRole="CLIENT"
-              onChanged={load}
-              onAccepted={(booking) => router.push(`/bookings/${booking.id}`)}
-            />
-          ))}
-        </div>
-      )}
-
-      <RequestJourney request={request} quotes={quotes} className="mt-8" />
-
-      {/* The brief the providers actually read, so it gets a full panel with
-          the structured details set apart from the free text. */}
-      <Panel className="mt-6 p-5 sm:p-6">
-        <h2 className="card-title">{tr('Your request')}</h2>
-        <p className="prose-copy mt-3 whitespace-pre-line">{request.description}</p>
-
-        {request.locationNote && (
-          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink-900">
-            <MapPin className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
-            {request.locationNote}
-          </p>
+      <section className="mt-10" aria-labelledby="offers-heading">
+        <h2 id="offers-heading" className="section-title">
+          {tr('Offers')} {quotes.length > 0 && <span className="tabular font-normal text-ink-600">({quotes.length})</span>}
+        </h2>
+        {quotes.length === 0 ? (
+          <EmptyState
+            className="mt-4"
+            title={tr('No offers yet')}
+            body={tr('Prices from providers appear here. We will tell you as soon as one arrives.')}
+          />
+        ) : (
+          <div className="mt-4 space-y-5">
+            {quotes.map((q) => (
+              <QuoteThread
+                key={q.id}
+                quote={q}
+                viewerRole="CLIENT"
+                onChanged={load}
+                onAccepted={(booking) => router.push(`/bookings/${booking.id}`)}
+              />
+            ))}
+          </div>
         )}
+      </section>
 
-        {(request.preferredDate ||
-          request.additionalNotes ||
-          attributes.length > 0) && (
-          <div className="mt-5 space-y-4 border-t border-ink-100 pt-5">
-            {request.preferredDate && (
-              <div className="flex items-start gap-2.5">
-                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
-                <div>
-                  <p className="text-xs text-ink-500">Preferred</p>
-                  <p className="text-sm font-semibold text-ink-900">
-                    {formats.date(localDateFromIso(request.preferredDate))}
-                    {request.preferredTime && (
-                      <span className="ml-1.5 font-normal text-ink-500">
-                        at <Clock className="inline h-3 w-3" aria-hidden="true" /> {request.preferredTime}
-                      </span>
-                    )}
-                  </p>
-                </div>
+      <section className="mt-10" aria-labelledby="brief-heading">
+        <h2 id="brief-heading" className="section-title">{tr('What you asked for')}</h2>
+        <p className="wrap-anywhere mt-3 max-w-prose whitespace-pre-line text-ink-800">{request.description}</p>
+        {facts.length > 0 && (
+          <dl className="detail-list mt-4 border-t border-ink-200">
+            {facts.map(([label, value]) => (
+              <div key={label} className="detail-row">
+                <dt className="detail-key">{label}</dt>
+                <dd className="detail-value whitespace-pre-line">{value}</dd>
               </div>
-            )}
-
-            {request.additionalNotes && (
-              <div>
-                <p className="text-xs text-ink-500">Notes</p>
-                <p className="prose-copy mt-0.5">{request.additionalNotes}</p>
-              </div>
-            )}
-
-            {attributes.length > 0 && (
-              <div>
-                <p className="text-xs text-ink-500">Job details</p>
-                <dl className="mt-2 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                  {attributes.map((a: any) => (
-                    <div key={a.id} className="flex items-baseline justify-between gap-3 border-b border-ink-100 pb-2">
-                      <dt className="text-xs text-ink-500">{a.attributeName}</dt>
-                      <dd className="text-right text-xs font-semibold text-ink-900">{a.attributeValue}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
+            ))}
+          </dl>
+        )}
+        {request.provider && (
+          <div className="surface-panel mt-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex gap-2.5 text-md text-ink-800">
+              {request.isPublic ? (
+                <Globe className="mt-0.5 h-5 w-5 shrink-0 text-ink-600" aria-hidden="true" />
+              ) : (
+                <Lock className="mt-0.5 h-5 w-5 shrink-0 text-ink-600" aria-hidden="true" />
+              )}
+              {request.isPublic
+                ? tr('Other providers can see this request and send offers too.')
+                : `${tr('Sent only to')} ${request.provider.businessName}`}
+            </p>
+            {privacyEditable && (
+              <button type="button" disabled={toggling} onClick={togglePrivacy} className="btn-secondary shrink-0">
+                {tr(toggling ? 'Updating…' : request.isPublic ? 'Stop new offers' : 'Ask other providers too')}
+              </button>
             )}
           </div>
         )}
-      </Panel>
+      </section>
     </main>
   );
 }

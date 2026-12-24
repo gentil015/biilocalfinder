@@ -18,12 +18,14 @@ export function MessageProviderButton({
   className,
   label = 'Send a message',
   showIcon = true,
+  iconOnly = false,
 }: {
   providerId: string;
   providerName?: string;
   className?: string;
   label?: string;
   showIcon?: boolean;
+  iconOnly?: boolean;
 }) {
   const router = useRouter();
   const { translateMessage: tr } = useI18n();
@@ -69,8 +71,8 @@ export function MessageProviderButton({
         aria-label={accessibleLabel}
         className={className ?? 'btn-secondary'}
       >
-        {showIcon && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
-        {pending ? tr('Opening chat…') : tr(label)}
+        {(showIcon || iconOnly) && <MessageCircle className="h-5 w-5" aria-hidden="true" />}
+        {iconOnly ? null : pending ? tr('Opening chat…') : tr(label)}
       </button>
 
       {error && (

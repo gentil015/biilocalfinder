@@ -1,8 +1,9 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { SUPPORT_EMAIL } from '@/lib/seo';
 
 /**
  * Route-level error boundary. Without this, a failed server render or a broken
@@ -16,6 +17,7 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { translateMessage: tr } = useI18n();
   useEffect(() => {
     // Keep the technical detail in the console for support; the UI below stays
     // plain and reassuring for everyone else.
@@ -23,31 +25,23 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="page-shell flex min-h-[60vh] items-center py-12">
-      <div className="mx-auto w-full max-w-lg rounded-2xl border border-ink-200 bg-surface p-6 text-center shadow-xs sm:p-8">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-warning-50 text-warning-700">
-          <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-ink-950">
-          Something went wrong on this page
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-600">
-          Your data is safe. Try loading the page again. If it keeps happening, go back to the
-          home page or contact support.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={reset} className="btn-primary">
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Try again
-          </button>
-          <Link href="/" className="btn-secondary">
-            Go home
-          </Link>
-          <a href="mailto:support@biilocalfinder.com" className="btn-ghost">
-            Contact support
-          </a>
-        </div>
+    <main className="page-narrow py-12 md:py-20">
+      <h1 className="page-title">{tr('This page did not load')}</h1>
+      <p className="body-text mt-2 max-w-lg">
+        {tr('Nothing you saved is lost. Check your internet and try again. If it keeps happening, write to us and we will help.')}
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" onClick={reset} className="btn-primary">
+          {tr('Try again')}
+        </button>
+        <Link href="/" className="btn-secondary">
+          {tr('Go to the home page')}
+        </Link>
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="btn-ghost">
+          {tr('Email support')}
+        </a>
       </div>
+      {error.digest && <p className="meta-text mt-6">{tr('Reference:')}{' '}{error.digest}</p>}
     </main>
   );
 }

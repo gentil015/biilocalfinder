@@ -65,17 +65,17 @@ export function ServicePricePanel({ offering }: { offering: any }) {
   const mode = resolvePricingMode(offering);
   const label = mode === 'DISCUSS' ? 'pricing.discuss' : mode === 'STARTING_FROM' ? 'pricing.startingPrice' : 'pricing.fixedPrice';
   return (
-    <div className="mt-6 rounded-xl border border-ink-200 bg-surface p-5 shadow-xs">
-      <p className="eyebrow-muted">{t(label)}</p>
+    <div>
+      <p className="text-md text-ink-600">{t(label)}</p>
       {mode !== 'DISCUSS' && offering?.basePrice != null && (
-        <p className="mt-1.5 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
+        <p className="tabular mt-0.5 font-display text-h1 text-ink-950">
           {money(offering.basePrice, offering.currency)}
           {offering?.priceType === 'HOURLY' ? ` · ${t('pricing.perHour')}` : ''}
           {offering?.priceType === 'PER_DAY' ? ` · ${t('pricing.perDay')}` : ''}
         </p>
       )}
       {offering?.availabilityNote && (
-        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800">
+        <p className="mt-2 text-md text-ink-700">
           {offering.availabilityNote}
         </p>
       )}
@@ -92,16 +92,23 @@ export function RequestServiceLink({ href, className }: { href: string; classNam
   );
 }
 
-export function ProviderPriceSummary({ amount, currency }: { amount: number | string | null | undefined; currency?: string | null }) {
-  const { t } = useI18n();
-  const money = useMoneyLabel();
-  const hasPrice = amount != null && Number.isFinite(Number(amount));
+export function FreeNote() {
+  const { translateMessage: tr } = useI18n();
+  return <p className="mt-3 text-md text-ink-700">{tr('Asking is free. Nothing is booked until you accept an offer, and you pay the provider directly.')}</p>;
+}
+
+/** Photos of this service; one large, the rest beside it. */
+export function ServicePhotos({ images, name }: { images: { id?: string; url: string }[]; name: string }) {
+  const { translateMessage: tr } = useI18n();
+  if (images.length === 0) return null;
   return (
-    <>
-      <p className="text-2xs font-bold uppercase tracking-[0.16em] text-ink-400">{t('pricing.startingPrice')}</p>
-      <p className="mt-1 text-sm font-semibold text-ink-700">
-        {hasPrice ? t('pricing.fromAmount', { amount: money(amount, currency) }) : t('pricing.discuss')}
-      </p>
-    </>
+    <ul className="mt-6 grid grid-cols-3 gap-2">
+      {images.slice(0, 7).map((image, index) => (
+        <li key={image.id ?? image.url} className={index === 0 ? 'col-span-3 aspect-[16/9]' : 'aspect-square'}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image.url} alt={`${name}, ${tr('photo')} ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" className="h-full w-full rounded-lg bg-ink-100 object-cover" />
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -48,7 +48,7 @@ export default function PersonalizationSettingsPage() {
 
   if (loading) {
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label={t('personalization.loading')} />
       </main>
     );
@@ -56,7 +56,7 @@ export default function PersonalizationSettingsPage() {
 
   if (loadError) {
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <EmptyState
           icon={AlertCircle}
           title={t('personalization.title')}
@@ -96,16 +96,14 @@ export default function PersonalizationSettingsPage() {
   const onCount = toggles.filter((tg) => prefs?.[tg.key]).length;
 
   return (
-    <main className="page-narrow py-6 md:py-8">
-      <PageHeader
-        eyebrow={t('common.settings')}
+    <main className="page-narrow py-6 md:py-10">
+      <PageHeader back={{ href: '/account', label: 'Account' }}
         title={t('personalization.title')}
         description={t('personalization.description')}
       />
 
       {saveError && (
         <div className="alert alert-error mb-5" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t('personalization.saveError')}
         </div>
       )}
@@ -114,7 +112,7 @@ export default function PersonalizationSettingsPage() {
         description={t('personalization.activeCount', { on: onCount, total: toggles.length })}
         className="mb-6"
         actions={
-          <span className="text-xs text-ink-500" role="status">
+          <span className="text-sm text-ink-600" role="status">
             {saving ? t('common.saving') : t('personalization.autoSave')}
           </span>
         }
@@ -131,7 +129,7 @@ export default function PersonalizationSettingsPage() {
               />
               <span>
                 <span className="block font-semibold text-ink-900">{tg.label}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink-500">{tg.description}</span>
+                <span className="mt-0.5 block text-sm text-ink-600">{tg.description}</span>
               </span>
             </label>
           ))}

@@ -2338,7 +2338,7 @@ export const authApi = {
     }),
 
   // Consumes the emailed token. Note this does NOT log the user in: the reset
-  // revokes their refresh tokens server-side, so they sign in again with the
+  // revokes their refresh tokens server-side, so they log in again with the
   // new password.
   resetPassword: (email: string, token: string, newPassword: string) =>
     request<{ success: boolean }>('/auth/password-reset/confirm', {

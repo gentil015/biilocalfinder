@@ -2,40 +2,37 @@
 
 import type { LucideIcon } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
+import { BackButton } from '@/components/back-button';
 
-/**
- * Page header for every in-app screen. Keeping this in one place is what stops
- * the ~40 app pages from drifting apart in title size, spacing and eyebrow
- * treatment.
- */
+/** The top of every in-app screen: what this is, one line of help, the action. */
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
+  back,
 }: {
+  /** Kept for callers; a page now has one title, not two. */
   eyebrow?: string;
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  back?: { href: string; label: string };
 }) {
-  const { translateMessage } = useI18n();
+  const { translateMessage: tr } = useI18n();
   return (
-    <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
-        {eyebrow && <p className="eyebrow">{translateMessage(eyebrow)}</p>}
-        <h1 className="page-title mt-1 text-balance">{translateMessage(title)}</h1>
-        {description && <p className="body-text mt-2 max-w-2xl">{translateMessage(description)}</p>}
+    <header className="mb-6 md:mb-8">
+      {back && <BackButton variant="link" fallbackHref={back.href} label={tr(back.label)} className="mb-1" />}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="page-title">{tr(title)}</h1>
+          {description && <p className="body-text mt-1.5 max-w-2xl">{tr(description)}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
 
-/**
- * Metric tile. Value is tabular so a row of stats stays aligned, and the icon
- * is decorative — the label carries the meaning.
- */
 export function StatCard({
   icon: Icon,
   label,
@@ -49,45 +46,27 @@ export function StatCard({
   sub?: string;
   tone?: 'neutral' | 'brand' | 'success' | 'warning';
 }) {
-  const { translateMessage } = useI18n();
-  const toneClass = {
-    neutral: 'text-ink-900',
-    brand: 'text-brand-700',
-    success: 'text-success-700',
-    warning: 'text-warning-700',
-  }[tone];
-
-  const iconClass = {
-    neutral: 'bg-ink-100 text-ink-500',
-    brand: 'bg-brand-50 text-brand-600',
-    success: 'bg-success-50 text-success-600',
-    warning: 'bg-warning-50 text-warning-600',
-  }[tone];
-
+  const { translateMessage: tr } = useI18n();
+  const valueTone = { neutral: '', brand: '!text-brand-700', success: '!text-success-700', warning: '!text-warning-700' }[tone];
   return (
-    <div className="surface-card p-4 sm:p-5">
-      <div className="mb-3 flex items-center gap-2">
-        {Icon && (
-          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${iconClass}`}>
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          </span>
-        )}
-        <p className="stat-label truncate" title={translateMessage(label)}>{translateMessage(label)}</p>
-      </div>
-      <p className={`stat-value ${toneClass}`}>{value}</p>
-      {sub && <p className="meta-text mt-1 truncate" title={translateMessage(sub)}>{translateMessage(sub)}</p>}
+    <div className="bg-surface px-4 py-3.5 sm:px-5">
+      <p className="stat-label flex items-center gap-1.5">
+        {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+        {tr(label)}
+      </p>
+      <p className={`stat-value mt-1 ${valueTone}`}>{value}</p>
+      {sub && <p className="meta-text mt-0.5">{tr(sub)}</p>}
     </div>
   );
 }
 
-/** Section wrapper with a title row — the base unit of every app page. */
 export function Panel({
   title,
   description,
   actions,
   children,
   className = '',
-  bodyClassName = 'p-5 sm:p-6',
+  bodyClassName = 'p-4 sm:p-5',
 }: {
   title?: string;
   description?: string;
@@ -96,14 +75,14 @@ export function Panel({
   className?: string;
   bodyClassName?: string;
 }) {
-  const { translateMessage } = useI18n();
+  const { translateMessage: tr } = useI18n();
   return (
     <section className={`surface-card ${className}`}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-900/10 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-ink-200 px-4 py-3 sm:px-5">
           <div className="min-w-0">
-            {title && <h2 className="card-title text-balance">{translateMessage(title)}</h2>}
-            {description && <p className="body-text mt-1">{translateMessage(description)}</p>}
+            {title && <h2 className="card-title">{tr(title)}</h2>}
+            {description && <p className="mt-0.5 text-sm text-ink-600">{tr(description)}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
@@ -113,9 +92,11 @@ export function Panel({
   );
 }
 
-/** Consistent empty/loading/error placeholder for in-app lists. */
+/**
+ * Nothing here yet: say so, say why, offer the next step. One of the few places
+ * the imigongo pattern appears.
+ */
 export function EmptyState({
-  icon: Icon,
   title,
   body,
   action,
@@ -127,36 +108,55 @@ export function EmptyState({
   action?: React.ReactNode;
   className?: string;
 }) {
-  const { translateMessage } = useI18n();
+  const { translateMessage: tr } = useI18n();
   return (
-    <div className={`empty-state ${className}`}>
-      {Icon && (
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </span>
-      )}
-      <p className="card-title mt-4 text-center">{translateMessage(title)}</p>
-      {body && <p className="body-text mt-1.5 max-w-sm text-center">{translateMessage(body)}</p>}
+    <div className={`empty-state relative overflow-hidden ${className}`}>
+      <span className="imigongo absolute inset-y-0 right-0 hidden w-32 text-brand-700/15 sm:block" aria-hidden="true" />
+      <span className="imigongo-band mb-5 max-w-24 text-sun sm:hidden" aria-hidden="true" />
+      <p className="card-title sm:pr-36">{tr(title)}</p>
+      {body && <p className="body-text mt-1.5 max-w-md sm:pr-10">{tr(body)}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
 
-/**
- * Shape-accurate placeholder. A spinner on a page that will hold a list makes
- * the layout jump twice (spinner, then content); a skeleton reserves the same
- * space, so content lands without reflow.
- */
-export function Skeleton({ className = '' }: { className?: string }) {
-  return <div aria-hidden="true" className={`skeleton rounded-xl ${className}`} />;
+/** Something failed. Always names what, and always offers another try. */
+export function ErrorState({ title, body, onRetry, className = '' }: { title: string; body?: string; onRetry?: () => void; className?: string }) {
+  const { translateMessage: tr } = useI18n();
+  return (
+    <div className={`alert alert-error flex-col sm:flex-row sm:items-center ${className}`} role="alert">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{tr(title)}</p>
+        {body && <p className="mt-0.5 text-sm">{tr(body)}</p>}
+      </div>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="btn-secondary btn-sm shrink-0">
+          {tr('Try again')}
+        </button>
+      )}
+    </div>
+  );
 }
 
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`skeleton ${className}`} />;
+}
+
+/** A page still loading: the outline of a list, so content lands without a jump. */
 export function LoadingBlock({ label = 'Loading…' }: { label?: string }) {
-  const { translateMessage } = useI18n();
+  const { translateMessage: tr } = useI18n();
   return (
-    <div className="meta-text flex items-center justify-center gap-2.5 py-16 font-medium" role="status">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink-300 border-t-brand-600" aria-hidden="true" />
-      {translateMessage(label)}
+    <div role="status" className="space-y-3 py-2">
+      <span className="sr-only">{tr(label)}</span>
+      {[0, 1, 2].map((row) => (
+        <div key={row} aria-hidden="true" className="surface-card flex items-center gap-4 p-4">
+          <div className="skeleton h-10 w-10 shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="skeleton h-4 w-2/5" />
+            <div className="skeleton h-3 w-3/5" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

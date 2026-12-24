@@ -3,9 +3,9 @@
 import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Star, BadgeCheck, AlertCircle } from 'lucide-react';
+import { Star, BadgeCheck } from 'lucide-react';
 import { reviewsApi, ApiError } from '@/lib/api';
-import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 import { formatDisplayName } from '@/lib/format';
 
 export default function ProviderReviewsPage() {
@@ -53,22 +53,21 @@ export default function ProviderReviewsPage() {
   }
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow={tr("Provider")}
         title={tr("Your reviews")}
         description={
           data
-            ? `${data.total} total${data.unanswered > 0 ? ` · ${data.unanswered} awaiting a response` : ''}`
+            ? `${data.total} ${tr(data.total === 1 ? 'review' : 'reviews')}${data.unanswered > 0 ? `, ${data.unanswered} ${tr('without an answer')}` : ''}`
             : undefined
         }
         actions={
           <button
             onClick={() => setUnansweredOnly((v) => !v)}
             aria-pressed={unansweredOnly}
-            className={`chip ${unansweredOnly ? 'chip-active' : 'chip-interactive'}`}
+            className={unansweredOnly ? 'chip-active' : 'chip-interactive'}
           >
-            {tr("Unanswered only")}
+            {tr("Without an answer")}
           </button>
         }
       />
@@ -77,28 +76,19 @@ export default function ProviderReviewsPage() {
 
       {error && (
         <div className="alert alert-error mb-4">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          
           {tr(error)}
         </div>
       )}
 
       {loadError && (
-        <div className="alert alert-error mb-4" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p>{tr(loadError)}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                void load();
-              }}
-              className="btn-secondary btn-sm mt-2"
-            >
-              {tr('Try again')}
-            </button>
-          </div>
-        </div>
+        <ErrorState
+          title={loadError}
+          onRetry={() => {
+            setLoading(true);
+            void load();
+          }}
+        />
       )}
 
       {!loading && !error && !loadError && data?.items?.length === 0 && (
@@ -118,10 +108,10 @@ export default function ProviderReviewsPage() {
         {data?.items?.map((r: any) => (
           <li key={r.id} className="surface-card p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-              <span className="text-sm font-bold text-ink-900" title={formatDisplayName(r.reviewer.name)}>{formatDisplayName(r.reviewer.name)}</span>
+              <span className="text-sm font-semibold text-ink-900" title={formatDisplayName(r.reviewer.name)}>{formatDisplayName(r.reviewer.name)}</span>
               <span className="flex items-center gap-1 text-sm">
                 <Star className="h-3.5 w-3.5 fill-rating-400 text-rating-400" aria-hidden="true" />
-                <span className="font-bold tabular text-ink-800">{r.rating}</span>
+                <span className="font-semibold tabular text-ink-800">{r.rating}</span>
               </span>
               {r.verifiedBooking && (
                 <span className="badge badge-success">
@@ -134,24 +124,24 @@ export default function ProviderReviewsPage() {
 
             {r.providerResponse ? (
               <div className="mt-3 rounded-lg border-l-2 border-brand-300 bg-brand-50/60 p-3.5 text-sm">
-                <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-brand-700">{tr("Your response")}</p>
-                <p className="wrap-anywhere leading-relaxed text-ink-700">{r.providerResponse.text}</p>
+                <p className="mb-1 text-xs font-semibold text-brand-700">{tr("Your response")}</p>
+                <p className="wrap-anywhere text-ink-700">{r.providerResponse.text}</p>
               </div>
             ) : (
-              <div className="mt-3 flex gap-2">
-                <input
+              <div className="mt-4 flex flex-col items-start gap-2">
+                <textarea
+                  rows={2}
                   value={drafts[r.id] ?? ''}
                   onChange={(e) => setDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                  placeholder={tr("Write a public response…")}
+                  placeholder={tr("Write an answer everyone can read")}
                   aria-label={`Respond to ${formatDisplayName(r.reviewer.name)}'s review`}
-                  className="flex-1"
                 />
                 <button
                   onClick={() => respond(r.id)}
                   disabled={busyId === r.id}
-                  className="btn-primary btn-md shrink-0"
+                  className="btn-secondary"
                 >
-                  {busyId === r.id ? 'Sending…' : 'Send'}
+                  {tr(busyId === r.id ? 'Sending…' : 'Publish my answer')}
                 </button>
               </div>
             )}

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { getActiveWorkspaceId, workspacesApi, type WorkspaceMembershipSummary } from '@/lib/api';
 import { useI18n } from '@/components/locale-provider';
 import { WorkspaceFrame } from '@/components/workspace-frame';
-import { LoadingBlock } from '@/components/ui/page';
+import { LoadingBlock, ErrorState } from '@/components/ui/page';
 
 /**
  * Loads the provider's workspace and wraps a page in it. Used by /provider/*
@@ -29,12 +29,7 @@ export function ProviderShell({ children }: { children: React.ReactNode }) {
   if (failed) {
     return (
       <main className="page-narrow py-10">
-        <div className="alert alert-error" role="alert">
-          <span className="flex-1">{tr("Couldn't load your workspace")}</span>
-          <button type="button" className="btn-secondary btn-sm" onClick={() => setAttempt((n) => n + 1)}>
-            {tr('Try again')}
-          </button>
-        </div>
+        <ErrorState title="Couldn't load your workspace" onRetry={() => setAttempt((n) => n + 1)} />
       </main>
     );
   }

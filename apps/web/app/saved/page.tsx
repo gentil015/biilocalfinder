@@ -6,7 +6,7 @@ import { Heart } from 'lucide-react';
 import { favoritesApi, type ProviderSearchItem } from '@/lib/api';
 import { ProviderCard } from '@/components/provider-card';
 import { useI18n } from '@/components/locale-provider';
-import { EmptyState, LoadingBlock, PageHeader } from '@/components/ui/page';
+import { EmptyState, LoadingBlock, PageHeader, ErrorState } from '@/components/ui/page';
 
 function toCard(provider: any): ProviderSearchItem {
   const prices = (provider.services ?? []).filter((s: any) => s.basePrice != null);
@@ -39,14 +39,9 @@ export default function SavedProvidersPage() {
   useEffect(() => load(), [load]);
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader title={tr('Saved providers')} />
-      {failed && (
-        <div className="alert alert-error" role="alert">
-          <span className="flex-1">{tr('We could not load providers')}</span>
-          <button type="button" className="btn-secondary btn-sm" onClick={load}>{tr('Try again')}</button>
-        </div>
-      )}
+      {failed && <ErrorState title="We could not load your saved providers." onRetry={load} />}
       {!providers && !failed && <LoadingBlock label={tr('Loading…')} />}
       {providers?.length === 0 && (
         <EmptyState

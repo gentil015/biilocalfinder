@@ -1,5 +1,6 @@
 'use client';
 
+import { Avatar } from '@/components/ui/avatar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowDown, Copy, Languages, MoreVertical, Pencil, Phone, Reply, Trash2, WifiOff, X } from 'lucide-react';
@@ -44,12 +45,12 @@ export default function ConversationThreadPage() {
 
   if (loading) {
     return (
-      <main className="page-narrow py-8">
+      <main className="page-narrow py-6 md:py-10">
         <AuthLoading />
       </main>
     );
   }
-  if (!allowed) return <SignInRequired eyebrow={tr('Inbox')} title={tr('Conversation')} />;
+  if (!allowed) return <SignInRequired title={tr('Conversation')} />;
   // A new key per chat, so nothing typed or queued in one can end up in another.
   return <Thread key={id} id={id} />;
 }
@@ -272,23 +273,16 @@ function Thread({ id }: { id: string }) {
         {counterpart && (
           <>
             <span className="relative h-10 w-10 shrink-0">
-              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-ink-200 text-xs font-bold text-ink-600">
-                {counterpart.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={counterpart.avatarUrl} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <span aria-hidden="true">{counterpart.name.charAt(0).toUpperCase()}</span>
-                )}
-              </span>
+              <Avatar src={counterpart.avatarUrl} name={counterpart.name} className="h-full w-full text-sm" />
               {online && (
-                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface bg-success-500" aria-hidden="true" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface bg-success-500" aria-hidden="true" />
               )}
             </span>
             <div className="min-w-0 flex-1">
               <h1 className="truncate font-display text-base font-bold text-ink-950" title={counterpart.name}>
                 {counterpart.name}
               </h1>
-              <p className="truncate text-xs text-ink-500" aria-live="polite">
+              <p className="truncate text-sm text-ink-600" aria-live="polite">
                 {thread.typing ? tr('Typing…') : online ? tr('Online') : conversation?.serviceRequest?.title ?? ''}
               </p>
             </div>
@@ -306,8 +300,8 @@ function Thread({ id }: { id: string }) {
         )}
       </header>
 
-      {conversationError && (
-        <div className="alert alert-warning mb-2 shrink-0 text-xs" role="status">
+      {conversationError && !thread.failed && (
+        <div className="alert alert-warning mb-2 shrink-0 text-sm" role="status">
           <span className="flex-1">
             {tr('Conversation details could not be loaded. The messages below are still current.')}
           </span>
@@ -324,7 +318,7 @@ function Thread({ id }: { id: string }) {
       )}
 
       {thread.offline && (
-        <p className="alert alert-warning mb-2 shrink-0 text-xs" role="status">
+        <p className="alert alert-warning mb-2 shrink-0 text-sm" role="status">
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           {tr('No internet. Your messages will be sent when you are back online.')}
         </p>
@@ -359,18 +353,18 @@ function Thread({ id }: { id: string }) {
             </button>
           )}
           {thread.loading ? (
-            <p className="py-10 text-center text-sm text-ink-500">{tr('Loading messages…')}</p>
+            <p className="py-10 text-center text-sm text-ink-600">{tr('Loading messages…')}</p>
           ) : thread.failed && messages.length === 0 ? (
             <div className="py-10 text-center" role="alert">
               <p className="text-sm font-semibold text-ink-800">{tr('We couldn’t load this conversation.')}</p>
-              <p className="mt-1 text-xs text-ink-500">{tr('Check your connection and try again.')}</p>
+              <p className="mt-1 text-sm text-ink-600">{tr('Check your connection and try again.')}</p>
               <button type="button" className="btn-secondary btn-sm mt-3" onClick={() => void thread.refresh()}>
                 {tr('Try again')}
               </button>
             </div>
           ) : days.length === 0 ? (
             <div className="py-8 text-center">
-              <p className="text-sm text-ink-500">{tr('No messages yet. Say hello to get started.')}</p>
+              <p className="text-sm text-ink-600">{tr('No messages yet. Say hello to get started.')}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {quickPhrases(isProvider)
                   .slice(0, 3)
@@ -384,7 +378,7 @@ function Thread({ id }: { id: string }) {
           ) : (
             days.map((day) => (
               <section key={day.items[0].id}>
-                <p className="my-3 text-center text-2xs font-bold uppercase tracking-wider text-ink-500">{day.label}</p>
+                <p className="my-3 text-center text-xs font-semibold text-ink-600">{day.label}</p>
                 <ul className="space-y-2.5">
                   {day.items.map((m) => {
                     const mine = m.senderId === user?.id;
@@ -451,7 +445,7 @@ function Thread({ id }: { id: string }) {
                                     setSelected(m);
                                   }}
                                   aria-label={tr('Message options')}
-                                  className="flex h-11 w-8 shrink-0 items-center justify-center rounded-full text-ink-400 hover:bg-ink-100 hover:text-ink-700"
+                                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-400 hover:bg-ink-100 hover:text-ink-700"
                                 >
                                   <MoreVertical className="h-4 w-4" aria-hidden="true" />
                                 </button>
@@ -461,7 +455,7 @@ function Thread({ id }: { id: string }) {
                           <Reactions reactions={m.reactions} userId={user?.id} />
                           {queued?.status === 'failed' && (
                             <div className="mt-1 flex flex-wrap items-center justify-end gap-2" role="alert">
-                              <span className="text-xs text-danger-700">
+                              <span className="text-sm text-danger-700">
                                 {queued.error ? tr(queued.error) : tr('This message was not sent.')}
                               </span>
                               <button type="button" className="btn-secondary btn-sm" onClick={() => thread.retry(m.id)}>
@@ -477,7 +471,7 @@ function Thread({ id }: { id: string }) {
                               type="button"
                               onClick={() => void toggleTranslation(m)}
                               disabled={translating === m.id}
-                              className="inline-flex min-h-[2rem] items-center gap-1 px-1 text-xs font-semibold text-ink-500 transition hover:text-brand-700 disabled:opacity-60"
+                              className="inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold text-ink-600 hover:text-brand-700 disabled:opacity-60"
                             >
                               <Languages className="h-3.5 w-3.5" aria-hidden="true" />
                               {tr(
@@ -499,7 +493,7 @@ function Thread({ id }: { id: string }) {
           )}
 
           {thread.typing && (
-            <p className="mt-2 inline-flex gap-1 rounded-2xl rounded-bl-md bg-ink-100 px-4 py-3" aria-hidden="true">
+            <p className="mt-2 inline-flex gap-1 rounded-lg rounded-bl-md bg-ink-100 px-4 py-3" aria-hidden="true">
               {[0, 150, 300].map((delay) => (
                 <span
                   key={delay}
@@ -515,7 +509,7 @@ function Thread({ id }: { id: string }) {
             type="button"
             onClick={toBottom}
             aria-label={tr('Go to the newest message')}
-            className="btn-secondary absolute bottom-3 right-3 h-11 w-11 rounded-full !px-0 shadow-lg"
+            className="btn-secondary absolute bottom-3 right-3 h-11 w-11 rounded-full !px-0"
           >
             <ArrowDown className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -539,7 +533,7 @@ function Thread({ id }: { id: string }) {
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         {assistOpen && (
-          <div className="mt-2 rounded-2xl border border-brand-200 bg-brand-50/50 p-3 pr-11" role="status" aria-live="polite">
+          <div className="mt-2 rounded-lg border border-brand-200 bg-brand-50/50 p-3 pr-11" role="status" aria-live="polite">
             {assistBusy && (
               <p className="flex items-center gap-2 text-sm font-semibold text-ink-700">
                 <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden="true" />
@@ -557,9 +551,9 @@ function Thread({ id }: { id: string }) {
             )}
             {assistResult && !assistBusy && assistResult.mode === 'suggest-reply' && (
               <div>
-                <p className="text-sm leading-relaxed text-ink-900">{assistResult.draft}</p>
+                <p className="text-sm text-ink-900">{assistResult.draft}</p>
                 {assistResult.notes && (
-                  <p className="mt-1 text-xs text-ink-500">
+                  <p className="mt-1 text-sm text-ink-600">
                     <span className="font-semibold">{tr('Tip')}:</span> {assistResult.notes}
                   </p>
                 )}
@@ -574,7 +568,7 @@ function Thread({ id }: { id: string }) {
                   >
                     {tr('Use this draft')}
                   </button>
-                  <span className="self-center text-2xs text-ink-500">
+                  <span className="self-center text-xs text-ink-600">
                     {tr('Edit it in the box below before sending.')}
                   </span>
                 </div>
@@ -592,7 +586,7 @@ function Thread({ id }: { id: string }) {
                 )}
                 {!!assistResult.openQuestions?.length && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                    <p className="text-sm font-semibold text-ink-600">
                       {tr('Still open')}
                     </p>
                     <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
@@ -604,7 +598,7 @@ function Thread({ id }: { id: string }) {
                 )}
                 {!!assistResult.nextSteps?.length && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                    <p className="text-sm font-semibold text-ink-600">
                       {tr('Next steps')}
                     </p>
                     <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
@@ -614,7 +608,7 @@ function Thread({ id }: { id: string }) {
                     </ul>
                   </div>
                 )}
-                <p className="text-2xs text-ink-500">
+                <p className="text-xs text-ink-600">
                   {tr('This summary is for your reference only and does not confirm any agreement.')}
                 </p>
               </div>
@@ -623,7 +617,7 @@ function Thread({ id }: { id: string }) {
               <div className="text-sm text-ink-800">
                 {assistResult.questions?.length ? (
                   <>
-                    <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                    <p className="text-sm font-semibold text-ink-600">
                       {tr('You could ask')}
                     </p>
                     <ul className="mt-1 space-y-1.5">

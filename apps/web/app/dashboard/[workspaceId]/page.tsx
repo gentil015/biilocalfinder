@@ -13,7 +13,7 @@ export default function WorkspaceEntryPage() {
   const router = useRouter();
   useEffect(() => router.replace('/provider/dashboard'), [router]);
   return (
-    <main className="page-narrow py-8">
+    <main className="page-narrow py-6 md:py-10">
       <LoadingBlock label="Loading…" />
     </main>
   );

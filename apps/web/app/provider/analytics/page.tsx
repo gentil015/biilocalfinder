@@ -3,18 +3,9 @@
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Eye,
-  MessageSquare,
-  Percent,
-  Search,
-  ShoppingBag,
-  TrendingUp,
-  AlertCircle,
-} from 'lucide-react';
+import { ArrowRight, Eye, Search, TrendingUp } from 'lucide-react';
 import { providerAnalyticsApi, ProviderAnalyticsSummary } from '@/lib/api';
-import { PageHeader, Panel, StatCard, LoadingBlock } from '@/components/ui/page';
+import { ErrorState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
 import { ProviderProfileNav } from '@/components/provider-profile-nav';
 
 export default function ProviderAnalyticsPage() {
@@ -34,44 +25,51 @@ export default function ProviderAnalyticsPage() {
 
   if (loading)
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label={tr("Loading analytics…")} />
       </main>
     );
 
   if (!data)
     return (
-      <main className="page-narrow py-6 md:py-8">
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
-            <span>{tr("Couldn't load analytics.")}</span>
-            <button
-              type="button"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="btn-secondary btn-sm"
-            >
-              {tr("Try again")}
-            </button>
-          </div>
-        </div>
+      <main className="page-narrow py-6 md:py-10">
+        <ErrorState title="Couldn't load analytics." onRetry={() => setReloadKey((key) => key + 1)} />
       </main>
     );
 
+  const funnel = [
+    { label: 'Profile views', value: data.profileViews },
+    { label: 'Service views', value: data.serviceViews },
+    { label: 'Requests', value: data.requests },
+    { label: 'Offers sent', value: data.quotesSent },
+    { label: 'Bookings', value: data.bookings },
+  ];
+  const most = Math.max(1, ...funnel.map((step) => step.value));
+
   return (
-    <main className="page-narrow py-6 md:py-8">
-      <PageHeader eyebrow={tr("Provider")} title={tr("Analytics")} description={data.periodLabel} />
+    <main className="page-narrow py-6 md:py-10">
+      <PageHeader title={tr("Results")} description={tr(data.periodLabel)} />
 
       <ProviderProfileNav className="mb-6" />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard icon={Eye} label={tr("Profile views")} value={String(data.profileViews)} />
-        <StatCard icon={Eye} label={tr("Service views")} value={String(data.serviceViews)} />
-        <StatCard icon={MessageSquare} label={tr("Requests")} value={String(data.requests)} />
-        <StatCard icon={ShoppingBag} label={tr("Offers sent")} value={String(data.quotesSent)} />
-        <StatCard icon={TrendingUp} label={tr("Bookings")} value={String(data.bookings)} />
-        <StatCard icon={Percent} label={tr("Conversion")} value={`${data.conversionRate}%`} />
-      </div>
+      {/* The path a client takes, so a drop shows which step to work on. */}
+      <section className="surface-card mb-6 p-5" aria-labelledby="funnel-heading">
+        <h2 id="funnel-heading" className="card-title">{tr('From view to job')}</h2>
+        <dl className="mt-4 space-y-4">
+          {funnel.map((step) => (
+            <div key={step.label} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5">
+              <dt className="text-md text-ink-800">{tr(step.label)}</dt>
+              <dd className="tabular font-semibold text-ink-950">{step.value}</dd>
+              <span className="col-span-2 h-2 rounded-sm bg-ink-100" aria-hidden="true">
+                <span className="block h-full rounded-sm bg-brand-700" style={{ width: `${(step.value / most) * 100}%` }} />
+              </span>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-5 border-t border-ink-200 pt-4 text-md text-ink-700">
+          {tr('Offers that became bookings')}: <span className="tabular font-semibold text-ink-950">{data.conversionRate}%</span>
+        </p>
+      </section>
 
       {data.profileViews === 0 && (
         <Panel
@@ -79,7 +77,7 @@ export default function ProviderAnalyticsPage() {
           title={tr("Get your first views")}
           description={tr("Your numbers will fill in as clients find you. These are the quickest ways to get noticed.")}
         >
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-ink-200">
             {[
               { href: '/provider/offerings/new', label: 'List a service clients can search for' },
               { href: '/provider/profile', label: 'Add a description and profile photo' },
@@ -89,7 +87,7 @@ export default function ProviderAnalyticsPage() {
                 <Link href={item.href} className="group flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
                   <span className="min-w-0 flex-1 text-sm font-medium text-ink-700">{tr(item.label)}</span>
                   <ArrowRight
-                    className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600"
+                    className="h-4 w-4 shrink-0 text-ink-300 group-hover:translate-x-0.5 group-hover:text-brand-600"
                     aria-hidden="true"
                   />
                 </Link>
@@ -106,7 +104,7 @@ export default function ProviderAnalyticsPage() {
               <Search className="h-4 w-4 text-ink-400" aria-hidden="true" />
               <span className="detail-key">{tr("Top searched service")}</span>
             </dt>
-            <dd className={`detail-value ${!data.topSearchedService ? 'font-medium text-ink-400' : ''}`}>
+            <dd className={`detail-value ${!data.topSearchedService ? 'font-medium text-ink-500' : ''}`}>
               {data.topSearchedService ? data.topSearchedService.serviceName : tr('Not enough data yet')}
             </dd>
           </div>
@@ -115,7 +113,7 @@ export default function ProviderAnalyticsPage() {
               <Eye className="h-4 w-4 text-ink-400" aria-hidden="true" />
               <span className="detail-key">{tr("Most viewed service")}</span>
             </dt>
-            <dd className={`detail-value ${!data.mostViewedService ? 'font-medium text-ink-400' : ''}`}>
+            <dd className={`detail-value ${!data.mostViewedService ? 'font-medium text-ink-500' : ''}`}>
               {data.mostViewedService ? data.mostViewedService.serviceName : tr('Not enough data yet')}
             </dd>
           </div>

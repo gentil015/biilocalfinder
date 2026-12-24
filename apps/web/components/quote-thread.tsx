@@ -3,7 +3,7 @@
 import { formatCurrency } from '@/lib/format';
 import { useI18n } from '@/components/locale-provider';
 import { useId, useState } from 'react';
-import { AlertCircle, Check, Clock, Minus, Paperclip, X } from 'lucide-react';
+import { Check, ChevronDown, Minus, Paperclip } from 'lucide-react';
 import { ApiError, quotesApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
 import { FieldLabel } from '@/components/ui/field-label';
@@ -52,141 +52,93 @@ export function QuoteThread({
     }
   }
 
+  const waitingForMe = latestPendingRevision && latestPendingRevision.proposedBy !== viewerRole;
+  const news =
+    viewerRole !== 'PROVIDER'
+      ? null
+      : quote.status === 'PENDING' && !waitingForMe
+        ? { tone: 'alert-info', text: 'Offer sent. We will tell you when the client answers.' }
+        : quote.status === 'ACCEPTED'
+          ? { tone: 'alert-success', text: 'The client accepted your offer. Open the booking to confirm it.' }
+          : quote.status === 'REJECTED'
+            ? { tone: 'alert-error', text: 'The client chose not to take this offer.' }
+            : null;
+  const lists = [
+    { title: tr('Included'), items: quote.includedItems ?? [], icon: Check, tone: 'text-success-700' },
+    { title: tr('Not included'), items: quote.excludedItems ?? [], icon: Minus, tone: 'text-ink-500' },
+  ].filter((list) => list.items.length > 0);
+
   return (
     <article className="surface-card overflow-hidden">
-      {/* Headline: who is quoting, for how much, and where it stands. */}
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink-200 p-5">
+      <header className="flex items-start justify-between gap-4 p-5">
         <div className="min-w-0">
-          <p className="eyebrow-muted">
+          <h3 className="text-md font-semibold text-ink-700">
             {viewerRole === 'CLIENT' ? quote.provider?.businessName : tr('Your offer')}
-          </p>
-          <p className="mt-1.5 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
-            {formatCurrency(quote.price, quote.currency)}
-          </p>
+          </h3>
+          <p className="tabular mt-0.5 font-display text-h1 text-ink-950">{formatCurrency(quote.price, quote.currency)}</p>
         </div>
         <StatusBadge status={quote.status} />
       </header>
 
-      <div className="p-5">
-        {viewerRole === 'PROVIDER' && quote.status === 'PENDING' && (
-          <div className="alert alert-info mb-4">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>
-              {tr('Offer sent. We will tell you when the client answers.')}
-            </p>
-          </div>
-        )}
+      <div className="space-y-5 px-5 pb-5">
+        {news && <p className={`alert ${news.tone}`}>{tr(news.text)}</p>}
+        {quote.description && <p className="wrap-anywhere max-w-prose whitespace-pre-line text-ink-800">{quote.description}</p>}
 
-        {viewerRole === 'PROVIDER' && quote.status === 'ACCEPTED' && (
-          <div className="alert alert-success mb-4">
-            <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>
-              {tr('The client accepted your offer. Open the booking to confirm it.')}
-            </p>
-          </div>
-        )}
-
-        {viewerRole === 'PROVIDER' && quote.status === 'REJECTED' && (
-          <div className="alert alert-error mb-4">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>{tr('The client chose not to take this offer.')}</p>
-          </div>
-        )}
-
-        {quote.description && <p className="prose-copy">{quote.description}</p>}
-
-        {terms.length > 0 && (
-          <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-            {terms.map(([label, value]) => (
-              <div key={label} className="flex items-center gap-1.5">
-                <dt className="text-xs font-medium text-ink-500">{label}</dt>
-                <dd className="text-xs font-semibold text-ink-800">{value}</dd>
+        {(terms.length > 0 || quote.materials) && (
+          <dl className="flex flex-wrap gap-x-8 gap-y-3 text-md">
+            {[...terms, ...(quote.materials ? [[tr('Materials'), quote.materials]] : [])].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-ink-600">{label}</dt>
+                <dd className="font-medium text-ink-950">{value}</dd>
               </div>
             ))}
           </dl>
         )}
 
-        {quote.materials && (
-          <p className="mt-4 text-sm text-ink-600">
-            <span className="font-semibold text-ink-800">{tr('Materials')}: </span>
-            {quote.materials}
-          </p>
-        )}
-
-        {/* Scope. Two columns of explicit yes/no is the whole point of a
-            structured quote — it stops scope disputes at booking time. */}
-        {(quote.includedItems?.length > 0 || quote.excludedItems?.length > 0) && (
-          <div className="mt-5 grid gap-4 border-t border-ink-100 pt-5 sm:grid-cols-2">
-            {quote.includedItems?.length > 0 && (
-              <div>
-                <p className="eyebrow-muted mb-2">{tr('Included')}</p>
-                <ul className="space-y-1.5">
-                  {quote.includedItems.map((item: string, i: number) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-ink-700">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success-600" aria-hidden="true" />
-                      <span>{item}</span>
+        {/* What the price covers, in plain yes and no, so nobody argues later. */}
+        {lists.length > 0 && (
+          <div className="grid gap-5 border-t border-ink-200 pt-4 sm:grid-cols-2">
+            {lists.map(({ title, items, icon: Icon, tone }) => (
+              <div key={title}>
+                <h4 className="text-sm font-semibold text-ink-950">{title}</h4>
+                <ul className="mt-2 space-y-1.5 text-md text-ink-800">
+                  {items.map((item: string, i: number) => (
+                    <li key={i} className="flex gap-2">
+                      <Icon className={`mt-1 h-4 w-4 shrink-0 ${tone}`} aria-hidden="true" />
+                      {item}
                     </li>
                   ))}
                 </ul>
               </div>
-            )}
-            {quote.excludedItems?.length > 0 && (
-              <div>
-                <p className="eyebrow-muted mb-2">{tr('Not included')}</p>
-                <ul className="space-y-1.5">
-                  {quote.excludedItems.map((item: string, i: number) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-ink-500">
-                      <Minus className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            ))}
           </div>
         )}
 
         {quote.attachments?.length > 0 && (
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-ink-100 pt-4">
+          <div className="flex flex-wrap gap-2">
             {quote.attachments.map((a: any) => (
-              <a
-                key={a.id}
-                href={a.url}
-                target="_blank"
-                rel="noreferrer"
-                className="chip-interactive max-w-full"
-              >
-                <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="chip-interactive max-w-full">
+                <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{a.fileName ?? tr('Attachment')}</span>
               </a>
             ))}
           </div>
         )}
 
-        {/* Negotiation history — newest first, so the live state is on top. */}
         {quote.revisions?.length > 0 && (
-          <div className="mt-5 border-t border-ink-100 pt-4">
-            <p className="eyebrow-muted mb-3">{tr('Negotiation history')}</p>
-            <ol className="space-y-2.5">
+          <div className="border-t border-ink-200 pt-4">
+            <h4 className="text-sm font-semibold text-ink-950">{tr('Price discussion')}</h4>
+            <ol className="mt-1 divide-y divide-ink-200">
               {[...quote.revisions].reverse().map((rev: any) => (
-                <li
-                  key={rev.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-ink-50/70 px-3 py-2.5"
-                >
-                  <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink-700">
-                    <Clock className="h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
-                    <span>
-                      <span className="font-semibold text-ink-900">
-                        {tr(rev.proposedBy === viewerRole ? 'You' : 'They')}
-                      </span>{' '}
-                      {tr('proposed')}{' '}
-                      <span className="font-bold tabular text-ink-950">
-                        {formats.number(Number(rev.price))} {quote.currency}
-                      </span>
-                      {rev.proposedDate && <span className="text-ink-500"> · {formats.date(rev.proposedDate)}</span>}
-                      {rev.message && <span className="text-ink-500"> — &ldquo;{rev.message}&rdquo;</span>}
-                    </span>
-                  </span>
+                <li key={rev.id} className="flex items-start justify-between gap-3 py-3 text-md">
+                  <div className="min-w-0">
+                    <p className="text-ink-800">
+                      {tr(rev.proposedBy === viewerRole ? 'You' : 'They')} {tr('proposed')}{' '}
+                      <span className="tabular font-semibold text-ink-950">{formatCurrency(rev.price, quote.currency)}</span>
+                      {rev.proposedDate && ` · ${formats.date(rev.proposedDate)}`}
+                    </p>
+                    {rev.message && <p className="wrap-anywhere mt-0.5 text-sm text-ink-600">{rev.message}</p>}
+                  </div>
                   <StatusBadge status={rev.status} />
                 </li>
               ))}
@@ -195,141 +147,107 @@ export function QuoteThread({
         )}
 
         {error && (
-          <div className="alert alert-error mt-4 py-3" role="alert">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="alert alert-error" role="alert">
             {tr(error)}
           </div>
         )}
+      </div>
 
-        {quote.status === 'PENDING' && (
-          <div className="mt-5 space-y-4 border-t border-ink-200 pt-5">
-            {/* A counter-offer awaiting our answer is time-sensitive, so it
-                sits above everything else and is styled as a decision prompt. */}
-            {latestPendingRevision && latestPendingRevision.proposedBy !== viewerRole && (
-              <div className="rounded-lg border border-warning-200 bg-warning-50 p-4">
-                <p className="text-sm font-semibold text-warning-800">
-                  {tr('They countered at')}{' '}
-                  <span className="tabular">
-                    {formats.number(Number(latestPendingRevision.price))} {quote.currency}
-                  </span>
-                </p>
-                {latestPendingRevision.message && (
-                  <p className="mt-1 text-sm text-warning-700">&ldquo;{latestPendingRevision.message}&rdquo;</p>
-                )}
-                <div className="mt-3 flex gap-2">
-                  <button
-                    disabled={busy}
-                    onClick={() => run(() => quotesApi.rejectRevision(latestPendingRevision.id))}
-                    className="btn-secondary btn-sm flex-1"
-                  >
-                    {tr('Decline')}
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() => run(() => quotesApi.acceptRevision(latestPendingRevision.id))}
-                    className="btn-primary btn-sm flex-1"
-                  >
-                    {tr('Accept counter')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Client-only: accept or reject outright. Accepting is the money
-                moment, so it gets the filled treatment and the wider target. */}
-            {viewerRole === 'CLIENT' && (
-              <div className="space-y-3">
-                <p className="text-xs leading-relaxed text-ink-500">
-                  {tr('Accepting books this provider at this price and closes the other offers. You pay the provider directly.')}
-                </p>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button
-                    disabled={busy}
-                    onClick={() => run(() => quotesApi.reject(quote.id))}
-                    className="btn-secondary sm:flex-1"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" /> {tr('Decline')}
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        const booking = await quotesApi.accept(quote.id);
-                        onAccepted?.(booking);
-                      })
-                    }
-                    className="btn-primary sm:flex-[1.4]"
-                  >
-                    {tr('Accept offer')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Counter-offer composer */}
-            <details>
-              <summary className="cursor-pointer py-2 text-sm font-semibold text-brand-700">
-                {tr('Suggest a different price')}
-              </summary>
-              <div className="grid gap-2 sm:grid-cols-[160px_160px_1fr_auto]">
-                <div className="field">
-                  <FieldLabel
-                    htmlFor={counterPriceId}
-                    label={t('quote.priceWithCurrency', { currency: quote.currency })}
-                    required
-                  />
-                  <input
-                    id={counterPriceId}
-                    type="number"
-                    min={0}
-                    className="tabular"
-                    value={counterPrice}
-                    onChange={(e) => setCounterPrice(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <FieldLabel htmlFor={counterDateId} label={tr('Proposed date')} optional />
-                  <input
-                    id={counterDateId}
-                    type="date"
-                    value={counterDate}
-                    onChange={(e) => setCounterDate(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <FieldLabel htmlFor={counterMessageId} label={tr('Message')} optional />
-                  <input
-                    id={counterMessageId}
-                    placeholder={tr('Message')}
-                    className="min-w-0"
-                    value={counterMessage}
-                    onChange={(e) => setCounterMessage(e.target.value)}
-                  />
-                </div>
-                <button
-                  disabled={busy || !counterPrice}
-                  onClick={() =>
-                    run(() =>
-                      quotesApi.proposeRevision(quote.id, {
-                        price: Number(counterPrice),
-                        message: counterMessage || undefined,
-                        proposedDate: counterDate || undefined,
-                      }),
-                    ).then(() => {
-                      setCounterPrice('');
-                      setCounterMessage('');
-                      setCounterDate('');
-                    })
-                  }
-                  className="btn-secondary shrink-0 self-end"
-                >
-                  {tr('Send new price')}
+      {quote.status === 'PENDING' && (
+        <div className="space-y-4 border-t border-ink-200 bg-ink-50 p-5">
+          {waitingForMe && (
+            <div>
+              <p className="font-semibold text-ink-950">
+                {tr('They want to change the price to')}{' '}
+                <span className="tabular">{formatCurrency(latestPendingRevision.price, quote.currency)}</span>
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" disabled={busy} onClick={() => run(() => quotesApi.acceptRevision(latestPendingRevision.id))} className="btn-primary">
+                  {tr('Accept this price')}
+                </button>
+                <button type="button" disabled={busy} onClick={() => run(() => quotesApi.rejectRevision(latestPendingRevision.id))} className="btn-secondary">
+                  {tr('Keep my price')}
                 </button>
               </div>
-            </details>
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+
+          {viewerRole === 'CLIENT' && (
+            <div className={waitingForMe ? 'border-t border-ink-200 pt-4' : ''}>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const booking = await quotesApi.accept(quote.id);
+                      onAccepted?.(booking);
+                    })
+                  }
+                  className={waitingForMe ? 'btn-secondary' : 'btn-primary'}
+                >
+                  {tr('Accept offer')}
+                </button>
+                <button type="button" disabled={busy} onClick={() => run(() => quotesApi.reject(quote.id))} className="btn-ghost">
+                  {tr('Decline')}
+                </button>
+              </div>
+              <p className="mt-3 text-sm text-ink-600">
+                {tr('Accepting books this provider at this price and closes the other offers. You pay the provider directly.')}
+              </p>
+            </div>
+          )}
+
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-md font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
+              {tr('Suggest a different price')}
+              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              <div className="field">
+                <FieldLabel htmlFor={counterPriceId} label={t('quote.priceWithCurrency', { currency: quote.currency })} required />
+                <input
+                  id={counterPriceId}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  className="tabular"
+                  value={counterPrice}
+                  onChange={(e) => setCounterPrice(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <FieldLabel htmlFor={counterDateId} label={tr('Proposed date')} optional />
+                <input id={counterDateId} type="date" value={counterDate} onChange={(e) => setCounterDate(e.target.value)} />
+              </div>
+              <div className="field sm:col-span-2">
+                <FieldLabel htmlFor={counterMessageId} label={tr('Message')} optional />
+                <input id={counterMessageId} value={counterMessage} onChange={(e) => setCounterMessage(e.target.value)} />
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={busy || !counterPrice}
+              onClick={() =>
+                run(() =>
+                  quotesApi.proposeRevision(quote.id, {
+                    price: Number(counterPrice),
+                    message: counterMessage || undefined,
+                    proposedDate: counterDate || undefined,
+                  }),
+                ).then(() => {
+                  setCounterPrice('');
+                  setCounterMessage('');
+                  setCounterDate('');
+                })
+              }
+              className="btn-secondary mt-4"
+            >
+              {tr('Send new price')}
+            </button>
+          </details>
+        </div>
+      )}
     </article>
   );
 }

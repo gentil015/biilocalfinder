@@ -1,116 +1,103 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Star, ArrowRight, Scale } from 'lucide-react';
+import { Check, Star } from 'lucide-react';
 import { providersApi, ApiError } from '@/lib/api';
-import { VerificationBadge } from '@/components/verification-badge';
+import { VerificationLabel } from '@/components/verification-badge';
+import { Avatar } from '@/components/ui/avatar';
+import { EmptyState, ErrorState, PageHeader } from '@/components/ui/page';
+import { useCurrency } from '@/components/currency-provider';
 import { AvailabilityBadge } from '@/components/availability-badge';
-import { formatAddress, formatBusinessName, formatInitials } from '@/lib/format';
+import { formatAddress, formatBusinessName } from '@/lib/format';
 
-const ROWS: {
+interface Row {
   key: string;
   label: string;
-  /** Higher is better; used to tint the winning cell. Null when the metric
-   *  isn't a "more is better" number (e.g. price). */
+  /** Which way is better; null when more is not simply better. */
   better: 'higher' | 'lower' | null;
   render: (p: any) => React.ReactNode;
   value: (p: any) => number | null;
-}[] = [
-  {
-    key: 'rating',
-    label: 'Rating',
-    better: 'higher',
-    render: (p) => (
-      <span className="flex items-center justify-center gap-1">
-        <Star className="h-4 w-4 fill-rating-400 text-rating-400" aria-hidden="true" />
-        <span className="font-bold tabular text-ink-950">{p.rating.toFixed(1)}</span>
-        <span className="text-xs text-ink-400">({p.reviewCount})</span>
-      </span>
-    ),
-    value: (p) => (p.rating != null ? Number(p.rating) : null),
-  },
-  {
-    key: 'reviews',
-    label: 'Reviews',
-    better: 'higher',
-    render: (p) => <span className="tabular">{p.reviewCount ?? '—'}</span>,
-    value: (p) => (p.reviewCount != null ? Number(p.reviewCount) : null),
-  },
-  {
-    key: 'completedJobs',
-    label: 'Completed jobs',
-    better: 'higher',
-    render: (p) => <span className="tabular">{p.completedJobCount}</span>,
-    value: (p) => Number(p.completedJobCount),
-  },
-  {
-    key: 'responseRate',
-    label: 'Quote response rate',
-    better: 'higher',
-    render: (p) =>
-      p.responseRateSummary
-        ? `${p.responseRateSummary.percentage}% (${p.responseRateSummary.answeredRequests}/${p.responseRateSummary.totalRequests})`
-        : 'No request data',
-    value: (p) => (p.responseRateSummary ? Number(p.responseRateSummary.percentage) : null),
-  },
-  {
-    key: 'experience',
-    label: 'Experience',
-    better: 'higher',
-    render: (p) => (p.yearsOfExperience != null ? `${p.yearsOfExperience} yrs` : '—'),
-    value: (p) => (p.yearsOfExperience != null ? Number(p.yearsOfExperience) : null),
-  },
-  {
-    key: 'price',
-    label: 'Starting price',
-    better: 'lower',
-    render: (p) =>
-      p.startingPrice != null ? (
-        <span className="font-bold tabular text-ink-950">
-          {p.startingPrice.toLocaleString()}{' '}
-          <span className="text-xs font-semibold text-ink-500">{p.currency}</span>
-        </span>
-      ) : (
-        <span className="text-ink-400">Contact for pricing</span>
-      ),
-    value: (p) => (p.startingPrice != null ? Number(p.startingPrice) : null),
-  },
-  {
-    key: 'verified',
-    label: 'Verified',
-    better: null,
-    render: (p) =>
-      p.verificationStatus === 'VERIFIED' || p.adminVerified ? (
-        <span className="flex justify-center">
-          <VerificationBadge
-            status={p.verificationStatus}
-            businessVerified={p.businessVerified}
-            adminVerified={p.adminVerified}
-            size="md"
-          />
-        </span>
-      ) : (
-        <span className="text-ink-300">—</span>
-      ),
-    value: (p) => (p.verificationStatus === 'VERIFIED' || p.adminVerified ? 1 : 0),
-  },
-  {
-    key: 'availability',
-    label: 'Availability',
-    better: null,
-    render: (p) => (
-      <span className="flex justify-center">
-        <AvailabilityBadge availability={p.availability} />
-      </span>
-    ),
-    value: (p) => (p.availability?.availableToday ? 1 : 0),
-  },
-];
+}
+
+function useRows(): Row[] {
+  const { translateMessage: tr } = useI18n();
+  const { formatMoney } = useCurrency();
+  const none = (text: string) => <span className="text-ink-600">{tr(text)}</span>;
+  return [
+    {
+      key: 'price',
+      label: tr('Price from'),
+      better: 'lower',
+      render: (p) => (p.startingPrice != null ? formatMoney(p.startingPrice, p.currency) : none('Ask for a price')),
+      value: (p) => (p.startingPrice != null ? Number(p.startingPrice) : null),
+    },
+    {
+      key: 'rating',
+      label: tr('Reviews'),
+      better: 'higher',
+      render: (p) =>
+        Number(p.reviewCount) > 0 ? (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <Star className="h-4 w-4 fill-rating-400 text-rating-400" aria-hidden="true" />
+            {Number(p.rating).toFixed(1)}
+            <span className="font-normal text-ink-600">({p.reviewCount})</span>
+          </span>
+        ) : (
+          none('No reviews yet')
+        ),
+      value: (p) => (Number(p.reviewCount) > 0 ? Number(p.rating) : null),
+    },
+    {
+      key: 'completedJobs',
+      label: tr('Finished jobs here'),
+      better: 'higher',
+      render: (p) => String(p.completedJobCount ?? 0),
+      value: (p) => Number(p.completedJobCount ?? 0),
+    },
+    {
+      key: 'responseRate',
+      label: tr('Requests answered'),
+      better: 'higher',
+      render: (p) =>
+        p.responseRateSummary
+          ? `${p.responseRateSummary.percentage}% (${p.responseRateSummary.answeredRequests}/${p.responseRateSummary.totalRequests})`
+          : none('No requests yet'),
+      value: (p) => (p.responseRateSummary ? Number(p.responseRateSummary.percentage) : null),
+    },
+    {
+      key: 'experience',
+      label: tr('Years of experience'),
+      better: 'higher',
+      render: (p) => (p.yearsOfExperience != null ? String(p.yearsOfExperience) : none('Not given')),
+      value: (p) => (p.yearsOfExperience != null ? Number(p.yearsOfExperience) : null),
+    },
+    {
+      key: 'verified',
+      label: tr('Checked by us'),
+      better: null,
+      render: (p) =>
+        p.verificationStatus === 'VERIFIED' || p.adminVerified ? (
+          <VerificationLabel status={p.verificationStatus} businessVerified={p.businessVerified} adminVerified={p.adminVerified} short />
+        ) : (
+          none('Not yet')
+        ),
+      value: () => null,
+    },
+    {
+      key: 'availability',
+      label: tr('Available'),
+      better: null,
+      render: (p) => <AvailabilityBadge availability={p.availability} />,
+      value: () => null,
+    },
+  ];
+}
 
 /** Index of the provider that wins a row, so the table can highlight it. */
-function bestIndex(row: (typeof ROWS)[number], providers: any[]): number | null {
+function bestIndex(row: Row, providers: any[]): number | null {
   if (!row.better) return null;
   const scored = providers
     .map((p, i) => ({ i, v: row.value(p) }))
@@ -123,6 +110,8 @@ function bestIndex(row: (typeof ROWS)[number], providers: any[]): number | null 
 }
 
 function CompareContent() {
+  const { translateMessage: tr } = useI18n();
+  const rows = useRows();
   const searchParams = useSearchParams();
   const ids = (searchParams.get('ids') ?? '').split(',').filter(Boolean);
   const [providers, setProviders] = useState<any[]>([]);
@@ -147,194 +136,83 @@ function CompareContent() {
 
   if (ids.length < 2) {
     return (
-      <main className="page-narrow py-16">
-        <div className="empty-state">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-            <Scale className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <h1 className="mt-4 font-display text-lg font-bold text-ink-950">Nothing to compare yet</h1>
-          <p className="mt-1.5 max-w-sm text-sm text-ink-500">
-              Select two or three providers from your search results to compare their completed jobs,
-            reviews and quote response rates.
-          </p>
-          <Link href="/search" className="btn-primary btn-sm mt-5">
-            Browse providers <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
+      <main className="page-narrow py-6 md:py-10">
+        <PageHeader title="Compare providers" />
+        <EmptyState
+          title="Choose two or three providers"
+          body="Tick Compare on the providers you like in search. Their prices, reviews and finished jobs appear here side by side."
+          action={<Link href="/search" className="btn-primary">{tr('Find providers')}</Link>}
+        />
       </main>
     );
   }
 
-  if (loading) {
+  if (loading || error) {
     return (
-      <main className="page-workspace py-10">
-        <div className="skeleton h-8 w-52" />
-        <div className="mt-6 space-y-3">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="skeleton h-12 w-full" />
-          ))}
-        </div>
+      <main className="page-workspace py-6 md:py-10">
+        <PageHeader title="Compare providers" back={{ href: '/search', label: 'Back to search' }} />
+        {error ? (
+          <ErrorState title={error} onRetry={() => setReloadKey((key) => key + 1)} />
+        ) : (
+          <div className="space-y-3" role="status" aria-label={tr('Loading providers')}>
+            {[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="skeleton h-14 w-full" />)}
+          </div>
+        )}
       </main>
     );
   }
 
-  if (error) {
-    return (
-      <main className="page-narrow py-10">
-        <div className="alert alert-error" role="alert">
-          {error}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setReloadKey((key) => key + 1)}
-            className="btn-primary btn-sm"
-          >
-            Try again
-          </button>
-          <Link href="/search" className="btn-secondary btn-sm">
-            Back to search
-          </Link>
-        </div>
-      </main>
-    );
-  }
+  const columns = { gridTemplateColumns: `repeat(${providers.length}, minmax(0, 1fr))` };
 
   return (
-    <main className="page-workspace py-6 md:py-8">
-      <p className="eyebrow">Side by side</p>
-      <h1 className="page-title mt-1.5">Compare providers</h1>
-      <p className="mt-2 text-sm text-ink-500">
-        {providers.length} providers. The strongest figure in each row is highlighted.
-      </p>
+    <main className="page-workspace py-6 md:py-10">
+      <PageHeader title="Compare providers" description="The best figure in each row is marked." back={{ href: '/search', label: 'Back to search' }} />
 
-      <>
-        {/* Mobile stacked comparison */}
-        <div className="mt-6 grid gap-4 md:hidden">
-          {providers.map((p) => {
-            const displayName = formatBusinessName(p.businessName);
-            const displayCity = formatAddress(p.city);
-            const initial = formatInitials(p.businessName);
-            return (
-              <section key={p.id} className="surface-card overflow-hidden">
-                <Link href={`/providers/${p.id}`} className="flex items-center gap-3 border-b border-ink-100 p-4">
-                  <span className="h-12 w-12 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800">
-                    {p.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img loading="lazy" decoding="async" src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center font-display text-base font-extrabold text-white dark:text-home-night">
-                        {initial}
+      {/* The question sits above its answers, so two or three providers fit
+          side by side on a small phone too. */}
+      <div role="table" aria-label={tr('Compare providers')} className="surface-card">
+        <div role="row" className="sticky top-14 z-10 grid gap-x-2 sm:gap-x-4 rounded-t-xl border-b border-ink-200 bg-surface px-4 py-4 sm:px-5 md:top-16" style={columns}>
+          {providers.map((p) => (
+            <div key={p.id} role="columnheader" className="min-w-0">
+              <Link href={`/providers/${p.id}`} className="block">
+                <Avatar src={p.avatarUrl} name={formatBusinessName(p.businessName)} className="h-12 w-12 text-base" />
+                <span className="mt-2 line-clamp-2 font-display font-semibold leading-tight text-ink-950 hover:underline sm:text-h3">{formatBusinessName(p.businessName)}</span>
+                {p.city && <span className="mt-0.5 block text-sm text-ink-600">{formatAddress(p.city)}</span>}
+              </Link>
+            </div>
+          ))}
+        </div>
+        {rows.map((row) => {
+          const best = bestIndex(row, providers);
+          return (
+            <div key={row.key} role="row" className="border-b border-ink-200 px-4 py-3.5 last:border-b-0 sm:px-5">
+              <p role="rowheader" className="text-sm text-ink-600">{row.label}</p>
+              <div role="presentation" className="mt-1 grid gap-x-2 sm:gap-x-4" style={columns}>
+                {providers.map((p, index) => (
+                  <div key={p.id} role="cell" className="tabular min-w-0 text-sm sm:text-md font-semibold text-ink-950">
+                    {row.render(p)}
+                    {index === best && (
+                      <span className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-brand-700">
+                        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {tr('Best')}
                       </span>
                     )}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-ink-950" title={displayName}>{displayName}</p>
-                    {displayCity && <p className="truncate text-xs text-ink-400" title={displayCity}>{displayCity}</p>}
                   </div>
-                </Link>
-                <dl className="divide-y divide-ink-100">
-                  {ROWS.map((row) => (
-                    <div key={row.key} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <dt className="text-xs font-medium text-ink-500">{row.label}</dt>
-                      <dd className="text-sm text-ink-900">{row.render(p)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="border-t border-ink-100 p-3">
-                  <Link href={`/requests/new?providerId=${p.id}`} className="btn-primary btn-sm w-full">
-                    Request service
-                  </Link>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-
-        {/* Desktop table */}
-        <div className="table-wrap mt-6 hidden overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-xs md:block">
-          <table className="table min-w-[640px] table-fixed">
-            <caption className="sr-only">Comparison of selected providers</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="w-40">
-                  <span className="sr-only">Attribute</span>
-                </th>
-                {providers.map((p) => {
-                  const displayName = formatBusinessName(p.businessName);
-            const displayCity = formatAddress(p.city);
-            const initial = formatInitials(p.businessName);
-                  return (
-                    <th key={p.id} scope="col" className="p-4 text-center align-bottom">
-                      <Link href={`/providers/${p.id}`} className="group block">
-                        <span className="mx-auto mb-2.5 block h-14 w-14 overflow-hidden rounded-xl bg-gradient-to-br from-brand-600 to-brand-800">
-                          {p.avatarUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img loading="lazy" decoding="async" src={p.avatarUrl} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            <span className="flex h-full w-full items-center justify-center font-display text-lg font-extrabold text-white dark:text-home-night">
-                              {initial}
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className="block truncate text-sm font-bold leading-tight text-ink-950 group-hover:text-brand-700"
-                          title={displayName}
-                        >
-                          {displayName}
-                        </span>
-                        {displayCity && (
-                          <span className="mt-0.5 block truncate text-2xs font-medium text-ink-400" title={displayCity}>
-                            {displayCity}
-                          </span>
-                        )}
-                      </Link>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-
-            <tbody>
-              {ROWS.map((row) => {
-                const best = bestIndex(row, providers);
-                return (
-                  <tr key={row.key}>
-                    <th
-                      scope="row"
-                      className="border-b border-ink-100 bg-ink-50/60 px-4 py-3.5 text-left align-middle text-xs font-semibold text-ink-500"
-                    >
-                      {row.label}
-                    </th>
-                    {providers.map((p, idx) => (
-                      <td
-                        key={p.id}
-                        className={`border-b border-ink-100 px-4 py-3.5 text-center align-middle text-sm ${
-                          idx === best ? 'bg-success-50/70 font-semibold text-ink-900' : 'text-ink-700'
-                        }`}
-                      >
-                        {row.render(p)}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-              <tr>
-                <th scope="row" className="bg-ink-50/60 px-4 py-4 text-left align-middle">
-                  <span className="text-xs font-semibold text-ink-500">Next step</span>
-                </th>
-                {providers.map((p) => (
-                  <td key={p.id} className="px-4 py-4 text-center align-middle">
-                    <Link href={`/requests/new?providerId=${p.id}`} className="btn-primary btn-sm whitespace-nowrap">
-                      Request service
-                    </Link>
-                  </td>
                 ))}
-              </tr>
-            </tbody>
-          </table>
+              </div>
+            </div>
+          );
+        })}
+        <div role="row" className="grid gap-x-2 sm:gap-x-4 border-t border-ink-200 px-4 py-4 sm:px-5" style={columns}>
+          {providers.map((p) => (
+            <div key={p.id} role="cell">
+              <Link href={`/requests/new?providerId=${p.id}`} aria-label={`${tr('Ask for a price')}: ${formatBusinessName(p.businessName)}`} className="btn-primary w-full !whitespace-normal !px-2 text-center text-sm leading-tight sm:text-md">
+                {tr('Ask for a price')}
+              </Link>
+            </div>
+          ))}
         </div>
-      </>
+      </div>
     </main>
   );
 }

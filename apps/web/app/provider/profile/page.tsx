@@ -150,26 +150,23 @@ export default function ProviderProfilePage() {
 
   if (loading) {
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label={tr("Loading your profile…")} />
       </main>
     );
   }
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow={tr("Provider")}
         title={tr("Profile")}
         description={tr("This is what clients see on your public profile. Changes go live as soon as you save.")}
         actions={
           <>
-            <Link href="/provider/portfolio" className="btn-secondary btn-sm">
+            <Link href="/provider/portfolio" className="btn-secondary">
               <Images className="h-4 w-4" aria-hidden="true" />
               {tr("Photos")}
             </Link>
-            <Link href="/provider/experience" className="btn-secondary btn-sm">{tr("Experience")}</Link>
-            <Link href="/provider/education" className="btn-secondary btn-sm">{tr("Education")}</Link>
           </>
         }
       />
@@ -184,7 +181,7 @@ export default function ProviderProfilePage() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingLogo}
-                className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-ink-300 bg-ink-50 text-ink-400 transition hover:border-brand-400 hover:text-brand-600 disabled:opacity-60"
+                className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50 text-ink-400 hover:border-brand-400 hover:text-brand-600 disabled:opacity-60"
                 aria-label={previewLogoUrl ? `Change ${logoLabel.toLowerCase()}` : `Upload ${logoLabel.toLowerCase()}`}
               >
                 {previewLogoUrl ? (
@@ -203,7 +200,7 @@ export default function ProviderProfilePage() {
                     disabled={uploadingLogo}
                     className="btn-secondary"
                   >
-                    {uploadingLogo ? 'Uploading…' : previewLogoUrl ? 'Change' : 'Upload image'}
+                    {uploadingLogo ? tr('Uploading…') : previewLogoUrl ? tr('Change') : tr('Upload image')}
                   </button>
                   {form.logoUrl && (
                     <button
@@ -216,7 +213,7 @@ export default function ProviderProfilePage() {
                     </button>
                   )}
                 </div>
-                <p className="text-2xs leading-relaxed text-ink-400">
+                <p className="text-xs text-ink-500">
                   {tr("JPEG, PNG or WEBP, up to 5 MB.")}
                   {!form.logoUrl && previewLogoUrl ? ' Until you add one, your account photo is used.' : ''}
                 </p>
@@ -266,7 +263,7 @@ export default function ProviderProfilePage() {
 
               <div className="field">
                 <label htmlFor="bio" className="label">
-                  {tr("About you")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                  {tr("About you")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
                 </label>
                 <textarea
                   id="bio"
@@ -286,7 +283,7 @@ export default function ProviderProfilePage() {
           <Panel title={tr("Contact")}>
             <div className="field">
               <label htmlFor="phone" className="label">
-                {tr("Phone")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                {tr("Phone")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
               </label>
               <input
                 id="phone"
@@ -303,7 +300,7 @@ export default function ProviderProfilePage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="field">
                 <label htmlFor="yearsOfExperience" className="label">
-                  {tr("Years of experience")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+                  {tr("Years of experience")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
                 </label>
                 <input
                   id="yearsOfExperience"
@@ -349,7 +346,7 @@ export default function ProviderProfilePage() {
                 {AVAILABILITY_OPTIONS.map((o) => (
                   <label
                     key={o.value}
-                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${
                       form.availabilityStatus === o.value
                         ? 'border-brand-500 bg-brand-50/60'
                         : 'border-ink-200 hover:bg-ink-50'
@@ -365,7 +362,7 @@ export default function ProviderProfilePage() {
                     />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-ink-900">{tr(o.label)}</span>
-                      <span className="block text-2xs text-ink-400">{tr(o.hint)}</span>
+                      <span className="block text-xs text-ink-500">{tr(o.hint)}</span>
                     </span>
                   </label>
                 ))}
@@ -381,7 +378,7 @@ export default function ProviderProfilePage() {
 
           <div className="flex items-center gap-3">
             <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? 'Saving…' : 'Save changes'}
+              {saving ? tr('Saving…') : tr('Save changes')}
             </button>
             {saved && !error && (
               <span role="status" className="flex items-center gap-1.5 text-sm font-semibold text-success-600">
@@ -404,7 +401,7 @@ export default function ProviderProfilePage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-2xs leading-relaxed text-ink-400">
+          <p className="mt-4 text-xs text-ink-500">
             {tr("Services, pricing,")}{' '}
             <Link href="/provider/portfolio" className="font-semibold text-brand-700 underline">
               {tr("portfolio photos")}

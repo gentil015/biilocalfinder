@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, LogOut, Menu, Plus, ShieldCheck, X } from 'lucide-react';
+import { ChevronRight, LayoutDashboard, LogOut, Menu, Plus, ShieldCheck } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
 import { BackButton, useCanGoBack } from '@/components/back-button';
 import { useAuth, useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { NotificationBell } from '@/components/notification-bell';
-import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { Sheet } from '@/components/ui/sheet';
 import { ThemeSegmentedControl, ThemeToggle } from '@/components/theme-toggle';
 
 type NavLink = { href: string; label: string; match?: string[] };
@@ -42,7 +42,6 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const canGoBack = useCanGoBack();
   const close = () => setMenuOpen(false);
-  const menuRef = useDialogA11y<HTMLDivElement>(menuOpen, close);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -58,21 +57,23 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-ink-200/70 bg-surface/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-ink-200 bg-surface">
         <div className="page-shell flex h-14 items-center gap-2 sm:h-16 sm:gap-3">
           {canGoBack && pathname !== '/' && (
-            <BackButton variant="icon" label={tr('Go back')} className="-ml-1.5 shrink-0 md:hidden" />
+            <BackButton variant="icon" label={tr('Go back')} className="-ml-3 md:hidden" />
           )}
           <BrandMark />
 
-          <nav aria-label={tr('Main')} className="ml-4 hidden items-center gap-1 md:flex">
+          <nav aria-label={tr('Main')} className="ml-6 hidden items-center md:flex">
             {(user ? MEMBER_LINKS : GUEST_LINKS).map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={isCurrent(link) ? 'page' : undefined}
-                className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                  isCurrent(link) ? 'bg-brand-50 text-brand-800' : 'text-ink-700 hover:bg-ink-100/70 hover:text-ink-950'
+                className={`${link.href.includes('#') ? 'max-lg:hidden' : ''} flex h-16 items-center whitespace-nowrap border-b-2 px-3 text-md font-medium transition-colors ${
+                  isCurrent(link)
+                    ? 'border-brand-700 text-ink-950'
+                    : 'border-transparent text-ink-600 hover:text-ink-950'
                 }`}
               >
                 {tr(link.label)}
@@ -89,7 +90,7 @@ export function SiteHeader() {
                     <span className="max-sm:sr-only">{tr(home.label)}</span>
                   </Link>
                 ) : (
-                  <Link href="/requests/new" className="btn-primary btn-sm hidden md:inline-flex">
+                  <Link href="/requests/new" className="btn-primary btn-sm hidden lg:inline-flex">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     {tr('Ask for help')}
                   </Link>
@@ -98,7 +99,7 @@ export function SiteHeader() {
                 <Link
                   href="/account"
                   aria-label={tr('Account')}
-                  className="hidden h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-sm font-bold uppercase text-white dark:text-home-night md:flex"
+                  className="hidden h-10 w-10 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold uppercase text-brand-900 hover:bg-brand-200 md:flex"
                 >
                   {initial}
                 </Link>
@@ -107,7 +108,7 @@ export function SiteHeader() {
               <>
                 <Link
                   href="/login"
-                  className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-100/70 md:inline"
+                  className="btn-ghost btn-sm hidden md:inline-flex"
                 >
                   {tr('Log in')}
                 </Link>
@@ -124,7 +125,7 @@ export function SiteHeader() {
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-label={tr('Open menu')}
-              className="icon-btn h-11 w-11 rounded-xl md:hidden"
+              className="icon-btn -mr-2 md:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -133,55 +134,38 @@ export function SiteHeader() {
       </header>
 
       {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label={tr('Menu')}>
-          <button
-            type="button"
-            className="absolute inset-0 bg-home-night/50"
-            aria-label={tr('Close menu')}
-            onClick={close}
-          />
-          <div
-            ref={menuRef}
-            tabIndex={-1}
-            className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl outline-none"
-          >
-            <div className="flex items-center justify-between pl-3">
-              <p className="card-title">{tr('Menu')}</p>
-              <button type="button" onClick={close} className="icon-btn h-11 w-11 rounded-xl" aria-label={tr('Close menu')}>
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-            <nav aria-label={tr('More')} className="mt-1">
-              {MENU_EXTRA.filter((link) => !(home && link.href === '/become-a-provider')).map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={close}
-                  className="flex min-h-12 items-center rounded-xl px-3 text-[15px] font-semibold text-ink-800 active:bg-ink-100"
-                >
-                  {tr(link.label)}
-                </Link>
-              ))}
-            </nav>
-            <div className="mt-3 border-t border-ink-200 px-3 pt-4">
-              <p className="mb-2 text-xs font-semibold text-ink-500">{tr('Appearance')}</p>
-              <ThemeSegmentedControl />
-            </div>
-            {user && (
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  void logout();
-                }}
-                className="btn-secondary mt-4 w-full"
+        <Sheet title={tr('Menu')} onClose={close} className="md:hidden">
+          <nav aria-label={tr('More')} className="-mx-2 -mt-2">
+            {MENU_EXTRA.filter((link) => !(home && link.href === '/become-a-provider')).map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={close}
+                className="flex min-h-12 items-center justify-between rounded-lg px-2 text-base font-medium text-ink-900 active:bg-ink-100"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                {tr('Log out')}
-              </button>
-            )}
+                {tr(link.label)}
+                <ChevronRight className="h-4 w-4 text-ink-400" aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
+          <div className="mt-4 border-t border-ink-200 pt-4">
+            <p className="label">{tr('Appearance')}</p>
+            <ThemeSegmentedControl />
           </div>
-        </div>
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                void logout();
+              }}
+              className="btn-secondary mt-5 w-full"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              {tr('Log out')}
+            </button>
+          )}
+        </Sheet>
       )}
     </>
   );

@@ -1,8 +1,9 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
-import { UserPlus, X, Users, UserCheck, Clock, UserRoundX, Mail } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import {
   ApiError,
   workspacesApi,
@@ -10,11 +11,13 @@ import {
   type WorkspaceMember,
   type WorkspaceMemberRole,
 } from '@/lib/api';
+import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/status-badge';
-import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
 export default function WorkspaceMembersPage({ params }: { params: Promise<{ workspaceId: string }> }) {
+  const { translateMessage: tr, formats } = useI18n();
   const { workspaceId } = use(params);
   const { confirm, dialog } = useConfirm();
   const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
@@ -163,34 +166,18 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
     members.filter((m) => m.status === 'INVITED').map((m) => (m.invitedEmail ?? m.user.email).toLowerCase()),
   );
   const pendingEmailInvites = invitations.filter((i) => !memberEmails.has(i.email.toLowerCase()));
-  const active = members.filter((m) => m.status === 'ACTIVE').length;
-  const invited = members.filter((m) => m.status === 'INVITED').length + pendingEmailInvites.length;
-  const managers = members.filter((m) => m.role === 'MANAGER' || m.role === 'OWNER').length;
 
   return (
     <>
       <PageHeader
         title="Team"
-        description="People who can access this dashboard. Owners and managers can invite or remove members; only the owner can change roles or transfer ownership."
+        description="People who can use this dashboard. Only the owner can change roles."
         actions={
           <Link href={`/dashboard/${workspaceId}/audit`} className="btn-secondary btn-sm">
-            Activity history
+            {tr('Activity history')}
           </Link>
         }
       />
-
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={Users} label="On the roster" value={String(members.length)} sub="Everyone with access" />
-        <StatCard icon={UserCheck} label="Active" tone="success" value={String(active)} sub="Can sign in now" />
-        <StatCard
-          icon={Clock}
-          label="Invited"
-          tone={invited > 0 ? 'warning' : 'neutral'}
-          value={String(invited)}
-          sub="Haven't accepted yet"
-        />
-        <StatCard icon={UserRoundX} label="Can manage" value={String(managers)} sub="Owners and managers" />
-      </div>
 
       {error && (
         <p className="error-text mb-4" role="alert">
@@ -204,7 +191,7 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
               <div className="field">
                 <label className="label" htmlFor="invite-email">
-                  Their email
+                  {tr('Their email')}
                 </label>
                 <input
                   id="invite-email"
@@ -217,25 +204,24 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
               </div>
               <div className="field">
                 <label className="label" htmlFor="invite-role">
-                  Role
+                  {tr('Role')}
                 </label>
                 <select
                   id="invite-role"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as 'MANAGER' | 'MEMBER')}
                 >
-                  <option value="MEMBER">Member</option>
-                  <option value="MANAGER">Manager</option>
+                  <option value="MEMBER">{tr('Member')}</option>
+                  <option value="MANAGER">{tr('Manager')}</option>
                 </select>
               </div>
               <button type="submit" disabled={inviting} className="btn-primary">
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                {inviting ? 'Inviting…' : 'Send invite'}
+                {inviting ? tr('Inviting…') : tr('Send invite')}
               </button>
             </div>
             <p className="hint">
-              They&rsquo;ll get an email with a secure link. If they don&rsquo;t have an account yet, they can
-              create one with this email address and the invite will still work.
+              {tr('They’ll get an email with a secure link. If they don’t have an account yet, they can create one with this email address and the invite will still work.')}
             </p>
           </form>
         </Panel>
@@ -243,17 +229,15 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
 
       {canManage && pendingEmailInvites.length > 0 && (
         <Panel title="Pending email invitations" className="mb-6" bodyClassName="p-0">
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-ink-200">
             {pendingEmailInvites.map((invitation) => (
               <li key={invitation.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                </span>
+                
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink-950">{invitation.email}</p>
-                  <p className="mt-0.5 text-xs text-ink-500">
-                    Invited as {invitation.role.toLowerCase()} · expires{' '}
-                    {new Date(invitation.expiresAt).toLocaleDateString()}
+                  <p className="wrap-anywhere font-semibold text-ink-950">{invitation.email}</p>
+                  <p className="mt-0.5 text-sm text-ink-600">
+                    {tr('Invited as')}{' '}{invitation.role.toLowerCase()}{' '}{tr('· expires')}{' '}
+                    {formats.date(invitation.expiresAt)}
                   </p>
                 </div>
                 <button
@@ -262,7 +246,7 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
                   onClick={() => void revokeInvitation(invitation.id)}
                   className="btn-secondary btn-sm shrink-0"
                 >
-                  Revoke
+                  {tr('Revoke')}
                 </button>
               </li>
             ))}
@@ -270,94 +254,62 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
         </Panel>
       )}
 
-      {members.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="Nobody else here yet"
-          body="Invite a manager to look after bookings and quotes while you stay off the tools."
-        />
-      ) : (
-        <Panel title="Roster" bodyClassName="p-0">
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Person</th>
-                  <th scope="col" className="w-40">
-                    Role
-                  </th>
-                  <th scope="col" className="w-28">
-                    Status
-                  </th>
-                  <th scope="col" className="w-28 text-right">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((m) => (
-                  <tr key={m.id}>
-                    <td className="max-w-[20rem]">
-                      <p className="truncate text-sm font-semibold text-ink-950">
-                        {m.user.firstName} {m.user.lastName}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-ink-500">{m.user.email}</p>
-                    </td>
-                    <td>
-                      {m.role === 'OWNER' || !isOwner ? (
-                        <span className={`badge ${m.role === 'OWNER' ? 'badge-brand' : 'badge-neutral'}`}>
-                          {m.role.charAt(0) + m.role.slice(1).toLowerCase()}
-                        </span>
-                      ) : (
-                        <select
-                          value={m.role}
-                          disabled={busyId === m.id}
-                          onChange={(e) => changeRole(m.id, e.target.value as 'MANAGER' | 'MEMBER')}
-                          aria-label={`Role for ${m.user.firstName} ${m.user.lastName}`}
-                          className="h-8 py-0 text-xs"
-                        >
-                          <option value="MEMBER">Member</option>
-                          <option value="MANAGER">Manager</option>
-                        </select>
-                      )}
-                    </td>
-                    <td>
-                      <StatusBadge status={m.status} />
-                    </td>
-                    <td className="text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {isOwner && m.status === 'ACTIVE' && m.role !== 'OWNER' && (
-                          <button
-                            type="button"
-                            disabled={busyId === m.id}
-                            onClick={() => void transfer(m.id, `${m.user.firstName} ${m.user.lastName}`.trim())}
-                            className="btn-secondary btn-sm whitespace-nowrap"
-                          >
-                            Make owner
-                          </button>
-                        )}
-                        {canManage && m.role !== 'OWNER' ? (
-                          <button
-                            type="button"
-                            aria-label={`Remove ${m.user.firstName} ${m.user.lastName}`}
-                            disabled={busyId === m.id}
-                            onClick={() => remove(m.id)}
-                            className="icon-btn h-8 w-8 hover:bg-danger-50 hover:text-danger-600"
-                          >
-                            <X className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        ) : (
-                          <span className="text-2xs font-medium text-ink-300">—</span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-      )}
+      <DataTable
+        label="Team"
+        rows={members}
+        rowKey={(m) => m.id}
+        empty={{ title: 'Nobody else here yet', body: 'Invite someone to help you answer requests and bookings.' }}
+        columns={[
+          {
+            header: 'Person',
+            primary: true,
+            cell: (m) => (
+              <>
+                <span className="block font-semibold text-ink-950">{m.user.firstName} {m.user.lastName}</span>
+                <span className="wrap-anywhere block text-sm font-normal text-ink-600">{m.user.email}</span>
+              </>
+            ),
+          },
+          {
+            header: 'Role',
+            cell: (m) =>
+              m.role === 'OWNER' || !isOwner ? (
+                tr(m.role.charAt(0) + m.role.slice(1).toLowerCase())
+              ) : (
+                <select
+                  value={m.role}
+                  disabled={busyId === m.id}
+                  onChange={(e) => changeRole(m.id, e.target.value as 'MANAGER' | 'MEMBER')}
+                  aria-label={`${tr('Role')}: ${m.user.firstName} ${m.user.lastName}`}
+                  className="!w-auto"
+                >
+                  <option value="MEMBER">{tr('Member')}</option>
+                  <option value="MANAGER">{tr('Manager')}</option>
+                </select>
+              ),
+          },
+          { header: 'Status', cell: (m) => <StatusBadge status={m.status} /> },
+          {
+            header: 'Actions',
+            actions: true,
+            cell: (m) =>
+              m.role === 'OWNER' || !(canManage || isOwner) ? null : (
+                <>
+                  {isOwner && m.status === 'ACTIVE' && (
+                    <button type="button" disabled={busyId === m.id} onClick={() => void transfer(m.id, `${m.user.firstName} ${m.user.lastName}`.trim())} className="btn-secondary btn-sm">
+                      {tr('Make owner')}
+                    </button>
+                  )}
+                  {canManage && (
+                    <button type="button" disabled={busyId === m.id} onClick={() => remove(m.id)} aria-label={`${tr('Remove')} ${m.user.firstName} ${m.user.lastName}`} className="btn-ghost btn-sm !text-danger-700">
+                      {tr('Remove')}
+                    </button>
+                  )}
+                </>
+              ),
+          },
+        ]}
+      />
       {dialog}
     </>
   );

@@ -1,7 +1,8 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import { AlertCircle, Bell, BellOff } from 'lucide-react';
+import { Bell, BellOff } from 'lucide-react';
 import { notificationsApi, ApiError } from '@/lib/api';
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -12,6 +13,7 @@ function urlBase64ToUint8Array(base64String: string) {
 }
 
 export function PushSubscribeButton() {
+  const { translateMessage: tr } = useI18n();
   const [supported, setSupported] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -95,20 +97,19 @@ export function PushSubscribeButton() {
         ) : (
           <Bell className="h-4 w-4" aria-hidden="true" />
         )}
-        {busy ? 'Working…' : subscribed ? 'Disable push notifications' : 'Enable push notifications on this device'}
+        {busy ? tr('Working…') : subscribed ? tr('Turn off alerts') : tr('Turn on alerts')}
       </button>
 
       {error && (
         <div className="alert alert-error mt-3" role="alert">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       <p className="hint">
         {subscribed
-          ? 'This browser will get a system notification for each update.'
-          : 'Your browser will ask you once before anything is sent.'}
+          ? tr('This browser will get a system notification for each update.')
+          : tr('Your browser will ask you once before anything is sent.')}
       </p>
     </div>
   );

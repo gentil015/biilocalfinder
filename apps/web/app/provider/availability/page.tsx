@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import { AlertCircle, Clock, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, Clock, Trash2 } from 'lucide-react';
 import { availabilityApi, ApiError } from '@/lib/api';
 import { PageHeader, Panel, LoadingBlock, EmptyState } from '@/components/ui/page';
 
@@ -29,7 +29,7 @@ const STATUS_LABEL: Record<'AVAILABLE' | 'BUSY' | 'UNAVAILABLE', string> = {
 };
 
 export default function ProviderAvailabilityPage() {
-  const { translateMessage: tr } = useI18n();
+  const { translateMessage: tr, formats } = useI18n();
   const [rows, setRows] = useState<DayRow[]>(DEFAULT_ROWS);
   const [baseline, setBaseline] = useState<DayRow[]>(() => DEFAULT_ROWS.map((r) => ({ ...r })));
   const [status, setStatus] = useState<'AVAILABLE' | 'BUSY' | 'UNAVAILABLE'>('AVAILABLE');
@@ -143,14 +143,14 @@ export default function ProviderAvailabilityPage() {
 
   if (loading)
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label={tr("Loading your schedule…")} />
       </main>
     );
 
   if (loadError)
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <EmptyState
           icon={AlertCircle}
           title={tr("We couldn’t load your schedule")}
@@ -172,16 +172,15 @@ export default function ProviderAvailabilityPage() {
     );
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow={tr("Provider")}
-        title={tr("Availability & scheduling")}
-        description={tr("Set your weekly hours so clients can see when you're free — and block off specific dates for jobs already booked.")}
+        title={tr("Working hours")}
+        description={tr("Clients see these hours on your page.")}
       />
 
       <Panel title={tr("Status")} className="mb-6">
         <div
-          className="grid grid-cols-3 gap-1 rounded-xl border border-ink-200 bg-ink-100/70 p-1"
+          className="grid grid-cols-3 gap-1 rounded-lg border border-ink-200 bg-ink-100/70 p-1"
           role="group"
           aria-label={tr("Availability status")}
         >
@@ -190,8 +189,8 @@ export default function ProviderAvailabilityPage() {
               key={s}
               onClick={() => changeStatus(s)}
               aria-pressed={status === s}
-              className={`rounded-lg py-2 text-sm font-semibold transition ${
-                status === s ? 'bg-surface text-ink-950 shadow-xs' : 'text-ink-500 hover:text-ink-900'
+              className={`min-h-11 rounded-md px-1 text-md font-semibold ${
+                status === s ? 'bg-surface text-ink-950 shadow-xs' : 'text-ink-600 hover:text-ink-900'
               }`}
             >
               {tr(STATUS_LABEL[s])}
@@ -199,7 +198,7 @@ export default function ProviderAvailabilityPage() {
           ))}
         </div>
         {status === 'UNAVAILABLE' && (
-          <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-xs font-medium text-warning-800">
+          <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm font-medium text-warning-800">
             {tr("While paused, you won't show as available on any day — even ones marked open below.")}
           </p>
         )}
@@ -208,7 +207,7 @@ export default function ProviderAvailabilityPage() {
       <Panel
         className="mb-6"
         title={tr("Weekly hours")}
-        description={tr("Tick the days you work and set the hours clients will see.")}
+        description={tr("Tick the days you work.")}
         actions={
           dirty ? (
             <span className="badge badge-warning">
@@ -221,7 +220,7 @@ export default function ProviderAvailabilityPage() {
         }
       >
         {activeDayCount === 0 && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-50 px-3.5 py-3 text-sm text-warning-800">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warning-50 px-3.5 py-3 text-sm text-warning-800">
             <span className="flex items-center gap-2">
               <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
               {tr("No working days selected yet. Tick at least one day so clients know when to book you.")}
@@ -232,7 +231,7 @@ export default function ProviderAvailabilityPage() {
           </div>
         )}
 
-        <div className="divide-y divide-ink-100 rounded-xl border border-ink-200">
+        <div className="divide-y divide-ink-200 rounded-lg border border-ink-200">
           {rows.map((row) => (
             <div
               key={row.dayOfWeek}
@@ -240,7 +239,7 @@ export default function ProviderAvailabilityPage() {
                 row.isActive ? '' : 'opacity-70'
               }`}
             >
-              <label className="flex w-32 shrink-0 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink-800">
+              <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-md font-medium text-ink-900 sm:w-40 sm:shrink-0">
                 <input
                   type="checkbox"
                   checked={row.isActive}
@@ -249,15 +248,15 @@ export default function ProviderAvailabilityPage() {
                 {tr(DAYS[row.dayOfWeek])}
               </label>
               {row.isActive ? (
-                <div className="flex flex-1 items-center gap-2">
+                <div className="flex w-full items-center gap-2 pb-1 sm:w-auto sm:flex-1 sm:pb-0">
                   <input
                     type="time"
                     value={row.startTime}
                     onChange={(e) => updateRow(row.dayOfWeek, { startTime: e.target.value })}
                     aria-label={`${tr(DAYS[row.dayOfWeek])} ${tr('start time')}`}
-                    className="w-32 rounded-lg px-2 py-1.5 text-sm tabular sm:w-36"
+                    className="tabular min-w-0 flex-1 !px-2.5 sm:max-w-36"
                   />
-                  <span className="text-sm text-ink-400" aria-hidden="true">
+                  <span className="text-sm text-ink-500" aria-hidden="true">
                     –
                   </span>
                   <input
@@ -265,11 +264,11 @@ export default function ProviderAvailabilityPage() {
                     value={row.endTime}
                     onChange={(e) => updateRow(row.dayOfWeek, { endTime: e.target.value })}
                     aria-label={`${tr(DAYS[row.dayOfWeek])} ${tr('end time')}`}
-                    className="w-32 rounded-lg px-2 py-1.5 text-sm tabular sm:w-36"
+                    className="tabular min-w-0 flex-1 !px-2.5 sm:max-w-36"
                   />
                 </div>
               ) : (
-                <span className="flex-1 text-xs font-medium text-ink-400">{tr("Unavailable")}</span>
+                <span className="flex-1 text-sm font-medium text-ink-500">{tr("Unavailable")}</span>
               )}
             </div>
           ))}
@@ -280,14 +279,14 @@ export default function ProviderAvailabilityPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button onClick={saveWeekly} disabled={saving || !dirty} className="btn-primary">
             <Clock className="h-4 w-4" aria-hidden="true" />
-            {saving ? 'Saving…' : 'Save weekly hours'}
+            {tr(saving ? 'Saving…' : 'Save weekly hours')}
           </button>
-          {savedAt && !dirty && <p className="text-xs text-success-600">{tr("Changes saved.")}</p>}
+          {savedAt && !dirty && <p className="text-sm text-success-600">{tr("Changes saved.")}</p>}
         </div>
       </Panel>
 
-      <Panel title={tr("Date overrides")} description={tr("Block a specific date (already booked) or open up a day you're normally off — this overrides your weekly hours for that date only.")}>
-        <div className="mb-4 flex flex-wrap items-end gap-2">
+      <Panel title={tr("Special days")} description={tr("Close a day when you are away or already booked, or open a day you normally rest.")}>
+        <div className="mb-5 grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
           <div className="field min-w-0">
             <label htmlFor="override-date" className="label">
               {tr("Date")}
@@ -297,12 +296,12 @@ export default function ProviderAvailabilityPage() {
               type="date"
               value={exceptionDate}
               onChange={(e) => setExceptionDate(e.target.value)}
-              className="w-auto"
+              
             />
           </div>
           <div className="field min-w-0 flex-1">
             <label htmlFor="override-note" className="label">
-              {tr("Note")} <span className="font-normal text-ink-400">{tr("(optional)")}</span>
+              {tr("Note")} <span className="font-normal text-ink-500">{tr("(optional)")}</span>
             </label>
             <input
               id="override-note"
@@ -311,45 +310,45 @@ export default function ProviderAvailabilityPage() {
               onChange={(e) => setExceptionNote(e.target.value)}
             />
           </div>
-          <div className="flex gap-2 pb-0.5">
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
             <button
               onClick={() => addException(false)}
               disabled={!exceptionDate}
-              className="btn-danger btn-sm"
+              className="btn-secondary"
             >
-              {tr("Block")}
+              {tr("Close this day")}
             </button>
             <button
               onClick={() => addException(true)}
               disabled={!exceptionDate}
-              className="btn-secondary btn-sm"
+              className="btn-ghost"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> {tr("Open")}
+              {tr("Open this day")}
             </button>
           </div>
         </div>
 
         {exceptions.length === 0 ? (
-          <p className="text-sm text-ink-500">{tr("No upcoming overrides.")}</p>
+          <p className="text-sm text-ink-600">{tr("No special days yet.")}</p>
         ) : (
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-ink-200">
             {exceptions.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm">
                   <span className="font-semibold tabular text-ink-900">
-                    {new Date(e.date).toLocaleDateString()}
+                    {formats.date(e.date)}
                   </span>
                   <span
                     className={`badge ${e.isAvailable ? 'badge-success' : 'badge-danger'}`}
                   >
-                    {e.isAvailable ? 'Open' : 'Blocked'}
+                    {e.isAvailable ? tr('Open') : tr('Blocked')}
                   </span>
-                  {e.note && <span className="text-xs text-ink-500">{e.note}</span>}
+                  {e.note && <span className="text-sm text-ink-600">{e.note}</span>}
                 </span>
                 <button
                   onClick={() => removeException(e.id)}
-                  className="icon-btn h-8 w-8"
-                  aria-label={`Remove override for ${new Date(e.date).toLocaleDateString()}`}
+                  className="icon-btn"
+                  aria-label={`${tr('Remove')} ${formats.date(e.date)}`}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>

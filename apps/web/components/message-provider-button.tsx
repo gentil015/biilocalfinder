@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { messagingApi, ApiError } from '@/lib/api';
+import { useI18n } from '@/components/locale-provider';
 import { useAuth } from '@/components/auth-provider';
 
 /**
@@ -17,14 +18,17 @@ export function MessageProviderButton({
   className,
   label = 'Send a message',
   showIcon = true,
+  iconOnly = false,
 }: {
   providerId: string;
   providerName?: string;
   className?: string;
   label?: string;
   showIcon?: boolean;
+  iconOnly?: boolean;
 }) {
   const router = useRouter();
+  const { translateMessage: tr } = useI18n();
   // Session from context, not localStorage: reading localStorage here caused
   // hydration mismatches on this button.
   const { user, loading } = useAuth();
@@ -56,7 +60,7 @@ export function MessageProviderButton({
     }
   }
 
-  const accessibleLabel = providerName ? `${label} ${providerName}` : label;
+  const accessibleLabel = providerName ? `${tr(label)}: ${providerName}` : tr(label);
 
   return (
     <>
@@ -67,14 +71,14 @@ export function MessageProviderButton({
         aria-label={accessibleLabel}
         className={className ?? 'btn-secondary'}
       >
-        {showIcon && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
-        {pending ? 'Opening chat…' : label}
+        {(showIcon || iconOnly) && <MessageCircle className="h-5 w-5" aria-hidden="true" />}
+        {iconOnly ? null : pending ? tr('Opening chat…') : tr(label)}
       </button>
 
       {error && (
         <p
           role="alert"
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-lg bg-danger-50 px-3 py-2 text-center text-sm text-danger-700 shadow-lg"
+          className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md alert alert-error"
         >
           {error}
         </p>

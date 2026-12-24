@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { FolderTree, Layers, CornerDownRight, CircleSlash, ArrowRight, Search, AlertCircle } from 'lucide-react';
+import { FolderTree, CornerDownRight, ArrowRight, Search, AlertCircle } from 'lucide-react';
 import { adminCategoriesApi } from '@/lib/api';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
 
@@ -71,18 +71,16 @@ export default function AdminCategoriesPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin"
         title="Categories"
-        description="The taxonomy every service, request and search filter hangs off. Attributes on a category define the provider form and the facets clients filter on."
+        description="The services people can search for and offer."
       />
 
       {categories.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard icon={FolderTree} label="Categories" value={String(categories.length)} sub="Across the whole tree" />
-          <StatCard icon={Layers} label="Top level" value={String(topLevel.length)} sub="Parent categories" />
-          <StatCard icon={CornerDownRight} label="Subcategories" value={String(children)} sub="Nested under a parent" />
+        <div className="stat-strip">
+          <StatCard label="Categories" value={String(categories.length)} sub="Across the whole tree" />
+          <StatCard label="Top level" value={String(topLevel.length)} sub="Parent categories" />
+          <StatCard label="Subcategories" value={String(children)} sub="Nested under a parent" />
           <StatCard
-            icon={CircleSlash}
             label="Disabled"
             tone={disabled > 0 ? 'warning' : 'neutral'}
             value={String(disabled)}
@@ -103,7 +101,7 @@ export default function AdminCategoriesPage() {
           description="Indented rows are subcategories — they inherit nothing, but they read as nested in search."
           bodyClassName="p-0"
         >
-          <div className="flex flex-col gap-3 border-b border-ink-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-ink-200 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-xs">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
@@ -118,12 +116,12 @@ export default function AdminCategoriesPage() {
                 className="!pl-9"
               />
             </div>
-            <p className="text-xs font-medium text-ink-500">
+            <p className="text-sm font-medium text-ink-600">
               {filtered.length} of {categories.length} categories
             </p>
           </div>
           <div className="table-wrap">
-            <table className="table table-fixed">
+            <table className="table table-fixed data-table">
               <thead>
                 <tr>
                   <th scope="col">Category</th>
@@ -138,17 +136,17 @@ export default function AdminCategoriesPage() {
               <tbody>
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-sm text-ink-500">
+                    <td colSpan={3} className="px-4 py-8 text-center text-sm text-ink-600">
                       No categories match “{query.trim()}”.
                     </td>
                   </tr>
                 ) : (
                   filtered.map((c) => (
                     <tr key={c.id}>
-                      <td>
+                      <td className="is-primary">
                         <Link
                           href={`/admin/categories/${c.id}`}
-                          className="group inline-flex max-w-full items-center gap-2"
+                          className="group inline-flex min-h-11 max-w-full items-center gap-2 md:min-h-0"
                         >
                           {c.parentId && (
                             <CornerDownRight
@@ -165,20 +163,20 @@ export default function AdminCategoriesPage() {
                           </span>
                         </Link>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         {c.isActive ? (
                           <span className="badge badge-success">Active</span>
                         ) : (
                           <span className="badge badge-neutral">Disabled</span>
                         )}
                       </td>
-                      <td className="text-right">
+                      <td className="text-right is-actions">
                         <Link
                           href={`/admin/categories/${c.id}`}
-                          className="btn-secondary btn-sm h-10 px-2 sm:h-8 sm:px-3"
+                          className="btn-secondary btn-sm"
                           aria-label={`Manage attributes for ${c.name}`}
                         >
-                          <span className="hidden sm:inline">Attributes</span>
+                          Questions
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                       </td>

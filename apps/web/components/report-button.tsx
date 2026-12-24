@@ -1,10 +1,11 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Flag, ShieldCheck, X } from 'lucide-react';
+import { Flag } from 'lucide-react';
 import { reportsApi, trustReportsApi, ApiError } from '@/lib/api';
 import { useAuth } from '@/components/auth-provider';
-import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { useI18n } from '@/components/locale-provider';
+import { Sheet } from '@/components/ui/sheet';
 
 const CATEGORY_LABELS: Record<string, string> = {
   FRAUD_OR_SCAM: 'Fraud or scam',
@@ -39,7 +40,7 @@ export function ReportButton({
   targetType,
   targetId,
   label = 'Report',
-  className = 'btn btn-sm w-full justify-start text-ink-400 hover:bg-danger-50 hover:text-danger-700',
+  className = 'btn-ghost !px-2 !font-medium !text-ink-600',
 }: {
   targetType: 'USER' | 'PROVIDER' | 'MESSAGE' | 'BOOKING' | 'REVIEW' | 'SERVICE_OFFERING';
   targetId: string;
@@ -50,6 +51,7 @@ export function ReportButton({
   // localStorage, which differs between the server render and the client's
   // first render and so caused a hydration mismatch on this button.
   const { user, loading } = useAuth();
+  const { translateMessage: tr } = useI18n();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('OTHER');
   const [reason, setReason] = useState('');
@@ -58,11 +60,9 @@ export function ReportButton({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const titleId = useId();
   const categoryFieldId = useId();
   const reasonId = useId();
   const detailsId = useId();
-  const dialogRef = useDialogA11y<HTMLDivElement>(open, () => setOpen(false));
 
   if (loading || !user) return null;
 
@@ -96,118 +96,70 @@ export function ReportButton({
     }
   }
 
+  function close() {
+    setOpen(false);
+    if (!done) return;
+    setDone(false);
+    setReason('');
+    setDetails('');
+  }
+
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className}>
-        <Flag className="h-3.5 w-3.5" aria-hidden="true" /> {label}
+        <Flag className="h-4 w-4" aria-hidden="true" /> {tr(label)}
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 backdrop-blur-sm md:items-center md:p-4">
-          <div
-            ref={dialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl outline-none md:rounded-2xl md:p-6"
-          >
-            {done ? (
-              <div className="flex flex-col items-center py-6 text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-success-50 text-success-600">
-                  <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <p className="mt-4 text-sm font-semibold text-ink-900">Thanks — our team will take a look.</p>
-                <button
-                  onClick={() => {
-                    setOpen(false);
-                    setDone(false);
-                    setReason('');
-                    setDetails('');
-                  }}
-                  className="btn-primary mt-6 w-full"
-                >
-                  Close
-                </button>
-              </div>
+        <Sheet
+          title={tr(label === 'Report' ? 'Report a problem' : label)}
+          onClose={close}
+          footer={
+            done ? (
+              <button type="button" onClick={close} className="btn-primary w-full">
+                {tr('Close')}
+              </button>
             ) : (
-              <>
-                <div className="mb-5 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="eyebrow-muted">Trust &amp; safety</p>
-                    <h3 id={titleId} className="card-title mt-1">
-                      Report this {targetType.toLowerCase().replace('_', ' ')}
-                    </h3>
-                  </div>
-                  <button onClick={() => setOpen(false)} aria-label="Close" className="icon-btn -mr-1.5 -mt-1">
-                    <X className="h-4 w-4" />
-                  </button>
+              <button type="button" onClick={submit} disabled={submitting} aria-busy={submitting} className="btn-danger w-full">
+                {submitting ? tr('Sending…') : tr('Send report')}
+              </button>
+            )
+          }
+        >
+          {done ? (
+            <p className="alert alert-success" role="status">
+              {tr('Thank you. Our team will look at it.')}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <div className="field">
+                <label htmlFor={categoryFieldId} className="label">{tr('What is wrong?')}</label>
+                <select id={categoryFieldId} value={category} onChange={(e) => setCategory(e.target.value)}>
+                  {Object.entries(targetType === 'PROVIDER' ? PROVIDER_REPORT_CATEGORIES : CATEGORY_LABELS).map(([value, text]) => (
+                    <option key={value} value={value}>
+                      {tr(text)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor={reasonId} className="label">{tr('What happened?')}</label>
+                <input id={reasonId} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
+              </div>
+              <div className="field">
+                <label htmlFor={detailsId} className="label">
+                  {tr('More details')} <span className="font-normal text-ink-600">{tr('(optional)')}</span>
+                </label>
+                <textarea id={detailsId} value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} rows={4} />
+              </div>
+              {error && (
+                <div className="alert alert-error" role="alert">
+                  {tr(error)}
                 </div>
-
-                <div className="space-y-4">
-                  <div className="field">
-                    <label htmlFor={categoryFieldId} className="label">
-                      Category
-                    </label>
-                    <select id={categoryFieldId} value={category} onChange={(e) => setCategory(e.target.value)}>
-                      {Object.entries(targetType === 'PROVIDER' ? PROVIDER_REPORT_CATEGORIES : CATEGORY_LABELS).map(([value, text]) => (
-                        <option key={value} value={value}>
-                          {text}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor={reasonId} className="label">
-                      What happened?
-                    </label>
-                    <input
-                      id={reasonId}
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      maxLength={200}
-                      placeholder="Short summary"
-                    />
-                    <p className="hint">
-                      A few words are enough — at least 3 characters. <span className="tabular">{reason.length}/200</span>
-                    </p>
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor={detailsId} className="label">
-                      Details <span className="font-normal text-ink-400">(optional)</span>
-                    </label>
-                    <textarea
-                      id={detailsId}
-                      value={details}
-                      onChange={(e) => setDetails(e.target.value)}
-                      maxLength={2000}
-                      rows={3}
-                      placeholder="Anything else our team should know"
-                    />
-                    <p className="hint tabular">{details.length}/2000 characters</p>
-                  </div>
-                </div>
-
-                {error && (
-                  <div className="alert alert-error mt-4" role="alert">
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <div className="mt-6 flex gap-2">
-                  <button onClick={() => setOpen(false)} className="btn-secondary flex-1">
-                    Cancel
-                  </button>
-                  <button onClick={submit} disabled={submitting} aria-busy={submitting} className="btn-danger flex-1">
-                    {submitting ? 'Sending…' : 'Submit report'}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+              )}
+            </div>
+          )}
+        </Sheet>
       )}
     </>
   );

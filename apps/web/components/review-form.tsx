@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { ChevronDown, AlertCircle, Camera, Star, X } from 'lucide-react';
+import { ChevronDown, Camera, Star, X } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 import { reviewsApi, ApiError } from '@/lib/api';
 
@@ -22,9 +22,9 @@ function StarPicker({ value, onChange, size = 'h-6 w-6' }: { value: number; onCh
           onClick={() => onChange(n)}
           aria-label={`${n} / 5`}
           aria-pressed={n === value}
-          className="rounded p-1"
+          className="flex h-11 w-11 items-center justify-center rounded-lg"
         >
-          <Star className={`${size} ${n <= value ? 'fill-rating-400 text-rating-400' : 'text-ink-200'}`} aria-hidden="true" />
+          <Star className={`${size} ${n <= value ? 'fill-rating-400 text-rating-400' : 'text-ink-500'}`} aria-hidden="true" />
         </button>
       ))}
     </div>
@@ -100,10 +100,10 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
         />
       </div>
 
-      <details className="group mb-5 rounded-xl border border-ink-200">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-ink-800">
+      <details className="group mb-5 rounded-lg border border-ink-200">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-md font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
           {tr('Add photos and details (optional)')}
-          <ChevronDown className="h-4 w-4 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
+          <ChevronDown className="h-4 w-4 text-ink-400 group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="space-y-4 border-t border-ink-200 p-4">
           {DIMENSIONS.map((d) => (
@@ -116,14 +116,14 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
         <p className="label">{tr('Photos')}</p>
         <div className="flex flex-wrap gap-2">
           {photos.map((p) => (
-            <div key={p.storageKey} className="relative h-16 w-16 overflow-hidden rounded-lg bg-ink-100 ring-1 ring-inset ring-ink-200">
+            <div key={p.storageKey} className="relative h-20 w-20 overflow-hidden rounded-lg bg-ink-100 ring-1 ring-inset ring-ink-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt="Review photo you added" className="h-full w-full object-cover" />
+              <img src={p.url} alt={tr('Photo you added')} className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => setPhotos((prev) => prev.filter((x) => x.storageKey !== p.storageKey))}
                 aria-label={tr('Remove')}
-                className="absolute right-0.5 top-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-home-night/70 text-white backdrop-blur transition hover:bg-home-night focus-visible:ring-white"
+                className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1 text-white [&>svg]:h-6 [&>svg]:w-6 [&>svg]:rounded-md [&>svg]:bg-home-night [&>svg]:p-1"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -132,7 +132,7 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
           {photos.length < 5 && (
             <label
               htmlFor={fileId}
-              className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-300 bg-ink-50/60 text-ink-400 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10"
+              className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-300 bg-ink-50/60 text-ink-400 hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-600/25"
             >
               {uploading ? (
                 <span
@@ -142,7 +142,7 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
               ) : (
                 <Camera className="h-4 w-4" aria-hidden="true" />
               )}
-              <span className="text-2xs font-semibold">{uploading ? '…' : tr('Add')}</span>
+              <span className="text-xs font-semibold">{uploading ? '…' : tr('Add')}</span>
               <input
                 id={fileId}
                 type="file"
@@ -162,7 +162,6 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
 
       {error && (
         <div className="alert alert-error mb-4" role="alert">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{tr(error)}</span>
         </div>
       )}

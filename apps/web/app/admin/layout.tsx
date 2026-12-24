@@ -69,7 +69,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <WorkspaceShell
         navLabel="Admin menu"
         groups={ADMIN_NAV}
-        identity={<p className="truncate text-sm font-bold text-ink-950">BII LocalFinder Admin</p>}
+        identity={<p className="truncate text-sm font-semibold text-ink-950">BII LocalFinder Admin</p>}
       >
         {children}
       </WorkspaceShell>

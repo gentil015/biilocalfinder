@@ -12,6 +12,7 @@ const ZOOM = 16;
 
 /** A small still map made of the same tiles as the site's other maps. */
 function MapPreview({ latitude, longitude }: { latitude: number; longitude: number }) {
+  const { translateMessage: tr } = useI18n();
   const width = 260;
   const height = 120;
   const scale = 2 ** ZOOM * TILE;
@@ -25,7 +26,7 @@ function MapPreview({ latitude, longitude }: { latitude: number; longitude: numb
     for (let ty = Math.floor(top / TILE); ty * TILE < top + height; ty += 1) tiles.push({ tx, ty });
   }
   return (
-    <span className="relative block overflow-hidden rounded-xl bg-ink-200" style={{ width, height, maxWidth: '100%' }} aria-hidden="true">
+    <span className="relative block overflow-hidden rounded-lg bg-ink-200" style={{ width, height, maxWidth: '100%' }} aria-hidden="true">
       {tiles.map(({ tx, ty }) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -41,7 +42,7 @@ function MapPreview({ latitude, longitude }: { latitude: number; longitude: numb
         className="absolute h-9 w-9 fill-danger-500 text-white drop-shadow"
         style={{ left: width / 2 - 18, top: height / 2 - 34 }}
       />
-      <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-[9px] text-black">© OpenStreetMap</span>
+      <span className="absolute bottom-0 right-0 bg-white/80 px-1 text-xs text-black">{tr('© OpenStreetMap')}</span>
     </span>
   );
 }
@@ -58,7 +59,7 @@ function Attachment({ attachment, mine }: { attachment: any; mine: boolean }) {
         src={attachment.url}
         controls
         preload="metadata"
-        className="max-h-72 w-full rounded-xl bg-home-night object-contain"
+        className="max-h-72 w-full rounded-lg bg-home-night object-contain"
       />
     );
   }
@@ -83,7 +84,7 @@ function Attachment({ attachment, mine }: { attachment: any; mine: boolean }) {
         alt={tr('Photo')}
         loading="lazy"
         decoding="async"
-        className="max-h-72 w-full rounded-xl object-cover"
+        className="max-h-72 w-full rounded-lg object-cover"
       />
     </a>
   );
@@ -119,9 +120,9 @@ export function MessageBubble({
 
   return (
     <div
-      className={`wrap-anywhere max-w-full overflow-hidden rounded-2xl text-sm leading-relaxed ${media ? 'p-1.5' : 'px-3.5 py-2'} ${
+      className={`wrap-anywhere max-w-full overflow-hidden rounded-lg text-sm ${media ? 'p-1.5' : 'px-3.5 py-2'} ${
         message.deletedAt
-          ? 'border border-dashed border-ink-300 text-ink-500'
+          ? 'border border-dashed border-ink-300 text-ink-600'
           : mine
             ? 'rounded-br-md bg-brand-600 text-white dark:text-home-night'
             : 'rounded-bl-md bg-ink-100 text-ink-900'
@@ -131,7 +132,7 @@ export function MessageBubble({
         <button
           type="button"
           onClick={() => onOpenReply?.(message.replyTo.id)}
-          className={`mb-1.5 block w-full rounded-lg border-l-4 border-current px-2.5 py-1.5 text-left text-xs ${mine ? 'bg-white/15' : 'bg-surface'}`}
+          className={`mb-1.5 block w-full rounded-lg border-l-4 border-current px-2.5 py-1.5 text-left text-sm ${mine ? 'bg-white/15' : 'bg-surface'}`}
         >
           <span className="line-clamp-2">{messagePreview(message.replyTo, tr)}</span>
         </button>
@@ -170,12 +171,12 @@ export function MessageBubble({
 
       {translation && (
         <div className={`mt-1.5 border-t pt-1.5 ${mine ? 'border-white/25' : 'border-ink-300'} ${media ? 'px-2' : ''}`}>
-          <span className="mb-0.5 block text-2xs font-bold uppercase tracking-wider opacity-80">{tr('Translation')}</span>
+          <span className="mb-0.5 block text-xs font-semibold opacity-80">{tr('Translation')}</span>
           {translation}
         </div>
       )}
 
-      <p className={`mt-0.5 flex items-center justify-end gap-1 text-2xs opacity-80 ${media ? 'px-2 pb-0.5' : ''}`}>
+      <p className={`mt-0.5 flex items-center justify-end gap-1 text-xs opacity-80 ${media ? 'px-2 pb-0.5' : ''}`}>
         {message.editedAt && !message.deletedAt && <span>{tr('Edited')}</span>}
         <time dateTime={message.createdAt}>{time}</time>
         {Tick && status && !message.deletedAt && (
@@ -201,7 +202,7 @@ export function Reactions({ reactions, userId }: { reactions?: { userId: string;
       {[...counts].map(([emoji, { total, mine }]) => (
         <span
           key={emoji}
-          className={`rounded-full border bg-surface px-1.5 py-0.5 text-xs shadow-xs ${mine ? 'border-brand-400' : 'border-ink-200'}`}
+          className={`rounded-full border bg-surface px-1.5 py-0.5 text-sm shadow-xs ${mine ? 'border-brand-400' : 'border-ink-200'}`}
         >
           {emoji}
           {total > 1 ? ` ${total}` : ''}

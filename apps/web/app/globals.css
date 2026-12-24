@@ -2,251 +2,154 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ==========================================================================
-   Tokens — Premium Forest Green + Warm Ivory
-   Mirrors tailwind.config.ts. Anything that needs a raw CSS value (gradients,
-   focus rings, scrollbar tinting, Leaflet chrome) reads from here rather
-   than hardcoding hex.
-
-   Every value is an RGB triplet (no `rgb()` wrapper) so Tailwind can inject
-   an alpha channel: `rgb(var(--ink-200) / 0.5)`.
-
-   LIGHT is `:root`; DARK is `.dark` on <html>, applied before first paint by
-   the inline bootstrap script in app/layout.tsx.
-   ========================================================================== */
+/* Tokens. RGB triplets, so Tailwind can add opacity. Rules: docs/DESIGN_SYSTEM.md */
 :root {
   color-scheme: light;
 
-  /* Premium light: warm ivory canvas, deep forest text, brass as rare accent. */
-  --background: 250 246 236;
-  --foreground: 18 35 27;
+  --canvas: 246 248 247;
+  --surface: 255 255 255;
+  --home-mist: 232 240 238;
 
-  /* Page canvas and raised surfaces. Ivory canvas so white cards read as
-     *surfaces* rather than melting into the page. */
-  --canvas: 250 246 236; /* #FAF6EC Warm Ivory */
-  --surface: 255 255 255; /* #FFFFFF Pure surface */
+  --ink-25: 251 252 252;
+  --ink-50: 243 246 246;
+  --ink-100: 233 238 239;
+  --ink-200: 217 224 227; /* borders */
+  --ink-300: 184 195 202;
+  --ink-400: 91 106 122; /* quiet text, 5.3:1 on canvas */
+  --ink-500: 80 95 112;
+  --ink-600: 61 77 95; /* body */
+  --ink-700: 43 60 80;
+  --ink-800: 28 47 70;
+  --ink-900: 20 40 66;
+  --ink-950: 16 36 62; /* #10243E headings */
 
-  /* Marketing page bands, sage-tinted ivory. */
-  --home-mist: 227 237 230; /* #E3EDE6 Sage Mist */
-  --home-sand: 242 235 218; /* #F2EBDA Ivory Deep */
+  --brand-50: 231 242 239;
+  --brand-100: 208 229 223;
+  --brand-200: 167 205 195;
+  --brand-300: 114 169 155;
+  --brand-400: 60 131 114;
+  --brand-500: 25 110 93;
+  --brand-600: 20 102 86;
+  --brand-700: 15 92 77; /* #0F5C4D main action */
+  --brand-800: 11 74 62;
+  --brand-900: 8 56 47;
 
-  /* The neutral ramp — warm, green-leaning. Gapped at 400/500 for AA contrast. */
-  --ink-25: 252 250 244;
-  --ink-50: 247 244 236;
-  --ink-100: 240 236 226;
-  --ink-200: 230 223 204; /* #E6DFCC Hairline border */
-  --ink-300: 208 200 181;
-  --ink-400: 111 123 116; /* #6F7B74 Muted text */
-  --ink-500: 92 106 97; /* secondary, AA on ivory */
-  --ink-600: 60 74 66; /* #3C4A42 Body text */
-  --ink-700: 44 58 50;
-  --ink-800: 30 44 37;
-  --ink-900: 24 38 31; /* near-ink body */
-  --ink-950: 18 35 27; /* #12231B Ink headings */
+  --success-50: 231 244 234;
+  --success-100: 207 233 213;
+  --success-200: 163 211 175;
+  --success-500: 40 140 76;
+  --success-600: 26 114 60;
+  --success-700: 20 96 50;
+  --success-800: 14 73 38;
 
-  /* Brand, anchored on Forest Deep #0F3D2E. 700 = Forest Deep (primary),
-     800 = deeper hover, 500 = Emerald Accent for links/focus. */
-  --brand-50: 227 237 230; /* #E3EDE6 Sage Mist */
-  --brand-100: 210 228 216;
-  --brand-200: 178 210 191;
-  --brand-300: 130 183 154;
-  --brand-400: 75 150 113;
-  --brand-500: 31 138 91; /* #1F8A5B Emerald Accent */
-  --brand-600: 20 81 60; /* #14513C Forest Rich */
-  --brand-700: 15 61 46; /* #0F3D2E Forest Deep (primary) */
-  --brand-800: 12 50 38; /* hover depth */
-  --brand-900: 9 38 29; /* pressed */
+  --warning-50: 255 246 227;
+  --warning-100: 254 234 195;
+  --warning-200: 249 213 142;
+  --warning-500: 217 143 12;
+  --warning-600: 156 92 4;
+  --warning-700: 133 78 3;
+  --warning-800: 106 62 4;
 
-  /* Status ramps. Soft 50-200 = badge/alert backgrounds; 500-800 = text/icons. */
-  --success-50: 236 247 242;
-  --success-100: 217 238 228;
-  --success-200: 184 220 201;
-  --success-500: 31 138 91;
-  --success-600: 24 112 74;
-  --success-700: 20 92 61;
-  --success-800: 15 72 48;
+  --danger-50: 253 240 238;
+  --danger-100: 250 222 218;
+  --danger-200: 242 187 180;
+  --danger-500: 206 62 49;
+  --danger-600: 184 43 32;
+  --danger-700: 156 34 25;
+  --danger-800: 122 26 19;
 
-  --warning-50: 255 248 232;
-  --warning-100: 254 240 200;
-  --warning-200: 252 225 140;
-  --warning-500: 227 160 30;
-  --warning-600: 199 125 10; /* #C77D0A */
-  --warning-700: 160 96 8;
-  --warning-800: 120 72 10;
+  --info-50: 234 242 250;
+  --info-100: 212 228 244;
+  --info-200: 172 202 231;
+  --info-500: 45 114 180;
+  --info-600: 31 94 155;
+  --info-700: 25 78 131;
+  --info-800: 20 61 104;
 
-  --danger-50: 253 242 241;
-  --danger-100: 251 228 226;
-  --danger-200: 246 200 197;
-  --danger-500: 214 72 62;
-  --danger-600: 190 48 38;
-  --danger-700: 179 38 30; /* #B3261E */
-  --danger-800: 140 28 24;
+  --rating-400: 242 169 34; /* #F2A922 marigold */
+  --rating-500: 217 143 12;
+  --rating-600: 138 82 3;
 
-  --info-50: 239 246 252;
-  --info-100: 219 234 248;
-  --info-200: 190 216 240;
-  --info-500: 68 130 190;
-  --info-600: 46 108 170;
-  --info-700: 37 99 168; /* #2563A8 */
-  --info-800: 30 78 135;
+  --ring: 15 92 77;
+  --mark-hole: #0f5c4d;
+  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%235b6a7a'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3e%3c/svg%3e");
 
-  /* Brass gold — rare premium accent (<5% of screen): verified, Pro, stars. */
-  --rating-400: 211 175 108;
-  --rating-500: 184 137 59; /* #B8893B */
-  --rating-600: 148 106 38;
-
-  --brand: 15 61 46;
-  --brand-strong: 12 50 38;
-
-  --ring: 31 138 91; /* #1F8A5B Emerald Accent focus */
-  --ring-offset: 255 255 255;
-  --radius: 0.875rem;
-
-  --header-height: 4rem;
-
-  /* The pin-counter hole in the BrandMark tile. */
-  --mark-hole: #0f3d2e;
-
-  /* Select chevron, tinted to the muted-text token. */
-  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%236f7b74'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
-
-  /* Motion tokens */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 150ms;
-  --dur-med: 250ms;
-  --dur-slow: 400ms;
+  /* Imigongo: interlocking diamonds and zigzags, drawn for this product. Used
+     as masks, so the pattern takes whatever text colour it sits in. */
+  --imigongo: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3e%3cpath fill-rule='evenodd' d='M32 3 61 32 32 61 3 32zM32 13 51 32 32 51 13 32z'/%3e%3cpath d='M32 22 42 32 32 42 22 32zM0 0h9L0 9zM64 0v9l-9-9zM0 64v-9l9 9zM64 64h-9l9-9zM15 0h8L0 23v-8zM49 0h-8l23 23v-8zM15 64h8L0 41v8zM49 64h-8l23-23v8z'/%3e%3c/svg%3e");
+  --imigongo-band: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16'%3e%3cpath d='M0 16 16 0l16 16h-7L16 7l-9 9zM11 16l5-5 5 5z'/%3e%3cpath d='M0 0h8L0 8zM32 0v8l-8-8z'/%3e%3c/svg%3e");
 }
 
-/* --------------------------------------------------------------------------
-   Dark theme — deep forest-black base with ivory text and emerald/brass accents.
-   Surfaces are raised in steps; text is warm ivory (never pure white).
-   -------------------------------------------------------------------------- */
 .dark {
   color-scheme: dark;
 
-  --background: 11 22 18;
-  --foreground: 244 239 226;
+  --canvas: 9 19 34;
+  --surface: 16 31 52;
+  --home-mist: 20 42 58;
 
-  --canvas: 11 22 18; /* #0B1612 deep forest-black base */
-  --surface: 18 35 27; /* #12231B raised surface */
+  --ink-25: 13 26 45;
+  --ink-50: 21 38 62;
+  --ink-100: 29 48 75;
+  --ink-200: 45 66 95;
+  --ink-300: 76 99 130;
+  --ink-400: 152 168 187;
+  --ink-500: 170 184 201;
+  --ink-600: 194 206 219;
+  --ink-700: 211 221 231;
+  --ink-800: 226 233 240;
+  --ink-900: 236 241 246;
+  --ink-950: 245 248 250;
 
-  --home-mist: 20 40 31; /* #14281F */
-  --home-sand: 14 28 22; /* #0E1C16 */
+  --brand-50: 17 50 58;
+  --brand-100: 22 65 70;
+  --brand-200: 32 90 90;
+  --brand-300: 50 127 117;
+  --brand-400: 79 166 149;
+  --brand-500: 108 196 177;
+  --brand-600: 125 209 190;
+  --brand-700: 128 212 193;
+  --brand-800: 163 227 212;
+  --brand-900: 199 240 230;
 
-  /* Neutral ramp flipped for dark: light steps = fills, dark steps = text. */
-  --ink-25: 16 30 24;
-  --ink-50: 20 38 30;
-  --ink-100: 24 48 39; /* #183027 elevated */
-  --ink-200: 46 72 60; /* border */
-  --ink-300: 68 96 82; /* strong border */
-  --ink-400: 140 156 146; /* placeholder / large muted */
-  --ink-500: 170 186 176; /* muted text (AA on dark surfaces) */
-  --ink-600: 200 212 204; /* secondary text */
-  --ink-700: 218 228 220;
-  --ink-800: 232 238 232;
-  --ink-900: 242 238 228; /* body ivory */
-  --ink-950: 244 239 226; /* #F4EFE2 headings ivory */
+  --success-50: 18 48 44;
+  --success-100: 24 62 52;
+  --success-200: 36 88 68;
+  --success-500: 92 194 124;
+  --success-600: 122 211 149;
+  --success-700: 148 222 170;
+  --success-800: 184 235 199;
 
-  /* Emerald accent brightened for dark contrast. 700 is the action fill and
-     pairs with dark text (home-night) for buttons. */
-  --brand-50: 20 48 38;
-  --brand-100: 26 60 47;
-  --brand-200: 38 88 68;
-  --brand-300: 56 126 96;
-  --brand-400: 82 170 130;
-  --brand-500: 120 210 165;
-  --brand-600: 150 225 185;
-  --brand-700: 134 220 172; /* emerald accent on dark */
-  --brand-800: 180 236 204; /* hover */
-  --brand-900: 210 246 228;
+  --warning-50: 48 40 32;
+  --warning-100: 66 52 34;
+  --warning-200: 98 74 36;
+  --warning-500: 242 169 34;
+  --warning-600: 246 192 92;
+  --warning-700: 249 208 130;
+  --warning-800: 251 225 174;
 
-  /* Status ramps tuned for dark surfaces. */
-  --success-50: 18 44 32;
-  --success-100: 24 58 42;
-  --success-200: 36 84 60;
-  --success-500: 88 200 140;
-  --success-600: 120 216 164;
-  --success-700: 150 228 184;
-  --success-800: 184 240 210;
+  --danger-50: 54 29 41;
+  --danger-100: 74 36 46;
+  --danger-200: 108 50 57;
+  --danger-500: 236 116 104;
+  --danger-600: 243 145 135;
+  --danger-700: 247 172 164;
+  --danger-800: 250 203 198;
 
-  --warning-50: 44 36 16;
-  --warning-100: 60 48 20;
-  --warning-200: 86 68 28;
-  --warning-500: 240 186 70;
-  --warning-600: 246 204 110;
-  --warning-700: 250 222 150;
-  --warning-800: 252 238 190;
+  --info-50: 21 45 74;
+  --info-100: 28 58 94;
+  --info-200: 40 80 124;
+  --info-500: 107 166 224;
+  --info-600: 138 187 234;
+  --info-700: 168 205 241;
+  --info-800: 200 223 247;
 
-  --danger-50: 48 24 24;
-  --danger-100: 64 30 30;
-  --danger-200: 92 42 42;
-  --danger-500: 240 120 112;
-  --danger-600: 246 150 144;
-  --danger-700: 250 180 176;
-  --danger-800: 252 210 208;
+  --rating-400: 242 169 34;
+  --rating-500: 242 169 34;
+  --rating-600: 248 203 120;
 
-  --info-50: 20 36 58;
-  --info-100: 26 46 76;
-  --info-200: 36 64 104;
-  --info-500: 110 165 235;
-  --info-600: 140 188 244;
-  --info-700: 170 206 250;
-  --info-800: 200 224 252;
-
-  /* Brass gold stays warm; lifted slightly for dark contrast. */
-  --rating-400: 225 186 120;
-  --rating-500: 210 168 90;
-  --rating-600: 235 200 130;
-
-  --brand: 134 220 172;
-  --brand-strong: 180 236 204;
-
-  --ring: 120 210 165; /* emerald focus */
-  --ring-offset: 18 35 27;
-
-  --mark-hole: #86dcac;
-
-  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%238c9c92'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19.5 8.25-7.5 7.5-7.5-7.5'/%3e%3c/svg%3e");
-}
-
-/* Aurora washes, re-lit for charcoal. The light-mode mesh leans on bright
-   mint over near-white; on warm charcoal the same shape is dialled down and
-   warmed so the band glows instead of beaming. Same geometry, same identity,
-   lower volume. */
-.dark /* Premium ambient gradients (used by home/hero bands, card media, soft CTA
-   surrounds). Radial layers keep it airy; forest green + warm ivory only.
-   The single allowed premium linear gradient (Forest Deep -> Forest Rich) is
-   applied via .bg-hero-premium / primary CTA, not here. */
-.bg-mesh {
-  background-image:
-    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(227 237 230 / 0.90), transparent 52%),
-    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(242 235 218 / 0.95), transparent 48%),
-    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(227 237 230 / 0.85), transparent 58%);
-}
-
-.bg-home-aurora {
-  background-image:
-    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(227 237 230 / 0.92), transparent 52%),
-    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(242 235 218 / 0.98), transparent 48%),
-    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(227 237 230 / 0.88), transparent 58%);
-}
-
-.bg-hero-premium {
-  background-image: linear-gradient(135deg, #0F3D2E 0%, #14513C 100%);
-}
-
-.dark .bg-mesh {
-  background-image:
-    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(120 210 165 / 0.14), transparent 52%),
-    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(184 137 59 / 0.12), transparent 48%),
-    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(18 35 27 / 0.88), transparent 58%);
-}
-
-.dark .bg-home-aurora {
-  background-image:
-    radial-gradient(ellipse 80% 70% at 8% -20%, rgb(120 210 165 / 0.16), transparent 52%),
-    radial-gradient(ellipse 55% 50% at 100% 0%, rgb(184 137 59 / 0.14), transparent 48%),
-    radial-gradient(ellipse 70% 55% at 70% 110%, rgb(11 22 18 / 0.92), transparent 58%);
+  --ring: 128 212 193;
+  --mark-hole: #80d4c1;
+  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2398a8bb'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3e%3c/svg%3e");
 }
 
 @layer base {
@@ -258,12 +161,11 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-canvas text-ink-900 antialiased;
-    font-feature-settings: 'cv02' 1, 'cv03' 1, 'cv04' 1, 'ss01' 1;
-    text-rendering: optimizeLegibility;
     overflow-wrap: anywhere;
   }
 
@@ -272,117 +174,79 @@
   h3,
   h4 {
     @apply font-display text-ink-950;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.015em;
     text-wrap: balance;
-    overflow-wrap: anywhere;
   }
 
   p {
     text-wrap: pretty;
-    overflow-wrap: anywhere;
   }
 
   ::selection {
-    @apply bg-brand-700 text-home-night dark:bg-brand-600 dark:text-home-night;
+    @apply bg-brand-700 text-white dark:text-home-night;
+  }
+
+  /* Panels take focus so screen readers start there; the ring is for controls. */
+  [tabindex='-1']:focus-visible {
+    box-shadow: none !important;
+    outline: none !important;
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-brand-500/60 ring-offset-2 ring-offset-canvas;
+    @apply outline-none ring-2 ring-brand-600 ring-offset-2 ring-offset-canvas;
   }
 
-  /* Numeric UI — prices, ratings, counts, coordinates — has to align in
-     columns and not jitter when a value updates. */
   .tabular,
-  [data-numeric] {
+  [data-numeric],
+  time,
+  td {
     font-variant-numeric: tabular-nums;
-    font-feature-settings: 'tnum' 1;
   }
 
-  /* ------------------------------------------------------------------------
-     Form controls
-     A single base rule for every control, so a bare <input> dropped into a
-     form is never unstyled. Specificity is kept low on purpose: components
-     override with utility classes, and `!` is never needed.
-     ------------------------------------------------------------------------ */
+  /* Every bare control is already a finished one. 16px text stops iPhones
+     zooming in when a field is tapped. */
   input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='range']),
   textarea,
   select {
-    @apply block w-full rounded-xl border border-ink-200 bg-surface px-3.5 py-2.5 text-sm font-medium text-ink-900 shadow-xs transition
-      placeholder:font-normal placeholder:text-ink-400
-      hover:border-ink-300
-      focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10
-      disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400;
+    @apply block min-h-11 w-full rounded-lg border border-ink-300 bg-surface px-3.5 py-2.5 text-base text-ink-950 transition-colors duration-150
+      placeholder:text-ink-400
+      hover:border-ink-400
+      focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25
+      disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400
+      aria-[invalid=true]:border-danger-600 md:text-md;
   }
 
   textarea {
-    @apply min-h-[96px] resize-y leading-relaxed;
+    @apply min-h-[104px] resize-y leading-relaxed;
   }
 
   select {
-    @apply cursor-pointer appearance-none bg-[length:16px] bg-[right_1rem_center] bg-no-repeat pr-10;
+    @apply cursor-pointer appearance-none bg-[length:16px] bg-[right_0.875rem_center] bg-no-repeat pr-10;
     background-image: var(--select-chevron);
   }
 
-  /* Taller select for primary pickers (a service chooser is the single most
-     important control on a request form, so it gets a bigger target). */
-  select.select-lg,
-  .select-lg {
-    @apply py-3 text-base font-semibold;
-  }
-
-  /* Range inputs get a real track and thumb instead of the UA default. */
   input[type='range'] {
-    @apply h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ink-200 accent-brand-600;
+    @apply h-11 w-full cursor-pointer accent-brand-700;
   }
 
-  input[type='range']::-webkit-slider-thumb {
-    @apply h-4 w-4 appearance-none rounded-full border-2 border-surface bg-brand-600 shadow-sm;
-  }
-
-  input[type='range']::-moz-range-thumb {
-    @apply h-4 w-4 rounded-full border-2 border-surface bg-brand-600 shadow-sm;
-  }
-
-  /* Checkbox and radio keep their native hit target and look but get a brand
-     accent and a visible ring when focused by keyboard. */
   input[type='checkbox'],
   input[type='radio'] {
-    @apply h-4 w-4 cursor-pointer rounded border-ink-300 text-brand-600 accent-brand-600 transition
-      focus:outline-none focus:ring-4 focus:ring-brand-500/15;
+    @apply h-5 w-5 shrink-0 cursor-pointer accent-brand-700;
   }
 
-  input[type='radio'] {
-    @apply rounded-full;
-  }
-
-  input[type='checkbox']:checked {
-    @apply border-brand-600 bg-brand-600;
-  }
-
-  /* Opt-out for controls that live inside another surface (hero search bar,
-     filter rows) where the surface fill would break the composition. */
+  /* For a control inside another box (search bars, chat). */
   input.bare-input,
   .bare-input {
     /* Important: the base input rule is written with :not() and outranks a class. */
-    @apply w-full !rounded-none !border-0 !bg-transparent !px-0 font-medium !shadow-none !ring-0;
+    @apply w-full !rounded-none !border-0 !bg-transparent !px-0 !shadow-none !ring-0;
   }
 
-  input.bare-input:focus,
-  .bare-input:focus {
-    @apply !border-0 !shadow-none !ring-0;
-  }
-
-  /* Scrollbars: present, but quiet. */
   ::-webkit-scrollbar {
     @apply h-2 w-2;
   }
 
   ::-webkit-scrollbar-thumb {
     @apply rounded-full bg-ink-300;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-ink-400;
   }
 
   ::-webkit-scrollbar-track {
@@ -394,165 +258,153 @@
    never covers the header, tab bar or a dialog. */
 .leaflet-container {
   isolation: isolate;
+  font-family: inherit;
 }
 
 @layer components {
-  /* ==========================================================================
-     Layout
-     ========================================================================== */
+  /* Layout ---------------------------------------------------------------- */
   .page-shell {
-    @apply mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[76rem] px-4 sm:px-6 lg:px-8;
   }
 
-  /* Reading-width variant for prose, auth and long-form detail pages. */
   .page-narrow {
-    @apply mx-auto w-full max-w-3xl px-5 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8;
   }
 
-  /* Dashboard / workspace content column. */
   .page-workspace {
-    @apply mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
   }
 
-  /* ==========================================================================
-     Surfaces
-     `border` is doing the work; shadows only lift things off the page.
-     A card in /search and a card on / are the same object: a hairline border
-     over the surface colour, with the shallow `card` elevation.
-     ========================================================================== */
+  /* Surfaces: a hairline separates, a shadow only floats. ------------------ */
   .surface-card {
-    @apply rounded-[20px] border border-ink-200 bg-surface shadow-card;
+    @apply rounded-2xl border border-ink-200 bg-surface;
   }
 
-  /* Interactive card. Pair with a single <a>/<button> inside, or make the
-     whole thing a link — never nest an anchor inside an anchor. */
   .surface-card-interactive {
-    @apply surface-card transition duration-200 ease-out hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-500/10;
+    @apply surface-card transition-colors duration-150 hover:border-ink-400 focus-within:border-brand-600;
   }
 
   .surface-panel {
-    @apply rounded-2xl border border-ink-200 bg-ink-50/70;
+    @apply rounded-2xl bg-ink-100/70;
   }
 
-  /* Inverted surface for hero / CTA bands. home-night is static, so this
-     band stays dark in both themes — that is intentional: dark bands give
-     the dark theme its depth. */
   .surface-dark {
-    @apply rounded-3xl bg-home-night text-white;
+    @apply bg-home-night text-white;
   }
 
   .section-divider {
     @apply h-px w-full bg-ink-200;
   }
 
-  /* ==========================================================================
-     Buttons
-     One base + variants + sizes. Every button in the product is one of these
-     so height, radius and focus behaviour never drift between screens.
+  /* The signature pattern. Set the colour with text-*, keep it quiet, and only
+     use it in the places listed in the design system. */
+  .imigongo {
+    @apply pointer-events-none bg-current;
+    -webkit-mask: var(--imigongo) 0 0 / 64px 64px repeat;
+    mask: var(--imigongo) 0 0 / 64px 64px repeat;
+  }
 
-     `.btn-primary` is solid forest green (#0F3D2E) with white text in light
-     mode; in dark mode the fill flips to the light-green accent (brand-700
-     #86DCAC) with deep-forest text, hovering to the brighter accent
-     (brand-800 #BCEBCF) — the polarity inversion described in
-     tailwind.config.ts keeps the primary action the most present element on
-     a deep-forest screen. `.btn-on-dark` is the light-green button for the
-     static deep-forest marketing bands.
-     ========================================================================== */
+  .imigongo-band {
+    @apply pointer-events-none h-3 w-full bg-current;
+    -webkit-mask: var(--imigongo-band) 0 0 / 24px 12px repeat-x;
+    mask: var(--imigongo-band) 0 0 / 24px 12px repeat-x;
+  }
+
+  /* Buttons ---------------------------------------------------------------- */
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl
-      text-sm font-semibold leading-none transition duration-150 ease-out
-      focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20
+    @apply inline-flex h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4
+      text-md font-semibold leading-none transition-colors duration-150
       disabled:pointer-events-none disabled:opacity-50;
   }
 
-  .btn-md {
-    @apply h-10 px-4;
-  }
-
-  .btn-sm {
-    @apply h-8 px-3 text-[13px];
-  }
-
-  .btn-lg {
-    @apply h-12 px-6 text-[15px];
-  }
-
   .btn-primary {
-    @apply btn btn-md bg-brand-700 text-white shadow-sm
-      hover:bg-brand-800 active:bg-brand-900
-      dark:bg-brand-700 dark:text-home-night dark:hover:bg-brand-800 dark:active:bg-brand-600;
-    background-image: linear-gradient(180deg, rgb(20 81 60 / 0.18), rgb(15 61 46 / 0));
+    @apply btn bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 dark:text-home-night dark:active:bg-brand-600;
   }
 
   .btn-secondary {
-    @apply btn btn-md border border-ink-200 bg-surface text-ink-800 shadow-xs
-      hover:border-ink-300 hover:bg-ink-50 hover:text-ink-950 active:bg-ink-100;
+    @apply btn border border-ink-300 bg-surface text-ink-900 hover:border-ink-400 hover:bg-ink-50 active:bg-ink-100;
   }
 
   .btn-ghost {
-    @apply btn btn-md text-ink-600 hover:bg-ink-900/5 hover:text-ink-950;
+    @apply btn text-ink-700 hover:bg-ink-100 hover:text-ink-950;
   }
 
   .btn-danger {
-    @apply btn btn-md bg-danger-600 text-white shadow-sm hover:bg-danger-700 active:bg-danger-700
-      /* In dark the ramp is flipped (600 is a *text* step, i.e. brighter), so a
-         token-based darker hover doesn't exist — nudge with a filter instead. */
-      dark:bg-danger-500 dark:text-home-night dark:hover:brightness-110;
+    @apply btn bg-danger-600 text-white hover:bg-danger-700 dark:text-home-night;
   }
 
-  /* Light-green highlight button — the strong call to action on deep-forest
-     marketing bands where it should out-shout the surrounding surface. Used
-     with deep-forest text so it clears AA. */
-  .btn-accent {
-    @apply btn btn-md bg-home-mint text-home-night shadow-sm
-      hover:bg-[#A7F3C2] active:bg-[#7FE3A3];
-  }
-
-  .btn-link {
-    @apply inline-flex items-center gap-1 font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline;
-  }
-
-  /* Filled-inverted button, for use on `surface-dark` backgrounds. */
+  /* Marigold. At most one on a page, for the single thing we most want done. */
+  .btn-accent,
   .btn-on-dark {
-    @apply btn btn-md bg-home-mint text-home-night shadow-sm hover:bg-[#A7F3C2];
+    @apply btn bg-sun text-home-night hover:bg-sun-300 active:bg-sun-600 focus-visible:ring-sun focus-visible:ring-offset-home-night;
   }
 
   .btn-on-dark-ghost {
-    @apply btn btn-md border border-white/20 bg-white/5 text-white hover:bg-white/10;
+    @apply btn border border-white/30 text-white hover:bg-white/10 focus-visible:ring-white focus-visible:ring-offset-home-night;
   }
 
-  /* Square icon-only button (header actions, card affordances). */
+  /* Sizes come after the variants so they win. Small is for a mouse only: on
+     phones every button stays 44px tall. */
+  .btn-sm {
+    @apply px-3.5 text-sm md:h-9 md:px-3;
+  }
+
+  .btn-lg {
+    @apply h-12 px-6 text-base;
+  }
+
+  .btn-link {
+    @apply inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline md:min-h-0;
+  }
+
   .icon-btn {
-    @apply inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-500 transition duration-150
-      sm:h-9 sm:w-9
-      hover:bg-ink-900/5 hover:text-ink-900
-      focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20;
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950;
   }
 
-  /* ==========================================================================
-     Chips, badges, pills
-     ========================================================================== */
+  /* Chips are things you press; badges are things you read. ----------------- */
   .chip {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink-200 bg-surface px-3 py-1.5 text-xs font-semibold text-ink-600 transition;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink-300 bg-surface px-3 py-1 text-xs font-medium text-ink-700;
   }
 
   .chip-interactive {
-    @apply chip hover:border-brand-300 hover:bg-ink-50 hover:text-ink-900;
+    @apply chip min-h-11 px-3.5 text-sm transition-colors duration-150 hover:border-ink-400 hover:bg-ink-50 hover:text-ink-950 md:min-h-9;
   }
 
   .chip-active {
-    @apply border-brand-700 bg-brand-700 text-white hover:bg-brand-800 hover:text-white
-      dark:border-brand-700 dark:bg-brand-700 dark:text-home-night dark:hover:bg-brand-800 dark:hover:text-home-night;
+    @apply chip-interactive border-brand-700 bg-brand-50 text-brand-800 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-800;
   }
 
-  /* Status badge — a dot plus a tinted label reads faster than a filled pill
-     when a list has a dozen of them. The tints flip with the theme. */
+  /* One underlined row for switching between parts of a page. */
+  .tabs {
+    @apply scroll-x flex gap-1 border-b border-ink-200;
+  }
+
+  .tab {
+    @apply -mb-px flex min-h-11 min-w-11 justify-center shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-md font-medium text-ink-600
+      transition-colors duration-150 hover:text-ink-950;
+  }
+
+  .tab[aria-current='page'],
+  .tab[aria-pressed='true'],
+  .tab[aria-selected='true'] {
+    @apply border-brand-700 font-semibold text-ink-950;
+  }
+
+  /* A few numbers read as one object, not a row of cards. */
+  .stat-strip {
+    @apply surface-card mb-6 grid grid-cols-2 gap-px overflow-hidden bg-ink-200 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none;
+  }
+
+  .stat-strip > :last-child:nth-child(odd) {
+    @apply col-span-2 lg:col-span-1;
+  }
+
   .badge {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-bold uppercase tracking-wide;
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-2xs font-semibold;
   }
 
   .badge-neutral {
-    @apply bg-ink-100 text-ink-600;
+    @apply bg-ink-100 text-ink-700;
   }
 
   .badge-brand {
@@ -575,22 +427,17 @@
     @apply bg-info-50 text-info-800;
   }
 
-  /* Filter counter that rides on top of a button. Same polarity flip as
-     .btn-primary so it stays legible on its host surface. */
   .count-pill {
-    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1.5 text-2xs font-bold text-white
-      dark:bg-brand-700 dark:text-home-night;
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1.5 text-2xs font-semibold tabular text-white dark:text-home-night;
   }
 
-  /* ==========================================================================
-     Typography helpers
-     ========================================================================== */
+  /* Type ------------------------------------------------------------------- */
   .eyebrow {
-    @apply text-2xs font-bold uppercase tracking-[0.12em] text-brand-700;
+    @apply text-xs font-semibold text-brand-700;
   }
 
   .eyebrow-muted {
-    @apply eyebrow text-ink-400;
+    @apply text-xs font-semibold text-ink-500;
   }
 
   .display-title {
@@ -610,39 +457,31 @@
   }
 
   .body-text {
-    @apply text-ui-sm leading-relaxed text-ink-600;
+    @apply text-md text-ink-600;
   }
 
   .body-strong {
-    @apply text-ui-sm font-semibold leading-relaxed text-ink-800;
+    @apply text-md font-semibold text-ink-950;
   }
 
   .meta-text {
-    @apply text-ui-xs leading-relaxed text-ink-500;
+    @apply text-xs text-ink-500;
   }
 
   .price-text {
-    @apply font-sans text-price tabular text-ink-950;
+    @apply text-md font-semibold tabular text-ink-950;
   }
 
   .rating-text {
-    @apply font-sans text-ui-sm font-bold tabular text-ink-950;
+    @apply text-sm font-semibold tabular text-ink-950;
   }
 
   .prose-copy {
-    @apply text-ui-sm leading-relaxed text-ink-600;
+    @apply text-md leading-relaxed text-ink-600;
   }
 
   .reading-measure {
     max-width: 68ch;
-  }
-
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  .text-pretty {
-    text-wrap: pretty;
   }
 
   .wrap-anywhere {
@@ -651,23 +490,20 @@
   }
 
   .text-link {
-    @apply font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline;
+    @apply inline-flex min-h-11 items-center font-semibold text-brand-700 underline-offset-4 hover:underline md:min-h-0;
   }
 
   .back-link {
-    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 transition
-      hover:text-ink-950;
+    @apply inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-600 transition-colors hover:text-ink-950;
   }
 
-  /* ==========================================================================
-     Form layout
-     ========================================================================== */
+  /* Forms ------------------------------------------------------------------ */
   .field {
     @apply block;
   }
 
   .label {
-    @apply mb-1.5 block text-sm font-semibold text-ink-800;
+    @apply mb-1.5 block text-sm font-semibold text-ink-900;
   }
 
   .field-label-row {
@@ -675,44 +511,36 @@
   }
 
   .field-label-badge {
-    @apply inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-semibold leading-tight;
+    @apply text-xs font-normal text-ink-500;
   }
 
   .field-label-badge-required {
-    @apply bg-danger-50 text-danger-700;
-  }
-
-  .field-label-badge-optional {
-    @apply bg-ink-100 text-ink-500;
+    @apply text-danger-700;
   }
 
   .hint {
-    @apply mt-1.5 text-xs leading-relaxed text-ink-500;
+    @apply mt-1.5 text-xs text-ink-500;
   }
 
   .error-text {
-    @apply mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-danger-600;
+    @apply mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger-700;
   }
 
-  /* Bordered block wrapping a labelled control, used in long forms. */
   .field-card {
-    @apply rounded-2xl border border-ink-200 bg-surface p-5 shadow-card;
+    @apply rounded-2xl border border-ink-200 bg-surface p-4 sm:p-5;
   }
 
-  /* Checkbox / toggle row. */
   .check-row {
-    @apply flex cursor-pointer items-start gap-2.5 rounded-xl px-1 py-1.5 text-sm text-ink-700 transition hover:text-ink-950;
+    @apply flex min-h-11 cursor-pointer items-start gap-3 py-2 text-md text-ink-800;
   }
 
-  /* ==========================================================================
-     Data display
-     ========================================================================== */
+  /* Data ------------------------------------------------------------------- */
   .stat-label {
-    @apply text-xs font-semibold text-ink-500;
+    @apply text-xs font-medium text-ink-500;
   }
 
   .stat-value {
-    @apply font-display text-2xl font-extrabold tabular tracking-tight text-ink-950;
+    @apply font-sans text-2xl font-semibold tabular tracking-tight text-ink-950;
   }
 
   .table-wrap {
@@ -724,11 +552,11 @@
   }
 
   .table thead th {
-    @apply whitespace-nowrap border-b border-ink-200 bg-ink-50/80 px-4 py-3 text-2xs font-bold uppercase tracking-wider text-ink-500;
+    @apply whitespace-nowrap border-b border-ink-200 bg-ink-50 px-3 py-2 text-xs font-semibold text-ink-600 first:pl-4 last:pr-4;
   }
 
   .table tbody td {
-    @apply border-b border-ink-100 px-4 py-3.5 align-middle text-ink-700;
+    @apply border-b border-ink-100 px-3 py-2.5 align-middle text-ink-700 first:pl-4 last:pr-4;
   }
 
   .table tbody tr:last-child td {
@@ -736,89 +564,114 @@
   }
 
   .table tbody tr {
-    @apply transition-colors hover:bg-ink-50/70;
+    @apply transition-colors hover:bg-ink-50;
   }
 
-  /* Definition list used across every detail page. */
+  /* On a phone a table row becomes a block of labelled lines. */
+  @media (max-width: 1023px) {
+    .data-table thead {
+      @apply sr-only;
+    }
+
+    .data-table,
+    .data-table tbody,
+    .data-table tr {
+      @apply block;
+    }
+
+    .data-table tbody tr {
+      @apply border-b border-ink-200 px-4 py-3 last:border-b-0;
+    }
+
+    .data-table tbody td {
+      @apply grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 border-0 !px-0 py-1 text-right text-md;
+    }
+
+    .data-table tbody td:not(.is-primary, .is-actions) > * {
+      @apply col-start-2 justify-self-end;
+    }
+
+    .data-table .truncate {
+      @apply whitespace-normal;
+      overflow-wrap: anywhere;
+    }
+
+    .data-table tbody td::before {
+      @apply shrink-0 text-left text-sm text-ink-600;
+      content: attr(data-label);
+    }
+
+    .data-table tbody td.is-primary,
+    .data-table tbody td.is-actions {
+      @apply block text-left;
+    }
+
+    .data-table tbody td.is-primary::before,
+    .data-table tbody td.is-actions::before,
+    .data-table tbody td:empty {
+      @apply hidden;
+    }
+
+    .data-table tbody td.is-actions {
+      @apply pt-2;
+    }
+  }
+
   .detail-list {
-    @apply divide-y divide-ink-100;
+    @apply divide-y divide-ink-200;
   }
 
   .detail-row {
-    @apply flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6;
+    @apply flex flex-col gap-0.5 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6;
   }
 
   .detail-key {
-    @apply shrink-0 text-sm text-ink-500;
+    @apply shrink-0 text-sm text-ink-600;
   }
 
   .detail-value {
-    @apply min-w-0 break-words text-left text-sm font-bold text-ink-900 sm:text-right;
+    @apply min-w-0 break-words text-left text-md font-medium text-ink-950 sm:text-right;
   }
 
-  /* ==========================================================================
-     Navigation
-     ========================================================================== */
-  .nav-pill {
-    @apply inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-ink-600 transition hover:bg-ink-900/5 hover:text-ink-950;
-  }
-
-  .nav-pill-active {
-    @apply bg-brand-50 text-brand-800 hover:bg-brand-50 hover:text-brand-800;
-  }
-
-  .nav-link {
-    @apply relative text-sm font-semibold text-ink-600 transition hover:text-ink-950;
-  }
-
-  /* ==========================================================================
-     States
-     ========================================================================== */
+  /* States ----------------------------------------------------------------- */
   .alert {
-    @apply flex gap-3 rounded-xl border p-4 text-sm;
+    @apply flex items-start gap-3 rounded-lg border-l-4 px-4 py-3 text-md;
   }
 
   .alert-error {
-    @apply border-danger-100 bg-danger-50 text-danger-700;
+    @apply border-danger-500 bg-danger-50 text-danger-800;
   }
 
   .alert-success {
-    @apply border-success-100 bg-success-50 text-success-700;
+    @apply border-success-500 bg-success-50 text-success-800;
   }
 
   .alert-warning {
-    @apply border-warning-100 bg-warning-50 text-warning-800;
+    @apply border-warning-500 bg-warning-50 text-warning-800;
   }
 
   .alert-info {
-    @apply border-info-100 bg-info-50 text-info-800;
+    @apply border-info-500 bg-info-50 text-info-800;
   }
 
   .empty-state {
-    @apply flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink-300 bg-surface/60 px-6 py-14 text-center;
+    @apply flex flex-col items-start rounded-2xl border border-ink-200 bg-surface px-5 py-8 sm:px-8 sm:py-10;
+  }
+
+  /* Inside a card an empty state is a sentence, not a second card. */
+  .surface-card .empty-state {
+    @apply border-0 bg-transparent p-0;
+  }
+
+  .surface-card .empty-state > span[aria-hidden] {
+    @apply hidden;
   }
 
   .skeleton {
-    @apply relative overflow-hidden rounded-lg bg-ink-200/70;
+    @apply rounded-lg bg-ink-200/70;
+    animation: skeleton 1.4s ease-in-out infinite alternate;
   }
 
-  .skeleton::after {
-    @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/60 to-transparent;
-    content: '';
-    animation: shimmer 1.6s infinite;
-  }
-
-  /* Dark skeletons sweep with the surface colour instead of a white glare. */
-  .dark .skeleton::after {
-    background-image: linear-gradient(
-      to right,
-      transparent,
-      rgb(var(--surface) / 0.5),
-      transparent
-    );
-  }
-
-  /* Scrollable region that shouldn't push the page layout wider. */
   .scroll-x {
     @apply overflow-x-auto;
     scrollbar-width: none;
@@ -828,119 +681,44 @@
     display: none;
   }
 
-  /* "Ask BII Assistant" chat sheet. */
-  @keyframes slideUpSheet {
-    from {
-      transform: translateY(20px);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-
-  .animate-slide-up-sheet {
-    animation: slideUpSheet 180ms ease-out both;
-  }
-
-  /* ----------------------------------------------------------------------
-     Auth experience (login / register / forgot / reset)
-     ---------------------------------------------------------------------- */
-  .auth-card-enter {
-    animation: authCardEnter 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .auth-orb {
-    animation: authFloat 14s ease-in-out infinite;
-  }
-
-  .auth-orb-delay {
-    animation-delay: -6s;
-    animation-duration: 18s;
+  /* Sign in and sign up share the ordinary controls at the larger size. */
+  .auth-label {
+    @apply label;
   }
 
   .auth-input {
-    @apply h-12 w-full rounded-xl border border-ink-200 bg-surface/70 px-4 text-[15px] text-ink-900 shadow-[0_1px_2px_rgba(11,23,18,0.04)] outline-none transition duration-200 placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-600 focus:bg-surface focus:ring-4 focus:ring-brand-500/10;
+    @apply min-h-12;
   }
 
   .auth-input-with-toggle {
-    @apply pr-12;
-  }
-
-  .auth-label {
-    @apply mb-2 block text-[13px] font-semibold text-ink-800;
+    @apply !pr-12;
   }
 
   .auth-submit {
-    @apply inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(8,127,91,0.65)] transition duration-200 hover:-translate-y-0.5 hover:bg-brand-800 hover:shadow-[0_16px_30px_-12px_rgba(8,127,91,0.7)] active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-65 disabled:shadow-none dark:bg-brand-700 dark:text-home-night dark:hover:bg-brand-800;
+    @apply btn-primary btn-lg w-full;
   }
 
   .auth-secondary-link {
-    @apply text-sm font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 transition hover:text-brand-800 hover:decoration-brand-700/50;
+    @apply text-link text-sm;
   }
 }
 
-/* --------------------------------------------------------------------------
-   Utilities
-   -------------------------------------------------------------------------- */
+@keyframes skeleton {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
 
-/* Skip link: off-screen until focused, then pinned top-left. */
+/* Off-screen until focused, then pinned top-left. */
 .skip-link {
-  @apply absolute left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-home-night px-4 py-2.5 text-sm font-bold text-white shadow-xl transition focus:translate-y-0;
+  @apply absolute left-4 top-4 z-[100] inline-flex h-11 -translate-y-24 items-center rounded-lg bg-home-night px-4 text-sm font-semibold text-white shadow-xl transition focus:translate-y-0;
 }
 
-/* Fine grid used behind dark hero surfaces. */
-.hero-grid {
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 78%);
-}
-
-/* Landing: architectural grain + diagonal hatch. The hatch is light and very
-   subtle so it reads as paper texture on the near-white canvas — in dark mode
-   it reads as a faint etch, which is the same idea flipped. */
-.home-grain::before {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  opacity: 0.35;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-}
-
-.dark .home-grain::before {
-  opacity: 0.2;
-  mix-blend-mode: soft-light;
-}
-
-.home-hatch {
-  background-image: repeating-linear-gradient(
-    -18deg,
-    rgb(11 23 18 / 0.025) 0 1px,
-    transparent 1px 14px
-  );
-}
-
-.dark .home-hatch {
-  background-image: repeating-linear-gradient(
-    -18deg,
-    rgb(247 248 241 / 0.025) 0 1px,
-    transparent 1px 14px
-  );
-}
-
-/* --------------------------------------------------------------------------
-   Leaflet (all maps render through components/leaflet-map.tsx).
-   OpenStreetMap tiles are light cartography; in dark mode they are hue-rotated
-   into a legible dark map (the standard Leaflet dark-tiles approach) and the
-   control chrome is re-skinned to match the dark surface ladder. Marker PNGs
-   and brand-green circles keep their colour — geographic features must stay
-   recognisable, not inverted into nonsense.
-   -------------------------------------------------------------------------- */
+/* Maps (all of them render through components/leaflet-map.tsx). In dark mode the
+   light street map is turned into a readable dark one. */
 .dark .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9) saturate(0.65);
 }
@@ -997,31 +775,6 @@
   border: 1px solid rgb(var(--ink-200));
 }
 
-@keyframes authCardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes authFloat {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -18px, 0) scale(1.04);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Reduced-motion: kill transforms and shimmer, keep opacity so nothing that
-   relies on animation to become visible stays invisible.
-   -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1031,15 +784,11 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
 
-  .skeleton::after {
+/* Phones open their own clock; the icon only hides the time on a small field. */
+@media (max-width: 640px) {
+  input[type='time']::-webkit-calendar-picker-indicator {
     display: none;
-  }
-
-  .animate-marquee,
-  .animate-float,
-  .auth-card-enter,
-  .auth-orb {
-    animation: none !important;
   }
 }

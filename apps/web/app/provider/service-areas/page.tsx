@@ -70,14 +70,14 @@ export default function ServiceAreasPage() {
 
   if (loading)
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label={tr("Loading coverage areas…")} />
       </main>
     );
 
   if (loadError)
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <EmptyState
           icon={AlertCircle}
           title={tr("We couldn’t load your coverage areas")}
@@ -99,65 +99,37 @@ export default function ServiceAreasPage() {
     );
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow={tr("Provider")}
-        title={tr("Coverage areas")}
-        description={tr("Draw circles for the areas you serve. Clients outside your usual radius but inside one of these will still find you, with a \"Serves your area\" badge.")}
+        title={tr("Where you work")}
+        description={tr("Clients inside these areas can find you, even when you are based elsewhere.")}
       />
 
       {areas.length > 0 && (
-        <Panel title={tr("Your coverage areas")} className="mb-6">
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">{tr("Area")}</th>
-                  <th scope="col" className="text-right">
-                    {tr("Radius")}
-                  </th>
-                  <th scope="col" className="w-10">
-                    <span className="sr-only">{tr("Remove")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {areas.map((a) => (
-                  <tr key={a.id}>
-                    <td className="flex items-center gap-2.5">
-                      <MapPin className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
-                      <span className="font-semibold text-ink-900">{a.label}</span>
-                    </td>
-                    <td className="whitespace-nowrap text-right">
-                      <span className="text-sm font-bold tabular text-ink-900">{a.radiusKm}</span>
-                      <span className="ml-1 text-xs font-medium text-ink-500">{tr("km")}</span>
-                    </td>
-                    <td className="text-right">
-                      <button
-                        onClick={() => removeArea(a.id)}
-                        className="icon-btn"
-                        aria-label={`Remove ${a.label}`}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Panel title={tr("Your areas")} className="mb-6" bodyClassName="px-4 sm:px-5">
+          <ul className="divide-y divide-ink-200">
+            {areas.map((a) => (
+              <li key={a.id} className="flex min-h-14 items-center gap-3">
+                <span className="min-w-0 flex-1 font-semibold text-ink-950">{a.label}</span>
+                <span className="tabular text-md text-ink-700">{a.radiusKm} {tr('km')}</span>
+                <button onClick={() => removeArea(a.id)} className="icon-btn" aria-label={`${tr('Remove')} ${a.label}`}>
+                  <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </Panel>
       )}
 
       {areas.length === 0 && (
         <EmptyState
           icon={MapPin}
-          title={tr("No coverage areas yet")}
-          body="Add the areas you serve so clients nearby get the confirmation that you can reach them."
+          title={tr("No areas yet")}
+          body={tr('Add the places you travel to, so clients there can find you.')}
         />
       )}
 
-      <Panel title={tr("Add a coverage area")} className="mt-6">
+      <Panel title={tr("Add an area")} className="mt-6">
         <div className="field">
           <label htmlFor="area-label" className="label">
             {tr("Area name")}
@@ -170,8 +142,8 @@ export default function ServiceAreasPage() {
           />
         </div>
 
-        <p className="mt-4 mb-2 text-xs text-ink-500">{tr("Drag the pin, or click the map, to set the center.")}</p>
-        <div className="overflow-hidden rounded-xl border border-ink-200">
+        <p className="mt-4 mb-2 text-sm text-ink-600">{tr("Drag the pin, or click the map, to set the center.")}</p>
+        <div className="overflow-hidden rounded-lg border border-ink-200">
           <ServiceAreaEditorMap center={center} radiusKm={radiusKm} onCenterChange={setCenter} />
         </div>
 
@@ -197,7 +169,7 @@ export default function ServiceAreasPage() {
         )}
 
         <button onClick={addArea} disabled={busy} className="btn-primary mt-5 w-full">
-          {busy ? 'Adding…' : 'Add coverage area'}
+          {tr(busy ? 'Adding…' : 'Add this area')}
         </button>
       </Panel>
     </main>

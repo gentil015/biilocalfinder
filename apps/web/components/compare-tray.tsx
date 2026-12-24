@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Scale, X } from 'lucide-react';
+import Link from 'next/link';
+import { X } from 'lucide-react';
+import { useI18n } from '@/components/locale-provider';
 
 const MAX_COMPARE = 3;
 
@@ -33,45 +34,35 @@ export function useCompareSelection(): CompareSelection {
 }
 
 export function CompareTray({ compare }: { compare: CompareSelection }) {
-  const router = useRouter();
-  if (compare.ids.length === 0) return null;
+  const { translateMessage: tr } = useI18n();
+  const count = compare.ids.length;
+  if (count === 0) return null;
 
   return (
-    <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 md:inset-x-auto md:bottom-6 md:left-1/2 md:w-auto md:max-w-lg md:-translate-x-1/2">
-      <div className="animate-fade-up rounded-xl border border-ink-800 bg-home-night p-2.5 text-white shadow-xl">
-        <div className="flex items-center gap-2.5">
-          <div className="hidden shrink-0 items-center gap-1.5 pl-1.5 pr-1 text-xs font-bold uppercase tracking-wider text-white/50 sm:flex">
-            <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-            Compare
-          </div>
-
-          <ul className="scroll-x flex min-w-0 flex-1 items-center gap-1.5">
-            {compare.ids.map((id) => (
-              <li
-                key={id}
-                className="flex shrink-0 items-center gap-1 rounded-lg bg-white/10 py-1 pl-2.5 pr-1 text-xs font-semibold text-white"
+    <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 bg-home-night text-white md:bottom-6 md:left-1/2 md:right-auto md:w-[40rem] md:max-w-[calc(100vw-3rem)] md:-translate-x-1/2 md:rounded-2xl">
+      <div className="animate-fade-up flex items-center gap-3 px-4 py-2">
+        <ul className="scroll-x flex min-w-0 flex-1 items-center gap-2" aria-label={tr('Providers to compare')}>
+          {compare.ids.map((id) => (
+            <li key={id} className="flex shrink-0 items-center rounded-lg border border-white/25 pl-3 text-sm">
+              <span className="max-w-32 truncate">{compare.names[id]}</span>
+              <button
+                type="button"
+                onClick={() => compare.toggle(id, compare.names[id])}
+                aria-label={`${tr('Remove')}: ${compare.names[id]}`}
+                className="flex h-11 w-11 items-center justify-center text-white/75 hover:text-white"
               >
-                <span className="max-w-[140px] truncate">{compare.names[id]}</span>
-                <button
-                  onClick={() => compare.toggle(id, compare.names[id])}
-                  aria-label={`Remove ${compare.names[id]} from comparison`}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded text-white/50 transition hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <button
-            onClick={() => router.push(`/compare?ids=${compare.ids.join(',')}`)}
-            disabled={compare.ids.length < 2}
-            title={compare.ids.length < 2 ? 'Select at least two providers' : undefined}
-            className="btn btn-sm shrink-0 bg-home-mint text-home-night shadow-sm transition hover:bg-[#a7f3c2] disabled:opacity-40"
-          >
-            Compare ({compare.ids.length})
-          </button>
-        </div>
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {count < 2 ? (
+          <p className="shrink-0 text-sm text-white/80">{tr('Add one more')}</p>
+        ) : (
+          <Link href={`/compare?ids=${compare.ids.join(',')}`} className="btn-on-dark shrink-0">
+            {tr('Compare')} ({count})
+          </Link>
+        )}
       </div>
     </div>
   );

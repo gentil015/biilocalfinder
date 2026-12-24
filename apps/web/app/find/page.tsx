@@ -3,19 +3,11 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Check,
-  FilePlus2,
-  LocateFixed,
-  MapPin,
-  MessageCircle,
-  Search,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Check, FilePlus2, LocateFixed, MapPin, MessageCircle, Search, X } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
+import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
+import { ErrorState } from '@/components/ui/page';
 import { ProviderCard } from '@/components/provider-card';
 import {
   ApiError,
@@ -35,16 +27,17 @@ const EXAMPLE_KEYS = [
 type Turn = { role: 'user' | 'assistant'; text: string };
 
 function CriteriaPills({ result }: { result: FindForMeResult }) {
+  const { translateMessage: tr } = useI18n();
   if (result.criteria.length === 0) return null;
   return (
-    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="What the assistant understood">
+    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={tr('What the assistant understood')}>
       {result.criteria.map((chip, i) => (
         <li
           key={`${chip.key}-${i}`}
-          className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-surface px-2.5 py-1 text-xs font-semibold text-brand-800"
+          className="chip"
         >
           {chip.key === 'location' && <MapPin className="h-3 w-3" aria-hidden="true" />}
-          {chip.name ? `${chip.name}: ${chip.value}` : chip.key === 'verified' ? 'Verified only' : chip.value}
+          {chip.name ? `${chip.name}: ${chip.value}` : chip.key === 'verified' ? tr('Verified only') : chip.value}
         </li>
       ))}
     </ul>
@@ -57,7 +50,7 @@ function buildIntro(provider: FindForMeProvider, result: FindForMeResult, latest
   const request = latest.trim().replace(/[.!?]+$/, '');
   return [
     `Hello ${provider.businessName},`,
-    `I found your services on BII Localfinder. I am looking for ${service.toLowerCase()}${place ? ` in ${place}` : ''}.`,
+    `I found your services on BII LocalFinder. I am looking for ${service.toLowerCase()}${place ? ` in ${place}` : ''}.`,
     request ? `My request: ${request}.` : '',
     'Could you share your availability and a quotation?',
   ]
@@ -184,15 +177,13 @@ function FindForMe() {
   const requestHref = `/requests/new${requestParams.size ? `?${requestParams}` : ''}`;
 
   return (
-    <main className="page-shell py-8 md:py-12">
-      <div className="mx-auto max-w-4xl">
+    <main className="page-narrow py-6 md:py-10">
+      <div>
         <h1 className="page-title">
           {tr('Find someone for me')}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-600">
-          {tr(
-            'Tell us what you need in your own words. We understand the request, search the real marketplace and show you providers who can help.',
-          )}
+        <p className="body-text mt-1.5 max-w-2xl">
+          {tr('Say what you need in your own words. We show providers here who can do it.')}
         </p>
 
         <form
@@ -211,7 +202,8 @@ function FindForMe() {
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             placeholder={tr('For example: I need a photographer for a wedding in Kigali next month.')}
-            className="min-h-[5.5rem] w-full resize-y"
+            aria-label={tr('Describe what you need')}
+            className="w-full"
             maxLength={500}
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -220,7 +212,7 @@ function FindForMe() {
                 type="button"
                 onClick={useMyLocation}
                 disabled={locating}
-                className="btn-secondary btn-sm"
+                className="btn-secondary"
               >
                 {location ? (
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -233,7 +225,7 @@ function FindForMe() {
                 <button
                   type="button"
                   onClick={() => setLocation(null)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500 hover:text-ink-800"
+                  className="btn-ghost"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                   {tr('Clear')}
@@ -243,7 +235,7 @@ function FindForMe() {
             <button
               type="submit"
               disabled={loading || !message.trim()}
-              className="btn-primary btn-sm"
+              className="btn-primary"
             >
               {loading ? (
                 <>
@@ -252,7 +244,6 @@ function FindForMe() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
                   {turns.length ? tr('Refine results') : tr('Find providers')}
                 </>
               )}
@@ -267,7 +258,7 @@ function FindForMe() {
 
         {turns.length === 0 && !loading && (
           <section className="mt-8" aria-label={tr('Example requests')}>
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-400">
+            <h2 className="card-title">
               {tr('Try an example')}
             </h2>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -279,7 +270,7 @@ function FindForMe() {
                       setMessage(example);
                       void search(example);
                     }}
-                    className="surface-card-interactive h-full w-full p-3 text-left text-sm leading-relaxed text-ink-700"
+                    className="surface-card-interactive h-full w-full p-4 text-left text-md text-ink-800"
                   >
                     {tr(example)}
                   </button>
@@ -289,21 +280,14 @@ function FindForMe() {
           </section>
         )}
 
-        {error && (
-          <div className="mt-5 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3" role="alert">
-            <p className="text-sm font-semibold text-danger-800">{tr('We could not complete that search.')}</p>
-            <p className="mt-0.5 text-xs text-danger-700">{error}</p>
-          </div>
-        )}
+        {error && <ErrorState className="mt-5" title="We could not complete that search." body={error} onRetry={message.trim() ? () => void search(message) : undefined} />}
 
         {loading && (
-          <div className="mt-6 flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-3" role="status">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-white">
-              <Sparkles className="h-4 w-4 animate-pulse" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-ink-900">{tr('Understanding your request…')}</p>
-              <p className="text-xs text-ink-500">{tr('Then searching the real marketplace.')}</p>
+          <div className="mt-6" role="status">
+            <p className="font-semibold text-ink-950">{tr('Looking for providers who match…')}</p>
+            <div className="mt-3 space-y-3">
+              <ProviderCardSkeleton />
+              <ProviderCardSkeleton />
             </div>
           </div>
         )}
@@ -312,16 +296,9 @@ function FindForMe() {
 
         {result && !loading && (
           <section className="mt-6" aria-live="polite">
-            <div className="rounded-2xl border border-brand-200 bg-brand-50/50 p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm leading-relaxed text-ink-900">{result.reply}</p>
-                  <CriteriaPills result={result} />
-                </div>
-              </div>
+            <div className="surface-panel p-5">
+              <p className="text-ink-950">{result.reply}</p>
+              <CriteriaPills result={result} />
             </div>
 
             {result.providers.length > 0 && (
@@ -329,13 +306,13 @@ function FindForMe() {
                 <div className="mt-5 flex items-center justify-between gap-3">
                   <h2 className="card-title">
                     {tr('Matching providers')}
-                    <span className="ml-2 text-xs font-semibold text-ink-400">
+                    <span className="ml-2 text-sm font-semibold text-ink-500">
                       {result.total} {result.total === 1 ? tr('match') : tr('matches')}
                     </span>
                   </h2>
                   <Link
                     href={`/search?q=${encodeURIComponent(turns.filter((t) => t.role === 'user').at(-1)?.text ?? '')}&ai=1`}
-                    className="text-xs font-bold text-brand-700 hover:text-brand-900"
+                    className="btn-link"
                   >
                     {tr('Open in search')}
                   </Link>
@@ -392,8 +369,8 @@ function FindForMe() {
             )}
 
             {!result.exact && (
-              <div className="mt-5 rounded-2xl border border-ink-200 bg-surface p-4">
-                <p className="text-sm font-bold text-ink-900">{tr('No exact match yet')}</p>
+              <div className="mt-5 surface-card p-4">
+                <p className="text-sm font-semibold text-ink-900">{tr('No exact match yet')}</p>
                 <ul className="mt-2 space-y-1.5">
                   {result.suggestions.map((suggestion) => (
                     <li key={suggestion} className="flex items-start gap-2 text-sm text-ink-600">
@@ -417,7 +394,7 @@ function FindForMe() {
                   <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {tr('Post a request to these providers')}
                 </Link>
-                <p className="text-xs text-ink-500">
+                <p className="text-sm text-ink-600">
                   {tr('Contacting a provider is free and does not confirm a booking.')}
                 </p>
               </div>
@@ -451,18 +428,18 @@ function FindForMe() {
 
       {contact && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 p-3 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-home-forest/60 p-3 sm:items-center"
           role="dialog"
           aria-modal="true"
           aria-labelledby="contact-provider-title"
         >
-          <div className="w-full max-w-lg rounded-2xl bg-surface p-4 shadow-xl sm:p-5">
+          <div className="w-full max-w-lg rounded-lg bg-surface p-4 shadow-xl sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="contact-provider-title" className="font-display text-lg font-bold text-ink-950">
                   {tr('Message')} {contact.businessName}
                 </h2>
-                <p className="mt-1 text-xs text-ink-500">
+                <p className="mt-1 text-sm text-ink-600">
                   {tr('Edit the suggested introduction before sending. Nothing is sent until you open the chat and choose to send.')}
                 </p>
               </div>

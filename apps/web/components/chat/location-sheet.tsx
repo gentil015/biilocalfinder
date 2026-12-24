@@ -93,7 +93,7 @@ export function LocationSheet({ onClose, onSend }: { onClose: () => void; onSend
                   : 'Tap the map to put the pin in the right place.',
             )}
           </p>
-          <div className="overflow-hidden rounded-xl">
+          <div className="overflow-hidden rounded-lg">
             <LocationPickerMap
               center={point}
               height={260}
@@ -118,7 +118,7 @@ export function LocationSheet({ onClose, onSend }: { onClose: () => void; onSend
           <button type="submit" disabled={!moved} className="btn-primary mt-4 w-full">
             {tr('Send this location')}
           </button>
-          <p className="mt-2 text-center text-xs text-ink-500">{tr('Only the people in this chat can see it.')}</p>
+          <p className="mt-2 text-center text-sm text-ink-600">{tr('Only the people in this chat can see it.')}</p>
         </form>
       )}
     </ChatSheet>

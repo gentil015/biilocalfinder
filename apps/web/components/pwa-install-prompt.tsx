@@ -146,7 +146,7 @@ export function PwaInstallPrompt() {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-home-night/40 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-home-forest/60 p-4 sm:items-center"
       onClick={dismiss}
     >
       <div
@@ -155,18 +155,18 @@ export function PwaInstallPrompt() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="install-app-title"
-        className="w-full max-w-sm rounded-2xl border border-ink-200 bg-surface p-5 shadow-2xl outline-none"
+        className="w-full max-w-sm surface-card p-5 shadow-2xl outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
             <Smartphone className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="install-app-title" className="card-title">
               {tr('Install BII on your phone')}
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-500">
+            <p className="mt-1 text-sm text-ink-600">
               {ios
                 ? tr('Add BII to your home screen for one-tap access.')
                 : tr('Get the app for faster access and notifications.')}
@@ -175,14 +175,14 @@ export function PwaInstallPrompt() {
           <button
             onClick={dismiss}
             aria-label={tr('Not now')}
-            className="icon-btn -mr-1 -mt-1 h-8 w-8"
+            className="icon-btn -mr-1 -mt-1"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {ios && (
-          <div className="mt-4 space-y-2 rounded-xl bg-ink-50 p-3 text-sm text-ink-700">
+          <div className="mt-4 space-y-2 rounded-lg bg-ink-50 p-3 text-sm text-ink-700">
             <p className="flex items-center gap-2">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface text-brand-700 shadow-xs">
                 <Share className="h-3.5 w-3.5" aria-hidden="true" />

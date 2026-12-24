@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { workspacesApi } from '@/lib/api';
@@ -19,6 +20,7 @@ import { useSession } from '@/components/auth-provider';
  * active or pending membership.
  */
 export function RequireProvider({ children }: { children: React.ReactNode }) {
+  const { translateMessage: tr } = useI18n();
   const router = useRouter();
   const { user, loading } = useSession();
   const [hasWorkspace, setHasWorkspace] = useState<boolean | null>(null);
@@ -61,16 +63,16 @@ export function RequireProvider({ children }: { children: React.ReactNode }) {
 
   if (loading || !user || (user.role !== 'PROVIDER' && user.role !== 'ADMIN' && hasWorkspace !== true)) {
     return (
-      <main className="page-narrow py-10 text-sm text-ink-400">
-        Checking your access…
+      <main className="page-narrow py-10 text-sm text-ink-500">
+        {tr('Checking your access…')}
       </main>
     );
   }
 
   if (user.role === 'ADMIN') {
     return (
-      <main className="page-narrow py-10 text-sm text-ink-400">
-        Redirecting…
+      <main className="page-narrow py-10 text-sm text-ink-500">
+        {tr('Redirecting…')}
       </main>
     );
   }

@@ -136,7 +136,7 @@ export function SearchablePicker({
         onClick={() => setOpen((current) => !current)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 rounded-xl border border-ink-200 bg-surface px-3.5 py-2.5 text-left text-sm font-medium text-ink-900 transition hover:border-ink-300 focus:outline-none focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-ink-200 bg-surface px-3.5 py-2.5 text-left text-sm font-medium text-ink-900 transition hover:border-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-600/25 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className={`truncate ${selected ? '' : 'text-ink-400'}`}>
           {selected ? selected.label : placeholder}
@@ -146,7 +146,7 @@ export function SearchablePicker({
 
       {open && (
         <div className="absolute z-40 mt-1 w-full overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-card">
-          <div className="border-b border-ink-100 p-2">
+          <div className="border-b border-ink-200 p-2">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
@@ -179,7 +179,7 @@ export function SearchablePicker({
             {grouped.map((group) => (
               <div key={group.name || '__ungrouped'}>
                 {group.name && (
-                  <p className="sticky top-0 z-10 bg-surface/95 px-3 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-ink-400 backdrop-blur">
+                  <p className="sticky top-0 z-10 bg-surface px-3 pb-1 pt-2 text-2xs font-semibold text-ink-400">
                     {group.name}
                   </p>
                 )}

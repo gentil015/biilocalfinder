@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useId, useState } from 'react';
-import { ChevronDown, AlertCircle, Paperclip, Plus, X } from 'lucide-react';
+import { ChevronDown, Paperclip, Plus, X } from 'lucide-react';
 import { ApiError, quotesApi } from '@/lib/api';
 import { FieldLabel } from '@/components/ui/field-label';
 
@@ -68,7 +68,7 @@ function ListEditor({
                 type="button"
                 onClick={() => setItems(items.filter((_, j) => j !== i))}
                 aria-label={`${tr('Remove')} ${item}`}
-                className="-mr-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-400 transition hover:bg-ink-200 hover:text-ink-700"
+                className="icon-btn -my-1 -mr-1"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -168,7 +168,7 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
               min={1}
               inputMode="decimal"
               placeholder="0"
-              className="tabular font-bold"
+              className="tabular font-semibold"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
             />
@@ -186,10 +186,10 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
         />
       </div>
 
-      <details className="group rounded-xl border border-ink-200">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-ink-800">
+      <details className="group rounded-lg border border-ink-200">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-md font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
           {tr('Add more details (optional)')}
-          <ChevronDown className="h-4 w-4 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
+          <ChevronDown className="h-4 w-4 text-ink-400 group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="space-y-5 border-t border-ink-200 p-4">
         <div className="field">
@@ -244,7 +244,7 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
         <FieldLabel htmlFor={fileId} label={tr('Attachments')} optional />
         <label
           htmlFor={fileId}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-ink-300 bg-ink-50/60 px-4 py-4 text-sm font-semibold text-ink-600 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/10"
+          className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-ink-300 bg-ink-50/60 px-4 py-4 text-sm font-semibold text-ink-600 hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-600/25"
         >
           {uploading ? (
             <span
@@ -275,7 +275,7 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
                   type="button"
                   onClick={() => setAttachments((prev) => prev.filter((x) => x.storageKey !== a.storageKey))}
                   aria-label={`${tr('Remove')} ${a.fileName}`}
-                  className="-mr-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink-400 transition hover:bg-ink-200 hover:text-ink-700"
+                  className="icon-btn -my-1 -mr-1"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
@@ -289,7 +289,6 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
 
       {error && (
         <div className="alert alert-error" role="alert">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{tr(error)}</span>
         </div>
       )}

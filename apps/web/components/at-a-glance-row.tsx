@@ -15,7 +15,7 @@ export function AtAGlanceRow({
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="text-2xs font-bold uppercase tracking-wider text-ink-400">{label}</p>
+        <p className="text-xs font-semibold text-ink-500">{label}</p>
         <div className="mt-0.5 text-sm font-semibold text-ink-800">{children}</div>
       </div>
     </li>

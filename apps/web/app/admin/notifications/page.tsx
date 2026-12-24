@@ -10,6 +10,35 @@ const PRIORITIES = ['low', 'normal', 'high', 'critical'] as const;
 const ROLES = ['', 'CLIENT', 'PROVIDER', 'ADMIN'] as const;
 const CATEGORIES = ['', 'SYSTEM', 'ACCOUNT', 'SECURITY', 'PAYMENTS', 'BOOKINGS', 'MESSAGES', 'QUOTES', 'REVIEWS', 'TRUST', 'SUBSCRIPTION', 'DISCOVERY'] as const;
 
+const ROLE_LABEL: Record<string, string> = { '': 'Everyone in a topic', CLIENT: 'Clients', PROVIDER: 'Providers', ADMIN: 'Admins' };
+const CHANNEL_LABEL: Record<(typeof CHANNELS)[number], string> = { inApp: 'In the app', push: 'Phone alert', email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' };
+
+function words(value: string) {
+  const text = value.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function Counts({ title, counts }: { title: string; counts?: Record<string, number | undefined> }) {
+  const rows = Object.entries(counts ?? {}).filter(([, count]) => typeof count === 'number');
+  return (
+    <div>
+      <h3 className="label">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="text-sm text-ink-600">Nothing yet.</p>
+      ) : (
+        <dl className="text-sm">
+          {rows.map(([key, count]) => (
+            <div key={key} className="flex justify-between gap-3 border-b border-ink-200 py-2">
+              <dt className="text-ink-600">{key.includes(' ') ? key : words(key)}</dt>
+              <dd className="tabular font-semibold text-ink-950">{count}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
+
 export default function AdminNotificationsPage() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -120,48 +149,48 @@ export default function AdminNotificationsPage() {
   }
 
   return (
-    <main className="page-workspace py-6">
+    <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin"
         title="Notifications"
-        description="Send targeted announcements and inspect real provider delivery results."
+        description="Send a message to many people and check that it arrived."
       />
 
       {error ? <div className="alert alert-error mb-4" role="alert">{error}</div> : null}
       {result ? <div className="alert alert-success mb-4" role="status">{result}</div> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Broadcast" description="Every switch respects recipient preferences; security notices remain mandatory.">
+        <Panel title="Send a message" description="People who turned a channel off do not get it there. Security messages always arrive.">
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1 text-sm font-semibold">
               Title
-              <input value={title} onChange={(event) => setTitle(event.target.value)} className="h-11 rounded-xl border border-ink-200 px-3" />
+              <input value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-semibold">
               Message
-              <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={5} className="rounded-xl border border-ink-200 px-3 py-2" />
+              <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={5} />
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-xs font-semibold">
+              <label className="flex flex-col gap-1 text-sm font-semibold">
                 Role
-                <select value={role} onChange={(event) => setRole(event.target.value)} className="h-11 rounded-xl border border-ink-200 px-3">
-                  {ROLES.map((value) => <option key={value} value={value}>{value || 'Any role (requires category)'}</option>)}
+                <select value={role} onChange={(event) => setRole(event.target.value)}>
+                  {ROLES.map((value) => <option key={value} value={value}>{ROLE_LABEL[value]}</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
-                Category
-                <select value={category} onChange={(event) => setCategory(event.target.value)} className="h-11 rounded-xl border border-ink-200 px-3">
-                  {CATEGORIES.map((value) => <option key={value} value={value}>{value || 'Default'}</option>)}
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                Topic
+                <select value={category} onChange={(event) => setCategory(event.target.value)}>
+                  {CATEGORIES.map((value) => <option key={value} value={value}>{value ? words(value) : 'Any'}</option>)}
                 </select>
               </label>
             </div>
-            <label className="flex flex-col gap-1 text-xs font-semibold">
-              Specific user IDs (comma separated)
-              <input value={userIds} onChange={(event) => setUserIds(event.target.value)} className="h-11 rounded-xl border border-ink-200 px-3" />
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              Only these user IDs (optional, separated by commas)
+              <input value={userIds} onChange={(event) => setUserIds(event.target.value)} />
             </label>
-            <fieldset className="flex flex-wrap gap-3">
+            <fieldset className="flex flex-wrap gap-x-5">
+              <legend className="text-sm font-semibold">Send by</legend>
               {CHANNELS.map((channel) => (
-                <label key={channel} className="flex items-center gap-1.5 text-xs font-semibold">
+                <label key={channel} className="flex min-h-11 items-center gap-2 text-md">
                   <input
                     type="checkbox"
                     checked={channels.includes(channel)}
@@ -171,20 +200,20 @@ export default function AdminNotificationsPage() {
                       )
                     }
                   />
-                  {channel}
+                  {CHANNEL_LABEL[channel]}
                 </label>
               ))}
             </fieldset>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-xs font-semibold">
+              <label className="flex flex-col gap-1 text-sm font-semibold">
                 Priority
-                <select value={priority} onChange={(event) => setPriority(event.target.value)} className="h-11 rounded-xl border border-ink-200 px-3">
-                  {PRIORITIES.map((value) => <option key={value} value={value}>{value}</option>)}
+                <select value={priority} onChange={(event) => setPriority(event.target.value)}>
+                  {PRIORITIES.map((value) => <option key={value} value={value}>{words(value)}</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-xs font-semibold">
+              <label className="flex flex-col gap-1 text-sm font-semibold">
                 Send at (optional)
-                <input type="datetime-local" value={sendAt} onChange={(event) => setSendAt(event.target.value)} className="h-11 rounded-xl border border-ink-200 px-3" />
+                <input type="datetime-local" value={sendAt} onChange={(event) => setSendAt(event.target.value)} />
               </label>
             </div>
             <button
@@ -194,60 +223,75 @@ export default function AdminNotificationsPage() {
               onClick={() => void send()}
             >
               <BellRing className="h-4 w-4" aria-hidden="true" />
-              {busy ? 'Queueing…' : sendAt ? 'Schedule broadcast' : 'Send broadcast'}
+              {busy ? 'Queueing…' : sendAt ? 'Schedule message' : 'Send message'}
             </button>
           </div>
         </Panel>
 
-        <Panel title="Delivery results" description="Provider acceptance is tracked separately from in-app delivery.">
-          <button type="button" className="btn-secondary mb-4" onClick={() => void loadAnalytics()}>Refresh results</button>
+        <Panel title="Did messages arrive?">
+          <button type="button" className="btn-secondary mb-4" onClick={() => void loadAnalytics()}>Load results</button>
           {analytics ? (
             <div className="flex flex-col gap-4">
-              <pre className="overflow-auto rounded-xl bg-ink-50 p-3 text-xs">{JSON.stringify({ byStatus: analytics.byStatus, byChannel: analytics.byChannel }, null, 2)}</pre>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Counts title="Result" counts={analytics.byStatus} />
+                <Counts title="Sent by" counts={analytics.byChannel} />
+              </div>
               <div className="space-y-2">
                 {analytics.recent?.slice(0, 10).map((row: any) => (
-                  <div key={row.id} className="rounded-xl border border-ink-100 p-3 text-xs">
-                    <p className="font-semibold">{row.channel} · {row.status}</p>
-                    <p className="text-ink-500">{row.provider ?? 'in-app'}{row.error ? ` — ${row.error}` : ''}</p>
+                  <div key={row.id} className="rounded-lg border border-ink-200 p-3 text-sm">
+                    <p className="font-semibold">{words(row.channel)} · {words(row.status)}</p>
+                    <p className="text-ink-600">{row.provider ?? 'in-app'}{row.error ? ` — ${row.error}` : ''}</p>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="text-sm text-ink-500">No delivery data loaded yet.</p>
+            <p className="text-sm text-ink-600">No delivery data loaded yet.</p>
           )}
         </Panel>
       </div>
 
       <div className="mt-6">
-        <Panel title="Reminder monitoring" description="Reminder windows and delivery/outbox health (last 24h summary)." actions={<button className="btn btn-secondary btn-sm" onClick={() => void loadReminders()}>Refresh</button>}>
+        <Panel title="Reminders" actions={<button className="btn btn-secondary btn-sm" onClick={() => void loadReminders()}>Load reminders</button>}>
           {reminders ? (
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Sent (24h)</p><p className="text-lg font-semibold">{reminders.summary24h?.sent ?? 0}</p></div>
-                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Failed (24h)</p><p className="text-lg font-semibold">{reminders.summary24h?.failed ?? 0}</p></div>
-                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Cancelled (24h)</p><p className="text-lg font-semibold">{reminders.summary24h?.cancelled ?? 0}</p></div>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Upcoming bookings</p><p className="text-lg font-semibold">{reminders.windows?.upcomingBookings ?? 0}</p></div>
-                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Expiring subs (7d)</p><p className="text-lg font-semibold">{reminders.windows?.expiringSubscriptionsWithin7Days ?? 0}</p></div>
-                <div className="rounded-lg border border-ink-100 p-3"><p className="text-xs text-ink-500">Pending requests &gt;24h</p><p className="text-lg font-semibold">{reminders.windows?.pendingRequestsOver24h ?? 0}</p></div>
-              </div>
-              <pre className="overflow-auto rounded-xl bg-ink-50 p-3 text-xs">{JSON.stringify({ outboxCounts: reminders.outboxCounts, deliveries24h: reminders.deliveries24h, recentOutbox: reminders.recentOutbox?.slice?.(0, 10) ?? reminders.recentOutbox }, null, 2)}</pre>
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-3">
+              <Counts title="Reminders, last 24 hours" counts={reminders.summary24h} />
+              <Counts
+                title="Waiting"
+                counts={{
+                  'Upcoming bookings': reminders.windows?.upcomingBookings,
+                  'Plans ending in 7 days': reminders.windows?.expiringSubscriptionsWithin7Days,
+                  'Requests open over 24 hours': reminders.windows?.pendingRequestsOver24h,
+                }}
+              />
+              <Counts title="All messages in the queue" counts={reminders.outboxCounts} />
+              {Array.isArray(reminders.recentOutbox) && reminders.recentOutbox.length > 0 && (
+                <div className="sm:col-span-3">
+                  <h3 className="label">Latest reminders</h3>
+                  <ul className="divide-y divide-ink-200 border-y border-ink-200 text-sm">
+                    {reminders.recentOutbox.slice(0, 10).map((row: any) => (
+                      <li key={row.id} className="flex flex-wrap justify-between gap-x-4 py-2.5">
+                        <span className="text-ink-950">{words(row.type)}</span>
+                        <span className="text-ink-600">{words(row.status)} · {new Date(row.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           ) : (
-            <p className="text-sm text-ink-500">Load reminder monitoring to inspect scheduled/sent/failed/cancelled reminder activity.</p>
+            <p className="text-sm text-ink-600">Load reminders to see what was sent, what failed and what is waiting.</p>
           )}
         </Panel>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
         <Panel
-          title="Engagement campaigns"
-          description="Manage localized message templates, recipient rules, cadence, and UTC send hour."
+          title="Repeating messages"
+          description="Text, who gets it, how often, and the hour it goes out."
           actions={<button type="button" className="btn btn-secondary btn-sm" onClick={() => void loadCampaigns()}>Load campaigns</button>}
         >
-          <div className="divide-y divide-ink-100">
+          <div className="divide-y divide-ink-200">
             {campaigns.map((campaign) => {
               const draft = campaignDrafts[campaign.key];
               if (!draft) return null;
@@ -258,7 +302,7 @@ export default function AdminNotificationsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-ink-900">{draft.name}</h3>
-                      <p className="text-xs text-ink-500">{campaign.key}</p>
+                      <p className="text-sm text-ink-600">{campaign.key}</p>
                     </div>
                     <label className="flex items-center gap-2 text-sm font-medium">
                       <input type="checkbox" checked={draft.enabled} onChange={(event) => setDraft('enabled', event.target.checked)} />
@@ -266,26 +310,26 @@ export default function AdminNotificationsPage() {
                     </label>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <label className="flex flex-col gap-1 text-xs font-semibold">Campaign name
-                      <input value={draft.name} onChange={(event) => setDraft('name', event.target.value)} className="h-10 rounded-lg border border-ink-200 px-3" />
+                    <label className="flex flex-col gap-1 text-sm font-semibold">Campaign name
+                      <input value={draft.name} onChange={(event) => setDraft('name', event.target.value)} />
                     </label>
-                    <label className="flex flex-col gap-1 text-xs font-semibold">Frequency (days)
-                      <input type="number" min="1" max="90" value={draft.frequencyDays} onChange={(event) => setDraft('frequencyDays', event.target.value)} className="h-10 rounded-lg border border-ink-200 px-3" />
+                    <label className="flex flex-col gap-1 text-sm font-semibold">Frequency (days)
+                      <input type="number" min="1" max="90" value={draft.frequencyDays} onChange={(event) => setDraft('frequencyDays', event.target.value)} />
                     </label>
-                    <label className="flex flex-col gap-1 text-xs font-semibold">Send hour (UTC)
-                      <input type="number" min="0" max="23" value={draft.scheduleHour} onChange={(event) => setDraft('scheduleHour', event.target.value)} className="h-10 rounded-lg border border-ink-200 px-3" />
+                    <label className="flex flex-col gap-1 text-sm font-semibold">Send hour (UTC)
+                      <input type="number" min="0" max="23" value={draft.scheduleHour} onChange={(event) => setDraft('scheduleHour', event.target.value)} />
                     </label>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <label className="flex flex-col gap-1 text-xs font-semibold">Localized title templates (JSON)
-                      <textarea rows={4} value={draft.titleTemplate} onChange={(event) => setDraft('titleTemplate', event.target.value)} className="rounded-lg border border-ink-200 px-3 py-2 font-mono text-xs" />
+                    <label className="flex flex-col gap-1 text-sm font-semibold">Titles per language (JSON)
+                      <textarea rows={4} value={draft.titleTemplate} onChange={(event) => setDraft('titleTemplate', event.target.value)} className="font-mono text-sm" />
                     </label>
-                    <label className="flex flex-col gap-1 text-xs font-semibold">Localized message templates (JSON)
-                      <textarea rows={4} value={draft.bodyTemplate} onChange={(event) => setDraft('bodyTemplate', event.target.value)} className="rounded-lg border border-ink-200 px-3 py-2 font-mono text-xs" />
+                    <label className="flex flex-col gap-1 text-sm font-semibold">Messages per language (JSON)
+                      <textarea rows={4} value={draft.bodyTemplate} onChange={(event) => setDraft('bodyTemplate', event.target.value)} className="font-mono text-sm" />
                     </label>
                   </div>
-                  <label className="flex flex-col gap-1 text-xs font-semibold">Targeting rules (JSON)
-                    <textarea rows={3} value={draft.targetingRules} onChange={(event) => setDraft('targetingRules', event.target.value)} className="rounded-lg border border-ink-200 px-3 py-2 font-mono text-xs" />
+                  <label className="flex flex-col gap-1 text-sm font-semibold">Who gets it (JSON)
+                    <textarea rows={3} value={draft.targetingRules} onChange={(event) => setDraft('targetingRules', event.target.value)} className="font-mono text-sm" />
                   </label>
                   <button type="button" className="btn-secondary btn-sm" disabled={campaignBusy === campaign.key} onClick={() => void saveCampaign(campaign.key)}>
                     {campaignBusy === campaign.key ? 'Saving…' : 'Save campaign'}
@@ -293,26 +337,26 @@ export default function AdminNotificationsPage() {
                 </article>
               );
             })}
-            {!campaigns.length ? <p className="py-4 text-sm text-ink-500">Load campaigns to manage engagement schedules.</p> : null}
+            {!campaigns.length ? <p className="py-4 text-sm text-ink-600">Load the repeating messages to change them.</p> : null}
           </div>
         </Panel>
 
-        <Panel title="Engagement results" description="Open rate, click-through, return visits, and attributed bookings over 30 days.">
-          <button type="button" className="btn btn-secondary btn-sm mb-4" onClick={() => void loadEngagementAnalytics()}>Refresh results</button>
+        <Panel title="Repeating message results" description="Last 30 days.">
+          <button type="button" className="btn btn-secondary btn-sm mb-4" onClick={() => void loadEngagementAnalytics()}>Load results</button>
           {engagementAnalytics ? (
             <div className="space-y-3">
-              <p className="text-xs text-ink-500">Discovery opt-outs: {engagementAnalytics.optOuts?.discoveryCategory ?? 0}</p>
+              <p className="text-sm text-ink-600">People who turned suggestions off: {engagementAnalytics.optOuts?.discoveryCategory ?? 0}</p>
               {Object.entries(engagementAnalytics.campaigns ?? {}).map(([key, stats]: [string, any]) => (
-                <div key={key} className="border-t border-ink-100 pt-3 text-xs">
+                <div key={key} className="border-t border-ink-200 pt-3 text-sm">
                   <p className="font-semibold text-ink-900">{key}</p>
-                  <p className="mt-1 text-ink-600">Delivered {stats.delivered} · Opened {stats.opened} · Clicks {stats.clicked} · CTR {Math.round(stats.clickThroughRate * 100)}%</p>
-                  <p className="text-ink-500">Returned {stats.returned} · Bookings {stats.bookings}</p>
+                  <p className="mt-1 text-ink-600">Delivered {stats.delivered} · Opened {stats.opened} · Clicks {stats.clicked} · {Math.round(stats.clickThroughRate * 100)}% clicked</p>
+                  <p className="text-ink-600">Returned {stats.returned} · Bookings {stats.bookings}</p>
                 </div>
               ))}
-              {!Object.keys(engagementAnalytics.campaigns ?? {}).length ? <p className="text-sm text-ink-500">No engagement activity in this period.</p> : null}
+              {!Object.keys(engagementAnalytics.campaigns ?? {}).length ? <p className="text-sm text-ink-600">No engagement activity in this period.</p> : null}
             </div>
           ) : (
-            <p className="text-sm text-ink-500">Load engagement analytics to see campaign outcomes.</p>
+            <p className="text-sm text-ink-600">Load results to see who opened and booked.</p>
           )}
         </Panel>
       </div>

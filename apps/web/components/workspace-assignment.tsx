@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2, Users } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import {
   ApiError,
   getActiveWorkspaceId,
@@ -10,6 +10,7 @@ import {
   type WorkspaceMember,
   type WorkspaceMemberRole,
 } from '@/lib/api';
+import { useI18n } from '@/components/locale-provider';
 import { Panel } from '@/components/ui/page';
 
 interface AssignedMember {
@@ -34,6 +35,7 @@ export function WorkspaceAssignment({
   assignedMembership?: AssignedMember | null;
   onAssigned?: () => void;
 }) {
+  const { translateMessage: tr } = useI18n();
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [role, setRole] = useState<WorkspaceMemberRole | null>(null);
   const [members, setMembers] = useState<WorkspaceMember[] | null>(null);
@@ -112,10 +114,10 @@ export function WorkspaceAssignment({
 
   if (role === 'MEMBER' && assignedMembership) {
     return (
-      <Panel title="Assigned to" className="mb-8">
+      <Panel title={tr('Who does this job')} className="mt-6">
         <p className="text-sm text-ink-700">
           {assignedMembership.user.firstName} {assignedMembership.user.lastName}{' '}
-          <span className="text-ink-400">({assignedMembership.user.email})</span>
+          <span className="text-ink-500">({assignedMembership.user.email})</span>
         </p>
       </Panel>
     );
@@ -125,22 +127,19 @@ export function WorkspaceAssignment({
 
   return (
     <Panel
-      title="Assigned to"
-      description="Route this work to one active member. Members only see requests and bookings assigned to them."
-      className="mb-8"
+      title={tr('Who does this job')}
+      description={tr('Choose one person from your team. Members only see the jobs given to them.')}
+      className="mt-6"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-600">
-          <Users className="h-4 w-4" aria-hidden="true" />
-        </span>
         <select
-          aria-label="Assigned workspace member"
+          aria-label={tr('Who does this job')}
           value={value}
           disabled={busy || !members}
           onChange={(e) => void assign(e.target.value)}
           className="sm:max-w-sm"
         >
-          <option value="">Unassigned</option>
+          <option value="">{tr('Nobody yet')}</option>
           {(members ?? []).map((member) => (
             <option key={member.id} value={member.id}>
               {member.user.firstName} {member.user.lastName} ({member.role.toLowerCase()})

@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { favoritesApi, isLoggedIn } from '@/lib/api';
+import { useI18n } from '@/components/locale-provider';
 import { useAuth } from '@/components/auth-provider';
 
 export function FavoriteButton({ providerId, className }: { providerId: string; className?: string }) {
   const router = useRouter();
   const { user, loading } = useAuth();
+  const { translateMessage: tr } = useI18n();
   const [favorited, setFavorited] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -52,14 +54,11 @@ export function FavoriteButton({ providerId, className }: { providerId: string; 
       onClick={toggle}
       disabled={busy}
       aria-pressed={favorited}
-      aria-label={favorited ? 'Remove from saved providers' : 'Save provider'}
-      className={
-        className ??
-        `btn w-full ${favorited ? 'border border-danger-200 bg-danger-50 text-danger-700' : 'btn-secondary'}`
-      }
+      aria-label={favorited ? tr('Remove from saved providers') : tr('Save provider')}
+      className={className ?? 'btn-secondary w-full'}
     >
-      <Heart className={`h-4 w-4 ${favorited ? 'fill-danger-500 text-danger-500' : ''}`} aria-hidden="true" />
-      {favorited ? 'Saved' : 'Save provider'}
+      <Heart className={`h-4 w-4 ${favorited ? 'fill-brand-700 text-brand-700' : ''}`} aria-hidden="true" />
+      {favorited ? tr('Saved') : tr('Save provider')}
     </button>
   );
 }

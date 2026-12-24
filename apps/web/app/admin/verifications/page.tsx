@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FileCheck2, IdCard, Building2, Wrench, FileStack, ArrowRight, AlertCircle } from 'lucide-react';
+import { FileStack, ArrowRight } from 'lucide-react';
 import { adminVerificationApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';
-import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 
 const STATUSES = ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED', 'EXPIRED'];
 
@@ -42,56 +42,29 @@ export default function AdminVerificationsPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Moderation"
         title="Verification queue"
-        description="Identity and business documents submitted by providers. Oldest first — the queue is worked in submission order."
+        description="Documents providers sent. Oldest first."
       />
 
-      <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter queue by status">
+      <div className="tabs mb-5" role="group" aria-label="Filter queue by status">
         {STATUSES.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setStatus(s)}
             aria-pressed={status === s}
-            className={`chip-interactive ${status === s ? 'chip-active' : ''}`}
+            className="tab"
           >
             {statusLabel(s)}
           </button>
         ))}
       </div>
 
-      {!loading && items.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            icon={FileCheck2}
-            label="In queue"
-            value={String(data?.total ?? items.length)}
-            sub={statusLabel(status)}
-            tone={status === 'PENDING' ? 'brand' : 'neutral'}
-          />
-          <StatCard icon={IdCard} label="Identity" value={String(countOf('IDENTITY'))} sub="On this page" />
-          <StatCard icon={Building2} label="Business" value={String(countOf('BUSINESS'))} sub="On this page" />
-          <StatCard icon={Wrench} label="Service" value={String(countOf('SERVICE'))} sub="On this page" />
-        </div>
-      )}
 
       {loading && <LoadingBlock label="Loading the queue…" />}
 
       {!loading && loadError && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p>Could not load the verification queue. Check your connection and try again.</p>
-            <button
-              type="button"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="btn-secondary btn-sm mt-2"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <ErrorState title="Could not load the verification queue. Check your connection and try again." onRetry={() => setReloadKey((key) => key + 1)} />
       )}
 
       {!loading && !loadError && items.length === 0 && (
@@ -115,17 +88,17 @@ export default function AdminVerificationsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-ink-950">{r.provider.businessName}</p>
-                    <p className="mt-0.5 truncate text-xs text-ink-500">
+                    <p className="mt-0.5 truncate text-sm text-ink-600">
                       {r.provider.user?.firstName} {r.provider.user?.lastName}
                     </p>
                   </div>
                   <StatusBadge status={r.status} />
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-ink-500">
-                  <span className="chip px-2 py-0.5 text-2xs font-semibold">
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-600">
+                  <span className="chip px-2 py-0.5 text-xs font-semibold">
                     {TYPE_LABEL[r.type] ?? r.type}
                   </span>
-                  <span className="tabular">{new Date(r.submittedAt).toLocaleDateString()}</span>
+                  <span className="tabular">{new Date(r.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                   <span className="tabular">
                     {r.documents.length} {r.documents.length === 1 ? 'document' : 'documents'}
                   </span>
@@ -140,7 +113,7 @@ export default function AdminVerificationsPage() {
 
           <Panel bodyClassName="p-0" className="hidden md:block">
             <div className="table-wrap">
-              <table className="table">
+              <table className="table data-table">
                 <thead>
                   <tr>
                     <th scope="col">Provider</th>
@@ -164,31 +137,31 @@ export default function AdminVerificationsPage() {
                 <tbody>
                   {items.map((r: any) => (
                     <tr key={r.id}>
-                      <td className="max-w-[20rem]">
+                      <td className="max-w-[20rem] is-primary">
                         <Link href={`/admin/verifications/${r.id}`} className="group block min-w-0">
                           <p className="truncate text-sm font-semibold text-ink-950 group-hover:text-brand-700">
                             {r.provider.businessName}
                           </p>
-                          <p className="mt-0.5 truncate text-xs text-ink-500">
+                          <p className="mt-0.5 truncate text-sm text-ink-600">
                             {r.provider.user?.firstName} {r.provider.user?.lastName}
                           </p>
                         </Link>
                       </td>
-                      <td>
-                        <span className="chip px-2 py-0.5 text-2xs font-semibold">
+                      <td data-label="Type">
+                        <span className="chip px-2 py-0.5 text-xs font-semibold">
                           {TYPE_LABEL[r.type] ?? r.type}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap tabular text-xs text-ink-500">
-                        {new Date(r.submittedAt).toLocaleDateString()}
+                      <td data-label="Submitted" className="whitespace-nowrap tabular text-sm text-ink-600">
+                        {new Date(r.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
-                      <td className="text-right tabular text-sm font-semibold text-ink-900">
+                      <td data-label="Documents" className="text-right tabular text-sm font-semibold text-ink-900">
                         {r.documents.length}
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <StatusBadge status={r.status} />
                       </td>
-                      <td className="text-right">
+                      <td className="text-right is-actions">
                         <Link
                           href={`/admin/verifications/${r.id}`}
                           className="btn-secondary btn-sm"

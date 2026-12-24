@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, Package, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Package, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ApiError, offeringsApi, subscriptionsApi, getActiveWorkspaceId } from '@/lib/api';
 import { PriceFields, needsAmount, type PriceType } from '@/components/price-fields';
 import { OfferingPriceLabel } from '@/components/pricing';
 import { useI18n } from '@/components/locale-provider';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
-import { EmptyState, LoadingBlock, PageHeader } from '@/components/ui/page';
+import { EmptyState, LoadingBlock, PageHeader, ErrorState } from '@/components/ui/page';
 
 export default function MyServicesPage() {
   const { translateMessage: tr } = useI18n();
@@ -57,7 +57,7 @@ export default function MyServicesPage() {
   const billingHref = workspaceId ? `/dashboard/${workspaceId}/billing` : '/dashboard';
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
         title={tr('Services & prices')}
         description={tr('What clients can ask you for, and your prices.')}
@@ -72,7 +72,7 @@ export default function MyServicesPage() {
       />
 
       {limit != null && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-home-mist px-4 py-3 text-sm text-ink-800">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-home-mist px-4 py-3 text-sm text-ink-800">
           <span>
             <strong>
               {usage.publishedServices} / {limit}
@@ -88,11 +88,7 @@ export default function MyServicesPage() {
       )}
 
       {error && (
-        <div className="alert alert-error mb-5" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">{tr(error)}</span>
-          <button type="button" onClick={load} className="btn-secondary btn-sm">{tr('Try again')}</button>
-        </div>
+        <ErrorState className="mb-5" title={error} onRetry={load} />
       )}
       {!offerings && !error && <LoadingBlock label={tr('Loading your services…')} />}
 
@@ -111,7 +107,7 @@ export default function MyServicesPage() {
           return (
             <li key={offering.id} id={`service-${offering.id}`} className={`surface-card p-4 sm:flex sm:items-center sm:gap-5 sm:p-5 ${highlightId === offering.id ? 'ring-2 ring-brand-400' : ''}`}>
               <div className="min-w-0 flex-1">
-                <h2 className="font-bold text-ink-950">{name}</h2>
+                <h2 className="font-semibold text-ink-950">{name}</h2>
                 <p className="mt-0.5 font-semibold text-brand-700"><OfferingPriceLabel offering={offering} /></p>
                 {offering.description && <p className="mt-1.5 line-clamp-2 text-sm text-ink-600">{offering.description}</p>}
               </div>
@@ -124,7 +120,7 @@ export default function MyServicesPage() {
                   type="button"
                   onClick={() => void remove(offering)}
                   aria-label={`${tr('Remove')} ${name}`}
-                  className="icon-btn h-11 w-11 rounded-xl"
+                  className="icon-btn h-11 w-11 rounded-lg"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -181,17 +177,17 @@ function EditServiceDialog({ offering, onClose, onSaved }: { offering: any; onCl
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="edit-service-title">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-forest/60 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="edit-service-title">
       <form
         ref={ref}
         tabIndex={-1}
         onSubmit={save}
         noValidate
-        className="max-h-[92dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] outline-none sm:rounded-2xl sm:p-6"
+        className="max-h-[92dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] outline-none sm:rounded-lg sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id="edit-service-title" className="card-title">{offering.title || offering.service?.name}</h2>
-          <button type="button" onClick={onClose} aria-label={tr('Close')} className="icon-btn -mr-2 -mt-2 h-11 w-11 rounded-xl">
+          <button type="button" onClick={onClose} aria-label={tr('Close')} className="icon-btn -mr-2 -mt-2 h-11 w-11 rounded-lg">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>

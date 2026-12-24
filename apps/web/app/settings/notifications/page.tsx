@@ -1,11 +1,12 @@
 'use client';
 
+import { Switch } from '@/components/ui/switch';
 import { useEffect, useState } from 'react';
-import { ChevronDown, AlertCircle, BellRing, MessageSquare, Mail, MessageCircle, Smartphone } from 'lucide-react';
+import { ChevronDown, BellRing, MessageSquare, Mail, MessageCircle, Smartphone } from 'lucide-react';
 import { notificationsApi, ApiError } from '@/lib/api';
 import { PushSubscribeButton } from '@/components/push-subscribe-button';
 import { useI18n } from '@/components/locale-provider';
-import { PageHeader, Panel, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, Panel, LoadingBlock, ErrorState } from '@/components/ui/page';
 
 // Column headings. These stay English in both locales for now: they are three
 // single words used as column labels, and translating them would widen the
@@ -20,42 +21,6 @@ const CHANNELS = [
 
 type ChannelKey = (typeof CHANNELS)[number]['key'];
 
-function ChannelSwitch({
-  checked,
-  label,
-  onClick,
-  disabled,
-}: {
-  checked: boolean;
-  label: string;
-  onClick: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 disabled:opacity-50"
-    >
-      <span
-        aria-hidden="true"
-        className={`flex h-6 w-11 items-center rounded-full transition-colors ${
-          checked ? 'bg-brand-600' : 'bg-ink-200'
-        }`}
-      >
-        <span
-          className={`block h-5 w-5 rounded-full bg-white shadow transition-transform ${
-            checked ? 'translate-x-[22px]' : 'translate-x-0.5'
-          }`}
-        />
-      </span>
-    </button>
-  );
-}
 
 export default function NotificationSettingsPage() {
   const { t, translateMessage: tr } = useI18n();
@@ -128,33 +93,21 @@ export default function NotificationSettingsPage() {
 
   if (loading) {
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label={t('notifications.loading')} />
       </main>
     );
   }
 
   return (
-    <main className="page-narrow py-6 md:py-8">
-      <PageHeader
+    <main className="page-narrow py-6 md:py-10">
+      <PageHeader back={{ href: '/account', label: 'Account' }}
         title={t('notifications.title')}
         description={t('notifications.description')}
       />
 
       {error && (
-        <div className="alert alert-error mb-4" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div>
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="btn-secondary btn-sm mt-2"
-            >
-              {tr('Try again')}
-            </button>
-          </div>
-        </div>
+        <ErrorState className="mb-4" title={error} onRetry={() => setReloadKey((key) => key + 1)} />
       )}
 
       <Panel
@@ -171,7 +124,7 @@ export default function NotificationSettingsPage() {
         className="mb-6"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <ChannelSwitch
+          <Switch
             checked={!!settings?.quietHoursEnabled}
             label={t('notifications.quietHours')}
             onClick={() =>
@@ -189,7 +142,7 @@ export default function NotificationSettingsPage() {
             value={settings?.quietHoursStart ?? '22:00'}
             onChange={(event) => void saveSettings({ quietHoursStart: event.target.value })}
             disabled={!settings?.quietHoursEnabled || savingSettings}
-            className="h-10 rounded-xl border border-ink-200 bg-surface px-3 text-sm"
+            className="h-10 rounded-lg border border-ink-200 bg-surface px-3 text-sm"
           />
           <input
             type="time"
@@ -197,7 +150,7 @@ export default function NotificationSettingsPage() {
             value={settings?.quietHoursEnd ?? '07:00'}
             onChange={(event) => void saveSettings({ quietHoursEnd: event.target.value })}
             disabled={!settings?.quietHoursEnabled || savingSettings}
-            className="h-10 rounded-xl border border-ink-200 bg-surface px-3 text-sm"
+            className="h-10 rounded-lg border border-ink-200 bg-surface px-3 text-sm"
           />
         </div>
       </Panel>
@@ -207,7 +160,7 @@ export default function NotificationSettingsPage() {
         description={t('notifications.deliveryChannelsDescription')}
         bodyClassName="p-0"
       >
-        <ul className="divide-y divide-ink-100">
+        <ul className="divide-y divide-ink-200">
           {prefs.map((p) => {
             const channels = CHANNELS.filter(
               ({ key }) => (key !== 'sms' || p.smsAvailable) && (key !== 'whatsapp' || p.whatsappAvailable),
@@ -218,10 +171,10 @@ export default function NotificationSettingsPage() {
                 <details className="group">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3">
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold text-ink-900">{tr(p.label)}</span>
-                      <span className="block truncate text-sm text-ink-500">{active.join(', ') || tr('Off')}</span>
+                      <span className="block text-md font-semibold text-ink-900">{tr(p.label)}</span>
+                      <span className="block truncate text-sm text-ink-600">{active.join(', ') || tr('Off')}</span>
                     </span>
-                    <ChevronDown className="h-4 w-4 shrink-0 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
+                    <ChevronDown className="h-4 w-4 shrink-0 text-ink-400 group-open:rotate-180" aria-hidden="true" />
                   </summary>
                   <div className="px-5 pb-4">
                     <p className="text-sm text-ink-600">{tr(p.description)}</p>
@@ -230,7 +183,7 @@ export default function NotificationSettingsPage() {
                         <li key={key} className="flex min-h-12 items-center gap-3">
                           <Icon className="h-4 w-4 text-ink-400" aria-hidden="true" />
                           <span className="flex-1 text-sm font-medium text-ink-900">{tr(label)}</span>
-                          <ChannelSwitch
+                          <Switch
                             checked={!!p[key]}
                             label={`${tr(label)}: ${tr(p.label)}`}
                             onClick={() => toggle(p.category, key)}

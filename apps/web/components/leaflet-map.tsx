@@ -5,17 +5,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useTheme } from '@/components/theme-provider';
 
-// Leaflet's default marker icon references image files via relative URLs
-// that don't resolve correctly through a bundler — this is the standard
-// workaround (point them at a CDN instead of trying to bundle the PNGs).
-const DEFAULT_ICON = L.icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
+// Our own pin as inline SVG: no extra downloads, and it matches the logo.
+const PIN = L.divIcon({
+  className: '',
+  html: '<svg viewBox="0 0 28 32" width="32" height="37" aria-hidden="true"><path fill="#0F5C4D" stroke="#fff" stroke-width="1.5" d="M14 1c7.200 0 13 5.600 13 12.600C27 22.500 14 31 14 31S1 22.500 1 13.600C1 6.600 6.800 1 14 1Z"/><path fill="#F2A922" d="m14 7.500 6 6-6 6-6-6 6-6Z"/></svg>',
+  iconSize: [32, 37],
+  iconAnchor: [16, 36],
+  tooltipAnchor: [0, -34],
 });
 
 export interface MapMarker {
@@ -64,7 +60,7 @@ export function LeafletMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const fallback = { lat: -1.9441, lng: 30.0619 }; // Kigali — sane default if nothing else is known
-    const map = L.map(containerRef.current, { zoomControl: true }).setView(
+    const map = L.map(containerRef.current, { zoomControl: true, scrollWheelZoom: false }).setView(
       [center?.lat ?? fallback.lat, center?.lng ?? fallback.lng],
       zoom,
     );
@@ -94,28 +90,23 @@ export function LeafletMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Redraw markers/circles/center whenever the data — or the theme — changes.
-  // Service-area strokes and the "your location" dot are brand greens tuned
-  // per theme: the light values (#14513C/#1F8A5B) sink into the hue-rotated
-  // dark tiles, and the darker values glare on the light tiles. In dark they
-  // are the light-green accent family (#86DCAC/#BCEBCF) so the map reads
-  // as part of the deep-forest theme, not a neon overlay. The map itself
-  // (tiles, control chrome) follows the theme via CSS in globals.css.
+  // Redraw whenever the data or the theme changes. Strokes are lighter in dark
+  // mode, where the tiles are dark.
   useEffect(() => {
     const map = mapRef.current;
     const group = layerGroupRef.current;
     if (!map || !group) return;
     group.clearLayers();
 
-    const stroke = resolvedTheme === 'dark' ? '#86DCAC' : '#14513C';
-    const dot = resolvedTheme === 'dark' ? '#BCEBCF' : '#1F8A5B';
+    const stroke = resolvedTheme === 'dark' ? '#80D4C1' : '#0F5C4D';
+    const dot = resolvedTheme === 'dark' ? '#A8CDF1' : '#1F5E9B';
 
     for (const c of circles) {
       L.circle([c.lat, c.lng], { radius: c.radiusKm * 1000, color: c.color ?? stroke, fillOpacity: 0.08 }).addTo(group);
     }
 
     for (const m of markers) {
-      const marker = L.marker([m.lat, m.lng], { icon: DEFAULT_ICON }).addTo(group);
+      const marker = L.marker([m.lat, m.lng], { icon: PIN, title: m.label, alt: m.label }).addTo(group);
       if (m.label) marker.bindTooltip(m.label);
       if (m.onClick) marker.on('click', m.onClick);
     }
@@ -132,7 +123,7 @@ export function LeafletMap({
     }
 
     if (center) {
-      const centerMarker = L.marker([center.lat, center.lng], { icon: DEFAULT_ICON, draggable: draggableCenter }).addTo(group);
+      const centerMarker = L.marker([center.lat, center.lng], { icon: PIN, draggable: draggableCenter }).addTo(group);
       if (draggableCenter && onCenterChange) {
         centerMarker.on('dragend', () => {
           const pos = centerMarker.getLatLng();
@@ -155,5 +146,5 @@ export function LeafletMap({
     }
   }, [markers, circles, center, userMarker, draggableCenter, onCenterChange, zoom, resolvedTheme]);
 
-  return <div ref={containerRef} style={{ height, width: '100%' }} className="overflow-hidden rounded-2xl" />;
+  return <div ref={containerRef} style={{ height, width: '100%' }} className="overflow-hidden" />;
 }

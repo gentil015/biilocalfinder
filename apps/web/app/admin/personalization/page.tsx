@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Scale, Save, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, Save } from 'lucide-react';
 import { adminPersonalizationApi } from '@/lib/api';
 import { PageHeader, Panel, StatCard, LoadingBlock, EmptyState } from '@/components/ui/page';
 
@@ -86,14 +86,13 @@ export default function AdminPersonalizationPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Personalization"
         title="Ranking weights"
-        description="Adjust how much each factor influences provider recommendations and search ranking. Values are normalized automatically, so they don't need to sum to exactly 1."
+        description="How much each thing counts when we order search results."
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={SlidersHorizontal} label="Factors" value={String(Object.keys(weights).length)} sub="In the blend" />
-        <StatCard icon={Scale} label="Raw total" value={sum.toFixed(2)} sub="Normalized on read" />
+      <div className="stat-strip">
+        <StatCard label="Factors" value={String(Object.keys(weights).length)} sub="In the blend" />
+        <StatCard label="Raw total" value={sum.toFixed(2)} sub="Normalized on read" />
         <StatCard
           label="Dominant factor"
           tone="brand"
@@ -119,9 +118,9 @@ export default function AdminPersonalizationPage() {
                 <label className="label mb-0" htmlFor={`weight-${key}`}>
                   {LABELS[key] ?? key}
                 </label>
-                <span className="font-display text-sm font-extrabold tabular text-brand-700">
+                <span className="font-display text-sm font-bold tabular text-brand-700">
                   {share(value)}%
-                  <span className="ml-1.5 text-xs font-medium text-ink-400">
+                  <span className="ml-1.5 text-sm font-medium text-ink-500">
                     raw {value.toFixed(2)}
                   </span>
                 </span>
@@ -139,8 +138,8 @@ export default function AdminPersonalizationPage() {
           ))}
         </ul>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-5">
-          <p className={`text-xs ${saveError ? 'font-semibold text-danger-700' : 'text-ink-500'}`} role="status">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-ink-200 pt-5">
+          <p className={`text-sm ${saveError ? 'font-semibold text-danger-700' : 'text-ink-600'}`} role="status">
             {saveError
               ? 'Could not save the weights. Check your connection and try again.'
               : saved

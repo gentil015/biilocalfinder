@@ -1,14 +1,9 @@
+'use client';
+
 import Link from 'next/link';
-import {
-  AlertCircle,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Clock,
-  Info,
-} from 'lucide-react';
+import { useId, type ReactNode } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
-import { Panel } from '@/components/ui/page';
 import type { MessageKey } from '@/lib/locales';
 
 export type JourneyTone = 'info' | 'warning' | 'success' | 'danger' | 'neutral';
@@ -200,109 +195,136 @@ export function requestJourney(request: any, quotes: any[] = []): RequestJourney
   };
 }
 
-const TONE_ICONS = {
-  info: Info,
-  warning: Clock,
-  success: CheckCircle2,
-  danger: AlertCircle,
-  neutral: Info,
-} as const;
-
-const TONE_CLASSES: Record<JourneyTone, string> = {
-  info: 'alert-info',
-  warning: 'alert-warning',
-  success: 'alert-success',
-  danger: 'alert-error',
-  neutral: 'border-ink-200 bg-ink-50 text-ink-700',
+const TONE_EDGE: Record<JourneyTone, string> = {
+  info: 'bg-info-500',
+  warning: 'bg-sun',
+  success: 'bg-success-500',
+  danger: 'bg-danger-500',
+  neutral: 'bg-ink-300',
 };
 
-export function RequestJourney({
-  request,
-  quotes = [],
+export interface TimelineStep {
+  key: string;
+  label: string;
+  summary: string;
+  state: 'done' | 'current' | 'upcoming';
+}
+
+/**
+ * Where a job stands. It opens with what is happening and what to do next; the
+ * steps are the map underneath, not the message.
+ */
+export function JobTimeline({
+  tone,
+  headline,
+  next,
+  steps,
+  action,
+  children,
   className = '',
 }: {
-  request: any;
-  quotes?: any[];
+  tone: JourneyTone;
+  headline: string;
+  next: ReactNode;
+  steps: TimelineStep[];
+  /** The one thing to do now, beside the message. */
+  action?: ReactNode;
+  children?: ReactNode;
   className?: string;
 }) {
-  const { t } = useI18n();
-  const journey = requestJourney(request, quotes);
-  const ToneIcon = TONE_ICONS[journey.tone];
+  const { translateMessage: tr } = useI18n();
+  const headingId = useId();
+  const done = steps.filter((step) => step.state === 'done').length;
+  const shown = steps.find((step) => step.state === 'current') ?? steps[Math.max(done - 1, 0)];
 
   return (
-    <Panel
-      title={t('journey.title')}
-      description={t('journey.description')}
-      className={className}
-    >
-      <div className={`alert ${TONE_CLASSES[journey.tone]}`}>
-        <ToneIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <p className="font-bold">{t(journey.headline, journey.headlineValues)}</p>
-          <p className="mt-0.5 leading-relaxed opacity-90">{t(journey.next, journey.nextValues)}</p>
+    <section className={`surface-card relative overflow-hidden ${className}`} aria-labelledby={headingId}>
+      <span className={`absolute inset-y-0 left-0 w-1 ${TONE_EDGE[tone]}`} aria-hidden="true" />
+      <div className="p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 id={headingId} className="section-title">
+              {headline}
+            </h2>
+            <div className="body-text mt-1">{next}</div>
+          </div>
+          {action}
         </div>
-        {journey.bookingId && (
-          <Link
-            href={`/bookings/${journey.bookingId}`}
-            className="btn-secondary btn-sm shrink-0 self-center"
-          >
-            {t('journey.viewBooking')}
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        )}
+        {children}
       </div>
 
-      <ol className="mt-5 space-y-0">
-        {journey.steps.map((step, index) => {
-          const done = step.state === 'done';
-          const current = step.state === 'current';
-          const circleClass = current
-            ? 'bg-brand-700 text-white dark:text-home-night ring-4 ring-brand-100 dark:ring-brand-300'
-            : done
-              ? 'bg-brand-50 text-brand-700'
-              : 'bg-ink-100 text-ink-400';
-
-          return (
-            <li key={step.key} className="flex gap-3">
-              <div className="flex flex-col items-center">
-                <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${circleClass}`}
-                  aria-hidden="true"
-                >
-                  {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
-                </span>
-                {index < journey.steps.length - 1 && (
-                  <span
-                    className={`my-1 w-px flex-1 ${done ? 'bg-brand-200' : 'bg-ink-200'}`}
-                    aria-hidden="true"
-                  />
-                )}
-              </div>
-              <div className="min-w-0 flex-1 pb-4">
-                <p
-                  className={`text-sm font-bold ${
-                    current ? 'text-brand-700' : done ? 'text-ink-900' : 'text-ink-400'
-                  }`}
-                >
-                  {t(step.label)}
-                  {current && (
-                    <span className="ml-2 text-2xs font-bold uppercase tracking-wide text-brand-600">
-                      {t('journey.youAreHere')}
-                    </span>
-                  )}
+      <details className="group border-t border-ink-200">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 px-5 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="flex flex-1 gap-1" aria-hidden="true">
+            {steps.map((step) => (
+              <span
+                key={step.key}
+                className={`h-1.5 flex-1 rounded-sm ${
+                  step.state === 'done' ? 'bg-brand-700' : step.state === 'current' ? 'bg-sun' : 'bg-ink-200'
+                }`}
+              />
+            ))}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-ink-700">
+            {shown.label}
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </span>
+        </summary>
+        <ol aria-label={tr('All steps')} className="px-5 pb-3">
+          {steps.map((step, index) => (
+            <li key={step.key} aria-current={step.state === 'current' ? 'step' : undefined} className="relative flex gap-3 pb-4">
+              {index < steps.length - 1 && (
+                <span className={`absolute bottom-0 left-[9px] top-6 w-px ${step.state === 'done' ? 'bg-brand-700' : 'bg-ink-200'}`} aria-hidden="true" />
+              )}
+              <span
+                className={`mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full ${
+                  step.state === 'done'
+                    ? 'bg-brand-700 text-white dark:text-home-night'
+                    : step.state === 'current'
+                      ? 'border-[5px] border-sun bg-surface'
+                      : 'border-2 border-ink-300 bg-surface'
+                }`}
+                aria-hidden="true"
+              >
+                {step.state === 'done' && <Check className="h-3 w-3" strokeWidth={3} />}
+              </span>
+              <div className="min-w-0">
+                <p className={`text-md font-semibold ${step.state === 'upcoming' ? 'text-ink-500' : 'text-ink-950'}`}>
+                  {step.label}
+                  {step.state === 'done' && <span className="sr-only"> ({tr('done')})</span>}
                 </p>
-                <p
-                  className={`mt-0.5 text-xs leading-relaxed ${
-                    current ? 'text-ink-600' : 'text-ink-400'
-                  }`}
-                >
-                  {t(step.summary, step.summaryValues)}
-                </p>
+                <p className="text-sm text-ink-600">{step.summary}</p>
               </div>
             </li>
-          );
-        })}
-      </ol>
-    </Panel>
+          ))}
+        </ol>
+      </details>
+    </section>
+  );
+}
+
+export function RequestJourney({ request, quotes = [], className = '' }: { request: any; quotes?: any[]; className?: string }) {
+  const { t } = useI18n();
+  const journey = requestJourney(request, quotes);
+  return (
+    <JobTimeline
+      className={className}
+      tone={journey.tone}
+      headline={t(journey.headline, journey.headlineValues)}
+      next={t(journey.next, journey.nextValues)}
+      steps={journey.steps.map((step) => ({
+        key: step.key,
+        label: t(step.label),
+        summary: t(step.summary, step.summaryValues),
+        state: step.state as TimelineStep['state'],
+      }))}
+      action={
+        journey.bookingId && (
+          <Link href={`/bookings/${journey.bookingId}`} className="btn-primary shrink-0">
+            {t('journey.viewBooking')}
+          </Link>
+        )
+      }
+    />
   );
 }

@@ -2,16 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  BadgeCheck,
-  Building2,
-  CheckCircle2,
-  Mail,
-  ShieldCheck,
-  UploadCloud,
-  type LucideIcon,
-} from 'lucide-react';
+import { AlertCircle, BadgeCheck, Building2, Mail, ShieldCheck, UploadCloud, type LucideIcon, Check } from 'lucide-react';
 import { verificationApi, providersApi, ApiError } from '@/lib/api';
 import { ContactVerificationPanel } from '@/components/contact-verification-panel';
 import { PageHeader, Panel, LoadingBlock, EmptyState } from '@/components/ui/page';
@@ -39,10 +30,10 @@ const STATUS_BADGE: Record<string, string> = {
   UNVERIFIED: 'badge-neutral',
 };
 
-function statusBadge(status: string) {
+function statusBadge(status: string, tr: (text: string) => string) {
   return (
     <span className={`badge ${STATUS_BADGE[status] ?? 'badge-neutral'}`}>
-      {status.replace(/_/g, ' ').toLowerCase()}
+      {tr(status.charAt(0) + status.slice(1).replace(/_/g, ' ').toLowerCase())}
     </span>
   );
 }
@@ -105,7 +96,7 @@ function SubmitForm({
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="field sm:col-span-2">
         <label htmlFor={`${type}-legal-name`} className="label">
-          {tr("Legal name")} <span className="font-normal text-ink-400">{tr('(as on document)')}</span>
+          {tr("Legal name")} <span className="font-normal text-ink-500">{tr('(as on document)')}</span>
         </label>
         <input
           id={`${type}-legal-name`}
@@ -144,9 +135,9 @@ function SubmitForm({
         </select>
       </div>
 
-      <label className="flex h-full min-h-[2.625rem] cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-ink-300 bg-ink-50/50 px-3 py-2.5 text-sm font-medium text-ink-500 transition hover:border-brand-400 hover:text-brand-700 sm:row-span-2">
+      <label className="flex h-full min-h-[2.625rem] cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-ink-300 bg-ink-50/50 px-3 py-2.5 text-sm font-medium text-ink-600 hover:border-brand-400 hover:text-brand-700 sm:row-span-2">
         <UploadCloud className="h-4 w-4" aria-hidden="true" />
-        {uploading ? 'Uploading…' : 'Upload a photo or PDF'}
+        {uploading ? tr('Uploading…') : tr('Upload a photo or PDF')}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -158,7 +149,7 @@ function SubmitForm({
       {documents.length > 0 && (
         <ul className="space-y-1 sm:col-span-2">
           {documents.map((d, i) => (
-            <li key={i} className="flex items-center gap-1.5 text-xs text-ink-600">
+            <li key={i} className="flex items-center gap-1.5 text-sm text-ink-600">
               <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-success-600" aria-hidden="true" />
               {d.documentType.replace(/_/g, ' ').toLowerCase()} — {d.name}
             </li>
@@ -177,14 +168,14 @@ function SubmitForm({
         disabled={submitting || uploading}
         className="btn-primary w-full sm:col-span-full"
       >
-        {submitting ? 'Submitting…' : 'Submit for review'}
+        {submitting ? tr('Submitting…') : tr('Submit for review')}
       </button>
     </div>
   );
 }
 
 export default function ProviderVerificationPage() {
-  const { translateMessage: tr } = useI18n();
+  const { translateMessage: tr, formats } = useI18n();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -203,13 +194,13 @@ export default function ProviderVerificationPage() {
 
   if (loading)
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <LoadingBlock label={tr("Loading verification status…")} />
       </main>
     );
   if (loadError || !data)
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <EmptyState
           icon={AlertCircle}
           title={tr("We couldn’t load your verification status")}
@@ -270,46 +261,30 @@ export default function ProviderVerificationPage() {
   ];
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow={tr("Provider")}
         title={tr("Get verified")}
-        description={tr("Verified providers get a trust badge and rank higher in search. Verification usually takes 1–2 business days.")}
-        actions={
-          <div className="flex items-center gap-2">
-            {statusBadge(data.status)}
-            {data.expiresAt && (
-              <span className="text-xs text-ink-400">
-                {tr("Valid until")} {new Date(data.expiresAt).toLocaleDateString()}
-              </span>
-            )}
-          </div>
-        }
+        description={tr("Clients see a Verified mark on your page after we check your documents.")}
       />
 
       <ProviderProfileNav className="mb-6" />
 
-      <Panel title={tr("Your verification status")} description={tr("Three steps to a verified badge.")} className="mb-6">
+      <Panel title={tr("Your progress")} description={data.expiresAt ? `${tr("Valid until")} ${formats.date(data.expiresAt)}` : undefined} className="mb-6">
         <ol className="space-y-3">
           {steps.map((step) => (
             <li key={step.label}>
               <div className="flex items-center gap-3">
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${step.iconClass}`}
-                  aria-hidden="true"
-                >
-                  {step.tone === 'done' ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : (
-                    <step.icon className="h-4 w-4" />
-                  )}
-                </span>
+                {step.tone === 'done' ? (
+                  <Check className="h-5 w-5 shrink-0 text-success-700" aria-hidden="true" />
+                ) : (
+                  <step.icon className="h-5 w-5 shrink-0 text-ink-500" aria-hidden="true" />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-ink-900">
-                    {step.label}
+                    {tr(step.label)}
                     <span className="sr-only"> — {step.tone === 'done' ? 'done' : step.tone === 'required' ? 'required' : 'pending'}</span>
                   </p>
-                  <p className="text-xs text-ink-500">{step.hint}</p>
+                  <p className="text-sm text-ink-600">{tr(step.hint)}</p>
                 </div>
                 <span
                   className={`badge ${
@@ -320,7 +295,7 @@ export default function ProviderVerificationPage() {
                         : 'badge-neutral'
                   }`}
                 >
-                  {step.tone === 'done' ? 'Done' : step.tone === 'required' ? 'Required' : 'Set up'}
+                  {step.tone === 'done' ? tr('Done') : step.tone === 'required' ? tr('Required') : tr('Set up')}
                 </span>
               </div>
             </li>
@@ -329,7 +304,7 @@ export default function ProviderVerificationPage() {
       </Panel>
 
       {!data.emailVerified ? (
-        <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
+        <div className="mb-4 rounded-lg border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
           <p className="font-semibold">{tr('Verify your email address')}</p>
           <p className="mt-1 text-warning-800">
             {tr('Confirm the code sent to your inbox to complete email verification.')}
@@ -356,14 +331,14 @@ export default function ProviderVerificationPage() {
         {identity ? (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              {statusBadge(identity.status)}
+              {statusBadge(identity.status, tr)}
               {identity.expiringSoon && (
                 <span className="badge badge-warning">{tr("Expiring soon")}</span>
               )}
             </div>
             {identity.decisionNote && <p className="prose-copy">{identity.decisionNote}</p>}
             {(identity.status === 'REJECTED' || identity.status === 'EXPIRED' || identity.expiringSoon) && (
-              <div className="rounded-xl border border-ink-200 bg-ink-50/60 p-4">
+              <div className="rounded-lg border border-ink-200 bg-ink-50/60 p-4">
                 <p className="label mb-3">{tr("Resubmit your documents")}</p>
                 <SubmitForm type="IDENTITY" docOptions={IDENTITY_DOC_OPTIONS} onSubmitted={refresh} />
               </div>
@@ -381,10 +356,10 @@ export default function ProviderVerificationPage() {
       >
         {business ? (
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">{statusBadge(business.status)}</div>
+            <div className="flex flex-wrap items-center gap-2">{statusBadge(business.status, tr)}</div>
             {business.decisionNote && <p className="prose-copy">{business.decisionNote}</p>}
             {(business.status === 'REJECTED' || business.status === 'EXPIRED') && (
-              <div className="rounded-xl border border-ink-200 bg-ink-50/60 p-4">
+              <div className="rounded-lg border border-ink-200 bg-ink-50/60 p-4">
                 <p className="label mb-3">{tr("Resubmit your documents")}</p>
                 <SubmitForm type="BUSINESS" docOptions={BUSINESS_DOC_OPTIONS} onSubmitted={refresh} />
               </div>

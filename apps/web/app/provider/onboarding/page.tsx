@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Briefcase, Building, ImagePlus, User, Users, type LucideIcon } from 'lucide-react';
+import { Briefcase, Building, ImagePlus, User, Users, type LucideIcon } from 'lucide-react';
 import { ApiError, providerOnboardingApi, type ProviderType } from '@/lib/api';
 import { onboardingStepPath } from '@/lib/onboarding';
 import { useAuth } from '@/components/auth-provider';
@@ -10,7 +10,7 @@ import { useI18n } from '@/components/locale-provider';
 import { OnboardingProgress } from '@/components/onboarding-progress';
 import { useOnboardingState } from '@/components/use-onboarding-state';
 import { FieldLabel } from '@/components/ui/field-label';
-import { LoadingBlock } from '@/components/ui/page';
+import { LoadingBlock, ErrorState } from '@/components/ui/page';
 
 // These four are the kinds of provider that have plans. The API also knows
 // freelancer, technician and mobile service, which are all "I work alone".
@@ -85,10 +85,7 @@ export default function ProviderSetupPage() {
 
   if (failed) {
     return (
-      <div className="alert alert-error" role="alert">
-        <span className="flex-1">{tr('We could not load your details.')}</span>
-        <button type="button" onClick={retry} className="btn-secondary btn-sm">{tr('Try again')}</button>
-      </div>
+      <ErrorState title="We could not load your details." onRetry={retry} />
     );
   }
   if (!state) return <LoadingBlock label={tr('Loading…')} />;
@@ -109,8 +106,8 @@ export default function ProviderSetupPage() {
                 type="button"
                 aria-pressed={type === value}
                 onClick={() => setType(value)}
-                className={`flex min-h-14 items-center gap-2.5 rounded-xl border px-3 text-left text-sm font-semibold transition ${
-                  type === value ? 'border-brand-700 bg-brand-50 text-brand-800' : 'border-ink-200 text-ink-700 hover:border-brand-300'
+                className={`flex min-h-14 items-center gap-2.5 rounded-lg border px-3 text-left text-sm font-semibold ${
+                  type === value ? 'border-brand-700 bg-brand-50 text-brand-800 ring-1 ring-brand-700' : 'border-ink-300 text-ink-800 hover:border-ink-500'
                 }`}
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -135,7 +132,7 @@ export default function ProviderSetupPage() {
         <div>
           <FieldLabel htmlFor="phone" label={tr('Phone number')} optional />
           <input id="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} value={form.phone} onChange={(event) => update({ phone: event.target.value })} />
-          <p className="mt-1.5 text-xs text-ink-500">{tr('Shared with a client only after you agree on a job.')}</p>
+          <p className="mt-1.5 text-sm text-ink-600">{tr('Shared with a client only after you agree on a job.')}</p>
         </div>
 
         <div>
@@ -150,8 +147,8 @@ export default function ProviderSetupPage() {
           />
         </div>
 
-        <label className="flex cursor-pointer items-center gap-4 rounded-xl focus-within:ring-4 focus-within:ring-brand-500/20">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-dashed border-ink-300 bg-ink-50 text-brand-700">
+        <label className="flex cursor-pointer items-center gap-4 rounded-lg focus-within:ring-2 focus-within:ring-brand-600/25">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50 text-brand-700">
             {form.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={form.logoUrl} alt="" className="h-full w-full object-cover" />
@@ -176,8 +173,7 @@ export default function ProviderSetupPage() {
 
         {error && (
           <div className="alert alert-error" role="alert">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {error}
+          {error}
           </div>
         )}
         <button type="submit" disabled={busy !== null} className="btn-primary min-h-12 w-full">

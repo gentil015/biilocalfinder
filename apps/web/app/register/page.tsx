@@ -3,40 +3,15 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Check,
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  ShieldCheck,
-  UserRound,
-  Wrench,
-} from 'lucide-react';
 import { authApi, ApiError, growthApi } from '@/lib/api';
-import { AuthShell, AUTH_POINTS_CLIENT, AUTH_POINTS_PROVIDER } from '@/components/auth-shell';
+import { AuthShell } from '@/components/auth-shell';
+import { FormError, PasswordField, RoleChoice, SubmitButton } from '@/components/auth-fields';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { useI18n } from '@/components/locale-provider';
-import type { MessageKey } from '@/lib/locales';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
 import { COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';
 import { safeNextPath } from '@/lib/safe-next';
-
-const ROLES = [
-  {
-    value: 'CLIENT' as const,
-    labelKey: 'register.roleClient' as MessageKey,
-    hintKey: 'register.roleClientHint' as MessageKey,
-    icon: UserRound,
-  },
-  {
-    value: 'PROVIDER' as const,
-    labelKey: 'register.roleProvider' as MessageKey,
-    hintKey: 'register.roleProviderHint' as MessageKey,
-    icon: Wrench,
-  },
-];
 
 function countryByCodeSafe(code:string){return (COUNTRIES.find(c=>c.code===code)?.dialCode)||'+250';}
 function toE164(dial:string, phone:string){
@@ -67,7 +42,6 @@ function RegisterForm() {
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [showPhone, setShowPhone] = useState(false);
   const justRegistered = useRef(false);
@@ -137,222 +111,142 @@ function RegisterForm() {
 
   return (
     <AuthShell
-      mode="register"
-      eyebrow={isProvider ? t('register.forProviders') : t('register.forClients')}
-      heading={t('register.heroTitle')}
-      description={isProvider ? t('register.heroDescriptionProvider') : t('register.heroDescriptionClient')}
+      title={t('register.title')}
+      audience={isProvider ? 'provider' : 'client'}
       footer={
         <>
           {t('register.footer')}{' '}
-          <Link href="/login" className="text-link">
+          <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-link">
             {t('register.footerAction')}
           </Link>
         </>
       }
-      asideFooter={t('register.asideFooter')}
-      points={isProvider ? AUTH_POINTS_PROVIDER : AUTH_POINTS_CLIENT}
     >
-      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/80 bg-surface/95 p-6 shadow-[0_24px_80px_-40px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.02] backdrop-blur-sm sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-brand-500/10 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-[#c9963f]/10 blur-3xl" aria-hidden="true" />
+      <form onSubmit={onSubmit} className="space-y-5">
+        <RoleChoice
+          value={role}
+          onChange={setRole}
+          legend={t('register.roleQuestion')}
+          labels={{
+            CLIENT: { label: t('register.roleClient'), hint: t('register.roleClientHint') },
+            PROVIDER: { label: t('register.roleProvider'), hint: t('register.roleProviderHint') },
+          }}
+        />
 
-        <div className="relative">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200/80 bg-brand-50/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
-            {t('register.eyebrow')}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="firstName" className="auth-label">{t('register.firstName')}</label>
+            <input
+              id="firstName"
+              required
+              autoComplete="given-name"
+              value={form.firstName}
+              onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+              className="auth-input"
+            />
           </div>
-
-          <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight text-ink-950 sm:text-[2.15rem]">
-            {t('register.title')}
-          </h2>
-          <p className="mt-2.5 max-w-sm text-[15px] leading-7 text-ink-500">{t('register.subtitle')}</p>
-
-          <div className="mt-7">
-            <p className="auth-label">{t('register.roleQuestion')}</p>
-            <div role="radiogroup" aria-label={t('register.accountType')} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {ROLES.map(({ value, labelKey, hintKey, icon: Icon }) => {
-                const active = role === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setRole(value)}
-                    className={`group relative flex items-start gap-3 rounded-2xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/15 ${
-                      active
-                        ? 'border-brand-600 bg-brand-50/70 shadow-[0_0_0_1px_rgba(8,127,91,0.2)]'
-                        : 'border-ink-200 bg-surface/60 hover:border-ink-300 hover:bg-ink-25'
-                    }`}
-                  >
-                    <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${active ? 'bg-brand-700 text-white shadow-sm dark:text-home-night' : 'bg-ink-100 text-ink-600 group-hover:text-ink-800'}`}>
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-ink-950">{t(labelKey)}</span>
-                      <span className="mt-1 block text-xs leading-relaxed text-ink-500">{t(hintKey)}</span>
-                    </span>
-                    <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${active ? 'border-brand-700 bg-brand-700 text-white dark:text-home-night' : 'border-ink-300 bg-surface'}`}>
-                      {active && <Check className="h-3 w-3" strokeWidth={3} />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div>
+            <label htmlFor="lastName" className="auth-label">{t('register.lastName')}</label>
+            <input
+              id="lastName"
+              required
+              autoComplete="family-name"
+              value={form.lastName}
+              onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+              className="auth-input"
+            />
           </div>
-
-          <form onSubmit={onSubmit} className="mt-7 space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="firstName" className="auth-label">{t('register.firstName')}</label>
-                <div className="group relative">
-                  <input
-                    id="firstName"
-                    required
-                    autoComplete="given-name"
-                    placeholder={t('register.firstNamePlaceholder')}
-                    value={form.firstName}
-                    onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                    className="auth-input"
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="lastName" className="auth-label">{t('register.lastName')}</label>
-                <div className="group relative">
-                  <input
-                    id="lastName"
-                    required
-                    autoComplete="family-name"
-                    placeholder={t('register.lastNamePlaceholder')}
-                    value={form.lastName}
-                    onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                    className="auth-input"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="email" className="auth-label">{t('auth.email')} <span className="font-normal text-ink-400">{tr('(optional if you add a phone)')}</span></label>
-              <div className="group relative">
-                <input
-                  id="email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder={t('auth.emailPlaceholder')}
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className="auth-input"
-                />
-              </div>
-              <p className="mt-2 text-xs text-ink-400">{tr('Use an email address or a phone number.')}</p>
-            </div>
-
-            <div>
-              <label htmlFor="password" className="auth-label">{t('auth.password')}</label>
-              <div className="group relative">
-                <input
-                  id="password"
-                  required
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  minLength={8}
-                  placeholder={t('register.passwordHint')}
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  className="auth-input auth-input-with-toggle"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40"
-                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-                </button>
-              </div>
-              <p className="mt-2 text-xs text-ink-400">{t('register.passwordSupport')}</p>
-            </div>
-
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowPhone((v) => !v)}
-                className="text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline underline-offset-4"
-              >
-                {showPhone ? 'Hide phone number' : 'Add phone number (optional)'}
-              </button>
-              {showPhone && (
-                <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="countryCode" className="auth-label">Country</label>
-                    <select id="countryCode" value={form.countryCode} onChange={(e)=>setForm({...form,countryCode:e.target.value})} className="auth-input">
-                      {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.flag} {c.name} ({c.code})</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="phone" className="auth-label">Phone number (optional)</label>
-                    <div className="flex gap-2"><span className="inline-flex items-center rounded-xl border border-ink-200 bg-ink-25 px-3 text-sm text-ink-700">{countryByCodeSafe(form.countryCode)}</span><input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="7xxxxxxxx" value={form.phone} onChange={(e)=>setForm({...form,phone:e.target.value})} className="auth-input" /></div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <label className="flex items-start gap-3 rounded-2xl border border-ink-200/80 bg-ink-25/70 px-4 py-3.5 text-sm leading-relaxed text-ink-600">
-              <input
-                type="checkbox"
-                required
-                checked={termsAccepted}
-                onChange={(event) => setTermsAccepted(event.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 accent-brand-600 focus:ring-brand-500/20"
-              />
-              <span>
-                {t('register.termsPrefix')}{' '}
-                <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
-                  {t('register.termsLink')}
-                </Link>{' '}and{' '}
-                <Link href="/terms#terms-section-12" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline decoration-brand-700/25 underline-offset-4 hover:text-brand-800">
-                  Privacy Policy
-                </Link>.
-              </span>
-            </label>
-
-            {error && (
-              <div className="flex items-start gap-3 rounded-2xl border border-danger-200/80 bg-danger-50/90 px-4 py-3 text-sm text-danger-700" role="alert" aria-live="polite">
-                <span className="mt-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <button type="submit" disabled={loading} className="auth-submit">
-              {loading ? (
-                <>
-                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  {t('register.creating')}
-                </>
-              ) : (
-                <>
-                  {isProvider ? t('register.submitProvider') : t('register.submitClient')}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </>
-              )}
-            </button>
-          </form>
-
-          <GoogleAuthButton mode="register" role={role} termsAccepted={termsAccepted} next={next} onError={setError} />
-
-          <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-ink-400">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600/80" aria-hidden="true" />
-            <span>{t('auth.securityNote')}</span>
-          </p>
         </div>
-      </div>
+
+        <div>
+          <label htmlFor="email" className="auth-label">
+            {t('auth.email')} <span className="font-normal text-ink-600">{tr('(optional if you add a phone)')}</span>
+          </label>
+          <input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={t('auth.emailPlaceholder')}
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="auth-input"
+          />
+          {!showPhone && (
+            <button type="button" onClick={() => setShowPhone(true)} className="text-link text-sm">
+              {tr('Add a phone number')}
+            </button>
+          )}
+        </div>
+
+        {showPhone && (
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
+            <div>
+              <label htmlFor="countryCode" className="auth-label">{tr('Country')}</label>
+              <select
+                id="countryCode"
+                value={form.countryCode}
+                onChange={(e) => setForm({ ...form, countryCode: e.target.value })}
+                className="auth-input"
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} ({c.dialCode})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="phone" className="auth-label">{tr('Phone number')}</label>
+              <input
+                id="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                placeholder="788 123 456"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="auth-input"
+              />
+            </div>
+          </div>
+        )}
+
+        <PasswordField
+          id="password"
+          required
+          label={t('auth.password')}
+          autoComplete="new-password"
+          minLength={8}
+          hint={t('register.passwordSupport')}
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
+
+        <label className="check-row !text-sm">
+          <input type="checkbox" required checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} />
+          <span>
+            {t('register.termsPrefix')}{' '}
+            <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline underline-offset-4">
+              {t('register.termsLink')}
+            </Link>{' '}
+            {tr('and the')}{' '}
+            <Link href="/terms#terms-section-12" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline underline-offset-4">
+              {tr('Privacy Policy')}
+            </Link>
+            .
+          </span>
+        </label>
+
+        <FormError>{error && tr(error)}</FormError>
+        <SubmitButton busy={loading} busyLabel={t('register.creating')}>
+          {isProvider ? t('register.submitProvider') : t('register.submitClient')}
+        </SubmitButton>
+      </form>
+      <GoogleAuthButton mode="register" role={role} termsAccepted={termsAccepted} next={next} onError={setError} />
     </AuthShell>
   );
 }

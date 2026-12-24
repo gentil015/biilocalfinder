@@ -110,9 +110,8 @@ export default function AdminUsersPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader
-        eyebrow="Admin · Accounts"
-        title="User management"
-        description="Find platform accounts, review their details, and manage access. Providers show their business and verification state at a glance."
+        title="People"
+        description="Find an account, check it, and stop or restore access."
       />
 
       {error && (
@@ -126,9 +125,9 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      <Panel className="mb-5" bodyClassName="p-4">
-        <div className="grid gap-3 md:grid-cols-[minmax(16rem,1fr)_12rem_14rem]">
-          <label className="relative block">
+      <div className="mb-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(16rem,1fr)_12rem_14rem]">
+          <label className="relative col-span-2 block lg:col-span-1">
             <span className="sr-only">Search by name, email, or phone</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
             <input
@@ -136,7 +135,7 @@ export default function AdminUsersPage() {
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Search name, email, or phone"
-              className="w-full pl-9"
+              className="w-full !pl-10"
             />
           </label>
           <label>
@@ -174,7 +173,7 @@ export default function AdminUsersPage() {
             </select>
           </label>
         </div>
-      </Panel>
+      </div>
 
       {loading && <LoadingBlock label="Loading users…" />}
 
@@ -193,10 +192,10 @@ export default function AdminUsersPage() {
           bodyClassName="p-0"
         >
           <div className="table-wrap">
-            <table className="table">
+            <table className="table data-table">
               <thead>
                 <tr>
-                  <th scope="col">User</th>
+                  <th scope="col" className="w-80">Person</th>
                   <th scope="col" className="w-24">Role</th>
                   <th scope="col">Provider</th>
                   <th scope="col" className="w-40">Status</th>
@@ -212,60 +211,57 @@ export default function AdminUsersPage() {
                   const primaryProvider = user.providers[0] ?? null;
                   return (
                     <tr key={user.id}>
-                      <td>
-                        <Link href={`/admin/users/${user.id}`} className="block font-semibold text-ink-900 hover:text-brand-700">
+                      <td className="is-primary">
+                        <Link href={`/admin/users/${user.id}`} className="flex min-h-11 items-center font-semibold text-ink-950 hover:text-brand-800 md:min-h-0">
                           {user.firstName} {user.lastName}
                         </Link>
-                        <span className="flex items-center gap-1.5 text-xs text-ink-500">
-                          {user.email}
+                        <span className="wrap-anywhere text-sm text-ink-600">
+                          {user.email}{' '}
                           {user.emailVerified && (
-                            <MailCheck className="h-3 w-3 text-success-600" aria-label="Email verified" />
+                            <MailCheck className="inline h-3.5 w-3.5 text-success-600" aria-label="Email verified" />
                           )}
                         </span>
                         {user.phone && (
-                          <span className="flex items-center gap-1.5 text-xs text-ink-400">
+                          <span className="flex items-center gap-1.5 text-sm text-ink-500">
                             {user.phone}
                           </span>
                         )}
                       </td>
-                      <td className="text-sm capitalize text-ink-600">{user.role.toLowerCase()}</td>
-                      <td>
+                      <td data-label="Role" className="text-sm capitalize text-ink-600">{user.role.toLowerCase()}</td>
+                      <td data-label="Provider">
                         {primaryProvider ? (
                           <div className="min-w-0">
-                            <Link
-                              href={`/admin/users/${user.id}`}
-                              className="block truncate text-sm font-medium text-ink-800 hover:text-brand-700"
-                            >
+                            <span className="block truncate text-sm font-medium text-ink-800">
                               {primaryProvider.businessName}
-                            </Link>
+                            </span>
                             <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                              <span className="text-2xs uppercase tracking-wide text-ink-500">
-                                {primaryProvider.providerType ?? 'No type'}
+                              <span className="text-xs text-ink-600">
+                                {primaryProvider.providerType ? primaryProvider.providerType.charAt(0) + primaryProvider.providerType.slice(1).toLowerCase() : 'No type'}
                               </span>
                               <StatusBadge status={primaryProvider.verificationStatus} />
                             </span>
                             {user.providers.length > 1 && (
-                              <span className="block text-2xs text-ink-400">
+                              <span className="block text-xs text-ink-500">
                                 +{user.providers.length - 1} more workspace{user.providers.length - 1 === 1 ? '' : 's'}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-ink-400">Not a provider</span>
+                          <span className="text-sm text-ink-500">Not a provider</span>
                         )}
                       </td>
-                      <td><StatusBadge status={user.status} /></td>
-                      <td className="whitespace-nowrap text-sm text-ink-500">
-                        {new Date(user.createdAt).toLocaleDateString()}
+                      <td data-label="Status"><StatusBadge status={user.status} /></td>
+                      <td data-label="Joined" className="whitespace-nowrap text-sm text-ink-600">
+                        {new Date(user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </td>
-                      <td>
+                      <td className="is-actions">
                         <div className="flex items-center justify-end gap-2">
                           <Link href={`/admin/users/${user.id}`} className="btn-secondary btn-sm whitespace-nowrap">
                             Manage
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                           {isAdmin ? (
-                            <span className="text-xs text-ink-400">Protected</span>
+                            <span className="text-sm text-ink-500">Protected</span>
                           ) : canSuspend || canActivate ? (
                             <button
                               type="button"
@@ -280,7 +276,7 @@ export default function AdminUsersPage() {
                                   : 'Reactivate'}
                             </button>
                           ) : (
-                            <span className="text-xs text-ink-400">No access action</span>
+                            <span className="text-sm text-ink-500">No access action</span>
                           )}
                         </div>
                       </td>
@@ -300,7 +296,7 @@ export default function AdminUsersPage() {
               >
                 Previous
               </button>
-              <span className="text-sm tabular text-ink-500">
+              <span className="text-sm tabular text-ink-600">
                 {data.total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, data.total)} of {data.total}
               </span>
               <button

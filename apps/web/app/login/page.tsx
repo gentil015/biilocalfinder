@@ -3,24 +3,16 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  LockKeyhole,
-  ShieldCheck,
-} from 'lucide-react';
 import { authApi, ApiError } from '@/lib/api';
-import { AuthShell, AUTH_POINTS_CLIENT } from '@/components/auth-shell';
+import { AuthShell } from '@/components/auth-shell';
+import { FormError, PasswordField, SubmitButton } from '@/components/auth-fields';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { useI18n } from '@/components/locale-provider';
 import { safeNextPath } from '@/lib/safe-next';
 
 function LoginForm() {
-  const { t } = useI18n();
+  const { t, translateMessage: tr } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const justReset = searchParams.get('reset') === '1';
@@ -29,14 +21,13 @@ function LoginForm() {
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const identifier = form.identifier.trim();
     if (!identifier) {
-      setError('Enter your email or phone number.');
+      setError(tr('Enter your email or phone number.'));
       return;
     }
     setLoading(true);
@@ -62,10 +53,8 @@ function LoginForm() {
 
   return (
     <AuthShell
-      mode="login"
-      eyebrow={t('login.eyebrow')}
-      heading={t('login.heroTitle')}
-      description={t('login.heroDescription')}
+      title={t('login.title')}
+      subtitle={tr('Welcome back. Use the email or phone number you signed up with.')}
       footer={
         <>
           {t('login.footer')}{' '}
@@ -74,135 +63,51 @@ function LoginForm() {
           </Link>
         </>
       }
-      asideFooter={t('login.asideCities')}
-      points={AUTH_POINTS_CLIENT}
     >
-      <div className="relative overflow-hidden rounded-[28px] border border-ink-200/70 bg-surface/96 p-6 shadow-[0_28px_90px_-44px_rgba(11,23,18,0.45)] ring-1 ring-black/[0.03] backdrop-blur-sm sm:p-8">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-brand-500/[0.08] blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-16 -left-12 h-44 w-44 rounded-full bg-[#c9963f]/[0.07] blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/25 to-transparent" aria-hidden="true" />
-
-        <div className="relative">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-500 shadow-[0_0_0_4px_rgba(34,197,94,0.10)]" aria-hidden="true" />
-                {t('login.eyebrow')}
-              </p>
-              <h2 className="mt-3 font-display text-[1.9rem] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink-950 sm:text-[2.1rem]">
-                {t('login.title')}
-              </h2>
-              <p className="mt-2.5 max-w-[30rem] text-[15px] leading-7 text-ink-500">{t('login.description')}</p>
-            </div>
-            <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-brand-200/70 bg-brand-50/80 text-brand-700 shadow-sm sm:flex">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </div>
+      <form onSubmit={onSubmit} className="space-y-5">
+        {justReset && (
+          <div className="alert alert-success" role="status">
+            {t('login.passwordUpdated')}
           </div>
-
-          <form onSubmit={onSubmit} className="mt-7 space-y-5">
-            {justReset && (
-              <div
-                className="flex items-start gap-3 rounded-2xl border border-success-200/80 bg-success-50/90 px-4 py-3 text-sm text-success-800"
-                role="status"
-              >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t('login.passwordUpdated')}</span>
-              </div>
-            )}
-
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="identifier" className="auth-label">
-                  Email or phone number
-                </label>
-                <div className="group relative">
-                  <input
-                    id="identifier"
-                    required
-                    type="text"
-                    inputMode="email"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder="you@example.com or +2507..."
-                    value={form.identifier}
-                    onChange={(e) => setForm({ ...form, identifier: e.target.value })}
-                    className="auth-input"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <label htmlFor="password" className="auth-label mb-0">
-                    {t('auth.password')}
-                  </label>
-                  <Link href="/forgot-password" className="text-[13px] font-semibold text-brand-700 transition hover:text-brand-800 hover:underline underline-offset-4">
-                    {t('auth.forgotPassword')}
-                  </Link>
-                </div>
-                <div className="group relative">
-                  <input
-                    id="password"
-                    required
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder={t('auth.passwordPlaceholder')}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="auth-input auth-input-with-toggle"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40"
-                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    aria-pressed={showPassword}
-                  >
-                    {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-xl border border-ink-200/80 bg-ink-25/60 px-3.5 py-3 text-[13px] leading-relaxed text-ink-500">
-              <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-brand-600/80" aria-hidden="true" />
-              <span>{t('auth.staySignedIn')}</span>
-            </div>
-
-            {error && (
-              <div className="flex items-start gap-3 rounded-2xl border border-danger-200/80 bg-danger-50/90 px-4 py-3 text-sm text-danger-700" role="alert" aria-live="polite">
-                <span className="mt-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <button type="submit" disabled={loading} className="auth-submit group">
-              {loading ? (
-                <>
-                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  {t('login.submitting')}
-                </>
-              ) : (
-                <>
-                  <span>{t('login.submit')}</span>
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="mt-1">
-            <GoogleAuthButton mode="login" next={next} onError={setError} />
-          </div>
-
-          <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-ink-100 bg-ink-25/70 px-3.5 py-3 text-[12px] leading-relaxed text-ink-500">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600/80" aria-hidden="true" />
-            <span>{t('auth.securityNote')}</span>
-          </div>
+        )}
+        <div>
+          <label htmlFor="identifier" className="auth-label">
+            {tr('Email or phone number')}
+          </label>
+          <input
+            id="identifier"
+            required
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={tr('you@example.com or 0788 123 456')}
+            value={form.identifier}
+            onChange={(e) => setForm({ ...form, identifier: e.target.value })}
+            className="auth-input"
+          />
         </div>
-      </div>
+        <PasswordField
+          id="password"
+          required
+          label={t('auth.password')}
+          autoComplete="current-password"
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+          aside={
+            <Link href="/forgot-password" className="text-link text-sm">
+              {t('auth.forgotPassword')}
+            </Link>
+          }
+        />
+        <FormError>{error && tr(error)}</FormError>
+        <SubmitButton busy={loading} busyLabel={t('login.submitting')}>
+          {t('login.submit')}
+        </SubmitButton>
+      </form>
+      <GoogleAuthButton mode="login" next={next} onError={setError} />
+      <p className="mt-5 text-sm text-ink-600">{t('auth.staySignedIn')}</p>
     </AuthShell>
   );
 }

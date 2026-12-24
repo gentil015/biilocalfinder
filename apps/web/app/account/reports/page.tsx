@@ -1,10 +1,11 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, Flag, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { reportsApi, trustReportsApi, ApiError } from '@/lib/api';
-import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
+import { PageHeader, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 
 const STATUS_TONE: Record<string, string> = {
   OPEN: 'badge-warning',
@@ -31,6 +32,7 @@ function statusLabel(status: string) {
 }
 
 export default function AccountReportsPage() {
+  const { translateMessage: tr, formats } = useI18n();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,29 +60,16 @@ export default function AccountReportsPage() {
   }, []);
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow="Account"
         title="My reports"
         description="Reports you have sent to the trust and safety team, and how each one was handled."
-        actions={
-          <Link href="/account" className="btn-secondary btn-sm">
-            Back to account
-          </Link>
-        }
+        back={{ href: '/account', label: 'Account' }}
       />
 
       {loading && <LoadingBlock label="Loading your reports…" />}
 
-      {error && (
-        <div className="alert alert-error flex flex-wrap items-center gap-3" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm shrink-0">
-            Try again
-          </button>
-        </div>
-      )}
+      {error && <ErrorState title={error} onRetry={() => void load()} />}
 
       {!loading && !error && items.length === 0 && (
         <EmptyState
@@ -96,38 +85,37 @@ export default function AccountReportsPage() {
             <li key={report.id} className="surface-card p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-sm font-bold text-ink-950">
-                    <Flag className="h-4 w-4 shrink-0 text-danger-500" aria-hidden="true" />
-                    <span className="truncate">{report.reason}</span>
+                  <p className="flex items-center gap-2 text-sm font-semibold text-ink-950">
+                    <span className="wrap-anywhere">{report.reason}</span>
                   </p>
-                  <p className="mt-1.5 text-xs text-ink-500">
+                  <p className="mt-1.5 text-sm text-ink-600">
                     {TARGET_LABEL[report.targetType] ?? report.targetType.replace(/_/g, ' ')} ·{' '}
-                    {report.category.replace(/_/g, ' ').toLowerCase()} ·{' '}
-                    {new Date(report.createdAt).toLocaleDateString()}
+                    {tr(report.category.charAt(0) + report.category.slice(1).replace(/_/g, ' ').toLowerCase())} ·{' '}
+                    {formats.date(report.createdAt)}
                   </p>
                   {report.details && (
-                    <p className="mt-2 text-xs leading-relaxed text-ink-600">{report.details}</p>
+                    <p className="mt-2 text-sm text-ink-600">{report.details}</p>
                   )}
                 </div>
                 <span className={`badge shrink-0 ${STATUS_TONE[report.status] ?? 'badge-neutral'}`}>
-                  {statusLabel(report.status)}
+                  {tr(statusLabel(report.status).charAt(0).toUpperCase() + statusLabel(report.status).slice(1))}
                 </span>
               </div>
 
               {report.resolution && (
-                <div className="mt-3 rounded-xl border border-ink-200 bg-ink-50/60 p-3">
-                  <p className="text-2xs font-bold uppercase tracking-wider text-ink-500">Outcome</p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-700">{report.resolution}</p>
+                <div className="mt-3 rounded-lg border border-ink-200 bg-ink-50/60 p-3">
+                  <p className="text-xs font-semibold text-ink-600">{tr('Outcome')}</p>
+                  <p className="mt-1 text-sm text-ink-700">{report.resolution}</p>
                 </div>
               )}
 
               {report.status === 'RESOLVED' || report.status === 'DISMISSED' ? (
-                <p className="mt-3 text-2xs text-ink-400">
-                  Closed {report.resolvedAt ? new Date(report.resolvedAt).toLocaleDateString() : ''}
+                <p className="mt-3 text-xs text-ink-500">
+                  {tr('Closed')}{' '}{report.resolvedAt ? formats.date(report.resolvedAt) : ''}
                 </p>
               ) : (
-                <p className="mt-3 text-2xs text-ink-400">
-                  Our team is reviewing this report. You will see the outcome here.
+                <p className="mt-3 text-xs text-ink-500">
+                  {tr('Our team is reviewing this report. You will see the outcome here.')}
                 </p>
               )}
             </li>

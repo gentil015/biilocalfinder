@@ -108,15 +108,15 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={tr(unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications')}
-        className="icon-btn relative h-9 w-9"
+        className="icon-btn relative"
       >
         {unreadCount > 0 ? (
-          <BellRing className="h-[18px] w-[18px] text-ink-900" aria-hidden="true" />
+          <BellRing className="h-5 w-5 text-ink-900" aria-hidden="true" />
         ) : (
-          <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+          <Bell className="h-5 w-5" aria-hidden="true" />
         )}
         {unreadCount > 0 && (
-          <span className="tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-600 px-1 text-[10px] font-bold text-white dark:text-home-night ring-2 ring-surface">
+          <span className="tabular absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-600 px-1 text-2xs font-bold text-white dark:text-home-night ring-2 ring-surface">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -127,20 +127,15 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
           role="dialog"
           aria-modal="false"
           aria-label={tr("Notifications")}
-          className={`animate-scale-in fixed inset-x-2 top-14 z-50 max-h-[70vh] overflow-auto rounded-xl border border-ink-200 bg-surface shadow-xl sm:absolute sm:inset-auto sm:top-auto sm:mt-2 sm:w-[22rem] sm:max-h-[70vh] ${
+          className={`animate-scale-in fixed inset-x-2 top-14 z-50 max-h-[70vh] overflow-auto rounded-2xl border border-ink-200 bg-surface shadow-xl sm:absolute sm:inset-auto sm:top-auto sm:mt-2 sm:w-[22rem] sm:max-h-[70vh] ${
             align === 'left' ? 'sm:left-0 sm:origin-top-left' : 'sm:right-0 sm:origin-top-right'
           }`}
         >
           <div className="flex items-center justify-between gap-3 border-b border-ink-200 px-4 py-3">
-            <p className="eyebrow-muted">{tr("Notifications")}</p>
+            <p className="card-title">{tr("Notifications")}</p>
             <div className="flex items-center gap-3">
-              {items.length > 0 && (
-                <span className="tabular text-2xs font-semibold text-ink-400">
-                  {items.length} {tr(items.length === 1 ? 'item' : 'items')}
-                </span>
-              )}
               {unreadCount > 0 && (
-                <button type="button" onClick={() => void markAllRead()} className="flex items-center gap-1 text-2xs font-semibold text-brand-700 hover:underline">
+                <button type="button" onClick={() => void markAllRead()} className="btn-link">
                   <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> {tr('Mark all read')}
                 </button>
               )}
@@ -148,9 +143,9 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
           </div>
 
           {items.length === 0 ? (
-            <EmptyState icon={Bell} title={tr("No notifications yet.")} className="border-0 px-4 py-10" />
+            <EmptyState icon={Bell} title={tr("No notifications yet.")} className="!rounded-none border-0" />
           ) : (
-            <ul className="max-h-96 divide-y divide-ink-100 overflow-y-auto">
+            <ul className="max-h-96 divide-y divide-ink-200 overflow-y-auto">
               {items.map((n) => {
                 const href = notificationHref(n, isProvider, isAdmin);
                 const content = (
@@ -191,14 +186,14 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
             <Link
               href="/notifications"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-ink-600 transition hover:bg-ink-50 hover:text-ink-950"
+              className="flex items-center gap-2 min-h-11 rounded-lg px-2.5 text-sm font-medium text-ink-700 hover:bg-ink-100 hover:text-ink-950"
             >
               <Bell className="h-3.5 w-3.5" aria-hidden="true" /> {tr("View all notifications")}
             </Link>
             <Link
               href="/settings/notifications"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold text-ink-600 transition hover:bg-ink-50 hover:text-ink-950"
+              className="flex items-center gap-2 min-h-11 rounded-lg px-2.5 text-sm font-medium text-ink-700 hover:bg-ink-100 hover:text-ink-950"
             >
               <Settings className="h-3.5 w-3.5" aria-hidden="true" /> {tr("Notification settings")}
             </Link>

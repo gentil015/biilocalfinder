@@ -108,7 +108,7 @@ export function VoiceRecorder({
       >
         <Trash2 className="h-4 w-4" aria-hidden="true" />
       </button>
-      <p className="flex min-h-[2.75rem] flex-1 items-center gap-2 rounded-xl bg-danger-50 px-4 text-sm font-semibold text-danger-700" role="status">
+      <p className="flex min-h-[2.75rem] flex-1 items-center gap-2 rounded-lg bg-danger-50 px-4 text-sm font-semibold text-danger-700" role="status">
         <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger-600" aria-hidden="true" />
         {ready ? tr('Recording') : tr('Starting…')}
         <span className="ml-auto tabular">{clock(elapsed)}</span>
@@ -170,7 +170,7 @@ export function VoicePlayer({ src, durationMs, mine }: { src: string; durationMs
         {playing ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5" aria-hidden="true" />}
       </button>
       {failed ? (
-        <span className="text-xs" role="alert">
+        <span className="text-sm" role="alert">
           {tr('This voice message cannot be played here.')}
         </span>
       ) : (
@@ -178,7 +178,7 @@ export function VoicePlayer({ src, durationMs, mine }: { src: string; durationMs
           <span className={`h-1.5 flex-1 overflow-hidden rounded-full ${mine ? "bg-white/30" : "bg-ink-300"}`} aria-hidden="true">
             <span className="block h-full rounded-full bg-current" style={{ width: `${share}%` }} />
           </span>
-          <span className="text-xs tabular">{clock(playing || position ? position : total)}</span>
+          <span className="text-sm tabular">{clock(playing || position ? position : total)}</span>
         </>
       )}
     </div>

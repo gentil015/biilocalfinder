@@ -18,53 +18,92 @@ export function SiteFooter() {
   const { isProvider } = useSession();
   const { translateMessage: tr } = useI18n();
 
-  const links = [
-    { href: '/search', label: 'Find a provider' },
-    { href: '/requests/new', label: 'Ask for help' },
-    isProvider
-      ? { href: '/provider/dashboard', label: 'My business' }
-      : { href: '/become-a-provider', label: 'Offer your services' },
-    { href: '/assistant', label: 'Help' },
-    { href: '/terms', label: 'Terms' },
-    { href: '/terms#terms-section-12', label: 'Privacy' },
+  const groups = [
+    {
+      title: 'For clients',
+      links: [
+        { href: '/search', label: 'Find a provider' },
+        { href: '/requests/new', label: 'Post a job' },
+        { href: '/#verification', label: 'How we check providers' },
+      ],
+    },
+    {
+      title: 'For providers',
+      links: [
+        isProvider
+          ? { href: '/provider/dashboard', label: 'My business' }
+          : { href: '/become-a-provider', label: 'Offer your services' },
+        { href: '/global', label: 'Outside Rwanda' },
+      ],
+    },
+    {
+      title: 'Help and legal',
+      links: [
+        { href: '/assistant', label: 'Help' },
+        { href: '/terms', label: 'Terms' },
+        { href: '/terms#terms-section-12', label: 'Privacy' },
+      ],
+    },
   ];
 
   return (
-    <footer id="help" className="scroll-mt-24 border-t border-ink-200 bg-surface">
-      <div className="page-shell space-y-6 py-8 text-sm text-ink-600">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <BrandMark />
-          <nav aria-label={tr('Footer')}>
-            <ul className="grid grid-cols-2 gap-x-6 sm:flex sm:flex-wrap">
-              {links.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="inline-block py-2 font-medium hover:text-brand-700">
-                    {tr(link.label)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+    <footer id="help" className="scroll-mt-24 bg-home-night text-white">
+      <div className="imigongo-band text-canvas" aria-hidden="true" />
+      <div className="page-shell pb-8 pt-10">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_2fr]">
+          <div>
+            <BrandMark inverted />
+            <address className="mt-3 text-sm not-italic text-white/75">
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-11 items-center hover:text-white md:min-h-8">
+                {SUPPORT_EMAIL}
+              </a>
+              {SUPPORT_PHONE && (
+                <a href={`tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`} className="flex min-h-11 items-center tabular hover:text-white md:min-h-8">
+                  {SUPPORT_PHONE}
+                </a>
+              )}
+            </address>
+          </div>
+          <nav aria-label={tr('Footer')} className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+            {groups.map((group) => (
+              <div key={group.title}>
+                <h2 className="font-sans text-sm font-semibold tracking-normal text-white">{tr(group.title)}</h2>
+                <ul className="mt-1">
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="flex min-h-11 items-center text-md text-white/75 hover:text-white md:min-h-9"
+                      >
+                        {tr(link.label)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
         </div>
-        <div className="flex flex-col gap-3 border-t border-ink-100 pt-5 text-xs text-ink-500 md:flex-row md:items-center md:justify-between">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/15 pt-5 text-xs text-white/70">
           <p>
-            &copy; {new Date().getFullYear()} {COMPANY_NAME} · {COMPANY_LOCATION}
+            © {new Date().getFullYear()} {COMPANY_NAME} · {COMPANY_LOCATION}
           </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-brand-700">
-              {SUPPORT_EMAIL}
-            </a>
-            {SUPPORT_PHONE && (
-              <a href={`tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`} className="hover:text-brand-700">
-                {SUPPORT_PHONE}
-              </a>
-            )}
-            {SOCIAL.map(({ href, label, icon: Icon }) => (
-              <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="hover:text-brand-700">
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </a>
-            ))}
-          </div>
+          {SOCIAL.length > 0 && (
+            <div className="flex">
+              {SOCIAL.map(({ href, label, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  className="flex h-11 w-11 items-center justify-center hover:text-white"
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </footer>

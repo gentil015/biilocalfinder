@@ -1,10 +1,8 @@
 'use client';
 
-import { useI18n } from '@/components/locale-provider';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, ChevronRight, Circle, ListChecks, Sparkles } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { Panel } from '@/components/ui/page';
+import { Check, ChevronRight } from 'lucide-react';
+import { useI18n } from '@/components/locale-provider';
 
 export interface ProfileChecklistItem {
   id: string;
@@ -12,65 +10,17 @@ export interface ProfileChecklistItem {
   checked: boolean;
 }
 
-interface QuickStartStep {
-  id: string;
-  title: string;
-  description: string;
-  href: string;
-  cta: string;
-  minutes: string;
-  icon: LucideIcon;
-}
-
-const QUICK_START_STEPS: QuickStartStep[] = [
-  {
-    id: 'SERVICES',
-    title: 'List your first service',
-    description: 'Pick a category and set a starting price so clients can find you.',
-    href: '/provider/offerings/new',
-    cta: 'Add service',
-    minutes: '1 min',
-    icon: Sparkles,
-  },
-  {
-    id: 'LOCATION',
-    title: 'Set where you work',
-    description: 'Add your base area so nearby clients know you can reach them.',
-    href: '/provider/service-areas',
-    cta: 'Set location',
-    minutes: '1 min',
-    icon: Sparkles,
-  },
-  {
-    id: 'AVAILABILITY',
-    title: 'Add your weekly hours',
-    description: 'Tick the days you work and the hours clients can book you.',
-    href: '/provider/availability',
-    cta: 'Set hours',
-    minutes: '1 min',
-    icon: Sparkles,
-  },
-  {
-    id: 'PORTFOLIO',
-    title: 'Add 3 photos of your work',
-    description: 'Clients are far more likely to contact a provider with a portfolio.',
-    href: '/provider/portfolio',
-    cta: 'Add photos',
-    minutes: '1 min',
-    icon: Sparkles,
-  },
-];
-
-export const CHECKLIST_HREF: Record<string, string> = {
-  DESCRIPTION: '/provider/profile#description',
-  LOCATION: '/provider/service-areas',
-  SERVICES: '/provider/offerings',
-  PORTFOLIO: '/provider/portfolio',
-  AVAILABILITY: '/provider/availability',
-  PRICING: '/provider/offerings',
+/** What each missing part of a profile gives a client, and where to add it. */
+const PARTS: Record<string, { todo: string; why: string; href: string }> = {
+  SERVICES: { todo: 'Add your first service', why: 'Clients can only find services you list.', href: '/provider/offerings/new' },
+  PRICING: { todo: 'Add your prices', why: 'Clients can filter by price.', href: '/provider/offerings' },
+  LOCATION: { todo: 'Set where you work', why: 'Nearby clients see that you can reach them.', href: '/provider/service-areas' },
+  AVAILABILITY: { todo: 'Set your working hours', why: 'Clients see when they can book you.', href: '/provider/availability' },
+  PORTFOLIO: { todo: 'Add 3 photos of your work', why: 'Clients can see the quality before they ask.', href: '/provider/portfolio' },
+  DESCRIPTION: { todo: 'Describe your business', why: 'Clients read this first on your page.', href: '/provider/profile#description' },
 };
 
-const ACTION_HREF: Record<string, string> = {
+const ADVICE_HREF: Record<string, string> = {
   ADD_PORTFOLIO: '/provider/portfolio',
   ADD_SERVICES: '/provider/offerings/new',
   SET_AVAILABILITY: '/provider/availability',
@@ -78,190 +28,74 @@ const ACTION_HREF: Record<string, string> = {
   IMPROVE_CONVERSION: '/provider/portfolio',
 };
 
-export function isQuickStartComplete(checklist: ProfileChecklistItem[]): boolean {
-  const checkedIds = new Set(checklist.filter((item) => item.checked).map((item) => item.id));
-  return QUICK_START_STEPS.every((step) => checkedIds.has(step.id));
-}
+/** The same advice can come from the checklist and from the insights. */
+const ADVICE_PART: Record<string, string> = { ADD_PORTFOLIO: 'PORTFOLIO', SET_AVAILABILITY: 'AVAILABILITY' };
 
-export function ProviderQuickStart({
+/** How complete the profile is, and exactly what is still missing. */
+export function ProfileStrength({
+  percent,
   checklist,
-  className = '',
+  advice,
 }: {
+  percent: number;
   checklist: ProfileChecklistItem[];
-  className?: string;
+  advice: { action: string; label: string }[];
 }) {
   const { translateMessage: tr } = useI18n();
   if (checklist.length === 0) return null;
 
-  const checkedIds = new Set(checklist.filter((item) => item.checked).map((item) => item.id));
-  const doneCount = QUICK_START_STEPS.filter((step) => checkedIds.has(step.id)).length;
-  const allDone = doneCount === QUICK_START_STEPS.length;
-  const percent = Math.round((doneCount / QUICK_START_STEPS.length) * 100);
+  const missing = checklist.filter((item) => !item.checked);
+  const missingIds = new Set(missing.map((item) => item.id));
+  const rows = [
+    ...missing.map((item) => ({
+      key: item.id,
+      title: PARTS[item.id]?.todo ?? item.label,
+      why: PARTS[item.id]?.why,
+      href: PARTS[item.id]?.href ?? '/provider/profile',
+    })),
+    ...advice
+      .filter((item) => !missingIds.has(ADVICE_PART[item.action] ?? '') && ADVICE_HREF[item.action])
+      .map((item) => ({ key: item.action, title: item.label, why: undefined, href: ADVICE_HREF[item.action] })),
+  ];
 
   return (
-    <section className={`surface-card overflow-hidden ${className}`}>
-      <div className="border-b border-ink-900/10 bg-gradient-to-br from-brand-50 to-surface px-5 py-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="mt-1 font-display text-xl font-extrabold tracking-tight text-ink-950">
-              {tr(allDone ? "You're ready to receive requests" : 'Finish your profile')}
-            </h2>
-            <p className="mt-1.5 max-w-xl text-sm text-ink-600">
-              {tr(allDone
-                ? 'Your essential setup is complete. Add a description and pricing to help your profile rank higher.'
-                : 'Clients choose providers with a complete profile more often.')}
-            </p>
-          </div>
-          <span
-            className={`shrink-0 font-display text-2xl font-extrabold tabular ${
-              allDone ? 'text-success-600' : 'text-brand-700'
-            }`}
-          >
-            {doneCount}/{QUICK_START_STEPS.length}
-          </span>
+    <section className="surface-card overflow-hidden" aria-labelledby="strength-heading">
+      <div className="p-5">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="strength-heading" className="section-title">
+            {tr('Your profile')}
+          </h2>
+          <p className="tabular font-display text-h2 text-ink-950">{percent}%</p>
         </div>
-
-        <div
-          className="mt-4 h-2 overflow-hidden rounded-full bg-surface/80 ring-1 ring-inset ring-ink-900/5"
-          role="progressbar"
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={tr("Provider setup progress")}
-        >
-          <div
-            className={`h-full rounded-full transition-all duration-700 ${
-              allDone ? 'bg-success-500' : 'bg-brand-600'
-            }`}
-            style={{ width: `${percent}%` }}
-          />
+        <div className="mt-3 flex gap-1" aria-hidden="true">
+          {checklist.map((item) => (
+            <span key={item.id} className={`h-1.5 flex-1 rounded-sm ${item.checked ? 'bg-brand-700' : 'bg-ink-200'}`} />
+          ))}
         </div>
-
+        {missing.length === 0 ? (
+          <p className="body-text mt-3 flex items-center gap-2">
+            <Check className="h-5 w-5 shrink-0 text-success-700" aria-hidden="true" />
+            {tr('Everything clients look for is there.')}
+          </p>
+        ) : (
+          <p className="body-text mt-3">{tr('Finish these so clients can choose you with confidence.')}</p>
+        )}
       </div>
-
-      {!allDone && (
-        <ul className="divide-y divide-ink-100">
-          {QUICK_START_STEPS.filter((step) => !checkedIds.has(step.id)).map((step, index) => {
-            const done = checkedIds.has(step.id);
-            return (
-              <li key={step.id}>
-                <Link
-                  href={step.href}
-                  className={`group flex items-center gap-3.5 px-5 py-3.5 transition ${
-                    done ? 'bg-success-50/30' : 'hover:bg-ink-50'
-                  }`}
-                >
-                  {done ? (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-success-600" aria-hidden="true" />
-                  ) : (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-ink-300 text-2xs font-bold text-ink-500">
-                      {index + 1}
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={`block text-sm font-bold ${
-                        done ? 'text-ink-500 line-through decoration-ink-300' : 'text-ink-950 group-hover:text-brand-700'
-                      }`}
-                    >
-                      {tr(step.title)}
-                    </span>
-                    {!done && <span className="mt-0.5 block text-xs text-ink-500">{tr(step.description)}</span>}
-                  </span>
-                  {!done && (
-                    <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-brand-700">
-                      <span className="hidden text-ink-400 sm:inline">{step.minutes}</span>
-                      <span className="flex items-center gap-0.5">
-                        {tr(step.cta)}
-                        <ChevronRight
-                          className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </span>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
+      {rows.length > 0 && (
+        <ul className="divide-y divide-ink-200 border-t border-ink-200">
+          {rows.map((row) => (
+            <li key={row.key}>
+              <Link href={row.href} className="flex min-h-14 items-center gap-3 px-5 py-3 hover:bg-ink-50">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-md font-semibold text-ink-950">{tr(row.title)}</span>
+                  {row.why && <span className="block text-sm text-ink-600">{tr(row.why)}</span>}
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-ink-400" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </section>
-  );
-}
-
-export function ProviderNextActions({
-  actions,
-  className = '',
-}: {
-  actions: { action: string; label: string }[];
-  className?: string;
-}) {
-  const { translateMessage: tr } = useI18n();
-  if (actions.length === 0) return null;
-
-  return (
-    <Panel
-      className={className}
-      title={tr("Recommended next steps")}
-      description={tr("Small improvements that help clients find and trust you.")}
-    >
-      <ul className="divide-y divide-ink-100">
-        {actions.map((action) => {
-          const href = ACTION_HREF[action.action];
-          const content = (
-            <>
-              <ListChecks className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-              <span className="min-w-0 flex-1 text-sm text-ink-700">{tr(action.label)}</span>
-              {href && (
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600"
-                  aria-hidden="true"
-                />
-              )}
-            </>
-          );
-
-          return (
-            <li key={action.action}>
-              {href ? (
-                <Link href={href} className="group flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
-                  {content}
-                </Link>
-              ) : (
-                <div className="flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">{content}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </Panel>
-  );
-}
-
-export function ChecklistLink({ item }: { item: ProfileChecklistItem }) {
-  const { translateMessage: tr } = useI18n();
-  const href = CHECKLIST_HREF[item.id];
-  const isDone = item.checked;
-
-  return (
-    <li className="flex items-center gap-2.5 text-sm">
-      {isDone ? (
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-success-600" aria-hidden="true" />
-      ) : (
-        <Circle className="h-4 w-4 shrink-0 text-ink-300" aria-hidden="true" />
-      )}
-      {isDone || !href ? (
-        <span className={isDone ? 'text-ink-500' : 'font-medium text-ink-800'}>{tr(item.label)}</span>
-      ) : (
-        <Link href={href} className="group flex items-center gap-1 hover:underline">
-          <span className="font-medium text-ink-800">{tr(item.label)}</span>
-          <ChevronRight
-            className="h-3.5 w-3.5 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600"
-            aria-hidden="true"
-          />
-        </Link>
-      )}
-    </li>
   );
 }

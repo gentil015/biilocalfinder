@@ -23,38 +23,24 @@ import './globals.css';
 import { jsonLd } from '@/lib/json-ld';
 
 /**
- * Two faces, two jobs.
- *
- * Inter carries every piece of text a user actually has to read — prices,
- * ratings, names, form labels — because at 12–15px across hundreds of
- * comparisons its legibility is hard to beat.
- *
- * Fraunces (serif, variable, Latin-subset, self-hosted) is reserved for
- * premium display moments: hero titles, provider names, and section headings.
- * It gives the marketplace an editorial, trustworthy feel while Inter keeps
- * the UI crisp. Kinyarwanda diacritics render under the Latin subset.
- *
- * Both are variable fonts, self-hosted rather than pulled from Google at build
- * time. `next/font/google` fetches on every build, which makes the build
- * depend on a third party being reachable and fails closed when it isn't. The
- * files are committed, so builds are reproducible and work offline.
+ * Bricolage Grotesque for headings, Instrument Sans for everything that is read
+ * or compared. Both are open-licensed (OFL), self-hosted so a build never
+ * depends on Google, and 71 KB together.
  */
 const sans = localFont({
-  src: './fonts/Inter-Variable.woff2',
-  weight: '100 900',
-  style: 'normal',
+  src: './fonts/InstrumentSans-Variable.woff2',
+  weight: '400 700',
   variable: '--font-sans',
   display: 'swap',
   fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
 });
 
 const display = localFont({
-  src: './fonts/Fraunces-Variable.woff2',
-  weight: '100 900',
-  style: 'normal',
+  src: './fonts/BricolageGrotesque-Variable.woff2',
+  weight: '200 800',
   variable: '--font-display',
   display: 'swap',
-  fallback: ['Georgia', 'Times New Roman', 'serif'],
+  fallback: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
 });
 
 const siteVerification: Metadata['verification'] = {
@@ -76,7 +62,7 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   appleWebApp: {
     capable: true,
-    title: 'BII Localfinder',
+    title: 'BII LocalFinder',
     statusBarStyle: 'default',
   },
   other: {
@@ -179,8 +165,8 @@ export const viewport: Viewport = {
   // OS still gets a light chrome. Never mutate or delete these tags from
   // client code — they are React-owned hoistables.
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FAF8F2' },
-    { media: '(prefers-color-scheme: dark)', color: '#0B1712' },
+    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
+    { media: '(prefers-color-scheme: dark)', color: '#101F34' },
   ],
   width: 'device-width',
   initialScale: 1,

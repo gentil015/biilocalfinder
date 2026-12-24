@@ -1,3 +1,6 @@
+'use client';
+
+import { useI18n } from '@/components/locale-provider';
 interface Interest {
   categoryId: string | null;
   categoryName: string | null;
@@ -15,24 +18,26 @@ function starsFor(score: number): number {
 }
 
 export function InterestSection({ interests }: { interests: Interest[] }) {
+  const { translateMessage: tr } = useI18n();
   if (interests.length === 0) {
-    return <p className="text-sm text-ink-500">Keep browsing and we&rsquo;ll learn what you&rsquo;re interested in.</p>;
+    return <p className="text-sm text-ink-600">{tr('Nothing yet. This fills in as you look at services.')}</p>;
   }
 
   return (
-    <ul className="space-y-2">
-      {interests.map((i, idx) => (
-        <li
-          key={`${i.categoryId ?? ''}-${i.serviceId ?? idx}`}
-          className="flex items-center justify-between gap-3 rounded-lg border border-ink-200 bg-surface px-3.5 py-2.5"
-        >
-          <span className="truncate text-sm font-medium text-ink-800">{i.serviceName ?? i.categoryName}</span>
-          <span className="shrink-0 text-sm tracking-[0.1em] text-rating-400" aria-label={`Interest level ${starsFor(i.effectiveScore)} of 5`}>
-            {'★'.repeat(starsFor(i.effectiveScore))}
-            <span className="text-ink-200">{'★'.repeat(5 - starsFor(i.effectiveScore))}</span>
-          </span>
-        </li>
-      ))}
+    <ul className="divide-y divide-ink-200">
+      {interests.map((i, idx) => {
+        const level = starsFor(i.effectiveScore);
+        return (
+          <li key={`${i.categoryId ?? ''}-${i.serviceId ?? idx}`} className="flex min-h-12 items-center justify-between gap-4 py-2">
+            <span className="text-md font-medium text-ink-950">{i.serviceName ?? i.categoryName}</span>
+            <span className="flex shrink-0 gap-1" role="img" aria-label={`${tr('Interest')}: ${level}/5`}>
+              {[1, 2, 3, 4, 5].map((step) => (
+                <span key={step} className={`h-2 w-4 rounded-sm ${step <= level ? 'bg-brand-700' : 'bg-ink-200'}`} />
+              ))}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -51,7 +51,7 @@ function leafCategories(nodes: any[]): { slug: string; name: string; group: stri
 
 export default function ApplyToBecomeProviderPage() {
   const router = useRouter();
-  const { formats } = useI18n();
+  const { formats, translateMessage: tr } = useI18n();
   const { user, loading: sessionLoading } = useSession();
   const [categories, setCategories] = useState<{ slug: string; name: string; group: string }[]>([]);
   const [applications, setApplications] = useState<any[]>([]);
@@ -159,9 +159,8 @@ export default function ApplyToBecomeProviderPage() {
 
   if (loading || sessionLoading) {
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <PageHeader
-          eyebrow="Become a provider"
           title="Apply to become a provider"
           description="Tell us what you do. An admin reviews every application, then your account is upgraded."
         />
@@ -172,7 +171,7 @@ export default function ApplyToBecomeProviderPage() {
 
   if (appsFailed) {
     return (
-      <main className="page-narrow py-6 md:py-8">
+      <main className="page-narrow py-6 md:py-10">
         <EmptyState
           icon={AlertCircle}
           title="We couldn’t check your applications"
@@ -186,7 +185,7 @@ export default function ApplyToBecomeProviderPage() {
               }}
               className="btn-primary btn-sm"
             >
-              Try again
+              {tr('Try again')}
             </button>
           }
         />
@@ -195,14 +194,13 @@ export default function ApplyToBecomeProviderPage() {
   }
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader
-        eyebrow="Become a provider"
-        title={pending ? 'Application under review' : 'Apply to become a provider'}
+        title={pending ? 'We are reading your application' : 'Offer your services'}
         description={
           pending
-            ? 'We are checking your details. We will email you as soon as there is a decision.'
-            : 'Tell us what you do. An admin reviews every application, then your existing account is upgraded — you keep your login and your history.'
+            ? 'We will email you when there is a decision.'
+            : 'Tell us what you do. We read every application. You keep the same login and your past requests.'
         }
       />
 
@@ -214,10 +212,10 @@ export default function ApplyToBecomeProviderPage() {
             <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden="true" />
             <div>
               <p className="font-semibold text-ink-900">
-                {pending.businessName} — submitted {formats.date(pending.createdAt)}
+                {pending.businessName}, {tr('sent')} {formats.date(pending.createdAt)}
               </p>
-              <p className="mt-1 text-sm text-ink-500">
-                You applied as a {pending.providerType.toLowerCase()}. Reviews usually take a day or two.
+              <p className="mt-1 text-sm text-ink-600">
+                {tr('You applied as')}: {tr(PROVIDER_TYPES.find((type) => type.value === pending.providerType)?.label ?? pending.providerType)}
               </p>
             </div>
           </div>
@@ -236,9 +234,9 @@ export default function ApplyToBecomeProviderPage() {
                 )}
                 <div>
                   <p className="text-sm font-semibold text-ink-900">
-                    {a.businessName} — {a.status === 'APPROVED' ? 'Approved' : 'Not approved'}
+                    {a.businessName}: {a.status === 'APPROVED' ? tr('Approved') : tr('Not approved')}
                   </p>
-                  {a.decisionNote && <p className="mt-0.5 text-sm text-ink-500">{a.decisionNote}</p>}
+                  {a.decisionNote && <p className="mt-0.5 text-sm text-ink-600">{a.decisionNote}</p>}
                 </div>
               </li>
             ))}
@@ -247,19 +245,19 @@ export default function ApplyToBecomeProviderPage() {
       )}
 
       {!pending && (
-        <form onSubmit={onSubmit} className="grid gap-5 lg:grid-cols-[1fr_18rem] lg:items-start">
+        <form onSubmit={onSubmit} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
           <div className="space-y-5">
             <Panel title="About you" description="How clients and our review team will see you.">
               <div className="space-y-4">
                 <fieldset>
-                  <legend className="label">What kind of provider are you?</legend>
+                  <legend className="label">{tr('What kind of provider are you?')}</legend>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {PROVIDER_TYPES.map((t) => (
                       <label
                         key={t.value}
-                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-4 ${
                           form.providerType === t.value
-                            ? 'border-brand-500 bg-brand-50/60'
+                            ? 'border-brand-700 bg-brand-50 ring-1 ring-brand-700'
                             : 'border-ink-200 hover:bg-ink-50'
                         }`}
                       >
@@ -273,8 +271,8 @@ export default function ApplyToBecomeProviderPage() {
                           className="mt-0.5"
                         />
                         <span className="min-w-0">
-                          <span className="block text-sm font-semibold text-ink-900">{t.label}</span>
-                          <span className="block text-2xs text-ink-400">{t.hint}</span>
+                          <span className="block text-md font-semibold text-ink-950">{tr(t.label)}</span>
+                          <span className="block text-sm text-ink-600">{tr(t.hint)}</span>
                         </span>
                       </label>
                     ))}
@@ -283,7 +281,7 @@ export default function ApplyToBecomeProviderPage() {
 
                 <div className="field">
                   <label htmlFor="businessName" className="label">
-                    {form.providerType === 'INDIVIDUAL' ? 'Your name as clients see it' : 'Business name'}
+                    {form.providerType === 'INDIVIDUAL' ? tr('Your name as clients see it') : tr('Business name')}
                   </label>
                   <input
                     id="businessName"
@@ -295,7 +293,7 @@ export default function ApplyToBecomeProviderPage() {
 
                 <div className="field">
                   <label htmlFor="description" className="label">
-                    What do you offer?
+                    {tr('What do you offer?')}
                   </label>
                   <textarea
                     id="description"
@@ -303,7 +301,7 @@ export default function ApplyToBecomeProviderPage() {
                     value={form.description}
                     onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                     maxLength={1000}
-                    placeholder="The work you take on, who you are best for, and anything that sets you apart."
+                    placeholder={tr('The work you take on, who you are best for, and anything that sets you apart.')}
                   />
                   <p className="hint">
                     <span className="tabular">{form.description.length}/1000</span>
@@ -316,7 +314,7 @@ export default function ApplyToBecomeProviderPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="field">
                   <label htmlFor="phone" className="label">
-                    Phone <span className="font-normal text-ink-400">(optional)</span>
+                    {tr('Phone')}{' '}<span className="font-normal text-ink-500">{tr('(optional)')}</span>
                   </label>
                   <input
                     id="phone"
@@ -329,7 +327,7 @@ export default function ApplyToBecomeProviderPage() {
 
                 <div className="field">
                   <label htmlFor="yearsOfExperience" className="label">
-                    Years of experience
+                    {tr('Years of experience')}
                   </label>
                   <input
                     id="yearsOfExperience"
@@ -343,8 +341,8 @@ export default function ApplyToBecomeProviderPage() {
 
                 <div className="field">
                   <label htmlFor="websiteUrl" className="label">
-                    Website or social page{' '}
-                    <span className="font-normal text-ink-400">(optional)</span>
+                    {tr('Website or social page')}{' '}
+                    <span className="font-normal text-ink-500">{tr('(optional)')}</span>
                   </label>
                   <input
                     id="websiteUrl"
@@ -357,21 +355,21 @@ export default function ApplyToBecomeProviderPage() {
 
                 <div className="field">
                   <label htmlFor="idNumber" className="label">
-                    National ID number{' '}
-                    <span className="font-normal text-ink-400">(optional)</span>
+                    {tr('National ID number')}{' '}
+                    <span className="font-normal text-ink-500">{tr('(optional)')}</span>
                   </label>
                   <input
                     id="idNumber"
                     value={form.idNumber}
                     onChange={(e) => setForm((f) => ({ ...f, idNumber: e.target.value }))}
                   />
-                  <p className="hint">Helps us verify who you are. Not shown publicly.</p>
+                  <p className="hint">{tr('Helps us verify who you are. Not shown publicly.')}</p>
                 </div>
 
                 {needsLegal && (
                   <div className="field sm:col-span-2">
                     <label htmlFor="registrationNumber" className="label">
-                      Business registration number
+                      {tr('Business registration number')}
                     </label>
                     <input
                       id="registrationNumber"
@@ -390,7 +388,7 @@ export default function ApplyToBecomeProviderPage() {
               description="Pick the services you want to appear for. You can change these later."
             >
               {categories.length === 0 ? (
-                <p className="text-sm text-ink-400">No service categories are available right now.</p>
+                <p className="text-sm text-ink-500">{tr('No service categories are available right now.')}</p>
               ) : (
                 <div className="space-y-4">
                   <div className="relative">
@@ -402,19 +400,19 @@ export default function ApplyToBecomeProviderPage() {
                       type="search"
                       value={categoryQuery}
                       onChange={(e) => setCategoryQuery(e.target.value)}
-                      placeholder="Search services…"
-                      aria-label="Search services"
+                      placeholder={tr('Search services…')}
+                      aria-label={tr('Search services')}
                       className="!pl-9"
                     />
                   </div>
                   {grouped.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-ink-500">
-                      No services match “{categoryQuery.trim()}”.
+                    <p className="py-4 text-center text-sm text-ink-600">
+                      {tr('No service matches')} “{categoryQuery.trim()}”.
                     </p>
                   ) : (
                     grouped.map(([group, items]) => (
                       <div key={group}>
-                        <p className="mb-2 text-2xs font-bold uppercase tracking-wider text-ink-400">
+                        <p className="mb-2 text-xs font-semibold text-ink-500">
                           {group}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -426,11 +424,7 @@ export default function ApplyToBecomeProviderPage() {
                                 type="button"
                                 onClick={() => toggleCategory(c.slug)}
                                 aria-pressed={active}
-                                className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                                  active
-                                    ? 'border-brand-500 bg-brand-600 text-white dark:text-home-night'
-                                    : 'border-ink-200 text-ink-700 hover:bg-ink-50'
-                                }`}
+                                className={active ? 'chip-active' : 'chip-interactive'}
                               >
                                 {c.name}
                               </button>
@@ -441,7 +435,7 @@ export default function ApplyToBecomeProviderPage() {
                     ))
                   )}
                   <p className="hint">
-                    {selectedCategories.length} of 12 selected
+                    {selectedCategories.length}{' '}{tr('of 12 selected')}
                     {selectedCategories.length > 0 && (
                       <>
                         {' '}
@@ -451,7 +445,7 @@ export default function ApplyToBecomeProviderPage() {
                           onClick={() => setSelectedCategories([])}
                           className="font-semibold underline"
                         >
-                          Clear
+                          {tr('Clear')}
                         </button>
                       </>
                     )}
@@ -461,17 +455,17 @@ export default function ApplyToBecomeProviderPage() {
             </Panel>
 
             {error && (
-              <p role="alert" className="rounded-lg bg-danger-50 px-4 py-3 text-sm text-danger-700">
+              <p role="alert" className="alert alert-error">
                 {error}
               </p>
             )}
 
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={submitting} className="btn-primary">
-                {submitting ? 'Submitting…' : 'Submit application'}
+                {submitting ? tr('Submitting…') : tr('Send application')}
               </button>
-              <Link href="/account" className="text-sm font-semibold text-ink-500 underline">
-                Cancel
+              <Link href="/account" className="btn-ghost">
+                {tr('Cancel')}
               </Link>
             </div>
           </div>
@@ -481,20 +475,19 @@ export default function ApplyToBecomeProviderPage() {
               <li className="flex gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <span className="text-ink-600">
-                  An admin checks your details against what you have listed.
+                  {tr('We check your details.')}
                 </span>
               </li>
               <li className="flex gap-2.5">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <span className="text-ink-600">
-                  On approval your <strong>existing account</strong> becomes a provider account — same
-                  login, same request history.
+                  {tr('When we say yes, this account becomes a provider account. Your login and past requests stay.')}
                 </span>
               </li>
               <li className="flex gap-2.5">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <span className="text-ink-600">
-                  You then add your services and set where you work, and start receiving requests.
+                  {tr('You add your services and prices, and clients can find you.')}
                 </span>
               </li>
             </ol>

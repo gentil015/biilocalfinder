@@ -1,11 +1,13 @@
 'use client';
 
+import { useI18n } from '@/components/locale-provider';
 import { use, useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import { ApiError, workspacesApi, type WorkspaceAuditEntry } from '@/lib/api';
 import { PageHeader, Panel, EmptyState, LoadingBlock } from '@/components/ui/page';
 
 export default function WorkspaceAuditPage({ params }: { params: Promise<{ workspaceId: string }> }) {
+  const { translateMessage: tr, formats } = useI18n();
   const { workspaceId } = use(params);
   const [entries, setEntries] = useState<WorkspaceAuditEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,39 +35,36 @@ export default function WorkspaceAuditPage({ params }: { params: Promise<{ works
   return (
     <>
       <PageHeader
-        eyebrow="Security"
-        title="Audit log"
-        description="A record of membership, invitation, assignment, and workspace changes. Only owners and managers can view it."
+        title="Team activity"
+        description="Who joined, left or was given a job. Only owners and managers see this."
       />
 
       {error ? (
-        <EmptyState icon={History} title="Audit log unavailable" body={error} />
+        <EmptyState icon={History} title="We could not load the activity" body={error} />
       ) : entries.length === 0 ? (
-        <EmptyState icon={History} title="No activity yet" body="Workspace changes will appear here." />
+        <EmptyState icon={History} title="No activity yet" body="Changes to your team appear here." />
       ) : (
         <Panel bodyClassName="p-0">
-          <ul className="divide-y divide-ink-100">
+          <ul className="divide-y divide-ink-200">
             {entries.map((entry) => (
               <li key={entry.id} className="px-4 py-3.5 sm:px-5">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink-950">{formatAction(entry.action)}</p>
-                    <p className="mt-0.5 text-xs text-ink-500">
+                    <p className="mt-0.5 text-sm text-ink-600">
                       {entry.actor
                         ? `${entry.actor.firstName} ${entry.actor.lastName}`.trim() || entry.actor.email
-                        : 'System'}{' '}
-                      · {entry.entity}
-                      {entry.entityId ? ` · ${entry.entityId}` : ''}
+                        : tr('System')}
                     </p>
                   </div>
-                  <time className="shrink-0 text-2xs text-ink-400" dateTime={entry.createdAt}>
-                    {new Date(entry.createdAt).toLocaleString()}
+                  <time className="shrink-0 text-xs text-ink-500" dateTime={entry.createdAt}>
+                    {formats.date(entry.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
                   </time>
                 </div>
                 {entry.metadata && Object.keys(entry.metadata).length > 0 && (
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-2xs font-semibold text-ink-500">Details</summary>
-                    <pre className="mt-2 overflow-x-auto rounded-lg bg-ink-50 p-3 text-2xs text-ink-600">
+                    <summary className="cursor-pointer text-xs font-semibold text-ink-600">{tr('Details')}</summary>
+                    <pre className="mt-2 overflow-x-auto rounded-lg bg-ink-50 p-3 text-xs text-ink-600">
                       {JSON.stringify(entry.metadata, null, 2)}
                     </pre>
                   </details>

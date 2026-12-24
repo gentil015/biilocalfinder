@@ -5,7 +5,7 @@ const PROJECT_PRODUCTION_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   : null;
 const DEPLOYMENT_URL = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null;
 
-export const SITE_NAME = 'BII Localfinder';
+export const SITE_NAME = 'BII LocalFinder';
 
 // `NEXT_PUBLIC_SITE_URL` always wins. Otherwise production canonicalises to the
 // custom domain, not to a Vercel preview/deployment URL, so crawlers never see
@@ -18,7 +18,7 @@ export const SITE_URL = (
   'http://localhost:3000'
 ).replace(/\/+$/, '');
 
-export const DEFAULT_TITLE = 'BII Localfinder — Trusted Local Services Marketplace';
+export const DEFAULT_TITLE = 'BII LocalFinder — Trusted Local Services Marketplace';
 export const DEFAULT_DESCRIPTION =
   'Discover and book verified local service professionals worldwide. Compare trusted providers, request clear quotes, and get work done with confidence.';
 
@@ -44,7 +44,7 @@ export const DEFAULT_KEYWORDS = [
   'professional services',
   'get a quote',
   'hire local professionals',
-  'BII Localfinder',
+  'BII LocalFinder',
 ];
 
 export function absoluteUrl(path = '/') {
@@ -85,6 +85,6 @@ export function providerDescription(provider: any) {
   const place = city ? ` in ${city}` : ' near you';
   const offering = services.length ? services.join(', ') : 'local services';
   return truncateText(
-    `${provider.businessName} offers ${offering}${place}. View their profile, compare quotes and book directly on BII Localfinder.`,
+    `${provider.businessName} offers ${offering}${place}. View their profile, compare quotes and book directly on BII LocalFinder.`,
   );
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 const title = 'Terms and Conditions';
 const description =
-  'Terms for using Bii Localfinder to find local services and work with independent providers.';
+  'Terms for using BII LocalFinder to find local services and work with independent providers.';
 
 export const metadata: Metadata = {
   title,

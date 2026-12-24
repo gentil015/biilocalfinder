@@ -109,9 +109,9 @@ export function Composer({
   return (
     <div className="mt-2 shrink-0 border-t border-ink-200 pt-3">
       {context && (
-        <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-brand-600 bg-ink-50 py-1 pl-3">
-          <p className="min-w-0 flex-1 text-xs">
-            <span className="flex items-center gap-1 font-bold text-brand-800">
+        <div className="mb-2 flex items-center gap-2 rounded-lg border-l-4 border-brand-600 bg-ink-50 py-1 pl-3">
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="flex items-center gap-1 font-semibold text-brand-800">
               {editing && <Pencil className="h-3 w-3" aria-hidden="true" />}
               {tr(editing ? 'Change your message' : 'Replying to')}
             </span>
@@ -130,7 +130,7 @@ export function Composer({
               {file.type.startsWith('video/') ? (
                 <video src={url} className="h-full w-full object-cover" muted preload="metadata" />
               ) : file.type === 'application/pdf' ? (
-                <span className="flex h-full flex-col items-center justify-center gap-0.5 p-1 text-center text-2xs text-ink-700">
+                <span className="flex h-full flex-col items-center justify-center gap-0.5 p-1 text-center text-xs text-ink-700">
                   <FileText className="h-5 w-5" aria-hidden="true" />
                   <span className="w-full truncate">{file.name}</span>
                 </span>
@@ -296,7 +296,7 @@ export function Composer({
       )}
       {sheet === 'phrases' && (
         <ChatSheet title={tr('Ready-made messages')} onClose={() => setSheet(null)}>
-          <p className="mb-2 text-xs text-ink-500">{tr('It goes into the box, so you can change it before sending.')}</p>
+          <p className="mb-2 text-sm text-ink-600">{tr('It goes into the box, so you can change it before sending.')}</p>
           {quickPhrases(isProvider).map((phrase) => (
             <button
               key={phrase}
@@ -305,7 +305,7 @@ export function Composer({
                 onBody(tr(phrase));
                 setSheet(null);
               }}
-              className="block min-h-[3rem] w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-ink-900 hover:bg-ink-50"
+              className="block min-h-[3rem] w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-ink-900 hover:bg-ink-50"
             >
               {tr(phrase)}
             </button>

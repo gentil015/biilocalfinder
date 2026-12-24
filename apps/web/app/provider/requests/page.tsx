@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CalendarDays, Inbox, MapPin } from 'lucide-react';
+import { CalendarDays, Inbox, MapPin } from 'lucide-react';
 import { requestsApi, ApiError } from '@/lib/api';
 import { REQUEST_STAGES, requestStage, type RequestStage } from '@/lib/provider-requests';
 import { formatCurrency } from '@/lib/format';
 import { useI18n } from '@/components/locale-provider';
 import { useConfirm } from '@/components/ui/confirm-dialog';
-import { EmptyState, LoadingBlock, PageHeader } from '@/components/ui/page';
+import { EmptyState, ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 
 export default function IncomingRequestsPage() {
   const { t, formats, translateMessage: tr } = useI18n();
@@ -52,21 +52,15 @@ export default function IncomingRequestsPage() {
   const current = REQUEST_STAGES.find((s) => s.id === stage)!;
 
   return (
-    <main className="page-narrow py-6 md:py-8">
+    <main className="page-narrow py-6 md:py-10">
       <PageHeader title={tr('Requests')} description={tr('People asking for your services. Reply with your price to win the job.')} />
 
-      {error && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">{error}</span>
-          <button type="button" onClick={load} className="btn-secondary btn-sm">{tr('Try again')}</button>
-        </div>
-      )}
+      {error && <ErrorState title={error} onRetry={load} />}
       {!requests && !error && <LoadingBlock label={t('provider.requests.loading')} />}
 
       {requests && (
         <>
-          <div className="mb-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={tr('Show')}>
+          <div className="tabs mb-5" role="group" aria-label={tr('Show')}>
             {REQUEST_STAGES.map((option) => {
               const count = requests.filter((r) => requestStage(r) === option.id).length;
               return (
@@ -75,14 +69,10 @@ export default function IncomingRequestsPage() {
                   type="button"
                   aria-pressed={stage === option.id}
                   onClick={() => setStage(option.id)}
-                  className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition ${
-                    stage === option.id
-                      ? 'border-brand-700 bg-brand-700 text-white dark:text-home-night'
-                      : 'border-ink-200 bg-surface text-ink-700 hover:border-brand-300'
-                  }`}
+                  className="tab"
                 >
                   {tr(option.label)}
-                  {count > 0 && ` (${count})`}
+                  {count > 0 && <span className="count-pill">{count}</span>}
                 </button>
               );
             })}
@@ -94,7 +84,7 @@ export default function IncomingRequestsPage() {
               title={tr(current.empty)}
               action={
                 stage === 'new' ? (
-                  <Link href="/provider/offerings" className="btn-secondary btn-sm">{tr('Check my services')}</Link>
+                  <Link href="/provider/offerings" className="btn-secondary">{tr('Check my services')}</Link>
                 ) : undefined
               }
             />
@@ -107,11 +97,11 @@ export default function IncomingRequestsPage() {
               const clientName = r.client?.user?.firstName;
               const href = r.booking ? `/bookings/${r.booking.id}` : `/provider/requests/${r.id}`;
               return (
-                <li key={r.id} className="surface-card p-4 sm:p-5">
+                <li key={r.id} className="surface-card p-5">
                   <Link href={href} className="group block">
-                    <h2 className="font-bold text-ink-950 group-hover:text-brand-700">{r.title}</h2>
-                    {clientName && <p className="mt-0.5 text-sm text-ink-500">{t('provider.requests.client', { name: clientName })}</p>}
-                    {r.description && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-700">{r.description}</p>}
+                    <h2 className="card-title group-hover:underline">{r.title}</h2>
+                    {clientName && <p className="mt-0.5 text-sm text-ink-600">{t('provider.requests.client', { name: clientName })}</p>}
+                    {r.description && <p className="mt-2 line-clamp-3 text-md text-ink-800">{r.description}</p>}
                     <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-600">
                       {r.preferredDate && (
                         <span className="inline-flex items-center gap-1.5">
@@ -133,7 +123,7 @@ export default function IncomingRequestsPage() {
                     )}
                   </Link>
 
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-ink-100 pt-4">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-ink-200 pt-4">
                     <Link href={stage === 'new' ? `${href}#quote` : href} className={stage === 'new' ? 'btn-primary' : 'btn-secondary'}>
                       {tr(stage === 'new' ? 'Send my price' : r.booking ? 'Open booking' : 'View offer')}
                     </Link>

@@ -255,10 +255,6 @@ export function useAuthWorkspaces() {
   return useQuery({ queryKey: queryKeys.workspaces, queryFn: () => workspacesApi.list() });
 }
 
-export function useSubscriptionPlans() {
-  return useQuery({ queryKey: [...queryKeys.subscriptions, 'plans'], queryFn: () => subscriptionsApi.plans() });
-}
-
 export function useMySubscription() {
   const queryKey = useWorkspaceScopedKey([...queryKeys.subscriptions, 'me']);
   return useQuery({ queryKey, queryFn: () => subscriptionsApi.me() });

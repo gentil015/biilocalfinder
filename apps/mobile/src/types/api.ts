@@ -393,7 +393,8 @@ export interface ServiceRequestItem {
 }
 
 export interface BookingStatusEvent {
-  status: BookingStatus | string;
+  fromStatus?: BookingStatus | null;
+  toStatus: BookingStatus;
   note?: string | null;
   createdAt: string;
   changedBy?: string | null;

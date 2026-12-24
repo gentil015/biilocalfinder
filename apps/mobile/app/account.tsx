@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Bell, Bookmark, Download, Flag, Languages, LockKeyhole, Scale, ShieldCheck, Sparkles, Trash2, UserRound } from '@/src/components/icons';
+import { Bell, Download, Flag, Languages, LockKeyhole, Sparkles, Trash2 } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -8,8 +8,8 @@ import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
-import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
+import { Card } from '@/src/components/ui/Card';
+import { Fold } from '@/src/components/ui/Fold';
 import { Input } from '@/src/components/ui/Input';
 import { MenuRow } from '@/src/components/ui/MenuRow';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
@@ -23,7 +23,6 @@ import { usersApi } from '@/src/services/api/endpoints/users';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
-import { formatDisplayName } from '@/src/utils/format';
 
 const DELETE_PHRASE = 'DELETE';
 
@@ -36,7 +35,6 @@ export default function AccountScreen() {
   const storeUser = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [signOutOpen, setSignOutOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmText, setConfirmText] = useState('');
   const [exportJson, setExportJson] = useState<string | null>(null);
@@ -67,7 +65,7 @@ export default function AccountScreen() {
   if (status === 'loading' || account.isPending) {
     return (
       <Screen contentStyle={{ gap: spacing.lg }}>
-        <AppScreenHeader title={t('account.title')} eyebrow={t('account.eyebrow')} back />
+        <AppScreenHeader title={t('core.settings')} back />
         <ProfileSkeleton />
         <ListSkeleton rows={4} />
       </Screen>
@@ -83,12 +81,7 @@ export default function AccountScreen() {
 
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
-      <AppScreenHeader
-        title={t('account.title')}
-        eyebrow={t('account.eyebrow')}
-        subtitle={t('account.subtitle')}
-        back
-      />
+      <AppScreenHeader title={t('core.settings')} back />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       {account.isError ? (
@@ -104,98 +97,38 @@ export default function AccountScreen() {
         />
       ) : (
         <>
-          <Card variant="elevated">
-            <Text style={[typography.h3, { color: colors.text }]}>
-              {formatDisplayName(`${user.firstName ?? ''} ${user.lastName ?? ''}`)}
-            </Text>
-            <Text style={[typography.small, { color: colors.textMuted }]}>{user.email}</Text>
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              {t('account.role', { role: user.role })}
-            </Text>
-            <MenuRow
-              icon={<UserRound size={18} color={iconColor} />}
-              label={t('account.editProfile')}
-              onPress={() =>
-                router.push(
-                  user.role === 'PROVIDER'
-                    ? '/provider/profile'
-                    : '/profile',
-                )
-              }
-            />
-            <MenuRow
-              icon={<ShieldCheck size={18} color={iconColor} />}
-              label={t('account.verification')}
-              onPress={() => router.push('/verification')}
-            />
+          <Card style={styles.menuGroup}>
             <MenuRow
               icon={<LockKeyhole size={18} color={iconColor} />}
-              label={t('account.security')}
+              label={t('core.security')}
               value={user.googleLinked ? t('account.googleLinked') : undefined}
               onPress={() => router.push('/settings/security')}
             />
+            <MenuRow
+              icon={<Languages size={18} color={iconColor} />}
+              label={t('core.language')}
+              value={localeName}
+              onPress={() => router.push('/settings/language')}
+            />
+            <MenuRow
+              icon={<Bell size={18} color={iconColor} />}
+              label={t('core.notifications')}
+              onPress={() => router.push('/notifications?tab=preferences')}
+            />
+            <MenuRow
+              icon={<Sparkles size={18} color={iconColor} />}
+              label={t('core.recommendations')}
+              onPress={() => router.push('/settings/personalization')}
+            />
+            <MenuRow
+              icon={<Flag size={18} color={iconColor} />}
+              label={t('core.reports')}
+              onPress={() => router.push('/reports')}
+            />
           </Card>
 
-          <View style={{ gap: spacing.sm }}>
-            <SectionHeader
-              title={t('account.activity')}
-              subtitle={t('account.activitySubtitle')}
-            />
-            <Card style={styles.menuGroup}>
-              <MenuRow
-                icon={<Bookmark size={18} color={iconColor} />}
-                label={t('account.savedSearches')}
-                onPress={() => router.push('/saved-searches')}
-              />
-              <MenuRow
-                icon={<Scale size={18} color={iconColor} />}
-                label={t('account.disputes')}
-                onPress={() => router.push('/disputes')}
-              />
-              <MenuRow
-                icon={<Flag size={18} color={iconColor} />}
-                label={t('account.reports')}
-                onPress={() => router.push('/reports')}
-              />
-              <MenuRow
-                icon={<Sparkles size={18} color={iconColor} />}
-                label={t('account.assistant')}
-                onPress={() => router.push('/assistant')}
-              />
-              <MenuRow
-                icon={<Bell size={18} color={iconColor} />}
-                label={t('account.notifications')}
-                onPress={() => router.push('/notifications')}
-              />
-            </Card>
-          </View>
-
-          <View style={{ gap: spacing.sm }}>
-            <SectionHeader
-              title={t('account.preferences')}
-              subtitle={t('account.preferencesSubtitle')}
-            />
-            <Card style={styles.menuGroup}>
-              <MenuRow
-                icon={<Sparkles size={18} color={iconColor} />}
-                label={t('account.personalization')}
-                onPress={() => router.push('/settings/personalization')}
-              />
-              <MenuRow
-                icon={<Languages size={18} color={iconColor} />}
-                label={t('account.language')}
-                value={localeName}
-                onPress={() => router.push('/settings/language')}
-              />
-            </Card>
-          </View>
-
-          <View style={{ gap: spacing.sm }}>
-            <SectionHeader
-              title={t('account.privacy')}
-              subtitle={t('account.privacySubtitle')}
-            />
-            <Card>
+          <Card>
+            <Fold title={t('core.privacyData')}>
               <Button
                 label={t('account.downloadData')}
                 variant="secondary"
@@ -206,8 +139,7 @@ export default function AccountScreen() {
               />
               {exportJson ? (
                 <View style={styles.export}>
-                  <Notice message={t('account.exportReady')} tone="info" />
-                  <ScrollView style={styles.jsonBox} nestedScrollEnabled>
+                  <ScrollView style={[styles.jsonBox, { borderColor: colors.border }]} nestedScrollEnabled>
                     <Text selectable style={[typography.caption, { color: colors.text }]}>{exportJson}</Text>
                   </ScrollView>
                   <Button
@@ -222,29 +154,18 @@ export default function AccountScreen() {
                   />
                 </View>
               ) : null}
-              <Button
+              <MenuRow
+                icon={<Trash2 size={18} color={colors.danger} />}
                 label={t('account.deleteTitle')}
-                variant="danger"
-                icon={<Trash2 size={16} color={colors.white} />}
+                destructive
                 onPress={() => {
                   setDeleteOpen(true);
                   setPassword('');
                   setConfirmText('');
                   setNotice(null);
                 }}
-                fullWidth
               />
-              <Notice message={t('account.deleteWarning')} tone="warning" />
-            </Card>
-          </View>
-
-          <Card>
-            <Button
-              label={t('account.signOut')}
-              variant="secondary"
-              onPress={() => setSignOutOpen(true)}
-              fullWidth
-            />
+            </Fold>
           </Card>
         </>
       )}
@@ -293,20 +214,6 @@ export default function AccountScreen() {
           placeholder={DELETE_PHRASE}
         />
       </BottomSheet>
-
-      <ConfirmDialog
-        visible={signOutOpen}
-        title={t('ui.sign-out-2')}
-        message={t('ui.you-will-need-to-sign')}
-        confirmLabel={t('ui.sign-out')}
-        cancelLabel={t('ui.stay-signed-in')}
-        destructive
-        onConfirm={() => {
-          setSignOutOpen(false);
-          void signOut();
-        }}
-        onCancel={() => setSignOutOpen(false)}
-      />
     </Screen>
   );
 }

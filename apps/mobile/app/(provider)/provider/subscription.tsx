@@ -1,371 +1,200 @@
-import { useI18n } from '@/src/i18n';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, CreditCard, RefreshCw, WalletCards } from '@/src/components/icons';
-import { useState } from 'react';
-import { Linking, RefreshControl, View } from 'react-native';
-import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { Badge } from '@/src/components/ui/Badges';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, RefreshControl, StyleSheet, View } from 'react-native';
+import { ArrowLeft, Check } from '@/src/components/icons';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { ErrorState, LoadingState } from '@/src/components/ui/States';
+import { ListSkeleton } from '@/src/components/ui/Skeleton';
+import { ErrorState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
-import {
-  useMySubscription,
-  useSubscriptionHistory,
-  useSubscriptionPayments,
-  useSubscriptionPlans,
-  useSubscriptionUsage,
-  queryKeys,
-} from '@/src/hooks/queries';
-import { subscriptionsApi, type SubscriptionPlan } from '@/src/services/api/endpoints/subscriptions';
+import { SUPPORT_EMAIL } from '@/src/constants/config';
+import { queryKeys, useMySubscription, useSubscriptionPayments, useSubscriptionUsage } from '@/src/hooks/queries';
+import { useI18n, type TranslationKey } from '@/src/i18n';
+import { subscriptionsApi } from '@/src/services/api/endpoints/subscriptions';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { formatMoney } from '@/src/utils/format';
-import { DEFAULT_CURRENCY } from '@/src/constants/config';
+import { borderWidth, spacing, typography } from '@/src/theme/metrics';
+import { formatMoney, humanize } from '@/src/utils/format';
 
-function planPrice(plan: SubscriptionPlan, perMonth: string) {
-  const amount = Number(plan.price);
-  return `${formatMoney(Number.isFinite(amount) ? amount : plan.price, plan.currency)}${perMonth}`;
-}
+const FEATURE: Record<string, TranslationKey> = {
+  max_active_services: 'core.wordServices',
+  max_portfolio_images: 'core.wordPhotos',
+  max_portfolio_videos: 'core.wordVideos',
+};
 
-function formatDate(value: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString();
-}
+/** Plans are stored in capitals ("STANDARD"). */
+const planName = (name?: string) => (name ? name.charAt(0) + name.slice(1).toLowerCase() : 'Free');
 
-export default function SubscriptionScreen() {
-  const { t } = useI18n();
+export default function PlanScreen() {
+  const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors, spacing, radius, typography, borderWidth, elevation, hit, layout } = useTheme();
+  const { t, date } = useI18n();
+  const { colors } = useTheme();
   const subscription = useMySubscription();
   const usage = useSubscriptionUsage();
-  const plans = useSubscriptionPlans();
   const payments = useSubscriptionPayments();
-  const history = useSubscriptionHistory();
-  const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
+  const kind = usage.data?.plan.workspaceType;
+  const plans = useQuery({
+    queryKey: [...queryKeys.subscriptions, 'plans', kind],
+    // Only this kind of business's plans: the API refuses any other.
+    queryFn: () => subscriptionsApi.plans(kind),
+    enabled: usage.isSuccess,
+  });
+  const online = useQuery({ queryKey: ['payments', 'availability'], queryFn: subscriptionsApi.paymentAvailability });
+  const [opened, setOpened] = useState(false);
 
-  const refreshing =
-    subscription.isFetching ||
-    usage.isFetching ||
-    plans.isFetching ||
-    payments.isFetching ||
-    history.isFetching;
-
-  const refresh = () => {
-    void Promise.all([
-      subscription.refetch(),
-      usage.refetch(),
-      plans.refetch(),
-      payments.refetch(),
-      history.refetch(),
-    ]);
-  };
-
-  const invalidateSubscription = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptionUsage }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptionHistory }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptionPayments }),
-    ]);
-  };
-
-  const checkout = useMutation({
-    mutationFn: (plan: SubscriptionPlan) => subscriptionsApi.initializePayment(plan.id),
-    onSuccess: async (result) => {
-      setNotice({ tone: 'success', message: t("ui.checkout-opened-your-plan-will") });
-      await Linking.openURL(result.checkoutUrl);
-      await invalidateSubscription();
+  const all = [subscription, usage, payments, plans, online];
+  const pay = useMutation({
+    mutationFn: async (planId: string) => {
+      const { checkoutUrl, transactionId } = await subscriptionsApi.initializePayment(planId);
+      startedPayment.current = transactionId;
+      await Linking.openURL(checkoutUrl);
     },
-    onError: (error) => setNotice({ tone: 'error', message: toApiError(error).message }),
+    onSuccess: async () => {
+      setOpened(true);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.subscriptionPayments });
+    },
   });
 
-  const renew = useMutation({
-    mutationFn: () => subscriptionsApi.renew(),
-    onSuccess: async (result) => {
-      setNotice({ tone: 'success', message: t("ui.renewal-checkout-opened") });
-      await Linking.openURL(result.checkoutUrl);
-      await invalidateSubscription();
+  // Asking for the status is what makes the server confirm it with the payment company.
+  const check = useMutation({
+    mutationFn: (paymentId: string) => subscriptionsApi.paymentStatus(paymentId),
+    onSuccess: async (payment) => {
+      if (payment.paymentStatus !== 'PENDING') setOpened(false);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions });
     },
-    onError: (error) => setNotice({ tone: 'error', message: toApiError(error).message }),
   });
+  const startedPayment = useRef<string | null>(null);
+  const checkPayment = check.mutate;
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && startedPayment.current) checkPayment(startedPayment.current);
+    });
+    return () => listener.remove();
+  }, [checkPayment]);
 
-  const downgrade = useMutation({
-    mutationFn: (plan: SubscriptionPlan) => subscriptionsApi.downgrade(plan.id),
-    onSuccess: async (result) => {
-      setNotice({
-        tone: 'success',
-        message: `Downgrade to ${result.requestedPlan.name} recorded. It takes effect on ${formatDate(result.effectiveAt) ?? t('subscription.notAvailable')}.`,
-      });
-      await invalidateSubscription();
-    },
-    onError: (error) => setNotice({ tone: 'error', message: toApiError(error).message }),
-  });
-
-  const statusCheck = useMutation({
-    mutationFn: (transactionId: string) => subscriptionsApi.paymentStatus(transactionId),
-    onSuccess: async (transaction) => {
-      setNotice({
-        tone: transaction.paymentStatus === 'SUCCEEDED' ? 'success' : 'error',
-        message:
-          transaction.paymentStatus === 'SUCCEEDED'
-            ? t("ui.payment-verified-and-subscription-activated")
-            : transaction.paymentStatus === 'FAILED'
-              ? transaction.failureReason ?? t("ui.payment-failed")
-              : t("ui.payment-is-still-pending-verification"),
-      });
-      await invalidateSubscription();
-    },
-    onError: (error) => setNotice({ tone: 'error', message: toApiError(error).message }),
-  });
-
-  const cardStyle = {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: borderWidth.thin,
-    borderRadius: radius.lg,
-  };
+  const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} variant="ghost" onPress={() => router.back()} />;
+  const refresh = () => void Promise.all(all.map((query) => query.refetch()));
 
   if (subscription.isError || usage.isError || plans.isError) {
-    return (
-      <Screen contentStyle={{ gap: spacing.lg, maxWidth: layout.maxContentWidth, width: '100%' }}>
-        <AppScreenHeader eyebrow={t("messaging.providerWorkspace")} title={t("ui.subscription")} subtitle={t("ui.plans-and-billing")} />
-        <ErrorState message={t("ui.subscription-data-could-not-be")} onRetry={refresh} />
-      </Screen>
-    );
+    return <Screen>{back}<ErrorState message={t('core.loadError')} onRetry={refresh} /></Screen>;
   }
+  if (!usage.data || !plans.data) return <Screen>{back}<ListSkeleton rows={3} /></Screen>;
 
-  if (subscription.isLoading || usage.isLoading || plans.isLoading) {
-    return (
-      <Screen contentStyle={{ gap: spacing.lg, maxWidth: layout.maxContentWidth, width: '100%' }}>
-        <AppScreenHeader eyebrow={t("messaging.providerWorkspace")} title={t("ui.subscription")} subtitle={t("ui.plans-and-billing")} />
-        <LoadingState label={t("ui.loading-subscription")} />
-      </Screen>
-    );
-  }
-
-  const current = subscription.data;
-  const currentPlan = current?.plan ?? usage.data?.plan;
-  const remaining = usage.data?.remainingServiceSlots;
+  const current = subscription.data?.plan ?? usage.data.plan;
+  const endDate = subscription.data?.endDate;
+  const limit = usage.data.maxActiveServices;
+  // Older servers cannot say; let checkout itself report a problem then.
+  const canPay = online.data?.enabled !== false;
+  const small = [typography.small, { color: colors.textSecondary }];
 
   return (
     <Screen
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
-      contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}
+      contentStyle={styles.page}
+      refreshControl={<RefreshControl refreshing={all.some((query) => query.isRefetching)} onRefresh={refresh} tintColor={colors.primary} />}
     >
-      <AppScreenHeader
-        eyebrow={t("messaging.providerWorkspace")}
-        title={t("ui.subscription")}
-        subtitle={t("ui.plans-service-capacity-and-payment")}
-        back
-        large
-        action={
-          <IconButton
-            icon={<RefreshCw size={19} />}
-            label={t("ui.refresh-subscription")}
-            size={hit.min}
-            disabled={refreshing}
-            onPress={refresh}
-          />
-        }
-      />
+      {back}
+      <View style={styles.tight}>
+        <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>{t('core.planBilling')}</Text>
+        <Text style={small}>{t('core.planHint')}</Text>
+      </View>
 
-      {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
-
-      <Card variant="elevated" style={[cardStyle, elevation.subtle]}>
-        <SectionHeader
-          title={t("ui.current-plan")}
-          action={<Badge label={current?.status ?? 'ACTIVE'} tone={current?.status === 'ACTIVE' ? 'success' : 'neutral'} />}
-        />
-        <View style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <CreditCard size={22} color={colors.primaryDark} />
-            <View style={{ flex: 1 }}>
-              <Text style={[typography.h2, { color: colors.text }]}>{currentPlan?.name ?? t("ui.free")}</Text>
-              <Text style={[typography.small, { color: colors.textMuted }]}>
-                {currentPlan
-                  ? planPrice(currentPlan, t('subscription.perMonth'))
-                  : formatMoney(0, DEFAULT_CURRENCY)}
-              </Text>
-            </View>
-          </View>
-
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.published-services")}</Text>
-              <Text style={[typography.h3, { color: colors.text }]}>
-                {usage.data?.publishedServices ?? 0}/{usage.data?.maxActiveServices ?? t("ui.unlimited")}
-              </Text>
-            </View>
-            <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.remaining-slots")}</Text>
-              <Text style={[typography.h3, { color: colors.text }]}>{remaining ?? t("ui.unlimited-2")}</Text>
-            </View>
-            <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.portfolio-photos")}</Text>
-              <Text style={[typography.h3, { color: colors.text }]}>
-                {usage.data?.portfolioImages ?? 0}/{usage.data?.maxPortfolioImages ?? t("ui.unlimited")}
-              </Text>
-            </View>
-            <View style={{ flexGrow: 1, minWidth: 145, gap: spacing.xs, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md }}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.portfolio-videos")}</Text>
-              <Text style={[typography.h3, { color: colors.text }]}>
-                {usage.data?.portfolioVideos ?? 0}/{usage.data?.maxPortfolioVideos ?? t("ui.unlimited")}
-              </Text>
-            </View>
-          </View>
-
-          <View style={{ gap: spacing.xs }}>
-            <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.start")} {formatDate(current?.startDate ?? null) ?? t('subscription.notAvailable')}</Text>
-            <Text style={[typography.small, { color: colors.textSecondary }]}>{t("ui.expiration")} {formatDate(current?.endDate ?? null) ?? t('subscription.notAvailable')}</Text>
-          </View>
-
-          {current?.status === 'ACTIVE' ? (
-            <Button
-              label={t("ui.renew-subscription")}
-              variant="secondary"
-              icon={<RefreshCw size={16} />}
-              loading={renew.isPending}
-              onPress={() => renew.mutate()}
-              fullWidth
-            />
-          ) : null}
-        </View>
+      <Card variant="muted">
+        <Text style={[typography.h3, { color: colors.text }]}>{t('core.yourPlan')}: {planName(current.name)}</Text>
+        <Text style={small}>
+          {limit == null ? usage.data.publishedServices : `${usage.data.publishedServices} / ${limit}`} {t('core.servicesUsed')}
+        </Text>
+        {Number(current.price) > 0 && endDate ? (
+          <Text style={small}>{t('core.paidUntil')} {date(endDate, { dateStyle: 'medium' })}. {t('core.afterPaid')}</Text>
+        ) : null}
       </Card>
 
-      <Card style={cardStyle}>
-        <SectionHeader title={t("ui.plans")} subtitle={t("ui.choose-the-plan-that-matches")} />
-        <View style={{ gap: spacing.md }}>
-          {(plans.data ?? []).map((plan) => {
-            const isCurrent = plan.id === currentPlan?.id;
-            const currentPrice = Number(currentPlan?.price ?? 0);
-            const planPriceNumber = Number(plan.price);
-            const isUpgrade = planPriceNumber > currentPrice;
+      {pay.isError ? <Notice message={toApiError(pay.error).message} tone="error" /> : null}
+      {check.isError ? <Notice message={toApiError(check.error).message} tone="error" /> : null}
+      {opened ? <Notice message={t('core.paymentOpen')} tone="info" /> : null}
+      {!canPay ? (
+        <Card>
+          <Text style={small}>{t('core.noOnlinePay')}</Text>
+          <Button label={SUPPORT_EMAIL} variant="secondary" size="sm" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+        </Card>
+      ) : null}
 
-            return (
-              <Card
-                key={plan.id}
-                variant={isCurrent ? 'muted' : 'flat'}
-                style={{
-                  borderColor: isCurrent ? colors.primary : colors.border,
-                  borderWidth: isCurrent ? 2 : borderWidth.thin,
-                  borderRadius: radius.md,
-                }}
-              >
-                <View style={{ gap: spacing.sm }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[typography.h3, { color: colors.text }]}>{plan.name}</Text>
-                      <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{planPrice(plan, t('subscription.perMonth'))}</Text>
-                    </View>
-                    {isCurrent ? <Badge label={t("ui.current")} tone="success" /> : null}
+      {[...plans.data]
+        .sort((a, b) => Number(a.price) - Number(b.price))
+        .map((plan) => {
+          const mine = plan.id === current.id;
+          const free = Number(plan.price) === 0;
+          return (
+            <Card key={plan.id} style={mine ? { borderColor: colors.primary, borderWidth: 2 } : undefined}>
+              <Text style={[typography.h3, { color: colors.text }]}>{planName(plan.name)}</Text>
+              <Text style={[typography.h2, { color: colors.text }]}>
+                {free ? t('core.free') : `${formatMoney(plan.price, plan.currency)} / ${t('core.month')}`}
+              </Text>
+              {plan.entitlements
+                .filter((item) => Boolean(item.numericValue))
+                .map((item) => (
+                  <View key={item.id} style={styles.row}>
+                    <Check size={16} color={colors.success} />
+                    <Text style={small}>
+                      {t('core.upTo', { count: item.numericValue! })} {FEATURE[item.featureKey] ? t(FEATURE[item.featureKey]) : humanize(item.featureKey)}
+                    </Text>
                   </View>
+                ))}
+              {mine && (free || !canPay) ? (
+                <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{t('core.thisIsYourPlan')}</Text>
+              ) : !free && canPay ? (
+                <Button
+                  label={t(mine ? 'core.renew' : 'core.choosePlan')}
+                  variant={mine ? 'secondary' : 'primary'}
+                  loading={pay.isPending && pay.variables === plan.id}
+                  disabled={pay.isPending}
+                  onPress={() => pay.mutate(plan.id)}
+                />
+              ) : null}
+            </Card>
+          );
+        })}
 
-                  {plan.description ? (
-                    <Text style={[typography.small, { color: colors.textSecondary }]}>{plan.description}</Text>
-                  ) : null}
-
-                  {plan.entitlements
-                    .filter((entitlement) => entitlement.numericValue !== null)
-                    .map((entitlement) => (
-                      <Text key={entitlement.id} style={[typography.small, { color: colors.textSecondary }]}>
-                        • {entitlement.featureKey.replaceAll('_', ' ')}: {entitlement.numericValue}
-                      </Text>
-                    ))}
-
-                  {!isCurrent ? (
-                    <Button
-                      label={isUpgrade ? `Upgrade to ${plan.name}` : `Downgrade to ${plan.name}`}
-                      variant={isUpgrade ? 'primary' : 'secondary'}
-                      icon={isUpgrade ? <ArrowUpRight size={16} /> : undefined}
-                      loading={isUpgrade ? checkout.isPending : downgrade.isPending}
-                      disabled={checkout.isPending || downgrade.isPending}
-                      onPress={() => (isUpgrade ? checkout.mutate(plan) : downgrade.mutate(plan))}
-                      fullWidth
-                      size="sm"
-                    />
-                  ) : null}
+      {payments.data?.length ? (
+        <View>
+          <SectionHeader title={t('core.payments')} />
+          <Card>
+            {payments.data.map((payment, index) => (
+              <View key={payment.id} style={[styles.row, index > 0 && { borderTopWidth: borderWidth.thin, borderTopColor: colors.border, paddingTop: spacing.sm }]}>
+                <View style={styles.fill}>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{planName(payment.plan?.name)}</Text>
+                  <Text style={small}>{date(payment.createdAt, { dateStyle: 'medium' })}</Text>
                 </View>
-              </Card>
-            );
-          })}
-        </View>
-      </Card>
-
-      <Card style={cardStyle}>
-        <SectionHeader title={t("ui.payment-history")} subtitle={t("ui.checkout-references-and-verification-status")} />
-        {payments.isLoading ? (
-          <LoadingState label={t("ui.loading-payments")} />
-        ) : (payments.data?.length ?? 0) === 0 ? (
-          <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.no-payment-transactions-yet")}</Text>
-        ) : (
-          <View style={{ gap: spacing.sm }}>
-            {payments.data?.map((payment) => (
-              <Card key={payment.id} variant="muted" style={{ borderRadius: radius.md }}>
-                <View style={{ gap: spacing.xs }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[typography.bodyStrong, { color: colors.text }]}>{payment.plan?.name ?? t("ui.subscription")}</Text>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>
-                        {payment.currency} {Number(payment.amount).toLocaleString()}
-                      </Text>
-                    </View>
-                    <Badge
-                      label={payment.paymentStatus}
-                      tone={payment.paymentStatus === 'SUCCEEDED' ? 'success' : 'neutral'}
-                    />
-                  </View>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    {payment.merchantReference ?? payment.transactionReference ?? payment.id}
-                  </Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    {formatDate(payment.createdAt) ?? t('subscription.notAvailable')}
-                  </Text>
+                <View style={styles.end}>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{formatMoney(payment.amount, payment.currency)}</Text>
+                  <Text style={small}>{humanize(payment.paymentStatus)}</Text>
                   {payment.paymentStatus === 'PENDING' ? (
                     <Button
-                      label={t("ui.check-payment-status")}
-                      variant="secondary"
+                      label={t('ui.check-payment-status')}
+                      variant="ghost"
                       size="sm"
-                      loading={statusCheck.isPending}
-                      onPress={() => statusCheck.mutate(payment.id)}
+                      loading={check.isPending && check.variables === payment.id}
+                      onPress={() => check.mutate(payment.id)}
                     />
                   ) : null}
-                </View>
-              </Card>
-            ))}
-          </View>
-        )}
-      </Card>
-
-      <Card style={cardStyle}>
-        <SectionHeader title={t("ui.subscription-history")} />
-        {history.isLoading ? (
-          <LoadingState label={t("ui.loading-history")} />
-        ) : (history.data?.length ?? 0) === 0 ? (
-          <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.no-subscription-changes-yet")}</Text>
-        ) : (
-          <View style={{ gap: spacing.sm }}>
-            {history.data?.map((item) => (
-              <View key={item.id} style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
-                <WalletCards size={18} color={colors.primaryDark} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                    {item.action.replaceAll('_', ' ')}
-                  </Text>
-                  {item.reason ? (
-                    <Text style={[typography.caption, { color: colors.textMuted }]}>{item.reason}</Text>
-                  ) : null}
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>{formatDate(item.effectiveAt) ?? t('subscription.notAvailable')}</Text>
                 </View>
               </View>
             ))}
-          </View>
-        )}
-      </Card>
+          </Card>
+        </View>
+      ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { gap: spacing.lg, paddingBottom: spacing.xxxl },
+  tight: { gap: spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  fill: { flex: 1 },
+  end: { alignItems: 'flex-end' },
+});

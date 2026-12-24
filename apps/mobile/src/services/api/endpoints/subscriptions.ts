@@ -12,6 +12,7 @@ export interface SubscriptionPlan {
   id: string;
   name: string;
   slug: string;
+  workspaceType?: string;
   description: string | null;
   price: number | string;
   currency: string;
@@ -71,7 +72,9 @@ export interface PaymentTransaction {
 }
 
 export const subscriptionsApi = {
-  plans: () => apiRequest<SubscriptionPlan[]>('/subscriptions/plans'),
+  plans: (workspaceType?: string) =>
+    apiRequest<SubscriptionPlan[]>(`/subscriptions/plans${workspaceType ? `?providerType=${encodeURIComponent(workspaceType)}` : ''}`),
+  paymentAvailability: () => apiRequest<{ enabled: boolean }>('/payments/availability'),
   me: () => apiRequest<ProviderSubscription>('/subscriptions/me'),
   usage: () => apiRequest<SubscriptionUsage>('/subscriptions/me/usage'),
   history: () => apiRequest<SubscriptionHistoryItem[]>('/subscriptions/me/history'),

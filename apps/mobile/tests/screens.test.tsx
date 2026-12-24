@@ -13,28 +13,70 @@ jest.mock('expo-router', () => ({
 const mockQuery = (data: unknown) => ({ data, isLoading: false, isError: false, isRefetching: false, refetch: jest.fn() });
 const mockData: Record<string, unknown> = {};
 jest.mock('@/src/hooks/queries', () => ({
-  queryKeys: { myRequests: ['mine'], incomingRequests: ['incoming'] },
+  queryKeys: {
+    myRequests: ['mine'], incomingRequests: ['incoming'], favorites: ['fav'], providerProfile: ['pp'],
+    subscriptions: ['subs'], subscriptionPayments: ['subs', 'payments'],
+  },
   ...Object.fromEntries(
-    ['useCategories', 'useMyRequests', 'useProviderSearch', 'useIncomingRequests', 'useConversations', 'useBookings', 'useOfferings', 'useProviderProfile', 'useServices', 'useProvider'].map(
+    ['useCategories', 'useMyRequests', 'useProviderSearch', 'useIncomingRequests', 'useConversations', 'useBookings', 'useOfferings', 'useProviderProfile', 'useServices', 'useProvider', 'useProviderReviews', 'useReviewSummary', 'useFavorites', 'useServiceSearch', 'useMySubscription', 'useSubscriptionUsage', 'useSubscriptionPayments'].map(
       (name) => [name, () => mockQuery(mockData[name])],
     ),
   ),
 }));
 const mockCreate = jest.fn();
 jest.mock('@/src/services/api/endpoints/requests', () => ({
-  requestsApi: { create: (dto: unknown) => mockCreate(dto), decline: jest.fn() },
+  requestsApi: {
+    create: (dto: unknown) => mockCreate(dto),
+    decline: jest.fn(),
+    booking: () => mockBooking(),
+    bookingReview: () => mockReview(),
+    updateBookingStatus: (...args: unknown[]) => mockMove(...args),
+    createReview: (...args: unknown[]) => mockSendReview(...args),
+  },
 }));
+const mockBooking = jest.fn();
+const mockReview = jest.fn();
+const mockMove = jest.fn();
+const mockSendReview = jest.fn();
+const mockPlans = jest.fn();
+const mockOnline = jest.fn();
+const mockPaymentStatus = jest.fn();
+jest.mock('@/src/services/api/endpoints/subscriptions', () => ({
+  subscriptionsApi: {
+    plans: (kind: unknown) => mockPlans(kind),
+    paymentAvailability: () => mockOnline(),
+    initializePayment: jest.fn(),
+    paymentStatus: (id: unknown) => mockPaymentStatus(id),
+  },
+}));
+jest.mock('@/src/services/api/endpoints/users', () => ({
+  clientsApi: { me: async () => ({ user: { firstName: 'Aline', lastName: 'M' } }) },
+  usersApi: {},
+}));
+jest.mock('@/src/services/api/endpoints/parity-customer', () => ({ parityCustomerApi: { preferences: async () => ({}) } }));
+jest.mock('@/src/hooks/useLocation', () => ({ useCurrentLocation: () => ({ location: null, refresh: jest.fn() }) }));
+jest.mock('@/src/components/ui/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
+jest.mock('react-native-maps', () => ({ __esModule: true, default: () => null, Marker: () => null }));
 
 import CustomerHome from '@/app/(customer)/(tabs)/home';
 import ProviderHome from '@/app/(provider)/provider/(tabs)/index';
 import ProviderRequests from '@/app/(provider)/provider/(tabs)/requests';
+import Search from '@/app/(customer)/(tabs)/explore';
+import ClientAccount from '@/app/(customer)/(tabs)/profile';
+import Plan from '@/app/(provider)/provider/subscription';
+import ProviderAccount from '@/app/(provider)/provider/(tabs)/profile';
+import Booking from '@/app/booking/[id]';
+import ProviderPage from '@/app/provider/[id]';
 import NewRequest from '@/app/request/new';
 import { I18nProvider } from '@/src/i18n';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
 
+// No clean-up timers, or the test run would wait five minutes for them.
+const client = () => new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false }, mutations: { gcTime: Infinity } } });
+
 const open = (Component: ComponentType) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client()}>
       <ThemeProvider>
         <I18nProvider>
           <Component />
@@ -116,5 +158,109 @@ describe('new request', () => {
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({ serviceId: 's1', title: 'Leak repair', description: 'The sink leaks', locationNote: 'Remera, Kigali', isPublic: true }),
     );
+  });
+});
+
+describe('booking', () => {
+  const booking = { id: 'b1', requestId: 'r1', providerId: 'p1', status: 'IN_PROGRESS', viewerRole: 'PROVIDER', agreedPrice: 5000, currency: 'RWF', statusHistory: [] };
+
+  it('lets a provider finish a started job', async () => {
+    mockParams = { id: 'b1' };
+    mockBooking.mockResolvedValue(booking);
+    mockReview.mockResolvedValue({ canReview: false });
+    mockMove.mockResolvedValue({});
+    await open(Booking);
+    await fireEvent.press(await screen.findByLabelText('Mark as finished'));
+    await waitFor(() => expect(mockMove).toHaveBeenCalledWith('b1', 'COMPLETED'));
+    expect(screen.queryByLabelText('Cancel this booking')).toBeNull();
+  });
+
+  it('asks a client for stars before sending a review', async () => {
+    mockParams = { id: 'b1' };
+    mockBooking.mockResolvedValue({ ...booking, status: 'COMPLETED', viewerRole: 'CLIENT' });
+    mockReview.mockResolvedValue({ canReview: true });
+    mockSendReview.mockResolvedValue({});
+    await open(Booking);
+    await fireEvent.press(await screen.findByLabelText('Send review'));
+    expect(mockSendReview).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('4 / 5'));
+    await fireEvent.press(screen.getAllByLabelText('More details')[0]);
+    await fireEvent.press(screen.getByLabelText(/quality: 5 \/ 5/i));
+    await fireEvent.press(screen.getByLabelText('Send review'));
+    await waitFor(() => expect(mockSendReview).toHaveBeenCalledWith('b1', expect.objectContaining({ rating: 4, qualityRating: 5 })));
+  });
+});
+
+describe('plan', () => {
+  const free = { id: 'f', name: 'FREE', price: 0, currency: 'RWF', workspaceType: 'INDIVIDUAL', entitlements: [{ id: 'e', featureKey: 'max_active_services', numericValue: 3 }] };
+  const paid = { ...free, id: 's', name: 'STANDARD', price: 4890 };
+
+  it.each([[true, 1], [false, 0]])('loads one kind of plan; online payment %s', async (enabled, buttons) => {
+    mockData.useSubscriptionUsage = { plan: free, publishedServices: 1, maxActiveServices: 3 };
+    mockPlans.mockResolvedValue([paid, free]);
+    mockOnline.mockResolvedValue({ enabled });
+    await open(Plan);
+    await screen.findByText('Standard');
+    expect(mockPlans).toHaveBeenCalledWith('INDIVIDUAL');
+    await waitFor(() => expect(screen.queryAllByLabelText('Choose this plan')).toHaveLength(buttons));
+    expect(Boolean(screen.queryByLabelText(/support@/))).toBe(!enabled);
+  });
+});
+
+describe('a payment still waiting', () => {
+  it('can be checked again', async () => {
+    const plan = { id: 'f', name: 'FREE', price: 0, currency: 'RWF', entitlements: [] };
+    mockData.useSubscriptionUsage = { plan, publishedServices: 0, maxActiveServices: 3 };
+    mockData.useSubscriptionPayments = [{ id: 't1', amount: 4890, currency: 'RWF', paymentStatus: 'PENDING', createdAt: '2026-01-01', plan }];
+    mockPlans.mockResolvedValue([plan]);
+    mockOnline.mockResolvedValue({ enabled: true });
+    mockPaymentStatus.mockResolvedValue({ paymentStatus: 'SUCCEEDED' });
+    await open(Plan);
+    await fireEvent.press(await screen.findByLabelText(/check payment/i));
+    await waitFor(() => expect(mockPaymentStatus).toHaveBeenCalledWith('t1'));
+  });
+});
+
+describe('provider page', () => {
+  it('asks for a price for the chosen service', async () => {
+    mockParams = { id: 'p1' };
+    mockData.useProvider = {
+      id: 'p1', businessName: 'Keza Plumbing', verificationStatus: 'VERIFIED', yearsOfExperience: 4, serviceAreas: [],
+      serviceOfferings: [{ id: 'o1', serviceId: 's1', title: 'Leak repair', basePrice: 5000, currency: 'RWF', pricingType: 'FIXED' }],
+    };
+    await open(ProviderPage);
+    expect(screen.getByText('Leak Repair')).toBeTruthy();
+    await fireEvent.press(screen.getAllByLabelText('Ask for a price')[0]);
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/request/new', params: { providerId: 'p1', serviceOfferingId: 'o1', serviceId: 's1' } });
+    await fireEvent.press(screen.getByLabelText('Message'));
+    expect(mockRouter.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/messages/[id]' }));
+  });
+});
+
+describe('search', () => {
+  it('shows results, and compare only after asking for it', async () => {
+    mockData.useProviderSearch = { total: 1, items: [{ id: 'p1', businessName: 'Keza Plumbing', verificationStatus: 'VERIFIED', availabilityStatus: 'AVAILABLE' }] };
+    await open(Search);
+    expect(screen.getByText('Results (1)')).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /Keza/ })).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Filters/));
+    await fireEvent.press(screen.getByLabelText('More details'));
+    await fireEvent.press(screen.getByLabelText('Compare'));
+    expect(screen.getByRole('checkbox', { name: /Keza/ })).toBeTruthy();
+  });
+});
+
+describe('account tabs', () => {
+  it('opens the pages behind each row', async () => {
+    await open(ClientAccount);
+    await fireEvent.press(screen.getByLabelText('Saved providers'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/favorites');
+    expect(screen.getByLabelText('Sign out')).toBeTruthy();
+  });
+  it('shows a provider what clients see', async () => {
+    mockData.useProviderProfile = { id: 'p1', businessName: 'Keza', onboardingStep: 'COMPLETED', verificationStatus: 'VERIFIED' };
+    await open(ProviderAccount);
+    await fireEvent.press(screen.getByLabelText('What clients see'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/provider/[id]', params: { id: 'p1' } });
   });
 });

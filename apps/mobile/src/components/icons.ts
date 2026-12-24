@@ -97,3 +97,4 @@ export { default as UtensilsCrossed } from 'lucide-react-native/icons/utensils-c
 export { default as Music } from 'lucide-react-native/icons/music';
 export { default as Cake } from 'lucide-react-native/icons/cake';
 export { default as CalendarHeart } from 'lucide-react-native/icons/calendar-heart';
+export { default as CircleHelp } from 'lucide-react-native/icons/circle-help';

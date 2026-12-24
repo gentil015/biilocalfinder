@@ -7,7 +7,8 @@ interface MessagingEventHandlers {
   onPresenceUpdate?: (payload: { userId: string; online: boolean }) => void;
   onPresenceSnapshot?: (payload: { userIds: string[] }) => void;
   onMessageNew?: (payload: any) => void;
-  onTyping?: (payload: { userId: string; isTyping: boolean }) => void;
+  onMessageUpdated?: (payload: any) => void;
+  onTyping?: (payload: { conversationId?: string; userId: string; isTyping: boolean }) => void;
   onMessageRead?: (payload: { conversationId: string; userId: string; readAt: string }) => void;
 }
 
@@ -27,12 +28,14 @@ export function useMessagingSocket(handlers: MessagingEventHandlers) {
       const presenceUpdate = (payload: any) => handlersRef.current.onPresenceUpdate?.(payload);
       const presenceSnapshot = (payload: any) => handlersRef.current.onPresenceSnapshot?.(payload);
       const messageNew = (payload: any) => handlersRef.current.onMessageNew?.(payload);
+      const messageUpdated = (payload: any) => handlersRef.current.onMessageUpdated?.(payload);
       const typing = (payload: any) => handlersRef.current.onTyping?.(payload);
       const messageRead = (payload: any) => handlersRef.current.onMessageRead?.(payload);
       active.on('conversation:updated', conversationUpdated);
       active.on('presence:update', presenceUpdate);
       active.on('presence:snapshot', presenceSnapshot);
       active.on('message:new', messageNew);
+      active.on('message:updated', messageUpdated);
       active.on('typing', typing);
       active.on('message:read', messageRead);
       return () => {
@@ -40,6 +43,7 @@ export function useMessagingSocket(handlers: MessagingEventHandlers) {
         active.off('presence:update', presenceUpdate);
         active.off('presence:snapshot', presenceSnapshot);
         active.off('message:new', messageNew);
+        active.off('message:updated', messageUpdated);
         active.off('typing', typing);
         active.off('message:read', messageRead);
       };

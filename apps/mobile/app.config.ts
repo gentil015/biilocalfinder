@@ -48,7 +48,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       'expo-router',
-      'expo-image-picker',
+      [
+        'expo-image-picker',
+        {
+          cameraPermission: 'Take a photo of the problem or the work to send it in a chat.',
+          photosPermission: 'Choose photos to send in a chat, a service request or your profile.',
+        },
+      ],
+      [
+        'expo-audio',
+        {
+          microphonePermission: 'Record a voice message to send in a chat.',
+          enableBackgroundPlayback: false,
+        },
+      ],
       '@react-native-google-signin/google-signin',
       [
         'expo-location',

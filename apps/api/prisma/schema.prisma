@@ -502,6 +502,7 @@ model User {
   notifications                Notification[]
   favorites                    Favorite[]
   sentMessages                 Message[]                 @relation("MessageSender")
+  messageReactions             MessageReaction[]         @relation("MessageReactionsByUser")
   reportsFiled                 Report[]                  @relation("ReportsFiledByUser")
   auditLogs                    AuditLog[]
   disputesRaised               Dispute[]                 @relation("DisputesRaised")
@@ -1565,15 +1566,34 @@ model Message {
   agreementId     String?
   createdAt       DateTime    @default(now())
   readAt          DateTime?
+  // Moves on every change (edit, reaction, read, delete) so a client that was
+  // offline can ask for "everything since" with one cursor.
+  updatedAt       DateTime    @default(now()) @updatedAt
+  // Id chosen by the sender's device. Sending the same one twice returns the
+  // first message, so a retry on a bad network never creates a duplicate.
+  clientMessageId String?
+  replyToId       String?
+  editedAt        DateTime?
+  deletedAt       DateTime?
+  // A place the sender chose to share. Erased when the message is deleted.
+  latitude        Float?
+  longitude       Float?
+  locationLabel   String?
 
   conversation  Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender        User                @relation("MessageSender", fields: [senderId], references: [id])
   attachments   MessageAttachment[]
+  replyTo       Message?            @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies       Message[]           @relation("MessageReplies")
+  reactions     MessageReaction[]
   quote         Quote?              @relation(fields: [quoteId], references: [id], onDelete: SetNull)
   quoteRevision QuoteRevision?      @relation(fields: [quoteRevisionId], references: [id], onDelete: SetNull)
   agreement     PriceAgreement?     @relation(fields: [agreementId], references: [id], onDelete: SetNull)
 
+  @@unique([senderId, clientMessageId])
   @@index([conversationId])
+  @@index([conversationId, updatedAt])
+  @@index([replyToId])
   @@index([conversationId, createdAt])
   @@index([senderId])
   @@index([quoteId])
@@ -1589,12 +1609,29 @@ model MessageAttachment {
   storageKey String
   mimeType   String
   sizeBytes  Int
+  fileName   String?
+  durationMs Int?
   createdAt  DateTime @default(now())
 
   message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([messageId])
   @@map("message_attachments")
+}
+
+model MessageReaction {
+  id        String   @id @default(uuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation("MessageReactionsByUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId])
+  @@map("message_reactions")
 }
 
 // ---------- Booking ----------

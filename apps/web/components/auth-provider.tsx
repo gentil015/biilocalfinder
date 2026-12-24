@@ -11,6 +11,7 @@ import {
   type AuthTokens,
 } from '@/lib/api';
 import { disconnectSocket } from '@/lib/socket';
+import { clearOutboxes } from '@/lib/chat';
 
 export interface SessionUser {
   id: string;
@@ -103,6 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await authApi.logout().catch(() => undefined);
     clearTokens();
     disconnectSocket();
+    clearOutboxes();
     setUser(null);
     router.replace('/');
     router.refresh();

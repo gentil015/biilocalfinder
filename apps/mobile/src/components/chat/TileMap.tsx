@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { PanResponder, StyleSheet, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { MapPin, Minus, Plus } from '@/src/components/icons';
 import { IconButton } from '@/src/components/ui/IconButton';
@@ -9,6 +9,8 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius } from '@/src/theme/metrics';
 
 const HEADERS = { 'User-Agent': 'BIILocalFinder/1.0 (mobile app)' };
+
+export type MapMarker = ChatLocation & { id: string; name: string; selected?: boolean };
 
 /**
  * A light map that needs no Google key: the same OpenStreetMap pictures as the
@@ -21,12 +23,17 @@ export function TileMap({
   zoom: startZoom = 16,
   onChange,
   labels,
+  markers,
+  onMarker,
 }: {
   point: ChatLocation;
   height: number;
   zoom?: number;
   onChange?: (point: ChatLocation) => void;
   labels?: { zoomIn: string; zoomOut: string };
+  /** Pins for several places. They replace the single pin in the middle. */
+  markers?: MapMarker[];
+  onMarker?: (id: string) => void;
 }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
@@ -79,9 +86,31 @@ export function TileMap({
           />
         ))}
       </View>
-      <View pointerEvents="none" style={[styles.pin, { top: height / 2 - 36 }]}>
-        <MapPin size={38} color={colors.white} fill={colors.danger} />
-      </View>
+      {markers ? (
+        markers.map((marker) => {
+          const at = toPixels(marker, zoom);
+          return (
+            <Pressable
+              key={marker.id}
+              accessibilityRole="button"
+              accessibilityLabel={marker.name}
+              accessibilityState={{ selected: marker.selected }}
+              onPress={() => onMarker?.(marker.id)}
+              style={[styles.marker, { left: at.x - left - 22, top: at.y - top - 41, zIndex: marker.selected ? 1 : 0 }]}
+            >
+              <MapPin
+                size={marker.selected ? 44 : 36}
+                color={colors.white}
+                fill={marker.selected ? colors.danger : colors.primary}
+              />
+            </Pressable>
+          );
+        })
+      ) : (
+        <View pointerEvents="none" style={[styles.pin, { top: height / 2 - 36 }]}>
+          <MapPin size={38} color={colors.white} fill={colors.danger} />
+        </View>
+      )}
       <Text style={styles.credit}>© OpenStreetMap</Text>
       {onChange && labels ? (
         <View style={styles.zoom}>
@@ -97,6 +126,7 @@ const styles = StyleSheet.create({
   map: { overflow: 'hidden', borderRadius: radius.md, alignSelf: 'stretch' },
   tile: { position: 'absolute', width: TILE, height: TILE },
   pin: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  marker: { position: 'absolute', width: 44, height: 44, alignItems: 'center', justifyContent: 'flex-end' },
   credit: { position: 'absolute', right: 0, bottom: 0, fontSize: 9, color: '#000', backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 4 },
-  zoom: { position: 'absolute', right: 8, top: 8, gap: 8 },
+  zoom: { position: 'absolute', right: 8, top: 8, gap: 8, zIndex: 2 },
 });

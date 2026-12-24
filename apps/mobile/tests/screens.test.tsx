@@ -56,7 +56,6 @@ jest.mock('@/src/services/api/endpoints/users', () => ({
 jest.mock('@/src/services/api/endpoints/parity-customer', () => ({ parityCustomerApi: { preferences: async () => ({}) } }));
 jest.mock('@/src/hooks/useLocation', () => ({ useCurrentLocation: () => ({ location: null, refresh: jest.fn() }) }));
 jest.mock('@/src/components/ui/Toast', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
-jest.mock('react-native-maps', () => ({ __esModule: true, default: () => null, Marker: () => null }));
 
 import CustomerHome from '@/app/(customer)/(tabs)/home';
 import ProviderHome from '@/app/(provider)/provider/(tabs)/index';

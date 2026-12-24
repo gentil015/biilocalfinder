@@ -15,7 +15,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import MapView, { Marker } from 'react-native-maps';
+import { ProviderMap } from '@/src/components/domain/ProviderMap';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { ServiceCard } from '@/src/components/domain/ServiceCard';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -604,22 +604,12 @@ export default function ExploreScreen() {
                 onRetry={() => void results.refetch()}
               />
             ) : (
-              <MapView
-                style={styles.map}
-                initialRegion={{ latitude: lat ?? -1.9441, longitude: lng ?? 30.0619, latitudeDelta: 0.18, longitudeDelta: 0.18 }}
-              >
-                {results.data?.items
-                  .filter((provider) => provider.latitude !== null && provider.longitude !== null)
-                  .map((provider) => (
-                    <Marker
-                      key={provider.id}
-                      coordinate={{ latitude: provider.latitude!, longitude: provider.longitude! }}
-                      title={provider.businessName}
-                      description={provider.rating ? `${provider.rating.toFixed(1)} ★` : undefined}
-                      onCalloutPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
-                    />
-                  ))}
-              </MapView>
+              <ProviderMap
+                key={`${lat ?? ''},${lng ?? ''}`}
+                providers={results.data?.items ?? []}
+                start={{ latitude: lat ?? -1.9441, longitude: lng ?? 30.0619 }}
+                onOpen={(id) => router.push({ pathname: '/provider/[id]', params: { id } })}
+              />
             )
           ) : results.isError ? (
             <ErrorState
@@ -876,7 +866,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
-  map: { height: 420, marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderRadius: radius.lg },
   compareBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   sheetContent: { gap: spacing.lg },
   sheetChips: { gap: spacing.sm, paddingRight: spacing.md },

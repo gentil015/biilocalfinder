@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { ChevronDown, Star } from 'lucide-react';
 import { bookingsApi, reviewsApi, ApiError } from '@/lib/api';
 import { ReviewForm } from '@/components/review-form';
+import { BookingTools, DownloadPdf } from '@/components/business/booking-tools';
+import { businessApi } from '@/lib/business-api';
 import { WorkspaceAssignment } from '@/components/workspace-assignment';
 import { ErrorState, PageHeader, Skeleton } from '@/components/ui/page';
 import { BookingTimeline, bookingStatusLabel } from '@/components/booking-flow';
@@ -163,10 +165,23 @@ export default function BookingDetailPage() {
             </div>
           )}
         </dl>
+        {booking.viewerRole === 'CLIENT' && booking.doneBy && (
+          <p className="border-t border-ink-200 px-5 py-4 text-md text-ink-800">
+            {tr('This job will be done by')}{' '}
+            <Link href={`/providers/${booking.doneBy.id}`} className="text-link">{formatBusinessName(booking.doneBy.businessName)}</Link>.{' '}
+            {tr('Your agreement stays with')} {counterpart}.
+          </p>
+        )}
         {booking.paymentArrangementNote && (
           <p className="border-t border-ink-200 px-5 py-4 text-md text-ink-700">{booking.paymentArrangementNote}</p>
         )}
       </section>
+
+      {booking.status === 'COMPLETED' && (
+        <div className="mt-6">
+          <DownloadPdf label="Download the job summary (PDF)" download={() => businessApi.bookingPdf(id)} />
+        </div>
+      )}
 
       {reviewInfo?.review && (
         <section className="surface-card mt-6 p-5" aria-labelledby="review-heading">
@@ -195,6 +210,7 @@ export default function BookingDetailPage() {
             assignedMembership={booking.assignedMembership}
             onAssigned={load}
           />
+          <BookingTools booking={booking} onChanged={load} />
         </div>
       )}
 

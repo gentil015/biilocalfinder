@@ -6,6 +6,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma, WorkspaceMemberRole } from '@prisma/client';
@@ -18,6 +19,8 @@ import { InviteMemberDto } from './dto/invite-member.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 import { EMAIL_SENDER, EmailSender } from '../notifications/channels/email-sender';
 import { workspaceInviteEmail } from '../auth/auth-email-templates';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import * as crypto from 'crypto';
 
 // Public-safe summary of the Provider that is this workspace's profile —
@@ -63,6 +66,8 @@ export class WorkspacesService {
     private prisma: PrismaService,
     private auditLog: AuditLogService,
     @Inject(EMAIL_SENDER) private emailSender?: EmailSender,
+    @Optional() private subscriptions?: SubscriptionsService,
+    @Optional() private notifications?: NotificationsService,
   ) {}
 
   // POST /workspaces — the concrete feature all the "provider multi-
@@ -228,7 +233,8 @@ export class WorkspacesService {
       },
     });
 
-
+    // Sending the same invitation again does not take another place.
+    if (!pendingInvitation) await this.assertRoomInTeam(workspaceId);
 
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = this.hashInviteToken(token);
@@ -318,6 +324,21 @@ export class WorkspacesService {
     }
 
     return withoutTokenHash(invitation);
+  }
+
+  // People who can log in plus invitations still waiting. A team already over
+  // its plan keeps everyone; it only cannot add more.
+  private async assertRoomInTeam(workspaceId: string) {
+    if (!this.subscriptions) return;
+    const provider = await this.prisma.provider.findUnique({ where: { workspaceId }, select: { id: true } });
+    if (!provider) return;
+    const [active, invited] = await Promise.all([
+      this.prisma.workspaceMembership.count({ where: { workspaceId, status: 'ACTIVE' } }),
+      this.prisma.workspaceInvitation.count({
+        where: { workspaceId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+      }),
+    ]);
+    await this.subscriptions.assertWithinLimit(provider.id, 'max_team_members', active + invited);
   }
 
   async listInvitations(workspaceId: string) {
@@ -664,6 +685,15 @@ export class WorkspacesService {
       assignedMembershipId: member?.id ?? null,
       assignedUserId: member?.userId ?? null,
     });
+    if (member && member.userId !== actorId && booking.assignedMembershipId !== member.id) {
+      await this.notifications?.notify({
+        userId: member.userId,
+        type: 'BOOKING_UPDATED',
+        title: 'You have a new job',
+        body: 'Your team gave you a job. Open it to see what, where and when.',
+        data: { bookingId },
+      });
+    }
     return updated;
   }
 

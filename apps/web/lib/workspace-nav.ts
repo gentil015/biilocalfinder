@@ -1,5 +1,11 @@
 import {
   BarChart3,
+  Building2,
+  CalendarDays,
+  Contact,
+  FileText,
+  Handshake,
+  TrendingUp,
   CalendarCheck,
   Clock,
   CreditCard,
@@ -44,7 +50,10 @@ export const WORKSPACE_MAIN_NAV: WorkspaceNavItem[] = [
 
 const team: Partial<Record<WorkspaceType, WorkspaceNavItem[]>> = {
   TEAM: [{ label: 'Team', href: (id) => `/dashboard/${id}/members`, icon: Users }],
-  BUSINESS: [{ label: 'Staff', href: (id) => `/dashboard/${id}/members`, icon: Users }],
+  BUSINESS: [
+    { label: 'Staff', href: (id) => `/dashboard/${id}/members`, icon: Users },
+    { label: 'Branches', href: (id) => `/dashboard/${id}/branches`, icon: Building2, roles: MANAGERS },
+  ],
   AGENCY: [
     { label: 'Managed providers', href: (id) => `/dashboard/${id}/managed-providers`, icon: Network, roles: MANAGERS },
     { label: 'Team', href: (id) => `/dashboard/${id}/members`, icon: Users },
@@ -59,6 +68,18 @@ const team: Partial<Record<WorkspaceType, WorkspaceNavItem[]>> = {
 export function workspaceNav(type: WorkspaceType, role: WorkspaceMemberRole): WorkspaceNavGroup[] {
   const groups: WorkspaceNavGroup[] = [
     { items: WORKSPACE_MAIN_NAV },
+    {
+      title: 'Organise the work',
+      items: [
+        { label: 'Calendar', href: (id) => `/dashboard/${id}/calendar`, icon: CalendarDays },
+        { label: 'Customers', href: (id) => `/dashboard/${id}/customers`, icon: Contact, roles: MANAGERS },
+        { label: 'Saved offers', href: (id) => `/dashboard/${id}/offers`, icon: FileText, roles: MANAGERS },
+        ...(type === 'AGENCY'
+          ? []
+          : [{ label: 'Agency jobs', href: (id: string) => `/dashboard/${id}/agency-jobs`, icon: Handshake, roles: MANAGERS }]),
+        { label: 'Monthly report', href: (id) => `/dashboard/${id}/report`, icon: TrendingUp, roles: MANAGERS },
+      ],
+    },
     {
       title: 'What clients see',
       items: [

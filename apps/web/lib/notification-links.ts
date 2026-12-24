@@ -70,6 +70,14 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
     case 'REFUND_INITIATED':
     case 'REFUND_COMPLETED':
       return bookingId ? `/bookings/${bookingId}` : fallback;
+    case 'AGENCY_INVITATION':
+    case 'JOB_PASSED_ON':
+    case 'JOB_PASSED_ON_UPDATE': {
+      if (bookingId) return `/bookings/${bookingId}`;
+      const workspaceId = stringData(item, 'workspaceId');
+      if (!workspaceId) return fallback;
+      return `/dashboard/${workspaceId}/${item.type === 'JOB_PASSED_ON_UPDATE' && stringData(item, 'view') === 'managed-providers' ? 'managed-providers' : 'agency-jobs'}`;
+    }
     case 'NEW_REVIEW':
     case 'REVIEW_REQUEST':
     case 'REVIEW_MODERATED':

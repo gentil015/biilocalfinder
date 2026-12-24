@@ -206,6 +206,10 @@ enum NotificationType {
   PROFILE_INCOMPLETE_REMINDER
   PHONE_VERIFICATION_REMINDER
   VERIFICATION_PENDING_REMINDER
+  // Agency work: an agency invites a provider, passes a job, and gets answers.
+  AGENCY_INVITATION
+  JOB_PASSED_ON
+  JOB_PASSED_ON_UPDATE
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -543,8 +547,8 @@ model User {
   referralsMade     Referral[]    @relation("ReferrerUser")
   referralsReceived Referral[]    @relation("RefereeUser")
 
-  aiConversations   AiConversation[]
-  aiBookingDrafts   AiBookingDraft[]
+  aiConversations AiConversation[]
+  aiBookingDrafts AiBookingDraft[]
 
   @@index([email])
   @@index([phone])
@@ -615,6 +619,7 @@ model ClientProfile {
   bookings        Booking[]
   reviews         Review[]
   conversations   ConversationParticipant[]
+  notesAboutMe    CustomerNote[]
 
   @@map("client_profiles")
 }
@@ -799,6 +804,10 @@ model Provider {
   // checks, so a related-category match is actionable rather than a dead
   // notification.
   serviceRequestMatches    ServiceRequestProviderMatch[]
+  quoteTemplates           QuoteTemplate[]
+  customerNotes            CustomerNote[]
+  jobsPassedOn             JobDelegation[]               @relation("DelegationAgency")
+  jobsReceived             JobDelegation[]               @relation("DelegationProvider")
 
   @@index([verificationStatus])
   @@index([subscriptionStatus])
@@ -835,6 +844,8 @@ model ProviderTeamMember {
 
   provider       Provider  @relation("ProviderTeam", fields: [providerId], references: [id], onDelete: Cascade)
   linkedProvider Provider? @relation("ManagedProviderLink", fields: [linkedProviderId], references: [id], onDelete: SetNull)
+  // Set when the invited provider said no, or later left the agency.
+  declinedAt     DateTime?
 
   @@index([providerId])
   @@map("provider_team_members")
@@ -935,6 +946,7 @@ model Workspace {
   memberships WorkspaceMembership[]
   invitations WorkspaceInvitation[]
   provider    Provider?
+  branches    Branch[]
 
   @@index([ownerId])
   @@index([type])
@@ -972,6 +984,9 @@ model WorkspaceMembership {
 
   assignedServiceRequests ServiceRequest[] @relation("ServiceRequestAssignee")
   assignedBookings        Booking[]        @relation("BookingAssignee")
+  // Which branch this person normally works from (BUSINESS only).
+  branchId                String?
+  branch                  Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
 
   @@unique([workspaceId, userId])
   @@index([workspaceId])
@@ -1675,11 +1690,21 @@ model Booking {
   review             Review?
   disputes           Dispute[]
   fraudReports       FraudReport[]
+  // Planning (team calendar). Null length means "not set": the calendar assumes 2 hours.
+  expectedMinutes    Int?
+  branchId           String?
+  // The provider's own note that the client paid them. The platform never
+  // handles this money; this only feeds the receipt and the monthly report.
+  clientPaidAt       DateTime?
+
+  branch      Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  delegations JobDelegation[]
 
   @@index([clientId])
   @@index([providerId])
   @@index([status])
   @@index([assignedMembershipId])
+  @@index([providerId, scheduledAt])
   @@map("bookings")
 }
 
@@ -2698,7 +2723,7 @@ model AiConversation {
   archivedAt DateTime?
   deletedAt  DateTime?
 
-  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages AiChatMessage[]
   drafts   AiBookingDraft[]
 
@@ -2742,7 +2767,7 @@ model AiBookingDraft {
   updatedAt          DateTime  @updatedAt
   usedAt             DateTime?
 
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   conversation AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
 
   @@index([userId, status, expiresAt])
@@ -2766,7 +2791,7 @@ model AiToolCall {
 }
 
 model AiUsageDaily {
-  userId       String   // kept as plain id: account deletion cascades through ai_conversations
+  userId       String // kept as plain id: account deletion cascades through ai_conversations
   day          DateTime @db.Date
   messages     Int      @default(0)
   tokensIn     Int      @default(0)
@@ -2807,4 +2832,97 @@ model AiSupportEscalation {
 
   @@index([status, createdAt])
   @@map("ai_support_escalations")
+}
+
+// --- Business tools (docs/BUSINESS_TOOLS.md) ---
+
+// A price offer saved for reuse. Using one only fills the form: nothing is
+// sent until the provider presses send.
+model QuoteTemplate {
+  id                String   @id @default(uuid())
+  providerId        String
+  name              String
+  price             Decimal? @db.Decimal(12, 2)
+  estimatedDuration String?
+  description       String?
+  materials         String?
+  includedItems     String[] @default([])
+  excludedItems     String[] @default([])
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+  @@map("quote_templates")
+}
+
+model Branch {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  address     String?
+  phone       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members   WorkspaceMembership[]
+  bookings  Booking[]
+
+  @@unique([workspaceId, name])
+  @@map("branches")
+}
+
+// Private to the business that wrote it. The client never sees it.
+model CustomerNote {
+  id         String   @id @default(uuid())
+  providerId String
+  clientId   String
+  authorId   String
+  body       String
+  createdAt  DateTime @default(now())
+
+  provider Provider      @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  client   ClientProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([providerId, clientId])
+  @@map("customer_notes")
+}
+
+enum DelegationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+// An agency passes a booked job to a provider it manages. The client's
+// agreement stays with the agency; `providerShare` is what the agency will pay
+// the provider, recorded only. One open (PENDING/ACCEPTED) row per booking is
+// enforced by a partial unique index in the migration.
+model JobDelegation {
+  id             String           @id @default(uuid())
+  bookingId      String
+  agencyId       String
+  providerId     String
+  status         DelegationStatus @default(PENDING)
+  providerShare  Decimal?         @db.Decimal(12, 2)
+  note           String?
+  declineReason  String?
+  createdById    String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  respondedAt    DateTime?
+  finishedAt     DateTime?
+  providerPaidAt DateTime?
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  agency   Provider @relation("DelegationAgency", fields: [agencyId], references: [id], onDelete: Cascade)
+  provider Provider @relation("DelegationProvider", fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, createdAt])
+  @@index([providerId, status])
+  @@index([bookingId])
+  @@map("job_delegations")
 }

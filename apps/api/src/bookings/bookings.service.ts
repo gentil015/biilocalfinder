@@ -73,7 +73,21 @@ export class BookingsService {
     const contact = bookingAllowsContact(booking.status)
       ? await this.contactForBooking(booking, role)
       : null;
-    return { ...booking, viewerRole: role, contact };
+    // The client should know who will come. Only the name: the share the agency
+    // pays is between the agency and the provider.
+    const passed = await this.prisma.jobDelegation.findFirst({
+      where: { bookingId: id, status: 'ACCEPTED' },
+      select: { provider: { select: { id: true, businessName: true, verificationStatus: true } } },
+    });
+    // The provider's own planning is not the client's business.
+    const { branchId, expectedMinutes, clientPaidAt, ...shared } = booking;
+    return {
+      ...shared,
+      ...(role === 'PROVIDER' ? { branchId, expectedMinutes, clientPaidAt } : {}),
+      viewerRole: role,
+      contact,
+      doneBy: passed?.provider ?? null,
+    };
   }
 
   async reschedule(id: string, userId: string, dto: RescheduleBookingDto) {
@@ -136,7 +150,25 @@ export class BookingsService {
       eventKey: `booking:${id}:rescheduled:${scheduledAt.toISOString()}`,
       dedupeKey: `booking:${id}:rescheduled:${scheduledAt.toISOString()}`,
     });
+    await this.tellPassedOnProvider(id, 'A job moved to another time', `"${service}" is now on ${when}.`, scheduledAt.toISOString());
     return updated;
+  }
+
+  /** A job passed on by an agency: its provider hears about changes too. */
+  private async tellPassedOnProvider(bookingId: string, title: string, body: string, event: string) {
+    const open = await this.prisma.jobDelegation.findFirst({
+      where: { bookingId, status: { in: ['PENDING', 'ACCEPTED'] } },
+      select: { id: true, provider: { select: { userId: true, workspaceId: true } } },
+    });
+    if (!open) return;
+    await this.notifications.notify({
+      userId: open.provider.userId,
+      type: 'JOB_PASSED_ON_UPDATE',
+      title,
+      body,
+      data: { workspaceId: open.provider.workspaceId, view: 'agency-jobs' },
+      eventKey: `delegation:${open.id}:${event}`,
+    });
   }
 
   async updateStatus(id: string, userId: string, dto: UpdateBookingStatusDto) {
@@ -229,6 +261,14 @@ export class BookingsService {
         quoteId: booking.quoteId,
         ...(booking.agreementId ? { agreementId: booking.agreementId } : {}),
         body: null,
+      });
+    }
+
+    if (dto.status === 'CANCELLED') {
+      await this.tellPassedOnProvider(id, 'A job was cancelled', `You no longer need to do "${serviceName}".`, 'booking-cancelled');
+      await this.prisma.jobDelegation.updateMany({
+        where: { bookingId: id, status: { in: ['PENDING', 'ACCEPTED'] } },
+        data: { status: 'CANCELLED' },
       });
     }
 

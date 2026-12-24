@@ -30,6 +30,11 @@ public price list for plumbers or electricians. The steps between provider types
 larger providers share the cost between more people. Watch how many providers move from Free to
 Standard in the first two or three months, then adjust.
 
+## What each plan allows
+
+See [BUSINESS_TOOLS.md](BUSINESS_TOOLS.md). Prices and what each plan allows are both edited in
+Admin → Plans and prices.
+
 ## How a change behaves
 
 - A new price applies to the next payment. Time already paid for does not change.

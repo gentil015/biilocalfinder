@@ -1,8 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AvailabilityService } from '../availability/availability.service';
 import { ProviderContextService } from './provider-context.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { UpdateProviderProfileDto } from './dto/update-provider-profile.dto';
 import { SetLocationDto } from './dto/set-location.dto';
 import { AddServiceAreaDto } from './dto/add-service-area.dto';
@@ -68,6 +69,7 @@ export class ProvidersService {
     private availability: AvailabilityService,
     private interactions: InteractionService,
     private providerContext: ProviderContextService,
+    @Optional() private subscriptions?: SubscriptionsService,
   ) {}
 
   async getByUserId(userId: string) {
@@ -620,6 +622,10 @@ export class ProvidersService {
     if (!dto.name && !dto.email && !dto.phone) {
       throw new BadRequestException('Provide at least a name, email, or phone number for this team member');
     }
+    if (provider.providerType === 'AGENCY' && this.subscriptions) {
+      const used = await this.prisma.providerTeamMember.count({ where: { providerId: provider.id, declinedAt: null } });
+      await this.subscriptions.assertWithinLimit(provider.id, 'max_managed_providers', used);
+    }
     return this.prisma.providerTeamMember.create({
       data: { providerId: provider.id, ...dto },
     });
@@ -629,6 +635,9 @@ export class ProvidersService {
     const provider = await this.getOwnProviderRow(userId);
     const member = await this.prisma.providerTeamMember.findUnique({ where: { id: memberId } });
     if (!member || member.providerId !== provider.id) throw new NotFoundException('Team member not found');
+    if (member.linkedProviderId) {
+      throw new BadRequestException('Remove this provider on the Managed providers page, so open jobs are checked first');
+    }
     await this.prisma.providerTeamMember.delete({ where: { id: memberId } });
     return { success: true };
   }

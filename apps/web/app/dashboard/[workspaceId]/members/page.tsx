@@ -11,6 +11,8 @@ import {
   type WorkspaceMember,
   type WorkspaceMemberRole,
 } from '@/lib/api';
+import { businessApi, type Branch } from '@/lib/business-api';
+import { LimitLine, useBusinessRules } from '@/components/business/use-business';
 import { DataTable } from '@/components/ui/data-table';
 import { StatusBadge } from '@/components/status-badge';
 import { LoadingBlock, PageHeader, Panel } from '@/components/ui/page';
@@ -29,7 +31,26 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const rules = useBusinessRules(workspaceId);
+  const [branches, setBranches] = useState<Branch[]>([]);
   const canManage = role === 'OWNER' || role === 'MANAGER';
+  const hasBranches = canManage && rules.data?.type === 'BUSINESS';
+  useEffect(() => {
+    if (hasBranches) businessApi.branches(workspaceId).then(setBranches).catch(() => setBranches([]));
+  }, [hasBranches, workspaceId]);
+
+  async function moveToBranch(membershipId: string, branchId: string) {
+    setBusyId(membershipId);
+    setError(null);
+    try {
+      await businessApi.setMemberBranch(workspaceId, membershipId, branchId || null);
+      setMembers((prev) => prev!.map((m) => (m.id === membershipId ? { ...m, branchId: branchId || null } : m)));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not change the branch');
+    } finally {
+      setBusyId(null);
+    }
+  }
   const isOwner = role === 'OWNER';
 
   useEffect(() => {
@@ -72,6 +93,7 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
     ]);
     setMembers(memberList);
     setInvitations(invitationList);
+    void rules.reload();
   }
 
   async function invite(e: React.FormEvent) {
@@ -215,11 +237,12 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
                   <option value="MANAGER">{tr('Manager')}</option>
                 </select>
               </div>
-              <button type="submit" disabled={inviting} className="btn-primary">
+              <button type="submit" disabled={inviting || rules.full('max_team_members')} className="btn-primary">
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
                 {inviting ? tr('Inviting…') : tr('Send invite')}
               </button>
             </div>
+            <LimitLine workspaceId={workspaceId} rules={rules} feature="max_team_members" />
             <p className="hint">
               {tr('They’ll get an email with a secure link. If they don’t have an account yet, they can create one with this email address and the invite will still work.')}
             </p>
@@ -288,6 +311,20 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
                 </select>
               ),
           },
+          ...(branches.length > 0
+            ? [
+                {
+                  header: 'Branch',
+                  cell: (m: WorkspaceMember) =>
+                    m.status !== 'ACTIVE' ? null : (
+                      <select value={m.branchId ?? ''} disabled={busyId === m.id} onChange={(e) => void moveToBranch(m.id, e.target.value)} aria-label={`${tr('Branch')}: ${m.user.firstName} ${m.user.lastName}`} className="!w-auto">
+                        <option value="">{tr('No branch')}</option>
+                        {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+                      </select>
+                    ),
+                },
+              ]
+            : []),
           { header: 'Status', cell: (m) => <StatusBadge status={m.status} /> },
           {
             header: 'Actions',

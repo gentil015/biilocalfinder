@@ -182,8 +182,6 @@ export class ServiceOfferingsService {
             },
             adminBadge: { select: { status: true, grantedAt: true } },
             location: true,
-            availabilityWindows: true,
-            availabilityOverrides: { where: { date: { gte: new Date() } }, orderBy: { date: 'asc' }, take: 14 },
           },
         },
       },

@@ -230,7 +230,7 @@ export class ProviderFraudDetectionService {
               trigger,
               screenedAt: now.toISOString(),
               signals: result.signals,
-            } as Prisma.InputJsonValue,
+            } as unknown as Prisma.InputJsonValue,
           },
         });
       }),

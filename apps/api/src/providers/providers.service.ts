@@ -31,21 +31,21 @@ const PUBLIC_PROVIDER_INCLUDE = {
     include: {
       service: { include: { category: true } },
       attributeValues: { include: { categoryAttribute: true } },
-      images: { orderBy: { position: 'asc' as const }, take: 1 },
+      images: { orderBy: { position: 'asc' }, take: 1 },
     },
   },
   serviceAreas: true,
   availabilities: true,
-  experiences: { orderBy: [{ position: 'asc' as const }, { startDate: 'desc' as const }] },
-  educations: { orderBy: [{ position: 'asc' as const }, { startDate: 'desc' as const }] },
+  experiences: { orderBy: [{ position: 'asc' }, { startDate: 'desc' }] },
+  educations: { orderBy: [{ position: 'asc' }, { startDate: 'desc' }] },
   portfolios: {
-    include: { images: { orderBy: { position: 'asc' as const } }, service: true },
-    orderBy: { createdAt: 'desc' as const },
+    include: { images: { orderBy: { position: 'asc' } }, service: true },
+    orderBy: { createdAt: 'desc' },
   },
   reviews: {
     where: { status: 'PUBLISHED', booking: { is: { status: 'COMPLETED' } } },
     take: 5,
-    orderBy: { createdAt: 'desc' as const },
+    orderBy: { createdAt: 'desc' },
     include: { client: { include: { user: { select: { firstName: true, avatarUrl: true } } } } },
   },
   // Admin badge status only — reason and administrator identity are internal.
@@ -58,7 +58,7 @@ const PUBLIC_PROVIDER_INCLUDE = {
       adminBadge: { select: { status: true, grantedAt: true } },
     },
   },
-} as const;
+} satisfies Prisma.ProviderInclude;
 
 @Injectable()
 export class ProvidersService {

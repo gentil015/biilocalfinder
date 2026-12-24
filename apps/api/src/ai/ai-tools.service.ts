@@ -24,12 +24,12 @@ Language: ${body.language || 'en'}`;
   }
 
   async profileTips(userId: string) {
-    const provider = await this.prisma.provider.findFirst({ where: { userId }, include: { services: true, portfolioItems: true, locations: true, availability: true } });
+    const provider = await this.prisma.provider.findFirst({ where: { userId }, include: { services: true, portfolios: true, serviceAreas: true, availabilities: true, user: { select: { avatarUrl: true } } } });
     if (!provider) throw new BadRequestException('Provider profile not found');
     const facts = {
-      businessName: provider.businessName, hasDescription: !!provider.description, hasBio: !!provider.bio, hasAvatar: !!provider.avatarUrl,
-      servicesCount: provider.services.length, portfolioCount: provider.portfolioItems.length, locationsCount: provider.locations.length,
-      hasAvailability: provider.availability.length > 0, yearsOfExperience: provider.yearsOfExperience, phone: !!provider.phone,
+      businessName: provider.businessName, hasDescription: !!provider.description, hasBio: !!provider.bio, hasAvatar: !!(provider.logoUrl || provider.user.avatarUrl),
+      servicesCount: provider.services.length, portfolioCount: provider.portfolios.length, locationsCount: (provider.locationId ? 1 : 0) + provider.serviceAreas.length,
+      hasAvailability: provider.availabilities.length > 0, yearsOfExperience: provider.yearsOfExperience, phone: !!provider.phone,
     };
     const prompt = `Given this provider profile facts, return JSON {"score":number,"tips":[{"title":string,"reason":string,"action":string,"priority":"high"|"medium"|"low"}]}. Use only facts. Facts: ${JSON.stringify(facts)}`;
     const out = await this.ai.generate({ task:'provider_profile_tips', feature:'provider_profile_tips', userId, messages:[{role:'system',content:'You are a marketplace profile coach. Be specific and factual. No invented data.'},{role:'user',content:prompt}], responseFormat:'json', temperature:0.2 });

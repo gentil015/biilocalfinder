@@ -515,19 +515,19 @@ export class NotificationsService implements OnModuleInit {
   }
 
   async getDeliveryAnalytics(userId?: string) {
-    const [byStatus, byChannel, recent] = await this.prisma.$transaction([
+    const [byStatus, byChannel, recent] = await Promise.all([
       this.prisma.notificationDelivery.groupBy({
         by: ['status'],
-        where: userId ? { userId } : undefined,
+        where: { userId },
         _count: { _all: true },
       }),
       this.prisma.notificationDelivery.groupBy({
         by: ['channel'],
-        where: userId ? { userId } : undefined,
+        where: { userId },
         _count: { _all: true },
       }),
       this.prisma.notificationDelivery.findMany({
-        where: userId ? { userId } : undefined,
+        where: { userId },
         orderBy: { createdAt: 'desc' },
         take: 50,
       }),
@@ -617,13 +617,15 @@ export class NotificationsService implements OnModuleInit {
       'VERIFICATION_PENDING_REMINDER',
     ] as NotificationType[];
 
-    const [outboxCounts, deliveries24h, recentOutbox, upcomingBookings, expiringSubscriptions, pendingRequests, sent24h, failed24h, cancelled24h] = await Promise.all([
+    const [outboxCounts, reminderDeliveries, recentOutbox, upcomingBookings, expiringSubscriptions, pendingRequests, cancelled24h] = await Promise.all([
       this.prisma.notificationOutbox.groupBy({ by: ['status'], _count: { _all: true } }),
-      this.prisma.notificationDelivery.groupBy({
-        by: ['status', 'channel'],
-        where: { createdAt: { gte: since24h }, notification: { type: { in: reminderTypes } } },
-        _count: { _all: true },
-      }),
+      // Deliveries carry no type of their own; the outbox row with the same key does.
+      this.prisma.$queryRaw<{ status: string; channel: string; count: number }[]>`
+        SELECT d."status", d."channel", COUNT(*)::int AS "count"
+        FROM "notification_deliveries" d
+        JOIN "notification_outbox" o ON o."eventKey" = d."eventKey"
+        WHERE d."createdAt" >= ${since24h} AND o."type"::text = ANY(${reminderTypes as string[]})
+        GROUP BY d."status", d."channel"`,
       this.prisma.notificationOutbox.findMany({
         where: { type: { in: reminderTypes } },
         orderBy: { createdAt: 'desc' },
@@ -632,17 +634,18 @@ export class NotificationsService implements OnModuleInit {
       this.prisma.booking.count({ where: { status: 'CONFIRMED', scheduledAt: { gt: now } } }),
       this.prisma.providerSubscription.count({ where: { status: 'ACTIVE', endDate: { gt: now, lte: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) } } }),
       this.prisma.serviceRequest.count({ where: { status: 'OPEN', createdAt: { lte: new Date(now.getTime() - 24 * 60 * 60 * 1000) }, pendingReminderSentAt: null } }),
-      this.prisma.notificationDelivery.count({ where: { createdAt: { gte: since24h }, status: { in: ['SENT', 'ACCEPTED', 'DELIVERED'] }, notification: { type: { in: reminderTypes } } } }),
-      this.prisma.notificationDelivery.count({ where: { createdAt: { gte: since24h }, status: 'FAILED', notification: { type: { in: reminderTypes } } } }),
       this.prisma.notificationOutbox.count({ where: { createdAt: { gte: since24h }, status: 'CANCELLED', type: { in: reminderTypes } } }),
     ]);
+
+    const total = (statuses: string[]) =>
+      reminderDeliveries.filter((row) => statuses.includes(row.status)).reduce((sum, row) => sum + row.count, 0);
 
     return {
       generatedAt: now.toISOString(),
       windows: { upcomingBookings, expiringSubscriptionsWithin7Days: expiringSubscriptions, pendingRequestsOver24h: pendingRequests },
       outboxCounts: Object.fromEntries(outboxCounts.map((r) => [r.status, r._count._all])),
-      deliveries24h,
-      summary24h: { sent: sent24h, failed: failed24h, cancelled: cancelled24h },
+      deliveries24h: reminderDeliveries.map(({ status, channel, count }) => ({ status, channel, _count: { _all: count } })),
+      summary24h: { sent: total(['SENT', 'ACCEPTED', 'DELIVERED']), failed: total(['FAILED']), cancelled: cancelled24h },
       recentOutbox,
     };
   }

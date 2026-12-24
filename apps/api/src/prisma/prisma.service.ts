@@ -1,5 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-const { PrismaClient } = require('@prisma/client');
+// `require` is needed at runtime; the cast keeps every query type-checked, so a
+// misspelt relation fails the build instead of returning a 500.
+const { PrismaClient } = require('@prisma/client') as typeof import('@prisma/client');
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {

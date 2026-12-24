@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useId, useState } from 'react';
-import { AlertCircle, Paperclip, Plus, X } from 'lucide-react';
+import { ChevronDown, AlertCircle, Paperclip, Plus, X } from 'lucide-react';
 import { ApiError, quotesApi } from '@/lib/api';
 import { FieldLabel } from '@/components/ui/field-label';
 
@@ -80,8 +80,10 @@ function ListEditor({
   );
 }
 
-export function SendQuoteForm({ requestId, currency, onSent }: { requestId: string; currency?: string | null; onSent: () => void }) {
+export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }: { requestId: string; currency?: string | null; onSent: () => void }) {
   const { t, translateMessage: tr } = useI18n();
+  // The API records RWF when none is given, so always show which currency it is.
+  const currency = offeringCurrency || 'RWF';
   const [price, setPrice] = useState('');
   const [estimatedDuration, setEstimatedDuration] = useState('');
   const [proposedDate, setProposedDate] = useState('');
@@ -148,12 +150,10 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
   return (
     <form onSubmit={submit} className="surface-card space-y-5 p-5 sm:p-6">
       <div>
-        <p className="eyebrow-muted">{tr('Quote')}</p>
-        <h3 className="card-title mt-1">{tr('Send a quote')}</h3>
-        <p className="hint">{tr('Dates are optional — leave them blank if you want the client to decide.')}</p>
+        <h2 className="card-title">{tr('Send my price')}</h2>
+        <p className="hint">{tr('The client compares offers and picks one. They pay you directly.')}</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="field">
           <FieldLabel
             htmlFor={priceId}
@@ -161,28 +161,37 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
             required
           />
           <div className="relative">
-            {currency && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold uppercase tracking-wide text-ink-400"
-              >
-                {currency}
-              </span>
-            )}
             <input
               id={priceId}
               required
               type="number"
-              min={0}
+              min={1}
               inputMode="decimal"
               placeholder="0"
-              className={`tabular font-bold ${currency ? 'pl-14' : 'pl-3'}`}
+              className="tabular font-bold"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
             />
           </div>
         </div>
 
+      <div className="field">
+        <FieldLabel htmlFor={descriptionId} label={tr('Message to the client')} optional />
+        <textarea
+          id={descriptionId}
+          rows={3}
+          placeholder={tr('Anything the client should know before accepting')}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
+
+      <details className="group rounded-xl border border-ink-200">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-ink-800">
+          {tr('Add more details (optional)')}
+          <ChevronDown className="h-4 w-4 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="space-y-5 border-t border-ink-200 p-4">
         <div className="field">
           <FieldLabel htmlFor={durationId} label={tr('Estimated duration')} optional />
           <input
@@ -192,8 +201,6 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
             onChange={(e) => setEstimatedDuration(e.target.value)}
           />
         </div>
-      </div>
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="field">
           <FieldLabel htmlFor={proposedDateId} label={tr('Proposed date')} optional />
@@ -205,20 +212,9 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
           />
         </div>
         <div className="field">
-          <FieldLabel htmlFor={expiresAtId} label={tr('Quote expires')} optional />
+          <FieldLabel htmlFor={expiresAtId} label={tr('Offer valid until')} optional />
           <input id={expiresAtId} type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
         </div>
-      </div>
-
-      <div className="field">
-        <FieldLabel htmlFor={descriptionId} label={tr('Notes for the client')} optional />
-        <textarea
-          id={descriptionId}
-          rows={2}
-          placeholder={tr('Anything the client should know before accepting')}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
       </div>
 
       <div className="field">
@@ -230,8 +226,6 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
           onChange={(e) => setMaterials(e.target.value)}
         />
       </div>
-
-      <div className="section-divider" />
 
       <ListEditor
         label={tr("What's included")}
@@ -290,6 +284,8 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
           </ul>
         )}
       </div>
+        </div>
+      </details>
 
       {error && (
         <div className="alert alert-error" role="alert">
@@ -298,10 +294,8 @@ export function SendQuoteForm({ requestId, currency, onSent }: { requestId: stri
         </div>
       )}
 
-      <div className="section-divider" />
-
       <button disabled={busy || uploading} aria-busy={busy} className="btn-primary btn-lg w-full">
-        {busy ? tr('Sending…') : tr('Send a quote')}
+        {busy ? tr('Sending…') : tr('Send my price')}
       </button>
     </form>
   );

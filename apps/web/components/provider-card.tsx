@@ -22,7 +22,7 @@ import { formatBusinessName, formatInitials } from '@/lib/format';
  * toggle can sit above the hit area as a real sibling button.
  */
 export function ProviderCard({ provider, compare }: { provider: ProviderSearchItem; compare?: CompareSelection }) {
-  const { t, formats, displayCurrency } = useI18n();
+  const { t, translateMessage: tr, displayCurrency } = useI18n();
   const { formatMoney } = useCurrency();
   const selected = compare?.isSelected(provider.id) ?? false;
   const displayName = formatBusinessName(provider.businessName);
@@ -60,14 +60,20 @@ export function ProviderCard({ provider, compare }: { provider: ProviderSearchIt
             />
           </div>
 
+          {!!provider.serviceNames?.length && (
+            <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-brand-700">
+              {provider.serviceNames.join(' · ')}
+            </p>
+          )}
+
           {/* Rating is the strongest single signal on the card, so it gets the
               heaviest type in the body. */}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm">
             <span className="rating-text flex items-center gap-1">
               <Star className="h-3.5 w-3.5 fill-rating-400 text-rating-400" aria-hidden="true" />
-              {provider.rating.toFixed(1)}
+              {provider.reviewCount > 0 ? provider.rating.toFixed(1) : tr('New')}
             </span>
-            <span className="text-ink-400">({provider.reviewCount})</span>
+            {provider.reviewCount > 0 && <span className="text-ink-400">({provider.reviewCount})</span>}
             {!!provider.verifiedReviewCount && provider.verifiedReviewCount > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-success-50 px-1.5 py-px text-2xs font-bold text-success-700">
                 <MessageSquareQuote className="h-3 w-3" aria-hidden="true" />

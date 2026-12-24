@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, BellRing, MessageSquare, Mail, MessageCircle, Smartphone } from 'lucide-react';
+import { ChevronDown, AlertCircle, BellRing, MessageSquare, Mail, MessageCircle, Smartphone } from 'lucide-react';
 import { notificationsApi, ApiError } from '@/lib/api';
 import { PushSubscribeButton } from '@/components/push-subscribe-button';
 import { useI18n } from '@/components/locale-provider';
@@ -137,7 +137,6 @@ export default function NotificationSettingsPage() {
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow={t('common.settings')}
         title={t('notifications.title')}
         description={t('notifications.description')}
       />
@@ -164,7 +163,6 @@ export default function NotificationSettingsPage() {
         className="mb-6"
       >
         <PushSubscribeButton />
-        <p className="hint">{t('notifications.smsUnavailable')}</p>
       </Panel>
 
       <Panel
@@ -176,7 +174,13 @@ export default function NotificationSettingsPage() {
           <ChannelSwitch
             checked={!!settings?.quietHoursEnabled}
             label={t('notifications.quietHours')}
-            onClick={() => void saveSettings({ quietHoursEnabled: !settings?.quietHoursEnabled })}
+            onClick={() =>
+              void saveSettings({
+                quietHoursEnabled: !settings?.quietHoursEnabled,
+                // Night-time means night where this person's device is.
+                notificationTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              })
+            }
             disabled={savingSettings}
           />
           <input
@@ -195,13 +199,6 @@ export default function NotificationSettingsPage() {
             disabled={!settings?.quietHoursEnabled || savingSettings}
             className="h-10 rounded-xl border border-ink-200 bg-surface px-3 text-sm"
           />
-          <input
-            aria-label={t('notifications.timezone')}
-            value={settings?.notificationTimezone ?? 'Africa/Kigali'}
-            onChange={(event) => void saveSettings({ notificationTimezone: event.target.value })}
-            disabled={savingSettings}
-            className="h-10 w-full rounded-xl border border-ink-200 bg-surface px-3 text-sm sm:w-56"
-          />
         </div>
       </Panel>
 
@@ -210,82 +207,44 @@ export default function NotificationSettingsPage() {
         description={t('notifications.deliveryChannelsDescription')}
         bodyClassName="p-0"
       >
-        {/* Phones get one card per category with labelled switches. The matrix
-            used on larger screens needs 384px, so it would force a horizontal
-            scroll on every phone. */}
-        <div className="sm:hidden">
-          {prefs.map((p) => (
-            <div key={p.category} className="border-b border-ink-100 px-4 py-4 last:border-0">
-              <p className="text-sm font-semibold text-ink-900">{p.label}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{p.description}</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {CHANNELS.map(({ key, label, icon: Icon }) => (
-                  <div
-                    key={key}
-                    className="flex flex-col items-center gap-1 rounded-xl border border-ink-100 bg-ink-50/50 px-2 py-2.5"
-                  >
-                    <span className="flex items-center gap-1 text-2xs font-bold uppercase tracking-wide text-ink-500">
-                      <Icon className="h-3 w-3" aria-hidden="true" />
-                      {label}
+        <ul className="divide-y divide-ink-100">
+          {prefs.map((p) => {
+            const channels = CHANNELS.filter(
+              ({ key }) => (key !== 'sms' || p.smsAvailable) && (key !== 'whatsapp' || p.whatsappAvailable),
+            );
+            const active = channels.filter(({ key }) => p[key]).map(({ label }) => tr(label));
+            return (
+              <li key={p.category}>
+                <details className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold text-ink-900">{tr(p.label)}</span>
+                      <span className="block truncate text-sm text-ink-500">{active.join(', ') || tr('Off')}</span>
                     </span>
-                    <ChannelSwitch
-                      checked={!!p[key]}
-                      label={`${label} for ${p.label}`}
-                      onClick={() => toggle(p.category, key)}
-                      disabled={channelDisabled(p, key)}
-                    />
+                    <ChevronDown className="h-4 w-4 shrink-0 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="px-5 pb-4">
+                    <p className="text-sm text-ink-600">{tr(p.description)}</p>
+                    <ul className="mt-2">
+                      {channels.map(({ key, label, icon: Icon }) => (
+                        <li key={key} className="flex min-h-12 items-center gap-3">
+                          <Icon className="h-4 w-4 text-ink-400" aria-hidden="true" />
+                          <span className="flex-1 text-sm font-medium text-ink-900">{tr(label)}</span>
+                          <ChannelSwitch
+                            checked={!!p[key]}
+                            label={`${tr(label)}: ${tr(p.label)}`}
+                            onClick={() => toggle(p.category, key)}
+                            disabled={channelDisabled(p, key)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden table-wrap sm:block">
-            <div className="min-w-[34rem]">
-
-            <div className="grid grid-cols-[minmax(0,1fr)_repeat(5,4.5rem)] items-center gap-2 border-b border-ink-200 bg-ink-50/60 px-5 py-3">
-              <span className="text-2xs font-bold uppercase tracking-wider text-ink-500">
-                {t('notifications.updateType')}
-              </span>
-              {CHANNELS.map((c) => (
-                <span
-                  key={c.key}
-                  className="flex items-center justify-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-ink-500"
-                >
-                  <c.icon className="h-3 w-3" aria-hidden="true" />
-                  {c.label}
-                </span>
-              ))}
-            </div>
-            {prefs.map((p) => (
-              <div
-                key={p.category}
-                className="grid grid-cols-[minmax(0,1fr)_repeat(5,4.5rem)] items-center gap-2 border-b border-ink-100 px-5 py-4 last:border-0"
-              >
-                <div className="min-w-0">
-                  {/* Category labels and descriptions are English-only: they
-                      come from CATEGORY_LABELS in
-                      apps/api/src/notifications/notification-categories.ts, so
-                      translating them here would need the API to carry both
-                      catalogs. Noted rather than half-done. */}
-                  <p className="text-sm font-semibold text-ink-900">{p.label}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{p.description}</p>
-                </div>
-                {CHANNELS.map(({ key, label }) => (
-                  <div key={key} className="flex justify-center">
-                    <ChannelSwitch
-                      checked={!!p[key]}
-                      label={`${label} for ${p.label}`}
-                      onClick={() => toggle(p.category, key)}
-                      disabled={channelDisabled(p, key)}
-                    />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
       </Panel>
     </main>
   );

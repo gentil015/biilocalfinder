@@ -6,7 +6,6 @@ import {
   ArrowUp,
   Bookmark,
   CalendarDays,
-  ChevronDown,
   ChevronRight,
   FileText,
   Flag,
@@ -31,7 +30,7 @@ import {
   type CustomerAssistActionKind,
   type CustomerAssistResult,
 } from '@/lib/api';
-import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { useI18n } from '@/components/locale-provider';
 
 interface Turn {
   role: 'user' | 'assistant';
@@ -40,7 +39,6 @@ interface Turn {
 }
 
 const QUICK_STARTS = [
-  'Ni nde nakoresha mu gutunganya laptop yanjye?',
   'I need someone to clean my house tomorrow.',
   'Find a plumber in Kigali available today.',
   'How does BII Localfinder work?',
@@ -64,11 +62,11 @@ const ACTION_ICONS: Record<CustomerAssistActionKind, typeof Search> = {
 
 /** Fanned out on chat prompts to test routing. */
 const WELCOME =
-  "Bite? I'm BII Assistant. Ask me to find a service or provider, explain how BII Localfinder works, or — when you're signed in — help with your requests, quotes, bookings, offerings and availability. I can prepare things for you, and anything that changes your account asks you to confirm first. English, Kinyarwanda or Français.";
+  'Hello! Ask me to find a provider, explain how something works, or help with your requests and bookings. I always ask before changing anything.';
 
-export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: boolean }) {
+export function AssistantChat() {
   const router = useRouter();
-  const [open, setOpen] = useState(defaultOpen);
+  const { locale, translateMessage: tr } = useI18n();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,7 +78,6 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   const abortRef = useRef<AbortController | null>(null);
   const streamedRef = useRef('');
   const scrollRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useDialogA11y<HTMLElement>(open, () => setOpen(false));
 
   const scrollToBottom = useCallback(() => {
     const el = scrollRef.current;
@@ -88,8 +85,8 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   }, []);
 
   useEffect(() => {
-    if (open) scrollToBottom();
-  }, [open, turns, busy, streamingText, scrollToBottom]);
+    scrollToBottom();
+  }, [turns, busy, streamingText, scrollToBottom]);
 
   // Leaving the widget cancels an in-flight provider call instead of paying
   // for a response nobody will read.
@@ -162,10 +159,9 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   async function translateTurn(index: number) {
     const turn = turns[index];
     if (!turn || turn.role !== 'assistant' || busy) return;
-    const target = (navigator.language || 'en').slice(0,2);
     setBusy(true);
     try {
-      const res = await (await import('@/lib/api')).aiApi.translate({ text: turn.text, targetLanguage: ['en','rw','fr','sw','es'].includes(target) ? target : 'en' });
+      const res = await aiApi.translate({ text: turn.text, targetLanguage: locale });
       const translated = res?.translatedText || res?.raw;
       if (translated) setTurns(prev => prev.map((t,i)=> i===index ? { ...t, text: translated } : t));
     } catch (e:any) {
@@ -236,61 +232,10 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
   }
 
   return (
-    <>
-      {!open && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={false}
-          aria-label="Ask BII Assistant"
-          className="group fixed bottom-24 right-4 z-50 inline-flex items-center gap-2 rounded-full bg-brand-gradient p-3 pl-4 font-semibold text-white shadow-lg shadow-brand-900/25 transition hover:shadow-brand-900/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 sm:bottom-6 md:right-6"
-        >
-          <Sparkles className="h-5 w-5" aria-hidden="true" />
-          <span className="hidden text-sm sm:inline">Ask BII Assistant</span>
-          <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-home-mint ring-2 ring-white" aria-hidden="true" />
-        </button>
-      )}
-
-      {open && (
-        <button
-          type="button"
-          aria-label="Hide BII Assistant"
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[55] cursor-default bg-home-night/45 backdrop-blur-sm animate-fade-in sm:hidden"
-        />
-      )}
-
-      {open && (
-        <section
-          ref={dialogRef}
-          tabIndex={-1}
-          role="dialog"
-          aria-modal="true"
-          aria-label="BII Assistant"
-          className="fixed inset-x-0 bottom-0 z-[60] flex h-[min(660px,92dvh)] max-h-[92dvh] flex-col overflow-hidden border-t border-ink-200 bg-surface shadow-2xl shadow-ink-950/20 animate-slide-up-sheet outline-none sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:w-[400px] sm:rounded-2xl sm:border"
-        >
-          {/* Header */}
-          <header className="relative flex items-center gap-3 bg-brand-gradient px-4 py-3.5 text-white">
-            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-success-400 ring-2 ring-white" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-bold tracking-tight">BII Assistant</p>
-              <p className="truncate text-xs text-white/80">
-                Guide &amp; tasks · English, Kinyarwanda &amp; Français
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close assistant"
-              className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/85 transition hover:bg-white/15 hover:text-white"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </header>
-
+    <section
+      aria-label={tr('Help')}
+      className="surface-card flex h-[calc(100dvh-15rem)] min-h-[24rem] flex-col overflow-hidden"
+    >
           {/* Messages */}
           <div
             ref={scrollRef}
@@ -298,21 +243,19 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
           >
             {turns.length === 0 && (
               <>
-                <AssistantBubble text={WELCOME} avatar={<Sparkles className="h-4 w-4" aria-hidden="true" />} />
+                <AssistantBubble text={tr(WELCOME)} avatar={<Sparkles className="h-4 w-4" aria-hidden="true" />} />
                 <p className="px-1 text-2xs leading-relaxed text-ink-400">
-                  AI processing: your message is sent to a third-party AI provider. When you are signed in,
-                  a summary of your own requests, quotes, bookings, offerings and availability is included
-                  so I can help with your account. Do not include ID numbers, passwords, or payment details.
+                  {tr('Your messages are processed by an outside AI service, with a summary of your account when you are signed in. Do not share passwords, ID numbers or payment details.')}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {QUICK_STARTS.map((q) => (
                     <button
                       key={q}
                       type="button"
-                      onClick={() => send(q)}
+                      onClick={() => send(tr(q))}
                       className="rounded-full border border-brand-200 bg-brand-50/70 px-3.5 py-2 text-left text-xs font-semibold text-brand-800 transition hover:border-brand-300 hover:bg-brand-50"
                     >
-                      {q}
+                      {tr(q)}
                     </button>
                   ))}
                 </div>
@@ -329,6 +272,8 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
                   result={turn.result}
                   onGo={go}
                   onRun={runAction}
+                  onTranslate={() => void translateTurn(i)}
+                  translateLabel={tr('Translate')}
                   busy={busy}
                 />
               ),
@@ -349,7 +294,7 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
 
             {error && (
               <p className="text-xs text-danger-600" role="alert">
-                Couldn’t reach the assistant. Check your connection and try again.
+                {tr('We could not get an answer. Check your connection and try again.')}
               </p>
             )}
           </div>
@@ -365,19 +310,10 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask in English or Kinyarwanda…"
-              aria-label="Message BII Assistant"
+              placeholder={tr('Type your question…')}
+              aria-label={tr('Type your question…')}
               className="min-w-0 flex-1 rounded-xl border border-ink-200 bg-ink-50/50 px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:bg-surface"
             />
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Hide BII Assistant"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-ink-200 px-3 text-xs font-bold text-ink-600 transition hover:bg-ink-50 hover:text-ink-900 sm:hidden"
-            >
-              <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              Hide
-            </button>
             {busy ? (
               <button
                 type="button"
@@ -398,9 +334,7 @@ export function CustomerAssistWidget({ defaultOpen = false }: { defaultOpen?: bo
               </button>
             )}
           </form>
-        </section>
-      )}
-    </>
+    </section>
   );
 }
 
@@ -446,12 +380,16 @@ function AssistantTurn({
   result,
   onGo,
   onRun,
+  onTranslate,
+  translateLabel,
   busy,
 }: {
   text: string;
   result?: CustomerAssistResult;
   onGo: (href: string) => void;
   onRun: (action: CustomerAssistAction) => void;
+  onTranslate: () => void;
+  translateLabel: string;
   busy: boolean;
 }) {
   const services = result?.suggestions.services ?? [];
@@ -465,22 +403,12 @@ function AssistantTurn({
       <div className="pl-9">
         <button
           type="button"
-          onClick={() => {
-            const target = (navigator.language || 'en').slice(0, 2);
-            const lang = ['en', 'rw', 'fr', 'sw', 'es'].includes(target) ? target : 'en';
-            void aiApi.translate({ text, targetLanguage: lang }).then((res: any) => {
-              const tr = res?.translatedText || res?.raw;
-              if (tr) {
-                (window as any).__biiLastTranslation = tr;
-                navigator.clipboard?.writeText(tr).catch(() => {});
-                alert(tr);
-              }
-            }).catch(() => {});
-          }}
-          className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2 py-1 text-[10px] font-semibold text-ink-600 hover:bg-ink-50"
+          disabled={busy}
+          onClick={onTranslate}
+          className="inline-flex items-center gap-1 rounded-full border border-ink-200 bg-surface px-3 py-1.5 text-xs font-semibold text-ink-600 hover:bg-ink-50"
         >
           <Languages className="h-3 w-3" aria-hidden="true" />
-          Translate/copy reply
+          {translateLabel}
         </button>
       </div>
 

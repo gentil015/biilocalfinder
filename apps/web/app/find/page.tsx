@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -65,8 +65,10 @@ function buildIntro(provider: FindForMeProvider, result: FindForMeResult, latest
     .join(' ');
 }
 
-export default function FindForMePage() {
+function FindForMe() {
   const router = useRouter();
+  const handedOver = useSearchParams().get('q')?.trim() ?? '';
+  const startedFor = useRef<string | null>(null);
   const { user } = useAuth();
   const { locale, translateMessage: tr } = useI18n();
   const [message, setMessage] = useState('');
@@ -122,6 +124,15 @@ export default function FindForMePage() {
     }
   }
 
+  // A sentence typed in the home search box is searched straight away. The ref
+  // stops a repeated effect run from paying for a second AI call.
+  useEffect(() => {
+    if (!handedOver || startedFor.current === handedOver) return;
+    startedFor.current = handedOver;
+    void search(handedOver);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handedOver]);
+
   function useMyLocation() {
     if (!navigator.geolocation) {
       setLocationError(tr('Your browser does not support location.'));
@@ -166,18 +177,17 @@ export default function FindForMePage() {
     }
   }
 
-  const requestHref = result?.serviceId
-    ? `/requests/new?serviceId=${encodeURIComponent(result.serviceId)}${
-        result.serviceLabel ? `&title=${encodeURIComponent(result.serviceLabel)}` : ''
-      }`
-    : '/requests/new';
+  const latestRequest = turns.filter((turn) => turn.role === 'user').at(-1)?.text ?? '';
+  const requestParams = new URLSearchParams();
+  if (result?.serviceId) requestParams.set('serviceId', result.serviceId);
+  if (latestRequest) requestParams.set('description', latestRequest);
+  const requestHref = `/requests/new${requestParams.size ? `?${requestParams}` : ''}`;
 
   return (
     <main className="page-shell py-8 md:py-12">
       <div className="mx-auto max-w-4xl">
-        <p className="eyebrow-muted">BII Localfinder</p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink-950 sm:text-4xl">
-          {tr('Find for me')}
+        <h1 className="page-title">
+          {tr('Find someone for me')}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-600">
           {tr(
@@ -341,7 +351,7 @@ export default function FindForMePage() {
                           className="btn-secondary btn-sm"
                         >
                           <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          {tr('Message with AI introduction')}
+                          {tr('Message')}
                         </button>
                         <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm">
                           {tr('View profile')}
@@ -368,7 +378,7 @@ export default function FindForMePage() {
                           className="btn-secondary btn-sm"
                         >
                           <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          {tr('Message with AI introduction')}
+                          {tr('Message')}
                         </button>
                         <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm">
                           {tr('View profile')}
@@ -493,5 +503,13 @@ export default function FindForMePage() {
         </div>
       )}
     </main>
+  );
+}
+
+export default function FindForMePage() {
+  return (
+    <Suspense fallback={null}>
+      <FindForMe />
+    </Suspense>
   );
 }

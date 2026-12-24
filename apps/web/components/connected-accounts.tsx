@@ -13,6 +13,7 @@ import {
   Unlink,
 } from 'lucide-react';
 import { ApiError, authApi, type GoogleLinkStatus } from '@/lib/api';
+import { useI18n } from '@/components/locale-provider';
 import { useAuth } from '@/components/auth-provider';
 
 function GoogleGlyph({ className = 'h-5 w-5' }: { className?: string }) {
@@ -41,6 +42,7 @@ function GoogleGlyph({ className = 'h-5 w-5' }: { className?: string }) {
 export function ConnectedAccounts() {
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const { user, refresh } = useAuth();
+  const { translateMessage: tr } = useI18n();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
@@ -106,11 +108,8 @@ export function ConnectedAccounts() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-100 text-ink-600">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           </span>
-          <h2 className="card-title">Sign-in &amp; security</h2>
+          <h2 className="card-title">{tr('Signing in')}</h2>
         </div>
-        <span className="text-2xs font-bold uppercase tracking-[0.14em] text-ink-400">
-          How you sign in
-        </span>
       </div>
 
       <div className="divide-y divide-ink-100">
@@ -119,13 +118,13 @@ export function ConnectedAccounts() {
             <Mail className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink-900">Email &amp; password</p>
+            <p className="text-sm font-semibold text-ink-900">{tr('Email and password')}</p>
             <p className="mt-0.5 truncate text-xs text-ink-500">{user.email}</p>
           </div>
           {hasPassword ? (
-            <span className="badge badge-success">Password set</span>
+            <span className="badge badge-success">{tr('On')}</span>
           ) : (
-            <span className="badge badge-warning">No password</span>
+            <span className="badge badge-warning">{tr('No password')}</span>
           )}
         </div>
 
@@ -137,8 +136,8 @@ export function ConnectedAccounts() {
             <p className="text-sm font-semibold text-ink-900">Google</p>
             <p className="mt-0.5 truncate text-xs text-ink-500">
               {linked
-                ? `Connected${googleEmail ? ` as ${googleEmail}` : ''}`
-                : 'Not connected. Use your Google account to sign in faster.'}
+                ? googleEmail ?? tr('Connected')
+                : tr('Not connected')}
             </p>
           </div>
 
@@ -146,7 +145,7 @@ export function ConnectedAccounts() {
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-2xs font-bold uppercase tracking-[0.08em] text-success-700">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Connected
+                {tr('Connected')}
               </span>
               <button
                 type="button"
@@ -158,7 +157,7 @@ export function ConnectedAccounts() {
                 disabled={busy}
               >
                 <Unlink className="h-4 w-4" aria-hidden="true" />
-                Disconnect
+                {tr('Disconnect')}
               </button>
             </div>
           ) : clientId ? (
@@ -185,7 +184,7 @@ export function ConnectedAccounts() {
               </GoogleOAuthProvider>
             </div>
           ) : (
-            <span className="text-xs font-medium text-ink-400">Google is not configured</span>
+            <span className="text-xs font-medium text-ink-400">{tr('Not available')}</span>
           )}
         </div>
       </div>
@@ -206,19 +205,19 @@ export function ConnectedAccounts() {
             ) : (
               <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" aria-hidden="true" />
             )}
-            <span>{message.text}</span>
+            <span>{tr(message.text)}</span>
           </div>
         </div>
       )}
 
       {disconnectOpen && (
         <div className="mx-5 my-4 rounded-2xl border border-ink-200 bg-ink-25/70 p-4 sm:mx-6">
-          <p className="text-sm font-semibold text-ink-900">Disconnect Google?</p>
+          <p className="text-sm font-semibold text-ink-900">{tr('Disconnect Google?')}</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-600">
-            You will still be able to sign in with your email and password.
+            {tr('You can still sign in with your email and password.')}{' '}
             {hasPassword
-              ? ' Confirm with your password to remove Google from this account.'
-              : ' Set a password first, otherwise you would have no way to sign in.'}
+              ? tr('Enter your password to confirm.')
+              : tr('Set a password first, or you could not sign in.')}
           </p>
 
           {hasPassword ? (
@@ -232,15 +231,15 @@ export function ConnectedAccounts() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Your account password"
+                placeholder={tr('Password')}
                 className="auth-input auth-input-with-toggle"
-                aria-label="Account password"
+                aria-label={tr('Password')}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-400 transition hover:text-ink-700"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={tr(showPassword ? 'Hide password' : 'Show password')}
               >
                 {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
               </button>
@@ -257,10 +256,10 @@ export function ConnectedAccounts() {
               {busy ? (
                 <>
                   <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Disconnecting…
+                  {tr('Saving…')}
                 </>
               ) : (
-                'Disconnect Google'
+                tr('Disconnect')
               )}
             </button>
             <button
@@ -272,19 +271,12 @@ export function ConnectedAccounts() {
                 setPassword('');
               }}
             >
-              Cancel
+              {tr('Cancel')}
             </button>
           </div>
         </div>
       )}
 
-      <p className="flex items-start gap-2 border-t border-ink-100 px-5 py-3.5 text-xs leading-relaxed text-ink-400 sm:px-6">
-        <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600/80" aria-hidden="true" />
-        <span>
-          Linking Google never changes your password. We only use it to verify that you own this
-          account when you choose &ldquo;Continue with Google&rdquo;.
-        </span>
-      </p>
     </section>
   );
 }

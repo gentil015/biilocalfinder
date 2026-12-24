@@ -1,3 +1,4 @@
+import { CORE_COPY } from './core-es';
 import type { LocaleCatalog } from './types';
 import { translateDynamic } from './dynamic';
 
@@ -1402,7 +1403,7 @@ const PROVIDER_COPY_ES: Record<string, string> = {
 
 const catalog: LocaleCatalog = {
   messages: ES,
-  copy: PROVIDER_COPY_ES,
+  copy: { ...PROVIDER_COPY_ES, ...CORE_COPY },
   translateDynamic: (message) => translateDynamic('es', message),
 };
 

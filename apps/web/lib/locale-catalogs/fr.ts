@@ -1,4 +1,5 @@
 import type { MessageKey } from '@/lib/locales';
+import { CORE_COPY } from './core-fr';
 import type { LocaleCatalog } from './types';
 
 const FR: Partial<Record<MessageKey, string>> = {
@@ -825,7 +826,7 @@ const PROVIDER_COPY_FR: Record<string, string> = {
 
 const catalog: LocaleCatalog = {
   messages: { ...FR, ...FR_EXTRA },
-  copy: PROVIDER_COPY_FR,
+  copy: { ...PROVIDER_COPY_FR, ...CORE_COPY },
 };
 
 export default catalog;

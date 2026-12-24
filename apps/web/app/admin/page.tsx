@@ -1,217 +1,83 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import {
-  ArrowRight,
-  BadgeCheck,
-  BarChart3,
-  ClipboardList,
-  CreditCard,
-  Flag,
-  FolderTree,
-  History,
-  Scale,
-  ShieldCheck,
-  ShieldAlert,
-  SlidersHorizontal,
-  UserCog,
-  Users,
-  Bot,
-  type LucideIcon,
-} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, ChevronRight, Flag, Scale, ShieldCheck, UserCog, type LucideIcon } from 'lucide-react';
 import { adminApi, type AdminDashboardStats } from '@/lib/api';
-import { PageHeader, Panel, StatCard, Skeleton, EmptyState } from '@/components/ui/page';
+import { LoadingBlock, PageHeader, StatCard } from '@/components/ui/page';
 
-const QUEUES: { href: string; label: string; description: string; icon: LucideIcon; stat?: keyof AdminDashboardStats }[] = [
-  {
-    href: '/admin/business',
-    label: 'Business performance',
-    description: 'Provider supply, booking demand, completed connections, complaints and retention.',
-    icon: BarChart3,
-  },
-  {
-    href: '/admin/audit-logs',
-    label: 'Audit logs',
-    description: 'Review administrative actions and changes made across the platform.',
-    icon: History,
-  },
-  {
-    href: '/admin/subscriptions',
-    label: 'Subscriptions',
-    description: 'Monitor provider plans, renewals, expirations and billing issues.',
-    icon: CreditCard,
-  },
-  {
-    href: '/admin/users',
-    label: 'User management',
-    description: 'Search accounts, review account status and manage access to the platform.',
-    icon: Users,
-  },
-  {
-    href: '/admin/provider-applications',
-    label: 'Provider applications',
-    description: 'Clients asking to trade here. Approving upgrades their existing account.',
-    icon: UserCog,
-    stat: 'pendingProviderApplications',
-  },
-  {
-    href: '/admin/verifications',
-    label: 'Verifications',
-    description: 'Review identity and business documents before a provider badge goes live.',
-    icon: ShieldCheck,
-  },
-  {
-    href: '/admin/verification-badges',
-    label: 'Verification badges',
-    description: 'Grant or revoke the independent admin badge for a user or provider.',
-    icon: BadgeCheck,
-  },
-  {
-    href: '/admin/trust-safety',
-    label: 'Trust & safety',
-    description: 'Review risk signals, security events, fraud reports and administrator restrictions.',
-    icon: ShieldAlert,
-  },
-  {
-    href: '/admin/reports',
-    label: 'Reports',
-    description: 'Fraud, fake listings and impersonation reports raised by users.',
-    icon: Flag,
-    stat: 'openReports',
-  },
-  {
-    href: '/admin/disputes',
-    label: 'Disputes',
-    description: 'Booking and quote disputes between clients and providers.',
-    icon: Scale,
-    stat: 'openDisputes',
-  },
-  {
-    href: '/admin/categories',
-    label: 'Categories',
-    description: 'The service taxonomy every provider, search and filter depends on.',
-    icon: FolderTree,
-  },
-  {
-    href: '/admin/personalization',
-    label: 'Personalization',
-    description: 'Tune the ranking weights that decide which providers surface first.',
-    icon: SlidersHorizontal,
-  },
-  {
-    href: '/admin/ai',
-    label: 'AI management',
-    description: 'Control AI features, provider availability, usage and safety limits.',
-    icon: Bot,
-  },
+type CountKey = 'pendingVerifications' | 'pendingProviderApplications' | 'openReports' | 'openDisputes';
+
+const QUEUES: { key: CountKey; href: string; label: string; icon: LucideIcon }[] = [
+  { key: 'openDisputes', href: '/admin/disputes', label: 'Disputes to resolve', icon: Scale },
+  { key: 'openReports', href: '/admin/reports', label: 'Reports to check', icon: Flag },
+  { key: 'pendingVerifications', href: '/admin/verifications', label: 'Verification documents to check', icon: ShieldCheck },
+  { key: 'pendingProviderApplications', href: '/admin/provider-applications', label: 'Provider applications to decide', icon: UserCog },
 ];
 
 export default function AdminHomePage() {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
     adminApi
       .dashboard()
       .then(setStats)
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load the dashboard'));
   }, []);
+  useEffect(() => load(), [load]);
+
+  const waiting = QUEUES.filter((queue) => (stats?.[queue.key] ?? 0) > 0);
 
   return (
     <main className="page-workspace py-6 md:py-8">
-      <PageHeader
-        eyebrow="Admin"
-        title="Moderation console"
-        description="Everything that needs a human decision: verifications, reports, disputes and the catalogue they depend on."
-      />
+      <PageHeader title="Overview" description="What needs a decision, then how the marketplace is doing." />
 
       {error && (
         <div className="alert alert-error mb-6" role="alert">
-          <span>{error}</span>
+          <span className="flex-1">{error}</span>
+          <button type="button" className="btn-secondary btn-sm" onClick={load}>Try again</button>
         </div>
       )}
+      {!stats && !error && <LoadingBlock label="Loading…" />}
 
-      <section aria-label="Platform totals" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {stats ? (
-          <>
-            <StatCard
-              icon={Users}
-              label="Users"
-              value={String(stats.totalUsers)}
-              sub={`${stats.totalProviders} provider${stats.totalProviders === 1 ? '' : 's'}`}
-            />
-            <StatCard
-              icon={ShieldCheck}
-              label="Verified providers"
-              value={String(stats.verifiedProviders)}
-              sub={`of ${stats.totalProviders} total`}
-              tone={stats.verifiedProviders > 0 ? 'success' : 'neutral'}
-            />
-            <StatCard
-              icon={ClipboardList}
-              label="Open bookings"
-              value={String(stats.activeBookings)}
-              sub={`${stats.completedBookings} completed`}
-            />
-            <StatCard
-              icon={Flag}
-              label="Needs attention"
-              value={String(stats.openReports + stats.openDisputes)}
-              sub={`${stats.openReports} reports · ${stats.openDisputes} disputes`}
-              tone={stats.openReports + stats.openDisputes > 0 ? 'warning' : 'neutral'}
-            />
-          </>
-        ) : (
-          Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)
-        )}
-      </section>
-
-      <section aria-label="Moderation queues" className="mt-6">
-        <Panel title="Queues">
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {QUEUES.map(({ href, label, description, icon: Icon, stat }) => {
-              const count = stats && stat ? stats[stat] : null;
-              return (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    className="group flex items-start gap-3 rounded-xl border border-ink-200 p-4 transition hover:border-ink-300 hover:bg-ink-50"
-                  >
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+      {stats && (
+        <>
+          <h2 className="card-title mb-3">Needs your decision</h2>
+          {waiting.length === 0 ? (
+            <div className="flex items-center gap-3 rounded-2xl bg-home-mist p-5 text-sm text-ink-700">
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-success-600" aria-hidden="true" />
+              Nothing is waiting for you.
+            </div>
+          ) : (
+            <ul className="surface-card divide-y divide-ink-100">
+              {waiting.map(({ key, href, label, icon: Icon }) => (
+                <li key={key}>
+                  <Link href={href} className="flex items-center gap-3.5 p-4 transition hover:bg-ink-50">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning-50 text-warning-700">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-ink-900">{label}</span>
-                        {count != null && count > 0 && (
-                          <span className="rounded-full bg-warning-50 px-1.5 py-0.5 text-2xs font-bold text-warning-700">
-                            {count} open
-                          </span>
-                        )}
-                      </span>
-                      <span className="mt-0.5 block text-sm leading-relaxed text-ink-600">{description}</span>
-                    </span>
-                    <ArrowRight
-                      className="mt-1 h-4 w-4 shrink-0 text-ink-300 transition group-hover:translate-x-0.5 group-hover:text-ink-500"
-                      aria-hidden="true"
-                    />
+                    <span className="min-w-0 flex-1 text-sm font-bold text-ink-950">{label}</span>
+                    <span className="font-display text-lg font-bold tabular text-ink-950">{stats[key]}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
                   </Link>
                 </li>
-              );
-            })}
-          </ul>
-        </Panel>
-      </section>
+              ))}
+            </ul>
+          )}
 
-      {stats && stats.totalProviders === 0 && (
-        <div className="mt-6">
-          <EmptyState
-            icon={Users}
-            title="No providers yet"
-            body="The marketplace has nothing to moderate until providers sign up and publish a profile."
-          />
-        </div>
+          <div className="mb-3 mt-8 flex items-baseline justify-between gap-4">
+            <h2 className="card-title">Marketplace</h2>
+            <Link href="/admin/business" className="text-link text-sm font-semibold">All results</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label="Users" value={String(stats.totalUsers)} sub={`${stats.totalProviders} are providers`} />
+            <StatCard label="Verified providers" value={String(stats.verifiedProviders)} sub={`of ${stats.totalProviders}`} />
+            <StatCard label="New requests" value={String(stats.newServiceRequestsLast7Days)} sub="last 7 days" />
+            <StatCard label="Active bookings" value={String(stats.activeBookings)} sub={`${stats.completedBookings} completed`} />
+          </div>
+        </>
       )}
     </main>
   );

@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { AlertCircle, Camera, Star, X } from 'lucide-react';
+import { ChevronDown, AlertCircle, Camera, Star, X } from 'lucide-react';
+import { useI18n } from '@/components/locale-provider';
 import { reviewsApi, ApiError } from '@/lib/api';
 
 const DIMENSIONS: { key: 'qualityRating' | 'communicationRating' | 'professionalismRating' | 'valueRating'; label: string }[] = [
@@ -19,8 +20,9 @@ function StarPicker({ value, onChange, size = 'h-6 w-6' }: { value: number; onCh
           key={n}
           type="button"
           onClick={() => onChange(n)}
-          aria-label={`${n} star${n > 1 ? 's' : ''}`}
-          className="rounded p-0.5 transition hover:scale-110"
+          aria-label={`${n} / 5`}
+          aria-pressed={n === value}
+          className="rounded p-1"
         >
           <Star className={`${size} ${n <= value ? 'fill-rating-400 text-rating-400' : 'text-ink-200'}`} aria-hidden="true" />
         </button>
@@ -30,6 +32,7 @@ function StarPicker({ value, onChange, size = 'h-6 w-6' }: { value: number; onCh
 }
 
 export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSubmitted: () => void }) {
+  const { translateMessage: tr } = useI18n();
   const [rating, setRating] = useState(0);
   const [dims, setDims] = useState<Record<string, number>>({});
   const [comment, setComment] = useState('');
@@ -59,7 +62,7 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
 
   async function submit() {
     if (rating === 0) {
-      setError('Please choose an overall rating');
+      setError('Choose a number of stars first.');
       return;
     }
     setSubmitting(true);
@@ -81,61 +84,36 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
 
   return (
     <div className="surface-card p-5 sm:p-6">
-      <div className="mb-5">
-        <p className="eyebrow-muted">Your experience</p>
-        <h3 className="card-title mt-1">Leave a review</h3>
+      <h2 id="review-overall-label" className="card-title">{tr('How was the job?')}</h2>
+      <div role="group" aria-labelledby="review-overall-label" className="mt-3">
+        <StarPicker value={rating} onChange={setRating} size="h-9 w-9" />
       </div>
 
-      <div className="field-card mb-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p id="review-overall-label" className="label mb-0">
-              Overall rating
-            </p>
-            <p className="hint mt-0.5">How would you rate this job overall?</p>
-          </div>
-          <div role="group" aria-labelledby="review-overall-label" className="flex items-center gap-3">
-            <span className="sr-only">{rating > 0 ? `${rating} out of 5 stars selected` : 'No rating selected'}</span>
-            <StarPicker value={rating} onChange={setRating} />
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {DIMENSIONS.map((d) => (
-          <div key={d.key} className="rounded-xl border border-ink-200 bg-surface p-3 shadow-xs">
-            <p id={`review-dim-${d.key}`} className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold text-ink-700">
-              {d.label}
-              <span className="tabular text-ink-400">{dims[d.key] ? `${dims[d.key]}/5` : '—'}</span>
-            </p>
-            <div role="group" aria-labelledby={`review-dim-${d.key}`}>
-              <StarPicker
-                size="h-4 w-4"
-                value={dims[d.key] ?? 0}
-                onChange={(n) => setDims((prev) => ({ ...prev, [d.key]: n }))}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="field mb-5">
-        <label htmlFor={commentId} className="label">
-          Your review <span className="font-normal text-ink-400">(optional)</span>
-        </label>
+      <div className="field my-5">
+        <label htmlFor={commentId} className="label">{tr('What should other clients know? (optional)')}</label>
         <textarea
           id={commentId}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           maxLength={2000}
           rows={4}
-          placeholder="How did it go? What should the next client know?"
         />
-        <p className="hint">{comment.length} / 2000 characters</p>
       </div>
 
-      <div className="field mb-5">
-        <p className="label">Photos <span className="font-normal text-ink-400">(optional)</span></p>
+      <details className="group mb-5 rounded-xl border border-ink-200">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold text-ink-800">
+          {tr('Add photos and details (optional)')}
+          <ChevronDown className="h-4 w-4 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="space-y-4 border-t border-ink-200 p-4">
+          {DIMENSIONS.map((d) => (
+            <div key={d.key} role="group" aria-label={tr(d.label)} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium text-ink-800">{tr(d.label)}</span>
+              <StarPicker value={dims[d.key] ?? 0} onChange={(n) => setDims((prev) => ({ ...prev, [d.key]: n }))} />
+            </div>
+          ))}
+      <div className="field">
+        <p className="label">{tr('Photos')}</p>
         <div className="flex flex-wrap gap-2">
           {photos.map((p) => (
             <div key={p.storageKey} className="relative h-16 w-16 overflow-hidden rounded-lg bg-ink-100 ring-1 ring-inset ring-ink-200">
@@ -144,7 +122,7 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
               <button
                 type="button"
                 onClick={() => setPhotos((prev) => prev.filter((x) => x.storageKey !== p.storageKey))}
-                aria-label="Remove photo"
+                aria-label={tr('Remove')}
                 className="absolute right-0.5 top-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-home-night/70 text-white backdrop-blur transition hover:bg-home-night focus-visible:ring-white"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
@@ -164,7 +142,7 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
               ) : (
                 <Camera className="h-4 w-4" aria-hidden="true" />
               )}
-              <span className="text-2xs font-semibold">{uploading ? '…' : 'Add'}</span>
+              <span className="text-2xs font-semibold">{uploading ? '…' : tr('Add')}</span>
               <input
                 id={fileId}
                 type="file"
@@ -176,18 +154,21 @@ export function ReviewForm({ bookingId, onSubmitted }: { bookingId: string; onSu
             </label>
           )}
         </div>
-        <p className="hint">Up to 5 photos. JPEG, PNG or WebP.</p>
+        <p className="hint">{tr('Up to 5 photos. JPEG, PNG or WebP.')}</p>
       </div>
+
+        </div>
+      </details>
 
       {error && (
         <div className="alert alert-error mb-4" role="alert">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
+          <span>{tr(error)}</span>
         </div>
       )}
 
       <button onClick={submit} disabled={submitting || uploading} aria-busy={submitting} className="btn-primary btn-lg w-full">
-        {submitting ? 'Submitting…' : 'Submit review'}
+        {tr(submitting ? 'Sending…' : 'Send review')}
       </button>
     </div>
   );

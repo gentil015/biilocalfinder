@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus, ClipboardList, AlertCircle } from 'lucide-react';
 import { requestsApi, ApiError } from '@/lib/api';
+import { JobsTabs } from '@/components/jobs-tabs';
 import { requestJourney } from '@/components/request-journey';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
 import { formatServiceTitle } from '@/lib/format';
@@ -35,15 +36,15 @@ export default function MyRequestsPage() {
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow={t('requests.list.eyebrow')}
-        title={t('requests.list.title')}
-        description={t('requests.list.description')}
+        title={translateMessage('My jobs')}
         actions={
           <Link href="/requests/new" className="btn-primary">
             <Plus className="h-4 w-4" aria-hidden="true" /> {t('requests.list.new')}
           </Link>
         }
       />
+
+      <JobsTabs />
 
       {loading && <LoadingBlock label={t('requests.list.loading')} />}
 
@@ -92,7 +93,6 @@ export default function MyRequestsPage() {
                   >
                     {formatServiceTitle(r.title)}
                   </h3>
-                  <p className="wrap-anywhere mt-1 line-clamp-2 text-sm text-ink-500">{r.description}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-semibold text-brand-700">
                       {t(journey.headline, journey.headlineValues)}

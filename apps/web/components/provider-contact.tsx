@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Lock, Mail, Phone } from 'lucide-react';
 import { providersApi } from '@/lib/api';
+import { useI18n } from '@/components/locale-provider';
 import { useAuth } from '@/components/auth-provider';
 import { AtAGlanceRow } from '@/components/at-a-glance-row';
 
@@ -10,6 +11,7 @@ type ProviderContact = { phone: string | null; email: string | null };
 
 export function ProviderContactDetails({ providerId }: { providerId: string }) {
   const { user } = useAuth();
+  const { translateMessage: tr } = useI18n();
   const userId = user?.id;
   const [contact, setContact] = useState<ProviderContact | null>(null);
   const [checking, setChecking] = useState(true);
@@ -45,8 +47,8 @@ export function ProviderContactDetails({ providerId }: { providerId: string }) {
 
   if (!contact?.phone && !contact?.email) {
     return (
-      <AtAGlanceRow icon={Lock} label="Contact">
-        Message in-app — phone and email unlock after a booking is accepted.
+      <AtAGlanceRow icon={Lock} label={tr('Contact')}>
+        {tr('Send a message here first.')}
       </AtAGlanceRow>
     );
   }
@@ -54,7 +56,7 @@ export function ProviderContactDetails({ providerId }: { providerId: string }) {
   return (
     <>
       {contact.phone && (
-        <AtAGlanceRow icon={Phone} label="Phone">
+        <AtAGlanceRow icon={Phone} label={tr('Phone')}>
           <a
             href={`tel:${contact.phone}`}
             className="break-all text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-900"
@@ -64,7 +66,7 @@ export function ProviderContactDetails({ providerId }: { providerId: string }) {
         </AtAGlanceRow>
       )}
       {contact.email && (
-        <AtAGlanceRow icon={Mail} label="Email">
+        <AtAGlanceRow icon={Mail} label={tr('Email')}>
           <a
             href={`mailto:${contact.email}`}
             className="break-all text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-900"

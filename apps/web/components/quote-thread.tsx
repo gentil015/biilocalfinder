@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCurrency } from '@/lib/format';
 import { useI18n } from '@/components/locale-provider';
 import { useId, useState } from 'react';
 import { AlertCircle, Check, Clock, Minus, Paperclip, X } from 'lucide-react';
@@ -57,11 +58,10 @@ export function QuoteThread({
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink-200 p-5">
         <div className="min-w-0">
           <p className="eyebrow-muted">
-            {viewerRole === 'CLIENT' ? quote.provider?.businessName : tr('Your quote')}
+            {viewerRole === 'CLIENT' ? quote.provider?.businessName : tr('Your offer')}
           </p>
           <p className="mt-1.5 font-display text-3xl font-extrabold tabular tracking-tight text-ink-950">
-            {formats.number(Number(quote.price))}
-            <span className="ml-1.5 text-sm font-bold text-ink-400">{quote.currency}</span>
+            {formatCurrency(quote.price, quote.currency)}
           </p>
         </div>
         <StatusBadge status={quote.status} />
@@ -72,7 +72,7 @@ export function QuoteThread({
           <div className="alert alert-info mb-4">
             <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
-              {tr('Quote sent. The client can accept, decline, or propose a different price — you will be notified when they respond.')}
+              {tr('Offer sent. We will tell you when the client answers.')}
             </p>
           </div>
         )}
@@ -81,7 +81,7 @@ export function QuoteThread({
           <div className="alert alert-success mb-4">
             <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <p>
-              {tr('The client accepted this quote, so a booking has been created. Open your bookings to confirm it and arrange the date.')}
+              {tr('The client accepted your offer. Open the booking to confirm it.')}
             </p>
           </div>
         )}
@@ -89,7 +89,7 @@ export function QuoteThread({
         {viewerRole === 'PROVIDER' && quote.status === 'REJECTED' && (
           <div className="alert alert-error mb-4">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>{tr('The client declined this quote. No further action is needed on it.')}</p>
+            <p>{tr('The client chose not to take this offer.')}</p>
           </div>
         )}
 
@@ -235,9 +235,42 @@ export function QuoteThread({
               </div>
             )}
 
+            {/* Client-only: accept or reject outright. Accepting is the money
+                moment, so it gets the filled treatment and the wider target. */}
+            {viewerRole === 'CLIENT' && (
+              <div className="space-y-3">
+                <p className="text-xs leading-relaxed text-ink-500">
+                  {tr('Accepting books this provider at this price and closes the other offers. You pay the provider directly.')}
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    disabled={busy}
+                    onClick={() => run(() => quotesApi.reject(quote.id))}
+                    className="btn-secondary sm:flex-1"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" /> {tr('Decline')}
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () => {
+                        const booking = await quotesApi.accept(quote.id);
+                        onAccepted?.(booking);
+                      })
+                    }
+                    className="btn-primary sm:flex-[1.4]"
+                  >
+                    {tr('Accept offer')}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Counter-offer composer */}
-            <div>
-              <p className="label">{tr('Propose a different price')}</p>
+            <details>
+              <summary className="cursor-pointer py-2 text-sm font-semibold text-brand-700">
+                {tr('Suggest a different price')}
+              </summary>
               <div className="grid gap-2 sm:grid-cols-[160px_160px_1fr_auto]">
                 <div className="field">
                   <FieldLabel
@@ -290,41 +323,10 @@ export function QuoteThread({
                   }
                   className="btn-secondary shrink-0 self-end"
                 >
-                  {tr('Send counter')}
+                  {tr('Send new price')}
                 </button>
               </div>
-            </div>
-
-            {/* Client-only: accept or reject outright. Accepting is the money
-                moment, so it gets the filled treatment and the wider target. */}
-            {viewerRole === 'CLIENT' && (
-              <div className="space-y-3 border-t border-ink-100 pt-4">
-                <p className="text-xs leading-relaxed text-ink-500">
-                  {tr('Accepting creates a booking at this exact price and closes any other quotes on your request. The provider then confirms and schedules the job. Payment is handled directly with the provider — never through the platform.')}
-                </p>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button
-                    disabled={busy}
-                    onClick={() => run(() => quotesApi.reject(quote.id))}
-                    className="btn-secondary sm:flex-1"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" /> {tr('Reject')}
-                  </button>
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        const booking = await quotesApi.accept(quote.id);
-                        onAccepted?.(booking);
-                      })
-                    }
-                    className="btn-primary sm:flex-[1.4]"
-                  >
-                    {tr("Accept & book")}
-                  </button>
-                </div>
-              </div>
-            )}
+            </details>
           </div>
         )}
       </div>

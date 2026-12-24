@@ -1,197 +1,202 @@
 'use client';
 
-import { useI18n } from '@/components/locale-provider';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus, Trash2, Package, AlertCircle } from 'lucide-react';
-import { offeringsApi, ApiError } from '@/lib/api';
+import { AlertCircle, Package, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ApiError, offeringsApi, subscriptionsApi, getActiveWorkspaceId } from '@/lib/api';
+import { PriceFields, needsAmount, type PriceType } from '@/components/price-fields';
 import { OfferingPriceLabel } from '@/components/pricing';
-import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
-import { HelpHint } from '@/components/help-hint';
+import { useI18n } from '@/components/locale-provider';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
+import { EmptyState, LoadingBlock, PageHeader } from '@/components/ui/page';
 
-function OfferingPrice({ offering }: { offering: any }) {
-  return (
-    <span className="text-sm font-bold tabular text-ink-900">
-      <OfferingPriceLabel offering={offering} />
-    </span>
-  );
-}
-
-function OfferingAttributes({ offering }: { offering: any }) {
+export default function MyServicesPage() {
   const { translateMessage: tr } = useI18n();
-  if (!offering.attributeValues?.length) return null;
-  return (
-    <div className="mt-2 flex flex-wrap gap-1">
-      {offering.attributeValues.map((v: any) => {
-        const display =
-          v.booleanValue !== null
-            ? v.booleanValue
-              ? v.categoryAttribute.name
-              : null
-            : v.jsonValue?.length
-              ? v.jsonValue.join(', ')
-              : (v.textValue ?? v.numberValue);
-        if (display == null) return null;
-        return (
-          <span key={v.id} className="chip px-2 py-0.5 text-2xs font-medium">
-            {display}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-export default function MyOfferingsPage() {
-  const { translateMessage: tr } = useI18n();
-  const [offerings, setOfferings] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { confirm, dialog } = useConfirm();
+  const [offerings, setOfferings] = useState<any[] | null>(null);
+  const [usage, setUsage] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const [editing, setEditing] = useState<any | null>(null);
 
-  function load() {
-    setLoading(true);
+  const load = useCallback(() => {
     setError(null);
-    offeringsApi
-      .mine()
-      .then(setOfferings)
-      .catch(() => setError('Unable to load your services'))
-      .finally(() => setLoading(false));
-  }
+    offeringsApi.mine().then(setOfferings).catch(() => setError('Unable to load your services'));
+    // Plan usage is a helpful extra; the page works without it.
+    subscriptionsApi.usage().then(setUsage).catch(() => setUsage(null));
+  }, []);
+  useEffect(() => load(), [load]);
 
-  useEffect(load, [reloadKey]);
-
-  async function remove(id: string) {
+  async function remove(offering: any) {
+    const sure = await confirm({
+      title: tr('Remove this service?'),
+      body: `${offering.title || offering.service?.name}. ${tr('Clients will no longer find you for it. Jobs you already agreed are not affected.')}`,
+      confirmLabel: tr('Remove'),
+      destructive: true,
+    });
+    if (!sure) return;
     try {
-      await offeringsApi.remove(id);
+      await offeringsApi.remove(offering.id);
       load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not remove this service');
     }
   }
 
+  const limit = usage?.maxActiveServices ?? null;
+  const full = limit != null && usage.remainingServiceSlots === 0;
+  const workspaceId = getActiveWorkspaceId();
+  const billingHref = workspaceId ? `/dashboard/${workspaceId}/billing` : '/dashboard';
+
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow={tr("Services")}
-        title={tr("Your services")}
-        description={tr("The services clients can request and quote against. Pricing and details live here.")}
+        title={tr('Services & prices')}
+        description={tr('What clients can ask you for, and your prices.')}
         actions={
-          <>
-            <HelpHint text="A service offering is what appears when clients book/request you. Fill in price, details and attributes so clients know exactly what you offer." />
+          !full && (
             <Link href="/provider/offerings/new" className="btn-primary">
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {tr("Add service")}
+              {tr('Add a service')}
             </Link>
-          </>
+          )
         }
       />
 
-      {loading && <LoadingBlock label={tr("Loading your services…")} />}
-
-      {error && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
-            <span>{tr(error)}</span>
-            <button type="button" onClick={load} className="btn-secondary btn-sm">
-              {tr('Try again')}
-            </button>
-          </div>
+      {limit != null && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-home-mist px-4 py-3 text-sm text-ink-800">
+          <span>
+            <strong>
+              {usage.publishedServices} / {limit}
+            </strong>{' '}
+            {tr('services used on your plan')}
+          </span>
+          {full && (
+            <Link href={billingHref} className="btn-primary btn-sm">
+              {tr('Get more services')}
+            </Link>
+          )}
         </div>
       )}
 
-      {!loading && !error && offerings.length === 0 && (
+      {error && (
+        <div className="alert alert-error mb-5" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">{tr(error)}</span>
+          <button type="button" onClick={load} className="btn-secondary btn-sm">{tr('Try again')}</button>
+        </div>
+      )}
+      {!offerings && !error && <LoadingBlock label={tr('Loading your services…')} />}
+
+      {offerings?.length === 0 && (
         <EmptyState
           icon={Package}
-          title={tr("No services yet")}
-          body="Add the services you offer so clients can find and request you. Include a price, description, and details to build trust and get quoted faster."
-          action={
-            <>
-              <Link href="/provider/offerings/new" className="btn-primary">
-                {tr("Add your first service")}
-              </Link>
-              <Link href="/provider/profile" className="btn-secondary">
-                {tr("Complete your profile")}
-              </Link>
-            </>
-          }
+          title={tr('No services yet')}
+          body={tr('Add what you do so clients can find you and ask for a price.')}
+          action={<Link href="/provider/offerings/new" className="btn-primary">{tr('Add a service')}</Link>}
         />
       )}
 
-      {!loading && !error && offerings.length > 0 && (
-        <>
-          <div className="space-y-3 sm:hidden">
-            {offerings.map((o) => (
-              <article key={o.id} className="surface-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-ink-900">{o.title || o.service?.name}</p>
-                    {o.service?.category?.name && (
-                      <p className="mt-0.5 text-xs text-ink-500">{o.service.category.name}</p>
-                    )}
-                  </div>
-                  <button
-                    onClick={() => remove(o.id)}
-                    className="icon-btn -mr-2 -mt-2 shrink-0"
-                    aria-label={`Remove ${o.title || o.service?.name || 'service'}`}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-                {o.description && <p className="mt-1 line-clamp-2 text-xs text-ink-400">{o.description}</p>}
-                <OfferingAttributes offering={o} />
-                <div className="mt-3 flex items-center justify-between gap-3 border-t border-ink-100 pt-3">
-                  <span className="text-2xs font-bold uppercase tracking-wider text-ink-500">{tr("Price")}</span>
-                  <OfferingPrice offering={o} />
-                </div>
-              </article>
-            ))}
-          </div>
+      <ul className="space-y-3">
+        {offerings?.map((offering) => {
+          const name = offering.title || offering.service?.name;
+          return (
+            <li key={offering.id} className="surface-card p-4 sm:flex sm:items-center sm:gap-5 sm:p-5">
+              <div className="min-w-0 flex-1">
+                <h2 className="font-bold text-ink-950">{name}</h2>
+                <p className="mt-0.5 font-semibold text-brand-700"><OfferingPriceLabel offering={offering} /></p>
+                {offering.description && <p className="mt-1.5 line-clamp-2 text-sm text-ink-600">{offering.description}</p>}
+              </div>
+              <div className="mt-3 flex gap-2 sm:mt-0">
+                <button type="button" onClick={() => setEditing(offering)} className="btn-secondary flex-1 sm:flex-none">
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  {tr('Edit')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(offering)}
+                  aria-label={`${tr('Remove')} ${name}`}
+                  className="icon-btn h-11 w-11 rounded-xl"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
-          <div className="table-wrap surface-card hidden sm:block">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">{tr("Service")}</th>
-                  <th scope="col" className="text-right">
-                    {tr("Price")}
-                  </th>
-                  <th scope="col" className="w-10">
-                    <span className="sr-only">{tr("Remove")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {offerings.map((o) => (
-                  <tr key={o.id}>
-                    <td className="max-w-[16rem]">
-                      <p className="truncate text-sm font-bold text-ink-900">{o.title || o.service?.name}</p>
-                      {o.service?.category?.name && (
-                        <p className="mt-0.5 truncate text-xs text-ink-500">{o.service.category.name}</p>
-                      )}
-                      {o.description && <p className="mt-1 line-clamp-1 text-xs text-ink-400">{o.description}</p>}
-                      <OfferingAttributes offering={o} />
-                    </td>
-                    <td className="whitespace-nowrap text-right">
-                      <OfferingPrice offering={o} />
-                    </td>
-                    <td className="text-right">
-                      <button
-                        onClick={() => remove(o.id)}
-                        className="icon-btn"
-                        aria-label={`Remove ${o.title || o.service?.name || 'service'}`}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+      {editing && (
+        <EditServiceDialog
+          offering={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            load();
+          }}
+        />
       )}
+      {dialog}
     </main>
+  );
+}
+
+function EditServiceDialog({ offering, onClose, onSaved }: { offering: any; onClose: () => void; onSaved: () => void }) {
+  const { translateMessage: tr } = useI18n();
+  const ref = useDialogA11y<HTMLFormElement>(true, onClose);
+  const [priceType, setPriceType] = useState<PriceType>(offering.priceType ?? 'FIXED');
+  const [price, setPrice] = useState(offering.basePrice != null ? String(Number(offering.basePrice)) : '');
+  const [description, setDescription] = useState(offering.description ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const needsPrice = needsAmount(priceType);
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (needsPrice && !(Number(price) > 0)) {
+      setError(tr('Enter a price above zero.'));
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await offeringsApi.update(offering.id, {
+        priceType,
+        basePrice: needsPrice ? Number(price) : null,
+        description: description.trim(),
+      });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : tr('Could not save. Try again.'));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-home-night/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="edit-service-title">
+      <form
+        ref={ref}
+        tabIndex={-1}
+        onSubmit={save}
+        noValidate
+        className="max-h-[92dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] outline-none sm:rounded-2xl sm:p-6"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="edit-service-title" className="card-title">{offering.title || offering.service?.name}</h2>
+          <button type="button" onClick={onClose} aria-label={tr('Close')} className="icon-btn -mr-2 -mt-2 h-11 w-11 rounded-xl">
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+        <PriceFields type={priceType} amount={price} currency={offering.currency} onType={setPriceType} onAmount={setPrice} />
+        <label className="block text-sm font-semibold text-ink-900">
+          <span className="mb-1.5 block">{tr('What is included?')}</span>
+          <textarea rows={4} value={description} onChange={(event) => setDescription(event.target.value)} />
+        </label>
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <button type="submit" disabled={saving} className="btn-primary min-h-12 w-full">
+          {saving ? tr('Saving…') : tr('Save')}
+        </button>
+      </form>
+    </div>
   );
 }

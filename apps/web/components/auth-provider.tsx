@@ -139,10 +139,9 @@ export function homeForRole(role: SessionUser['role'] | null | undefined): strin
     case 'ADMIN':
       return '/admin';
     case 'PROVIDER':
-      // Providers are workspace-scoped; /dashboard resolves the active
-      // workspace or routes into onboarding, which is the correct entry
-      // point for a provider who has not created one yet.
-      return '/dashboard';
+      // The workspace frame around this page also handles a provider who has
+      // not finished setup yet.
+      return '/provider/dashboard';
     case 'CLIENT':
     default:
       return '/';

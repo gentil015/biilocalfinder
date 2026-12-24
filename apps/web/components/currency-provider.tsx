@@ -66,7 +66,12 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       const from = (fromCurrency || displayCurrency || 'RWF').toUpperCase();
       const to = (displayCurrency || from || 'RWF').toUpperCase();
       const converted = convert(n, from);
-      if (converted != null) return formatCurrency(converted, to, undefined, options);
+      if (converted != null) {
+        const text = formatCurrency(converted, to, undefined, options);
+        // A converted price is an estimate; the provider is paid in their own
+        // currency, so never present it as the exact amount.
+        return from === to ? text : `≈ ${text}`;
+      }
       // Fallback: show original currency if we can't convert (no misleading symbol).
       return formatCurrency(n, from, undefined, options);
     };

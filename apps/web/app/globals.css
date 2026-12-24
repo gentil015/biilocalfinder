@@ -363,13 +363,13 @@
      filter rows) where the surface fill would break the composition. */
   input.bare-input,
   .bare-input {
-    @apply w-full rounded-none border-0 bg-transparent p-0 font-medium shadow-none
-      focus:border-0 focus:ring-0;
+    /* Important: the base input rule is written with :not() and outranks a class. */
+    @apply w-full !rounded-none !border-0 !bg-transparent !px-0 font-medium !shadow-none !ring-0;
   }
 
   input.bare-input:focus,
   .bare-input:focus {
-    @apply border-0 shadow-none ring-0;
+    @apply !border-0 !shadow-none !ring-0;
   }
 
   /* Scrollbars: present, but quiet. */
@@ -388,6 +388,12 @@
   ::-webkit-scrollbar-track {
     @apply bg-transparent;
   }
+}
+
+/* Leaflet stacks its layers up to z-index 1000; keep that inside the map so it
+   never covers the header, tab bar or a dialog. */
+.leaflet-container {
+  isolation: isolate;
 }
 
 @layer components {

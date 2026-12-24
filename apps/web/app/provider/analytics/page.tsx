@@ -68,7 +68,7 @@ export default function ProviderAnalyticsPage() {
         <StatCard icon={Eye} label={tr("Profile views")} value={String(data.profileViews)} />
         <StatCard icon={Eye} label={tr("Service views")} value={String(data.serviceViews)} />
         <StatCard icon={MessageSquare} label={tr("Requests")} value={String(data.requests)} />
-        <StatCard icon={ShoppingBag} label={tr("Quotes sent")} value={String(data.quotesSent)} />
+        <StatCard icon={ShoppingBag} label={tr("Offers sent")} value={String(data.quotesSent)} />
         <StatCard icon={TrendingUp} label={tr("Bookings")} value={String(data.bookings)} />
         <StatCard icon={Percent} label={tr("Conversion")} value={`${data.conversionRate}%`} />
       </div>

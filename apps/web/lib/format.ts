@@ -200,12 +200,9 @@ export function countryFromLocaleTag(tag?: string | null): string | null {
 
 export function detectClientCountryCode(): string | null {
   if (typeof navigator === 'undefined') return null;
-  const candidates = [...(navigator.languages ?? []), navigator.language].filter(Boolean) as string[];
-  for (const tag of candidates) {
-    const country = countryFromLocaleTag(tag);
-    if (country && COUNTRY_CURRENCY_MAP[country]) return country;
-  }
-  // Fallback: infer from timezone
+  // Timezone first: it says where the device is. The language tag only says how
+  // it is set up, and phones across Africa ship as en-US, which showed people
+  // in Kigali prices in dollars.
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
     const tzCountry: Record<string, string> = {
@@ -218,6 +215,11 @@ export function detectClientCountryCode(): string | null {
     };
     if (tzCountry[tz]) return tzCountry[tz];
   } catch {}
+  const candidates = [...(navigator.languages ?? []), navigator.language].filter(Boolean) as string[];
+  for (const tag of candidates) {
+    const country = countryFromLocaleTag(tag);
+    if (country && COUNTRY_CURRENCY_MAP[country]) return country;
+  }
   return null;
 }
 
@@ -275,7 +277,12 @@ export function formatCurrency(
   const currency = (currencyCode || DEFAULT_CURRENCY).toUpperCase();
   const loc = locale || defaultLocaleForCurrency(currency);
   try {
-    return new Intl.NumberFormat(loc, { style: 'currency', currency, currencyDisplay: 'symbol', ...options }).format(n);
+    // "RF" and similar local symbols mean little to visitors, and the product
+    // talks about RWF everywhere else, so only world-known symbols are used.
+    const currencyDisplay = ['USD', 'EUR', 'GBP', 'JPY', 'INR'].includes(currency) ? 'symbol' : 'code';
+    // Nobody quotes cents on whole amounts: "RWF 45,000", not "RWF 45,000.00".
+    const digits = Number.isInteger(n) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
+    return new Intl.NumberFormat(loc, { style: 'currency', currency, currencyDisplay, ...digits, ...options }).format(n);
   } catch {
     return `${currency} ${formatNumber(n, loc, { maximumFractionDigits: 2 })}`;
   }

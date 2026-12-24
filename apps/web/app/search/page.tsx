@@ -27,7 +27,6 @@ import {
   type ParsedSearchResult,
   type SearchChip,
 } from '@/lib/api';
-import { BookingPath } from '@/components/booking-path';
 import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { SaveSearchButton } from '@/components/save-search-button';
@@ -659,9 +658,7 @@ function SearchResults() {
   return (
     <main className="page-shell py-6 md:py-8">
       <div className="mb-5">
-        <p className="eyebrow">{translateMessage('Marketplace')}</p>
-        <h1 className="page-title mt-1.5">{translateMessage('Find a provider')}</h1>
-        <BookingPath variant="inline" showPayNote={false} className="mt-3" />
+        <h1 className="page-title">{translateMessage('Find a provider')}</h1>
         {locationText && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-500">
             {locationLookup === 'pending' && <span>Looking up “{locationText}”…</span>}
@@ -697,7 +694,7 @@ function SearchResults() {
 
       {/* Search bar — the one control that has to work everywhere, so it sits
           above the fold and stays above it while scrolling. */}
-      <div className="sticky top-16 z-30 -mx-5 mb-5 border-b border-ink-200 bg-canvas/90 px-5 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:px-2 md:shadow-xs">
+      <div className="sticky top-14 z-30 sm:top-16 -mx-5 mb-5 border-b border-ink-200 bg-canvas/90 px-5 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 md:mx-0 md:rounded-xl md:border md:px-2 md:shadow-xs">
         <div className="flex items-center gap-2">
           <Search className="ml-1 h-4 w-4 shrink-0 text-brand-600 md:ml-3" aria-hidden="true" />
           <input

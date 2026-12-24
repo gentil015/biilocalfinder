@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { UserPlus, X, Users, UserCheck, Clock, UserRoundX, Mail } from 'lucide-react';
 import {
@@ -169,9 +170,13 @@ export default function WorkspaceMembersPage({ params }: { params: Promise<{ wor
   return (
     <>
       <PageHeader
-        eyebrow="Roster"
-        title="Members"
+        title="Team"
         description="People who can access this dashboard. Owners and managers can invite or remove members; only the owner can change roles or transfer ownership."
+        actions={
+          <Link href={`/dashboard/${workspaceId}/audit`} className="btn-secondary btn-sm">
+            Activity history
+          </Link>
+        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -56,26 +56,21 @@ export function SearchablePicker({
 
   const selected = options.find((option) => option.value === value);
 
-  const filtered = useMemo(() => {
+  const grouped = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return options;
-    return options.filter((option) =>
-      `${option.group ?? ''} ${option.label} ${option.keywords ?? ''}`
-        .toLowerCase()
-        .includes(needle),
-    );
+    // One heading per group even when the options do not arrive sorted by group.
+    const groups = new Map<string, SearchableOption[]>();
+    for (const option of options) {
+      const name = option.group ?? '';
+      const text = `${name} ${option.label} ${option.keywords ?? ''}`.toLowerCase();
+      if (!text.includes(needle)) continue;
+      groups.set(name, [...(groups.get(name) ?? []), option]);
+    }
+    return [...groups].map(([name, items]) => ({ name, items }));
   }, [options, query]);
 
-  const grouped = useMemo(() => {
-    const groups: Array<{ name: string; items: SearchableOption[] }> = [];
-    for (const option of filtered) {
-      const name = option.group ?? '';
-      const last = groups[groups.length - 1];
-      if (last && last.name === name) last.items.push(option);
-      else groups.push({ name, items: [option] });
-    }
-    return groups;
-  }, [filtered]);
+  // Same order as on screen, so the arrow keys and Enter act on what is shown.
+  const filtered = useMemo(() => grouped.flatMap((group) => group.items), [grouped]);
 
   useEffect(() => {
     if (!open) return;

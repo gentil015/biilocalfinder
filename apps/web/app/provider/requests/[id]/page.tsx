@@ -9,10 +9,12 @@ import { requestsApi, quotesApi, ApiError } from '@/lib/api';
 import { QuoteThread } from '@/components/quote-thread';
 import { SendQuoteForm } from '@/components/send-quote-form';
 import { WorkspaceAssignment } from '@/components/workspace-assignment';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { PageHeader, Panel, LoadingBlock } from '@/components/ui/page';
 
 export default function ProviderRequestDetailPage() {
-  const { t, formats } = useI18n();
+  const { t, formats, translateMessage: tr } = useI18n();
+  const { confirm, dialog } = useConfirm();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [request, setRequest] = useState<any>(null);
@@ -40,6 +42,13 @@ export default function ProviderRequestDetailPage() {
 
   async function decline() {
     if (declining) return;
+    const sure = await confirm({
+      title: tr('Skip this request?'),
+      body: tr('It will be removed from your list. You cannot undo this.'),
+      confirmLabel: tr('Skip request'),
+      destructive: true,
+    });
+    if (!sure) return;
     setDeclining(true);
     setActionError(null);
     try {
@@ -85,6 +94,7 @@ export default function ProviderRequestDetailPage() {
     );
 
   const myQuote = quotes[0];
+  const acceptsQuotes = ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(request.status);
   const clientName = request.client?.user
     ? `${request.client.user.firstName ?? ''} ${request.client.user.lastName ?? ''}`.trim()
     : '';
@@ -93,7 +103,6 @@ export default function ProviderRequestDetailPage() {
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow={t('provider.requestDetail.eyebrow')}
         title={request.title}
         description={[request.service?.name, clientName && t('provider.requests.client', { name: clientName })]
           .filter(Boolean)
@@ -156,21 +165,21 @@ export default function ProviderRequestDetailPage() {
       </Panel>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <Link href="#quote" className="btn-primary btn-sm">
-          {t('requestActions.accept')}
-        </Link>
-        <Link href="/messages" className="btn-secondary btn-sm">
-          {t('requestActions.discuss')}
-        </Link>
-        <button
-          type="button"
-          disabled={declining}
-          aria-busy={declining}
-          onClick={decline}
-          className="btn-secondary btn-sm"
-        >
-          {declining ? t('requestActions.declining') : t('requestActions.cantHelp')}
-        </button>
+        {request.booking && (
+          <Link href={`/bookings/${request.booking.id}`} className="btn-primary">
+            {tr('Open booking')}
+          </Link>
+        )}
+        {request.conversationId && (
+          <Link href={`/messages/${request.conversationId}`} className="btn-secondary">
+            {tr('Message')}
+          </Link>
+        )}
+        {acceptsQuotes && !myQuote && (
+          <button type="button" disabled={declining} aria-busy={declining} onClick={decline} className="btn-ghost">
+            {declining ? t('requestActions.declining') : tr('Skip this request')}
+          </button>
+        )}
       </div>
 
       {actionError && (
@@ -180,6 +189,15 @@ export default function ProviderRequestDetailPage() {
         </div>
       )}
 
+      <div id="quote" className="mt-8">
+        {myQuote ? (
+          <QuoteThread quote={myQuote} viewerRole="PROVIDER" onChanged={load} />
+        ) : acceptsQuotes ? (
+          <SendQuoteForm requestId={request.id} currency={request.serviceOffering?.currency} onSent={load} />
+        ) : (
+          <div className="alert alert-info">{tr('This request is closed and no longer takes offers.')}</div>
+        )}
+      </div>
       <WorkspaceAssignment
         resource="request"
         resourceId={request.id}
@@ -188,14 +206,7 @@ export default function ProviderRequestDetailPage() {
         assignedMembership={request.assignedMembership}
         onAssigned={load}
       />
-
-      <div id="quote" className="mt-8">
-        {!myQuote ? (
-          <SendQuoteForm requestId={request.id} currency={request.serviceOffering?.currency} onSent={load} />
-        ) : (
-          <QuoteThread quote={myQuote} viewerRole="PROVIDER" onChanged={load} />
-        )}
-      </div>
+      {dialog}
     </main>
   );
 }

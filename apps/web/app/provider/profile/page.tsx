@@ -163,10 +163,14 @@ export default function ProviderProfilePage() {
         title={tr("Profile")}
         description={tr("This is what clients see on your public profile. Changes go live as soon as you save.")}
         actions={
-          <Link href="/provider/portfolio" className="btn-secondary">
-            <Images className="h-4 w-4" aria-hidden="true" />
-            {tr("Manage portfolio")}
-          </Link>
+          <>
+            <Link href="/provider/portfolio" className="btn-secondary btn-sm">
+              <Images className="h-4 w-4" aria-hidden="true" />
+              {tr("Photos")}
+            </Link>
+            <Link href="/provider/experience" className="btn-secondary btn-sm">{tr("Experience")}</Link>
+            <Link href="/provider/education" className="btn-secondary btn-sm">{tr("Education")}</Link>
+          </>
         }
       />
 

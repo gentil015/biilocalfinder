@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useI18n } from '@/components/locale-provider';
 import {
   ArrowLeft,
   CalendarDays,
@@ -11,6 +12,7 @@ import {
   Globe,
   Inbox,
   Lock,
+  MapPin,
   MessageSquare,
 } from 'lucide-react';
 import { requestsApi, quotesApi, ApiError } from '@/lib/api';
@@ -28,6 +30,7 @@ function localDateFromIso(value: string): Date {
 }
 
 export default function RequestDetailPage() {
+  const { translateMessage: tr, formats } = useI18n();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [request, setRequest] = useState<any>(null);
@@ -141,13 +144,12 @@ export default function RequestDetailPage() {
             (request.isPublic ? (
               <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-brand-700">
                 <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Open to other providers — {request.provider.businessName} got this request first; other
-                matching providers can also send quotes.
+                {tr('Other providers can see this request and send offers too.')}
               </p>
             ) : (
               <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-brand-700">
                 <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Private request — only {request.provider.businessName} can see it and send a quote
+                {tr('Sent only to')} {request.provider.businessName}
               </p>
             ))}
           {request.provider && privacyEditable && (
@@ -160,12 +162,12 @@ export default function RequestDetailPage() {
               {request.isPublic ? (
                 <>
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  {toggling ? 'Updating…' : 'Keep private'}
+                  {tr(toggling ? 'Updating…' : 'Stop new offers')}
                 </>
               ) : (
                 <>
                   <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                  {toggling ? 'Updating…' : 'Open to other providers'}
+                  {tr(toggling ? 'Updating…' : 'Ask other providers too')}
                 </>
               )}
             </button>
@@ -178,24 +180,55 @@ export default function RequestDetailPage() {
         <div className="alert alert-success mt-6" role="status">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
-            <p className="font-bold">Step 1 done: Your request was sent</p>
+            <p className="font-bold">{tr('Your request was sent')}</p>
             <p className="mt-0.5 leading-relaxed">
-              {request.provider
-                ? `What happens next: ${request.provider.businessName} will review your request and send a price (a quote).`
-                : 'What happens next: matching providers will review your request and send a price (a quote).'}{' '}
-              You will be notified here. No payment now, and nothing is booked until you accept a quote.
+              {tr('Providers will reply with a price. We will tell you when they do. Nothing is booked or paid until you accept an offer.')}
             </p>
           </div>
         </div>
       )}
 
-      <RequestJourney request={request} quotes={quotes} className="mt-6" />
+      {/* Offers come first: they are what the client opened this page for. */}
+      <div className="mt-6 flex items-baseline justify-between gap-3">
+        <h2 className="section-title">{tr('Offers')}</h2>
+        {quotes.length > 0 && <span className="text-sm font-semibold text-ink-500">{quotes.length}</span>}
+      </div>
+
+      {quotes.length === 0 ? (
+        <EmptyState
+          className="mt-4"
+          icon={MessageSquare}
+          title={tr('No offers yet')}
+          body={tr('Prices from providers appear here. We will tell you as soon as one arrives.')}
+        />
+      ) : (
+        <div className="mt-4 space-y-4">
+          {quotes.map((q) => (
+            <QuoteThread
+              key={q.id}
+              quote={q}
+              viewerRole="CLIENT"
+              onChanged={load}
+              onAccepted={(booking) => router.push(`/bookings/${booking.id}`)}
+            />
+          ))}
+        </div>
+      )}
+
+      <RequestJourney request={request} quotes={quotes} className="mt-8" />
 
       {/* The brief the providers actually read, so it gets a full panel with
           the structured details set apart from the free text. */}
       <Panel className="mt-6 p-5 sm:p-6">
-        <h2 className="card-title">Your request</h2>
+        <h2 className="card-title">{tr('Your request')}</h2>
         <p className="prose-copy mt-3 whitespace-pre-line">{request.description}</p>
+
+        {request.locationNote && (
+          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink-900">
+            <MapPin className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
+            {request.locationNote}
+          </p>
+        )}
 
         {(request.preferredDate ||
           request.additionalNotes ||
@@ -207,7 +240,7 @@ export default function RequestDetailPage() {
                 <div>
                   <p className="text-xs text-ink-500">Preferred</p>
                   <p className="text-sm font-semibold text-ink-900">
-                    {localDateFromIso(request.preferredDate).toLocaleDateString()}
+                    {formats.date(localDateFromIso(request.preferredDate))}
                     {request.preferredTime && (
                       <span className="ml-1.5 font-normal text-ink-500">
                         at <Clock className="inline h-3 w-3" aria-hidden="true" /> {request.preferredTime}
@@ -241,44 +274,6 @@ export default function RequestDetailPage() {
           </div>
         )}
       </Panel>
-
-      {/* Quotes. Client-side they arrive in whatever order the API returns,
-          so pending-and-actionable first is a real usability gain. */}
-      <div className="mt-8 flex items-baseline justify-between gap-3">
-        <h2 className="section-title">Quotes</h2>
-        {quotes.length > 0 && (
-          <span className="text-sm font-semibold text-ink-400">
-            {quotes.length} {quotes.length === 1 ? 'offer' : 'offers'}
-          </span>
-        )}
-      </div>
-
-      {quotes.length === 0 ? (
-        <EmptyState
-          className="mt-4"
-          icon={MessageSquare}
-          title="No quotes yet"
-          body={
-            request.provider
-              ? request.isPublic
-                ? `${request.provider.businessName} got this request first. This request is open to other matching providers — every quote lands here, and you'll see them side by side.`
-                : `This request was sent privately to ${request.provider.businessName}. Their quote will appear here and stays between the two of you.`
-              : "Providers who match this request will send their quotes here. You'll be notified as soon as the first one lands."
-          }
-        />
-      ) : (
-        <div className="mt-4 space-y-4">
-          {quotes.map((q) => (
-            <QuoteThread
-              key={q.id}
-              quote={q}
-              viewerRole="CLIENT"
-              onChanged={load}
-              onAccepted={(booking) => router.push(`/bookings/${booking.id}`)}
-            />
-          ))}
-        </div>
-      )}
     </main>
   );
 }

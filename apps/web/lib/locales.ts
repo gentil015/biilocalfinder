@@ -198,11 +198,11 @@ const EN = {
   'journey.headline.bookingCreated': 'Agreement reached',
   'journey.next.bookingCreated': 'Open the booking to confirm the details and the date.',
   'journey.headline.negotiating': 'Talking about the details',
-  'journey.next.negotiating': 'Reply in the quote thread to keep things moving.',
-  'journey.headline.oneQuote': 'One quote is ready',
-  'journey.headline.quotesReady': '{count} quotes are ready',
+  'journey.next.negotiating': 'Reply in the offer thread to keep things moving.',
+  'journey.headline.oneQuote': 'One offer is ready',
+  'journey.headline.quotesReady': '{count} offers are ready',
   'journey.next.quotesReady': 'Compare the details and the price, then choose the one you want.',
-  'journey.headline.noOpenQuotes': 'No open quotes right now',
+  'journey.headline.noOpenQuotes': 'No open offers right now',
   'journey.next.noOpenQuotes': 'You can open this request to more providers or start a new one.',
   'journey.headline.waiting': 'Waiting for a first reply',
   'journey.next.waitingDirect': '{providerName} will look over your request and reply here.',
@@ -217,8 +217,8 @@ const EN = {
   'requests.list.emptyTitle': 'No service requests yet',
   'requests.list.emptyBody': 'Tell us what you need and nearby providers can reply with a price.',
   'requests.list.emptyAction': 'Post your first request',
-  'requests.list.oneQuote': '{count} quote',
-  'requests.list.quotes': '{count} quotes',
+  'requests.list.oneQuote': '{count} offer',
+  'requests.list.quotes': '{count} offers',
 
   'languages.eyebrow': 'Settings',
   'languages.title': 'Language',
@@ -229,7 +229,7 @@ const EN = {
   'languages.current': 'Current',
   'languages.formatsIn': 'Dates and numbers will be formatted for',
   'languages.regionNote':
-    'This changes the interface language only. Content providers write — service descriptions, reviews, quotes — stays in the language it was written in.',
+    'This changes the interface language only. Content providers write — service descriptions, reviews, offers — stays in the language it was written in.',
   'languages.save': 'Save language',
   'languages.saving': 'Saving…',
   'languages.saved': 'Language saved.',
@@ -315,7 +315,7 @@ const EN = {
   'auth.pointVerifiedTitle': 'Every provider is identity-checked',
   'auth.pointVerifiedBody':
     'You see the verification state before you ever send a message.',
-  'auth.pointCompareTitle': 'Quotes you can actually compare',
+  'auth.pointCompareTitle': 'Offers you can actually compare',
   'auth.pointCompareBody':
     'Scope, price and terms land in the same structured thread.',
   'auth.pointPayTitle': 'No escrow, no middleman',
@@ -325,10 +325,10 @@ const EN = {
     'A verified profile puts you in front of local buyers actively searching.',
   'auth.pointPipelineTitle': 'A pipeline, not a phone book',
   'auth.pointPipelineBody':
-    'Requests, quotes, messages and bookings all live in one workspace.',
+    'Requests, offers, messages and bookings all live in one workspace.',
   'auth.pointPriceTitle': 'You set the price',
   'auth.pointPriceBody':
-    'Structured quotes keep the conversation about scope, not haggling.',
+    'Structured offers keep the conversation about scope, not haggling.',
 
   'login.eyebrow': 'Welcome back',
   'login.heading': 'Work with people you can actually verify.',
@@ -527,7 +527,7 @@ const EN = {
   'home.eyebrow': 'Welcome back',
   'home.greeting': 'Good to see you, {name}.',
   'home.subtitleClient':
-    'Pick up where you left off — post a request, compare quotes, or jump back into an open thread.',
+    'Pick up where you left off — post a request, compare offers, or jump back into an open thread.',
   'home.subtitleProvider':
     'Your workspace: keep services current, respond to requests and watch demand.',
   'home.subtitleAdmin':
@@ -556,7 +556,7 @@ const EN = {
   'home.actionMyBookingsBody': 'Confirmed jobs and their status, in one list.',
   'home.actionMessages': 'Messages',
   'home.actionMessagesBody': 'Threads with the providers you hired.',
-  'home.actionProviderMessagesBody': 'Threads with clients about quotes and jobs.',
+  'home.actionProviderMessagesBody': 'Threads with clients about offers and jobs.',
   'home.actionDashboard': 'Open your dashboard',
   'home.actionDashboardBody': 'Analytics, actions and demand in one place.',
   'home.actionManageServices': 'Manage your services',
@@ -568,7 +568,7 @@ const EN = {
   'home.recentRequests': 'Your requests',
   'home.allRequests': 'All requests',
   'home.serviceRequest': 'Service request',
-  'home.quotes': '{count} quotes',
+  'home.quotes': '{count} offers',
   'home.upcomingBookings': 'Upcoming bookings',
   'home.allBookings': 'All bookings',
   'home.recForYou': 'Recommended for you',
@@ -618,7 +618,7 @@ const EN = {
   'availability.next': 'Next available {label}',
 
   'status.open': 'Open',
-  'status.quoted': 'Quoted',
+  'status.quoted': 'Has offers',
   'status.negotiating': 'Negotiating',
   'status.pending': 'Pending',
   'status.accepted': 'Accepted',
@@ -668,7 +668,7 @@ const EN = {
   'account.linkProviderProfile': 'Profile',
   'account.linkProviderProfileBody': 'Business details, photos and contact info.',
   'account.linkAnalytics': 'Analytics',
-  'account.linkAnalyticsBody': 'Views, requests, quotes and conversion.',
+  'account.linkAnalyticsBody': 'Views, requests, offers and conversion.',
   'account.linkExperience': 'Experience',
   'account.linkExperienceBody': 'Roles and work history on your profile.',
   'account.linkEducation': 'Education',
@@ -678,7 +678,7 @@ const EN = {
   'account.linkProfile': 'My profile',
   'account.linkProfileBody': 'Your name, photo and short bio.',
   'account.linkRequests': 'My requests',
-  'account.linkRequestsBody': 'Post work and compare incoming quotes.',
+  'account.linkRequestsBody': 'Post work and compare incoming offers.',
   'account.linkBookings': 'Bookings',
   'account.linkBookingsBody': 'Scheduled, active and completed work.',
   'account.linkMessages': 'Messages',
@@ -758,7 +758,7 @@ const EN = {
   'requestSteps.basics.body': 'Choose the service and describe the job.',
   'requestSteps.details.short': 'Details',
   'requestSteps.details.title': 'Job details',
-  'requestSteps.details.body': 'Answer the questions for this service so quotes are accurate.',
+  'requestSteps.details.body': 'Answer the questions for this service so offers are accurate.',
   'requestSteps.schedule.short': 'Schedule',
   'requestSteps.schedule.title': 'When and how much',
   'requestSteps.schedule.body': 'Share a preferred time and budget — both are optional.',
@@ -771,20 +771,20 @@ const EN = {
   'requestSteps.edit': 'Edit',
   'requestSteps.assistant': 'Need help writing this?',
   'requestSteps.freeNote':
-    'Sending this request is free. You’ll get a quote first — nothing is booked or charged until you accept.',
+    'Sending this request is free. You’ll get an offer first — nothing is booked or charged until you accept.',
   'requestSteps.error.service': 'Choose a service to continue.',
   'requestSteps.error.title': 'Add a short title so providers know what the job is.',
-  'requestSteps.error.description': 'Add a description so providers can quote accurately.',
+  'requestSteps.error.description': 'Add a description so providers can price it accurately.',
   'requestSteps.error.details': 'Add a value for {name} to continue.',
 
   'bookingPath.eyebrow': 'How booking works',
   'bookingPath.free': 'Free to request',
   'bookingPath.request.title': 'Request a booking',
   'bookingPath.request.body': 'Tell the provider what you need and when.',
-  'bookingPath.quote.title': 'Get a quote',
+  'bookingPath.quote.title': 'Get an offer',
   'bookingPath.quote.body': 'They reply with a price and timing before anything is agreed.',
   'bookingPath.book.title': 'Accept & book',
-  'bookingPath.book.body': 'When you accept a quote, it becomes a booking you can track.',
+  'bookingPath.book.body': 'When you accept an offer, it becomes a booking you can track.',
   'bookingPath.pay':
     'No in-app payment for the service. You pay the provider directly after the work is done.',
   'bookingPath.payShort': 'you pay the provider directly after the work',
@@ -851,7 +851,7 @@ const EN = {
   'requests.new.title': 'Request a booking',
   'requests.new.directed': 'Send this request directly to the provider you were viewing.',
   'requests.new.open':
-    'Describe what you need — nearby providers will be able to send you quotes.',
+    'Describe what you need — nearby providers will be able to send you offers.',
   'requests.new.serviceSection': 'What do you need?',
   'requests.new.service': 'Service',
   'requests.new.selectService': 'Select a service…',
@@ -862,7 +862,7 @@ const EN = {
   'requests.new.onlyServices': 'Showing only the services {name} offers.',
   'requests.new.describeJob': 'Describe the job',
   'requests.new.describeJobHint':
-    'The more specific you are, the more accurate your quotes will be.',
+    'The more specific you are, the more accurate your offers will be.',
   'requests.new.titleLabel': 'Title',
   'requests.new.titlePlaceholder': 'e.g. Leaking kitchen pipe',
   'requests.new.descLabel': 'Description',
@@ -872,7 +872,7 @@ const EN = {
   'requests.new.moreDetailsHintDirected':
     'Follows the setup {name} published for this service.',
   'requests.new.moreDetailsHintOpen':
-    'Questions specific to this service, so providers can quote accurately.',
+    'Questions specific to this service, so providers can price it accurately.',
   'requests.new.includedWithOffering': 'Included with this offering — set by {name}',
   'requests.new.whenAndHowMuch': 'When and how much',
   'requests.new.preferredDate': 'Preferred date',
@@ -888,7 +888,7 @@ const EN = {
   'requests.new.maximum': 'Maximum',
   'requests.new.budgetInverted': 'The maximum needs to be at least the minimum.',
   'requests.new.budgetHint':
-    'Optional, but quotes land closer to your intent when you share a range.',
+    'Optional, but offers land closer to your intent when you share a range.',
   'requests.new.notes': 'Additional notes',
   'requests.new.optional': '(optional)',
   'requests.new.notesPlaceholder': 'Parking is available on the street. Second floor, no lift.',
@@ -911,14 +911,14 @@ const EN = {
   'requests.new.sending': 'Sending…',
   'requests.new.send': 'Send booking request',
   'requests.new.privacyNoteStart':
-    'If negotiating with {name} gets difficult, other matching providers can also send competitive quotes.',
+    'If negotiating with {name} gets difficult, other matching providers can also send competitive offers.',
   'requests.new.privacyNoteBold':
     'You still decide who wins, and providers never see each other’s prices.',
   'requests.new.privacyNoteTail': 'Off by default — your request starts private to them.',
   'requests.new.footerDirectedOpen':
-    'Sent first to {name} — other matching providers can also quote, but every price stays between you and each provider.',
+    'Sent first to {name} — other matching providers can also reply, but every price stays between you and each provider.',
   'requests.new.footerDirectedPrivate':
-    'Only {name} will be notified — your request and quotes stay private between the two of you.',
+    'Only {name} will be notified — your request and offers stay private between the two of you.',
   'requests.new.footerOpen':
     'Providers who match this request will be notified. You are never charged at this step.',
   'requests.new.errorService': 'Please choose a service.',

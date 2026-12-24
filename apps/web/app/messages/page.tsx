@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MessagesSquare, Search } from 'lucide-react';
+import { MessagesSquare } from 'lucide-react';
 import { messagingApi } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
@@ -48,9 +48,7 @@ export default function ConversationsPage() {
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow={tr('Inbox')}
         title={tr('Messages')}
-        description={tr('Chats with providers, whether you messaged them directly or started with a service request.')}
       />
 
       {loading && <LoadingBlock label={tr('Loading your inbox…')} />}
@@ -96,7 +94,9 @@ export default function ConversationsPage() {
             return participantUserId && participantUserId !== user?.id;
           });
           const otherPersonName = `${other?.client?.user?.firstName ?? ''} ${other?.client?.user?.lastName ?? ''}`.trim();
-          const providerName = other?.provider?.businessName || c.provider?.businessName;
+          // c.provider is the thread's provider, which is the reader when the
+          // reader is that provider — only use it if the other side is unknown.
+          const providerName = other?.provider?.businessName || (other ? null : c.provider?.businessName);
           const name = providerName
             ? formatBusinessName(providerName)
             : otherPersonName
@@ -115,7 +115,14 @@ export default function ConversationsPage() {
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-ink-950" title={name}>{name}</p>
+                  <p className="flex items-center gap-2 text-sm font-bold text-ink-950" title={name}>
+                    <span className="truncate">{name}</span>
+                    {c.unreadCount > 0 && (
+                      <span className="shrink-0 rounded-full bg-brand-700 px-2 py-0.5 text-2xs font-bold text-white dark:text-home-night">
+                        {c.unreadCount} {tr('new')}
+                      </span>
+                    )}
+                  </p>
                   {lastMessage ? (
                     <p className="wrap-anywhere mt-0.5 line-clamp-1 text-sm text-ink-500">
                       {lastMessage.body?.trim() ||
@@ -149,13 +156,6 @@ export default function ConversationsPage() {
           );
         })}
       </ul>
-      )}
-
-      {!loading && !error && conversations.length > 0 && (
-        <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-400">
-          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-          {tr('Looking for something specific? Search providers to start a new thread.')}
-        </p>
       )}
     </main>
   );

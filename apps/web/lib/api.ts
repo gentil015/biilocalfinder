@@ -318,6 +318,8 @@ export interface ProviderSearchItem {
   distanceKm: number | null;
   servesArea?: boolean | null;
   startingPrice: number | null;
+  /** Up to three services this provider offers. */
+  serviceNames?: string[];
   currency: string;
   latitude: number | null;
   longitude: number | null;
@@ -426,6 +428,7 @@ export interface AdminDashboardStats {
   openReports: number;
   openDisputes: number;
   pendingProviderApplications: number;
+  pendingVerifications?: number;
 }
 
 export interface TrustOverview {
@@ -1378,6 +1381,9 @@ export const subscriptionsApi = {
       body: JSON.stringify({ planId }),
     }),
   paymentHistory: () => authRequest<any[]>('/payments/history'),
+  paymentAvailability: () => request<{ enabled: boolean }>('/payments/availability'),
+  paymentStatus: (paymentId: string) =>
+    authRequest<{ paymentStatus: 'PENDING' | 'SUCCEEDED' | 'FAILED'; plan?: SubscriptionPlan }>(`/payments/${paymentId}/status`),
 };
 
 export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY' | 'FREELANCER' | 'TECHNICIAN' | 'MOBILE_SERVICE';

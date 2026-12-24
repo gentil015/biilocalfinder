@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { AlertCircle, MapPinCheck, MapPinX } from 'lucide-react';
-import { providersApi, ApiError } from '@/lib/api';
+import { useI18n } from '@/components/locale-provider';
+import { providersApi } from '@/lib/api';
 
 export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
+  const { translateMessage: tr } = useI18n();
   const [state, setState] = useState<'idle' | 'checking' | { distanceKm: number | null; serves: boolean } | 'error'>('idle');
 
   function check() {
@@ -18,7 +20,7 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
         try {
           const result = await providersApi.getPublic(providerId, { lat: pos.coords.latitude, lng: pos.coords.longitude });
           setState({ distanceKm: result.distanceKm, serves: !!result.servesQueriedLocation });
-        } catch (err) {
+        } catch {
           setState('error');
         }
       },
@@ -30,7 +32,7 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
   if (state === 'idle') {
     return (
       <button onClick={check} className="btn-secondary btn-sm w-full">
-        <MapPinCheck className="h-4 w-4" aria-hidden="true" /> Check if this provider serves your area
+        <MapPinCheck className="h-4 w-4" aria-hidden="true" /> {tr('Check if they work in your area')}
       </button>
     );
   }
@@ -42,7 +44,7 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
           aria-hidden="true"
           className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink-300 border-t-brand-600"
         />
-        Checking your location…
+        {tr('Checking your location…')}
       </p>
     );
   }
@@ -51,12 +53,12 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
     return (
       <p className="flex items-start gap-2 text-xs font-medium text-ink-500" role="status">
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
-        Couldn&apos;t check your location.
+        {tr('We could not check your location.')}
       </p>
     );
   }
 
-  const distance = state.distanceKm != null ? ` — ${state.distanceKm.toFixed(1)} km away` : '';
+  const distance = state.distanceKm != null ? ` (${state.distanceKm.toFixed(1)} km)` : '';
 
   return (
     <p
@@ -71,7 +73,7 @@ export function ServesYourAreaCheck({ providerId }: { providerId: string }) {
         <MapPinX className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       )}
       <span>
-        {state.serves ? 'Serves your area' : "This provider's coverage doesn't reach your location"}
+        {tr(state.serves ? 'Works in your area' : 'Does not usually work in your area')}
         {distance}
       </span>
     </p>

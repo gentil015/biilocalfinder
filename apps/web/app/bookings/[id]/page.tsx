@@ -141,10 +141,41 @@ export default function BookingDetailPage() {
         <StatusBadge status={booking.status} />
       </div>
 
-      <BookingProgress
+      {error && (
+        <div className="alert alert-error mt-5" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {error}
+        </div>
+      )}
+
+      {booking.status === 'COMPLETED' && booking.viewerRole === 'CLIENT' && reviewInfo?.canReview && (
+        <div className="mt-6">
+          <ReviewForm
+            bookingId={id}
+            onSubmitted={() => reviewsApi.forBooking(id).then(setReviewInfo)}
+          />
+        </div>
+      )}
+
+      {booking.status === 'ACCEPTED' && (
+        <button
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => transition('CONFIRMED')}
+          className="btn-primary mt-5 min-h-12 w-full sm:w-auto"
+        >
+          {t('pricing.confirmBooking')}
+        </button>
+      )}
+
+      {/* Where the booking stands right now, and what each legal next action
+          does. The note under every button answers "what will this do?". */}
+      <BookingCurrentStep
         status={booking.status}
-        history={booking.statusHistory}
-        className="mt-6"
+        viewerRole={booking.viewerRole}
+        busy={busy}
+        onTransition={transition}
+        className="mt-5"
       />
 
       <Panel className="mt-5 p-5 sm:p-6">
@@ -181,14 +212,6 @@ export default function BookingDetailPage() {
             <p className="mt-1 whitespace-pre-line text-sm font-medium text-ink-800">
               {booking.agreement?.conditions || t('pricing.noConditions')}
             </p>
-            <button
-              disabled={busy}
-              aria-busy={busy}
-              onClick={() => transition('CONFIRMED')}
-              className="btn-primary mt-4"
-            >
-              {t('pricing.confirmBooking')}
-            </button>
           </div>
         )}
 
@@ -219,43 +242,6 @@ export default function BookingDetailPage() {
         )}
       </Panel>
 
-      {booking.viewerRole === 'PROVIDER' && (
-        <WorkspaceAssignment
-          resource="booking"
-          resourceId={booking.id}
-          providerId={booking.providerId}
-          assignedMembershipId={booking.assignedMembershipId}
-          assignedMembership={booking.assignedMembership}
-          onAssigned={load}
-        />
-      )}
-
-      {error && (
-        <div className="alert alert-error mt-5" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
-
-      {/* Where the booking stands right now, and what each legal next action
-          does. The note under every button answers "what will this do?". */}
-      <BookingCurrentStep
-        status={booking.status}
-        viewerRole={booking.viewerRole}
-        busy={busy}
-        onTransition={transition}
-        className="mt-5"
-      />
-
-      {booking.status === 'COMPLETED' && booking.viewerRole === 'CLIENT' && reviewInfo?.canReview && (
-        <div className="mt-6">
-          <ReviewForm
-            bookingId={id}
-            onSubmitted={() => reviewsApi.forBooking(id).then(setReviewInfo)}
-          />
-        </div>
-      )}
-
       {reviewInfo?.review && (
         <Panel title={tr('Your review')} className="mt-6">
           <div className="flex flex-wrap items-center gap-3">
@@ -285,6 +271,23 @@ export default function BookingDetailPage() {
             </div>
           )}
         </Panel>
+      )}
+
+      <BookingProgress
+        status={booking.status}
+        history={booking.statusHistory}
+        className="mt-6"
+      />
+
+      {booking.viewerRole === 'PROVIDER' && (
+        <WorkspaceAssignment
+          resource="booking"
+          resourceId={booking.id}
+          providerId={booking.providerId}
+          assignedMembershipId={booking.assignedMembershipId}
+          assignedMembership={booking.assignedMembership}
+          onAssigned={load}
+        />
       )}
 
       {booking.statusHistory?.length > 0 && (

@@ -96,7 +96,6 @@ export function ProviderQuickStart({
   const checkedIds = new Set(checklist.filter((item) => item.checked).map((item) => item.id));
   const doneCount = QUICK_START_STEPS.filter((step) => checkedIds.has(step.id)).length;
   const allDone = doneCount === QUICK_START_STEPS.length;
-  const nextStep = QUICK_START_STEPS.find((step) => !checkedIds.has(step.id));
   const percent = Math.round((doneCount / QUICK_START_STEPS.length) * 100);
 
   return (
@@ -104,14 +103,13 @@ export function ProviderQuickStart({
       <div className="border-b border-ink-900/10 bg-gradient-to-br from-brand-50 to-surface px-5 py-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="eyebrow">{tr("Provider setup")}</p>
             <h2 className="mt-1 font-display text-xl font-extrabold tracking-tight text-ink-950">
-              {tr(allDone ? "You're ready to receive requests" : 'Set up in about 5 minutes')}
+              {tr(allDone ? "You're ready to receive requests" : 'Finish your profile')}
             </h2>
             <p className="mt-1.5 max-w-xl text-sm text-ink-600">
               {tr(allDone
                 ? 'Your essential setup is complete. Add a description and pricing to help your profile rank higher.'
-                : 'These steps are everything a client needs to find you, trust you, and get in touch.')}
+                : 'Clients choose providers with a complete profile more often.')}
             </p>
           </div>
           <span
@@ -139,17 +137,11 @@ export function ProviderQuickStart({
           />
         </div>
 
-        {!allDone && nextStep && (
-          <Link href={nextStep.href} className="btn-primary mt-4">
-            {tr('Continue:')} {tr(nextStep.cta)}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        )}
       </div>
 
       {!allDone && (
         <ul className="divide-y divide-ink-100">
-          {QUICK_START_STEPS.map((step, index) => {
+          {QUICK_START_STEPS.filter((step) => !checkedIds.has(step.id)).map((step, index) => {
             const done = checkedIds.has(step.id);
             return (
               <li key={step.id}>

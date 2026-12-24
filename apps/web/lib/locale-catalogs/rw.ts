@@ -1,4 +1,5 @@
 import type { MessageKey } from '@/lib/locales';
+import { CORE_COPY } from './core-rw';
 import type { LocaleCatalog } from './types';
 
 const RW: Record<MessageKey, string> = {
@@ -1592,7 +1593,7 @@ function translateDynamic(message: string): string | null {
 
 const catalog: LocaleCatalog = {
   messages: RW,
-  copy: { ...PROVIDER_COPY_RW_EXTRA, ...PROVIDER_COPY_RW },
+  copy: { ...PROVIDER_COPY_RW_EXTRA, ...PROVIDER_COPY_RW, ...CORE_COPY },
   translateDynamic,
 };
 

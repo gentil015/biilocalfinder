@@ -198,6 +198,15 @@ const ICON_TONES: Record<BookingTone, string> = {
   neutral: 'bg-ink-100 text-ink-500',
 };
 
+/**
+ * Between accepting an offer and confirming it, the fourth step is still to do;
+ * calling it "Booking confirmed" told people it had already happened.
+ */
+const TO_CONFIRM = {
+  label: 'pricing.confirmBooking' as MessageKey,
+  summary: 'booking.step.accepted.summary' as MessageKey,
+};
+
 export function BookingProgress({
   status,
   history,
@@ -234,6 +243,7 @@ export function BookingProgress({
         {JOURNEY_STEPS.map((step, i) => {
           const done = cancelled ? i <= reachedIndex : i < currentIndex;
           const active = !cancelled && i === currentIndex;
+          const text = active && status === 'ACCEPTED' ? TO_CONFIRM : step;
           const circleClass = active
             ? 'bg-brand-700 text-white dark:text-home-night ring-4 ring-brand-100 dark:ring-brand-300'
             : done
@@ -259,11 +269,11 @@ export function BookingProgress({
                     active ? 'text-brand-700' : done ? 'text-ink-900' : 'text-ink-400'
                   }`}
                 >
-                  {t(step.label)}
+                  {t(text.label)}
                   {active && <span className="ml-2 text-2xs font-bold uppercase tracking-wide text-brand-600">{t('booking.progress.current')}</span>}
                 </p>
                 <p className={`mt-0.5 text-xs leading-relaxed ${active ? 'text-ink-600' : 'text-ink-400'}`}>
-                  {t(step.summary)}
+                  {t(text.summary)}
                 </p>
               </div>
             </li>

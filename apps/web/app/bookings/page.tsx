@@ -5,39 +5,47 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CalendarClock, AlertCircle } from 'lucide-react';
 import { bookingsApi } from '@/lib/api';
+import { useSession } from '@/components/auth-provider';
+import { JobsTabs } from '@/components/jobs-tabs';
 import { StatusBadge } from '@/components/status-badge';
 import { bookingStatusMeta } from '@/components/booking-flow';
 import { PageHeader, EmptyState, LoadingBlock } from '@/components/ui/page';
-import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/lib/format';
+import { formatBusinessName, formatCurrency, formatDisplayName, formatServiceTitle } from '@/lib/format';
 
-function counterpart(b: any): string {
-  const providerName = b.provider?.businessName;
+/** The other side of the job: a provider wants the client's name, not their own. */
+function counterpart(b: any, asProvider: boolean): string {
+  const providerName = asProvider ? null : b.provider?.businessName;
   if (providerName) return formatBusinessName(providerName);
   const clientName = `${b.client?.user?.firstName ?? ''} ${b.client?.user?.lastName ?? ''}`.trim();
   return clientName ? formatDisplayName(clientName) : 'Booking';
 }
 
 export default function BookingsPage() {
-  const { translateMessage: tr, t } = useI18n();
+  const { translateMessage: tr, t, formats } = useI18n();
+  const { user, loading: sessionLoading, isProvider } = useSession();
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (sessionLoading || !user) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
-    // Try both — the failing one 403s harmlessly depending on the viewer's role.
-    Promise.allSettled([bookingsApi.mineAsClient(), bookingsApi.mineAsProvider()])
+    // A provider can also hire others, so they have bookings on both sides.
+    Promise.allSettled([
+      bookingsApi.mineAsClient(),
+      isProvider ? bookingsApi.mineAsProvider() : Promise.resolve([]),
+    ])
       .then(([clientRes, providerRes]) => {
         if (cancelled) return;
         const items = [
+          ...(providerRes.status === 'fulfilled' ? providerRes.value.map((b: any) => ({ ...b, asProvider: true })) : []),
           ...(clientRes.status === 'fulfilled' ? clientRes.value : []),
-          ...(providerRes.status === 'fulfilled' ? providerRes.value : []),
         ];
         setBookings(items);
-        if (clientRes.status === 'rejected' && providerRes.status === 'rejected') {
+        if (clientRes.status === 'rejected' && (!isProvider || providerRes.status === 'rejected')) {
           setError('Unable to load your bookings');
         }
       })
@@ -45,15 +53,14 @@ export default function BookingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user, sessionLoading, isProvider]);
 
   return (
     <main className="page-narrow py-6 md:py-8">
       <PageHeader
-        eyebrow={tr("Schedule")}
-        title={tr('Your bookings')}
-        description={tr("Every job you've agreed — as a client or a provider. Open one to see its stage and exactly what happens next.")}
+        title={isProvider ? tr('Bookings') : tr('My jobs')}
       />
+      {!isProvider && <JobsTabs />}
 
       {loading && <LoadingBlock label={tr('Loading your bookings…')} />}
 
@@ -75,7 +82,7 @@ export default function BookingsPage() {
         <EmptyState
           icon={CalendarClock}
           title={tr('No bookings yet')}
-          body={tr('Once you accept a quote, the booking appears here with its status and agreed price.')}
+          body={tr('When an offer is accepted, the job appears here.')}
           action={
             <Link href="/search" className="btn-primary btn-sm">
               {tr('Find a provider')}
@@ -98,12 +105,12 @@ export default function BookingsPage() {
                 >
                   {formatServiceTitle(b.serviceRequest?.title ?? b.serviceRequest?.service?.name)}
                 </h3>
-                <p className="mt-1 truncate text-sm text-ink-500" title={counterpart(b)}>{counterpart(b)}</p>
+                <p className="mt-1 truncate text-sm text-ink-500" title={counterpart(b, b.asProvider)}>{counterpart(b, b.asProvider)}</p>
                 {b.scheduledAt && (
                   <p className="meta-text mt-1 flex items-center gap-1.5">
                     <CalendarClock className="h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden="true" />
                     {tr('Scheduled')}{' '}
-                    {new Date(b.scheduledAt).toLocaleDateString(undefined, {
+                    {formats.date(b.scheduledAt, {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
@@ -118,8 +125,7 @@ export default function BookingsPage() {
               <div className="flex shrink-0 flex-col items-end gap-2">
                 <StatusBadge status={b.status} />
                 <p className="price-text">
-                  {Number(b.agreedPrice).toLocaleString()}{' '}
-                  <span className="text-xs font-semibold text-ink-400">{b.currency}</span>
+                  {formatCurrency(b.agreedPrice, b.currency)}
                 </p>
               </div>
             </Link>

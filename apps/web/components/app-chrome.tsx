@@ -1,72 +1,80 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { NavigationHistoryTracker } from '@/components/back-button';
+import { useSession } from '@/components/auth-provider';
+import { useI18n } from '@/components/locale-provider';
+import { ProviderShell } from '@/components/provider-shell';
+import { LoadingBlock } from '@/components/ui/page';
 
-// Neither is needed to read or use a page, so they load after it instead of
-// adding to the script every page waits for.
+// Not needed to read or use a page, so it loads after it.
 const PwaInstallPrompt = dynamic(
   () => import('@/components/pwa-install-prompt').then((module) => module.PwaInstallPrompt),
   { ssr: false },
 );
-const CustomerAssistWidget = dynamic(
-  () => import('@/components/customer-assist/customer-assist-widget').then((module) => module.CustomerAssistWidget),
-  { ssr: false },
-);
 
-function isAuthPath(pathname: string) {
-  return pathname === '/login' || pathname === '/register' || pathname === '/verify-email';
-}
+const within = (pathname: string, bases: string[]) =>
+  bases.some((base) => pathname === base || pathname.startsWith(`${base}/`));
 
-function isAppShellPath(pathname: string) {
-  return (
-    pathname.startsWith('/dashboard') ||
-    pathname === '/provider' ||
-    pathname.startsWith('/provider/') ||
-    pathname.startsWith('/admin')
-  );
-}
+/** Pages that bring their own frame. */
+const APP_SHELL = ['/dashboard', '/provider', '/admin'];
+const AUTH = ['/login', '/register', '/verify-email'];
+/** Pages clients and providers share; providers see them inside their workspace. */
+const SHARED = ['/messages', '/bookings', '/notifications', '/disputes'];
+/** Personal pages: a signed-out visitor logs in first, then comes back here. */
+const MEMBERS_ONLY = ['/requests', '/bookings', '/messages', '/notifications', '/disputes', '/account', '/saved', '/saved-searches'];
+/** Public pages, where a visitor may need company and legal links. */
+const WITH_FOOTER = ['/search', '/categories', '/providers', '/service-offerings', '/become-a-provider', '/global', '/terms'];
 
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const auth = isAuthPath(pathname);
-  const appShell = isAppShellPath(pathname);
-  const mainRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const { user, isProvider, loading } = useSession();
+  const { translateMessage: tr } = useI18n();
 
-  // A route change should start the user at the top of the new page. Next
-  // preserves scroll position on client navigation, which is wrong for
-  // full-page routes like /providers/[id] and /requests/[id].
+  // Every new page starts at the top; Next otherwise keeps the scroll position.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pathname]);
 
+  // Writing a request is open to everyone; logging in happens when it is sent.
+  const needsLogin = !loading && !user && within(pathname, MEMBERS_ONLY) && pathname !== '/requests/new';
+  useEffect(() => {
+    if (needsLogin) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
+  }, [needsLogin, pathname, router]);
+
+  const shared = within(pathname, SHARED);
+  const bare = within(pathname, APP_SHELL) || within(pathname, AUTH) || (shared && (loading || isProvider));
+
+  let content = children;
+  if (needsLogin || (shared && loading)) {
+    // Which page and frame to show depends on who is signed in; wait, don't flash.
+    content = (
+      <main className="page-narrow py-10">
+        <LoadingBlock label={tr('Loading…')} />
+      </main>
+    );
+  } else if (shared && isProvider) {
+    content = <ProviderShell>{children}</ProviderShell>;
+  }
+
   return (
-    <div className={appShell || auth ? '' : 'bg-canvas pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0'}>
+    <div className={bare ? '' : 'bg-canvas pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0'}>
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {tr('Skip to main content')}
       </a>
-
       <NavigationHistoryTracker />
-
-      {!auth && !appShell && (
-        <div className={pathname === '/' ? 'hidden md:block' : undefined}>
-          <SiteHeader />
-        </div>
-      )}
-
-      <div id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
-        {children}
+      {!bare && <SiteHeader />}
+      <div id="main-content" tabIndex={-1} className="focus:outline-none">
+        {content}
       </div>
-
-      {!auth && !appShell && <SiteFooter />}
-      {!auth && !appShell && <MobileTabBar />}
-      {!auth && !appShell && pathname !== '/assistant' && <CustomerAssistWidget />}
-
+      {!bare && (pathname === '/' || within(pathname, WITH_FOOTER)) && <SiteFooter />}
+      {!bare && <MobileTabBar />}
       <PwaInstallPrompt />
     </div>
   );

@@ -99,6 +99,14 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  /** Every plan, hidden ones included, so an administrator can bring one back. */
+  async allPlans() {
+    return this.prisma.subscriptionPlan.findMany({
+      include: { entitlements: true },
+      orderBy: [{ workspaceType: 'asc' }, { displayOrder: 'asc' }],
+    });
+  }
+
   async listAdminSubscriptions(query: {
     search?: string;
     status?: string;
@@ -521,18 +529,7 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     return plan;
   }
 
-  async updatePlan(adminId: string, planId: string, dto: {
-    name?: string;
-    slug?: string;
-    description?: string;
-    price?: number;
-    isActive?: boolean;
-    isDefault?: boolean;
-    displayOrder?: number;
-    maxServices?: number;
-    maxPortfolioImages?: number;
-    maxPortfolioVideos?: number;
-  }) {
+  async updatePlan(adminId: string, planId: string, dto: ManagePlanDto) {
     const existing = await this.prisma.subscriptionPlan.findUnique({ where: { id: planId } });
     if (!existing) throw new NotFoundException('Plan not found');
     if (existing.isDefault && dto.isActive === false) {
@@ -540,6 +537,14 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     }
     if (existing.isDefault && dto.isDefault === false) {
       throw new BadRequestException('The default Free plan cannot be unset');
+    }
+    // Everyone falls back to the default plan; a price of 0 elsewhere would be
+    // a paid plan nobody can pay for.
+    if (dto.price !== undefined && existing.isDefault && dto.price !== 0) {
+      throw new BadRequestException('The Free plan must stay free');
+    }
+    if (dto.price === 0 && !existing.isDefault) {
+      throw new BadRequestException('A paid plan needs a price above 0');
     }
     if (dto.isDefault) {
       await this.prisma.subscriptionPlan.updateMany({
@@ -563,13 +568,16 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
       },
     });
     await this.syncNumericEntitlements(plan.id, dto);
-    await this.auditLog.log(adminId, 'SUBSCRIPTION_PLAN_UPDATED', 'SubscriptionPlan', planId, dto);
+    await this.auditLog.log(adminId, 'SUBSCRIPTION_PLAN_UPDATED', 'SubscriptionPlan', planId, {
+      ...dto,
+      previousPrice: Number(existing.price),
+    });
     return plan;
   }
 
   private async syncNumericEntitlements(
     planId: string,
-    dto: { maxServices?: number; maxPortfolioImages?: number; maxPortfolioVideos?: number },
+    dto: Pick<ManagePlanDto, 'maxServices' | 'maxPortfolioImages' | 'maxPortfolioVideos'>,
   ) {
     const mappings = [
       { featureKey: 'max_active_services', value: dto.maxServices },
@@ -577,11 +585,11 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
       { featureKey: 'max_portfolio_videos', value: dto.maxPortfolioVideos },
     ];
     for (const { featureKey, value } of mappings) {
-      if (value == null) continue;
+      if (value === undefined) continue;
       await this.prisma.planEntitlement.upsert({
         where: { planId_featureKey: { planId, featureKey } },
-        update: { numericValue: value, enabled: true },
-        create: { planId, featureKey, numericValue: value, enabled: true },
+        update: { numericValue: value, enabled: value !== null },
+        create: { planId, featureKey, numericValue: value, enabled: value !== null },
       });
     }
   }

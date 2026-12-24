@@ -832,6 +832,12 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify({ reason }),
     }),
+  plans: () => authRequest<SubscriptionPlan[]>('/subscriptions/admin/plans'),
+  updatePlan: (id: string, changes: PlanChanges) =>
+    authRequest<SubscriptionPlan>(`/subscriptions/admin/plans/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }),
   auditLogs: (params: { search?: string; action?: string; entity?: string; page?: number }) => {
     const query = new URLSearchParams();
     if (params.search) query.set('search', params.search);
@@ -1314,6 +1320,11 @@ export const workspacesApi = {
     ),
 };
 
+/** A limit of null means no limit. */
+export type PlanChanges = Partial<
+  Pick<SubscriptionPlan, 'maxServices' | 'maxPortfolioImages' | 'maxPortfolioVideos' | 'isActive'> & { price: number }
+>;
+
 export interface SubscriptionPlan {
   id: string;
   workspaceType: WorkspaceType;
@@ -1329,6 +1340,7 @@ export interface SubscriptionPlan {
   maxManagedProviders: number | null;
   features: Record<string, unknown> | null;
   isActive: boolean;
+  isDefault: boolean;
 }
 
 export interface ProviderSubscription {

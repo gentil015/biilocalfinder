@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   UserCog,
+  Tag,
   Users,
 } from 'lucide-react';
 import { RequireAdmin } from '@/components/require-admin';
@@ -46,6 +47,7 @@ const ADMIN_NAV: ShellNavGroup[] = [
     title: 'Marketplace',
     items: [
       { label: 'Categories & services', href: '/admin/categories', icon: FolderTree },
+      { label: 'Plans & prices', href: '/admin/plans', icon: Tag },
       { label: 'Subscriptions & payments', href: '/admin/subscriptions', icon: CreditCard },
       { label: 'Business results', href: '/admin/business', icon: BarChart3 },
       { label: 'Countries & growth', href: '/admin/growth', icon: Globe },

@@ -61,7 +61,7 @@ export class SubscriptionsController {
   @Roles('ADMIN')
   @Get('/admin/plans')
   adminPlans() {
-    return this.subscriptions.plans();
+    return this.subscriptions.allPlans();
   }
 
   @ApiBearerAuth()

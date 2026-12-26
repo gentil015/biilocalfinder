@@ -18,7 +18,7 @@ async function read<T>(path: string): Promise<T | null> {
 export async function homeData() {
   const [categories, providers] = await Promise.all([
     read<CategoryNode[]>('/categories'),
-    read<{ items: ProviderSearchItem[] }>('/search/providers?limit=4&countryCode=RW'),
+    read<{ items: ProviderSearchItem[] }>('/search/providers?limit=8&countryCode=RW'),
   ]);
   return { categories, providers: providers?.items ?? null };
 }

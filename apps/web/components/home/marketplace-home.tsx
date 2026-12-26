@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Building2, ChevronRight, Info, IdCard, MessageSquareQuote } from 'lucide-react';
 import { useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
-import { AskAi } from '@/components/home/ask-ai';
+import { HomeHero } from '@/components/home/hero';
 import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { requestJourney } from '@/components/request-journey';
@@ -58,7 +58,7 @@ export function MarketplaceHome({
     }
     if (!initialProviders) {
       searchApi
-        .providers({ limit: 4 })
+        .providers({ limit: 8 })
         .then((result) => !cancelled && setProviders(result.items))
         .catch(() => !cancelled && setFailed(true));
     }
@@ -72,32 +72,7 @@ export function MarketplaceHome({
 
   return (
     <main>
-      <section className="relative overflow-hidden bg-home-night text-white">
-        <div className="imigongo absolute inset-y-0 right-0 hidden w-[36rem] text-white/[0.09] lg:block" aria-hidden="true" />
-        <div className="page-shell relative pb-10 pt-8 md:pb-16 md:pt-14">
-          <div className="max-w-3xl">
-            {firstName && (
-              <p className="mb-3 text-md text-white/80">
-                {tr('Hello')}, {firstName}
-              </p>
-            )}
-            <h1 className="font-display text-display text-white">{tr('Find someone good for the job')}</h1>
-            <p className="mt-4 max-w-xl text-lg text-white/80">
-              {tr('Plumbers, cleaners, photographers and more across Rwanda. See their prices and reviews, then ask. It is free for clients.')}
-            </p>
-          </div>
-          <div className="mt-6 max-w-4xl md:mt-8">
-            <AskAi />
-          </div>
-          <p className="mt-4 flex flex-wrap items-center gap-x-2 text-md text-white/80">
-            {tr('Not sure who to ask?')}
-            <Link href="/requests/new" className="inline-flex min-h-11 items-center font-semibold text-sun underline underline-offset-4">
-              {tr('Post your job and let providers write to you')}
-            </Link>
-          </p>
-        </div>
-        <div className="imigongo-band text-sun" aria-hidden="true" />
-      </section>
+      <HomeHero firstName={firstName} providers={providers ?? []} />
 
       <div className="page-shell space-y-14 py-10 md:space-y-24 md:py-20">
         {isClient && <ActiveJobs />}
@@ -150,7 +125,7 @@ export function MarketplaceHome({
           ) : (
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               {providers
-                ? providers.map((provider) => <ProviderCard key={provider.id} provider={provider} />)
+                ? providers.slice(0, 4).map((provider) => <ProviderCard key={provider.id} provider={provider} />)
                 : [0, 1, 2, 3].map((i) => <ProviderCardSkeleton key={i} />)}
             </div>
           )}

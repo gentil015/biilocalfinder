@@ -928,7 +928,7 @@ export const CORE_COPY: Record<string, string> = {
   "What a badge does not mean": "Ce qu’un badge ne dit pas",
   "We do not test how well someone works. Read the reviews and agree the price before work starts.": "Nous ne testons pas la qualité du travail. Lisez les avis et fixez le prix avant de commencer.",
   "Find someone good for the job": "Trouvez la bonne personne pour le travail",
-  "Plumbers, cleaners, photographers and more across Rwanda. See their prices and reviews, then ask. It is free for clients.": "Plombiers, ménage, photographes et plus, partout au Rwanda. Voyez les prix et les avis, puis demandez. Gratuit pour les clients.",
+  "Real people across Rwanda. See their prices and reviews, then ask. It is free for clients.": "De vraies personnes, partout au Rwanda. Voyez les prix et les avis, puis demandez. Gratuit pour les clients.",
   "Not sure who to ask?": "Vous ne savez pas à qui demander ?",
   "Post your job and let providers write to you": "Publiez votre travail et laissez les prestataires vous écrire",
   "Browse by service": "Parcourir par service",

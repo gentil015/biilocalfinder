@@ -37,6 +37,13 @@ The smallest size is 12px (`text-2xs`); inputs are 16px so phones do not zoom. P
 `.imigongo` (field) and `.imigongo-band` (strip) are original SVG masks coloured by `text-*`.
 Allowed places: landing hero, login side panel, page-not-found, empty states, verified-provider details, footer strip. Nowhere else.
 
+## The landing hero
+
+The one place with a drawn scene: sunrise over the hills (`components/home/hills.tsx`), the Ask AI box in the
+middle, and real providers as map pins (`components/home/hero.tsx`). The pins that do the job in the box turn
+`sun`. It stays dark in both themes. Pins and the sun move once when the page opens, then rest. Only real
+providers may stand on the hills; with none, the scene stands alone.
+
 ## Components
 
 | Need | Use |

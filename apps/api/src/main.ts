@@ -8,6 +8,7 @@ import * as Sentry from '@sentry/node';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
+import { ScheduledTasksService } from './common/services/scheduled-tasks.service';
 import { isAllowedOrigin } from './common/utils/cors';
 
 // Monitoring integration points (spec §Monitoring — "prepare integration
@@ -59,6 +60,11 @@ async function bootstrap() {
     }),
   );
   app.use(requestIdMiddleware);
+  const scheduledTasks = app.get(ScheduledTasksService);
+  app.use((_req: unknown, _res: unknown, next: () => void) => {
+    scheduledTasks.onRequest();
+    next();
+  });
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: true, limit: '1mb' }));
   app.enableCors({

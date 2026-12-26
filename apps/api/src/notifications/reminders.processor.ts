@@ -32,14 +32,13 @@ export class RemindersProcessor implements OnModuleInit {
 
   async run() {
     const now = new Date();
-    const [pendingResponses, reviewRequests, subscriptions, messages, requests, profiles] = await Promise.all([
-      this.pendingProviderResponses(now),
-      this.reviewReminders(now),
-      this.subscriptionReminders(now),
-      this.unreadMessageReminders(now),
-      this.pendingRequestReminders(now),
-      this.accountReminders(now),
-    ]);
+    // One after another: visitors need the few database connections too.
+    const pendingResponses = await this.pendingProviderResponses(now);
+    const reviewRequests = await this.reviewReminders(now);
+    const subscriptions = await this.subscriptionReminders(now);
+    const messages = await this.unreadMessageReminders(now);
+    const requests = await this.pendingRequestReminders(now);
+    const profiles = await this.accountReminders(now);
     const result = { pendingResponses, reviewRequests, subscriptions, messages, requests, profiles, at: now.toISOString() };
     this.logger.log(`Reminders sweep: ${JSON.stringify(result)}`);
     return result;

@@ -19,7 +19,8 @@ describe('ScheduledTasksService', () => {
         findMany: async () => [...rows].map(([name, lastRunAt]) => ({ name, lastRunAt })),
         updateMany: async ({ where, data }: any) => {
           const last = rows.get(where.name);
-          if (!last || last > where.lastRunAt.lte) return { count: 0 };
+          const matches = last && (where.lastRunAt.lte ? last <= where.lastRunAt.lte : +last === +where.lastRunAt);
+          if (!matches) return { count: 0 };
           rows.set(where.name, data.lastRunAt);
           return { count: 1 };
         },
@@ -45,6 +46,39 @@ describe('ScheduledTasksService', () => {
     expect(run).toHaveBeenCalledTimes(1);
     await at(5);
     expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('tries a failed job again at the next check', async () => {
+    const service = new ScheduledTasksService(table());
+    jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
+    const run = jest.fn().mockRejectedValueOnce(new Error('no')).mockResolvedValue(undefined);
+    service.register('daily', { dailyAtUtc: '02:00' }, run);
+
+    for (const minute of [0, 1, 2]) await service.runDue(new Date(now.getTime() + minute * 60_000));
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs one job at a time and keeps Vercel awake meanwhile', async () => {
+    const waitUntil = jest.fn();
+    (globalThis as any)[Symbol.for('@vercel/request-context')] = { get: () => ({ waitUntil }) };
+    const service = new ScheduledTasksService(table());
+    let active = 0;
+    const run = jest.fn(async () => {
+      expect(++active).toBe(1);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active--;
+    });
+    service.register('a', { everyMinutes: 5 }, run);
+    service.register('b', { everyMinutes: 5 }, run);
+
+    service.onRequest();
+    service.onRequest();
+    await waitUntil.mock.calls[0][0];
+    service.onRequest();
+
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(waitUntil).toHaveBeenCalledTimes(2);
+    delete (globalThis as any)[Symbol.for('@vercel/request-context')];
   });
 
   it('keeps running other jobs when one fails', async () => {

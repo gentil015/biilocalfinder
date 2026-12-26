@@ -5,7 +5,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 type Schedule = { everyMinutes: number } | { dailyAtUtc: `${number}:${number}` };
-type Task = { schedule: Schedule; run: () => Promise<unknown>; running: boolean };
+type Task = { schedule: Schedule; run: () => Promise<unknown> };
 
 /** A task that last ran before this moment is due. */
 export function dueBefore(schedule: Schedule, now: Date): Date {
@@ -13,6 +13,12 @@ export function dueBefore(schedule: Schedule, now: Date): Date {
   const [hours, minutes] = schedule.dailyAtUtc.split(':').map(Number);
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hours, minutes);
   return new Date(today <= now.getTime() ? today : today - DAY);
+}
+
+/** The same as `waitUntil` in @vercel/functions; does nothing on other hosts. */
+function keepAwake(work: Promise<unknown>) {
+  const context = (globalThis as any)[Symbol.for('@vercel/request-context')]?.get?.();
+  context?.waitUntil?.(work);
 }
 
 /**
@@ -26,19 +32,19 @@ export class ScheduledTasksService implements OnApplicationBootstrap, OnModuleDe
   private readonly logger = new Logger(ScheduledTasksService.name);
   private readonly tasks = new Map<string, Task>();
   private timer?: NodeJS.Timeout;
+  private checking?: Promise<void>;
+  private checkedAt = 0;
 
   constructor(private prisma: PrismaService) {}
 
   /** Call from `onModuleInit`. */
   register(name: string, schedule: Schedule, run: () => Promise<unknown>) {
-    this.tasks.set(name, { schedule, run, running: false });
+    this.tasks.set(name, { schedule, run });
   }
 
   onApplicationBootstrap() {
     if (process.env.NODE_ENV === 'test') return;
-    // Neither startup nor a request waits for these jobs.
-    void this.runDue();
-    this.timer = setInterval(() => void this.runDue(), MINUTE);
+    this.timer = setInterval(() => void this.check(), MINUTE);
     this.timer.unref();
   }
 
@@ -46,28 +52,44 @@ export class ScheduledTasksService implements OnApplicationBootstrap, OnModuleDe
     clearInterval(this.timer);
   }
 
+  /**
+   * Called on each request, which does not wait for it. Vercel pauses the API
+   * after an answer; `waitUntil` keeps it awake until the jobs are finished.
+   */
+  onRequest() {
+    if (this.checking || Date.now() - this.checkedAt >= MINUTE) keepAwake(this.check());
+  }
+
+  private check() {
+    this.checking ??= this.runDue().finally(() => {
+      this.checkedAt = Date.now();
+      this.checking = undefined;
+    });
+    return this.checking;
+  }
+
+  /** One job at a time, so visitors always find a free database connection. */
   async runDue(now = new Date()) {
     try {
       const saved = await this.prisma.scheduledTask.findMany();
       const lastRun = new Map(saved.map((row) => [row.name, row.lastRunAt]));
-      const due = [...this.tasks].filter(([name, task]) => {
+      for (const [name, task] of this.tasks) {
+        const before = dueBefore(task.schedule, now);
         const last = lastRun.get(name);
-        return !task.running && (!last || last <= dueBefore(task.schedule, now));
-      });
-      await Promise.all(due.map(([name, task]) => this.run(name, task, now)));
+        if (last && last > before) continue;
+        if (await this.claim(name, before, now)) await this.run(name, task, now, last);
+      }
     } catch (error) {
       this.logger.error(`Could not check the timed jobs: ${(error as Error).message}`);
     }
   }
 
-  private async run(name: string, task: Task, now: Date) {
-    task.running = true;
+  private async run(name: string, task: Task, now: Date, last = new Date(0)) {
     try {
-      if (await this.claim(name, dueBefore(task.schedule, now), now)) await task.run();
+      await task.run();
     } catch (error) {
-      this.logger.error(`Timed job ${name} failed: ${(error as Error).message}`);
-    } finally {
-      task.running = false;
+      this.logger.error(`Timed job ${name} failed and will be tried again: ${(error as Error).message}`);
+      await this.prisma.scheduledTask.updateMany({ where: { name, lastRunAt: now }, data: { lastRunAt: last } });
     }
   }
 

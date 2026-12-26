@@ -1,4 +1,4 @@
-import { Logger, Module, OnModuleInit } from '@nestjs/common';
+import { Module, OnModuleInit } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { FilesModule } from '../files/files.module';
 import { TrustSafetyModule } from '../trust-safety/trust-safety.module';
@@ -12,7 +12,6 @@ import {
   ProviderVerificationController,
 } from './verification.controller';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
-import { runInBackground } from '../common/utils/background';
 
 @Module({
   imports: [
@@ -29,8 +28,6 @@ import { runInBackground } from '../common/utils/background';
   exports: [VerificationService],
 })
 export class VerificationModule implements OnModuleInit {
-  private readonly logger = new Logger(VerificationModule.name);
-
   constructor(
     private licences: LicencesService,
     private verification: VerificationService,
@@ -38,13 +35,10 @@ export class VerificationModule implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    // Hiding work with an ended permit must not wait for the daily sweep.
-    runInBackground(this.logger, 'The permit sweep', () => this.licences.sweep());
+    // Hides work with an ended permit.
+    this.tasks.register('permit-sweep', { everyMinutes: 60 }, () => this.licences.sweep());
     // Marks lapsed approvals as EXPIRED, which also removes the badge and the
     // search boost, and sends "expires soon" reminders.
-    this.tasks.register('verification-sweep', { dailyAtUtc: '02:00' }, async () => {
-      await this.licences.sweep();
-      await this.verification.sweepExpired();
-    });
+    this.tasks.register('verification-sweep', { dailyAtUtc: '02:00' }, () => this.verification.sweepExpired());
   }
 }

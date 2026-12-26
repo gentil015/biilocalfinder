@@ -23,6 +23,7 @@ import {
   type ParityProviderType,
 } from '@/src/services/api/endpoints/parity-provider';
 import { toApiError } from '@/src/services/api/errors';
+import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useGuardRedirect, useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -96,7 +97,9 @@ export default function BecomeProviderScreen() {
   const [step, setStep] = useState(0);
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
 
-  useGuardRedirect(user?.role === 'PROVIDER' ? '/provider' : null);
+  // Someone we let through at once goes straight on to setup.
+  const [approved, setApproved] = useState(false);
+  useGuardRedirect(user?.role === 'PROVIDER' ? (approved ? '/provider/onboarding' : '/provider') : null);
 
   useEffect(() => {
     if (!user || form.businessName) return;
@@ -119,9 +122,16 @@ export default function BecomeProviderScreen() {
         categories: selectedCategories,
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: APPLICATIONS_KEY });
+    onSuccess: async (sent) => {
       setNotice(null);
+      if (sent.status === 'APPROVED') {
+        setApproved(true);
+        showToast(t('core.youAreProvider'), 'success');
+        await useAppStore.getState().setActiveExperience('provider');
+        await useAuthStore.getState().refreshUser();
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: APPLICATIONS_KEY });
       showToast(t("ui.application-submitted"), 'success');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
@@ -142,6 +152,8 @@ export default function BecomeProviderScreen() {
     return !years || (Number.isInteger(Number(years)) && Number(years) >= 0 && Number(years) <= 60);
   };
 
+  const needsLegal = form.providerType === 'BUSINESS' || form.providerType === 'AGENCY';
+
   const continueToNext = () => {
     if (step === 0 && form.businessName.trim().length < 2) {
       setNotice({ message: t("ui.enter-the-name-clients-will"), tone: 'warning' });
@@ -149,6 +161,10 @@ export default function BecomeProviderScreen() {
     }
     if (step === 1 && !yearsValid()) {
       setNotice({ message: t("ui.years-of-experience-must-be"), tone: 'warning' });
+      return;
+    }
+    if (step === 1 && needsLegal && !form.registrationNumber.trim()) {
+      setNotice({ message: t('core.enterRegistration'), tone: 'warning' });
       return;
     }
     setNotice(null);
@@ -185,7 +201,6 @@ export default function BecomeProviderScreen() {
 
   const pending = applications.data?.find((application) => application.status === 'PENDING');
   const decided = applications.data?.filter((application) => application.status !== 'PENDING') ?? [];
-  const needsLegal = form.providerType === 'BUSINESS' || form.providerType === 'AGENCY';
 
   if (status === 'loading') {
     return (

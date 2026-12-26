@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { OnboardingProgress } from '@/components/onboarding-progress';
+import { SetupReviewNote } from '@/components/setup-review-note';
 import { ServiceForm } from '@/components/service-form';
 import { useI18n } from '@/components/locale-provider';
 import { useOnboardingState } from '@/components/use-onboarding-state';
@@ -23,6 +24,7 @@ export default function ProviderSetupServicePage() {
       <OnboardingProgress step={2} total={2} />
       <h1 className="page-title">{tr(state.hasActiveOffering ? 'Where do you work?' : 'Your first service')}</h1>
       <p className="mb-5 mt-1.5 text-ink-600">{tr('Then clients can find you. You can add more services later.')}</p>
+      <SetupReviewNote state={state} />
       <ServiceForm setup={state} />
       <p className="mt-4 text-center text-sm">
         <Link href="/provider/onboarding" className="text-link min-w-11 justify-center">{tr('Back')}</Link>

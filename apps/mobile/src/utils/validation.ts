@@ -105,7 +105,7 @@ export const providerProfileSchema = z.object({
 });
 
 export const providerOnboardingFormSchema = z.object({
-  providerType: z.enum(['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY', 'FREELANCER', 'TECHNICIAN', 'MOBILE_SERVICE']),
+  providerType: z.enum(['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY']),
   businessName: z.string().trim().min(2, 'Enter a business or professional name'),
   bio: z.string().trim().max(4000).optional(),
   phone: z.string().trim().max(30).optional(),

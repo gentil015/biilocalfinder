@@ -1,4 +1,4 @@
-import { loginSchema, registerFormSchema } from '@/src/utils/validation';
+import { loginSchema, providerOnboardingFormSchema, registerFormSchema } from '@/src/utils/validation';
 
 describe('validation schemas', () => {
   it('accepts valid login details', () => {
@@ -21,4 +21,12 @@ describe('validation schemas', () => {
     expect(registerFormSchema.safeParse({ ...base, termsAccepted: false }).success).toBe(false);
     expect(registerFormSchema.safeParse({ ...base, termsAccepted: true }).success).toBe(true);
   });
+});
+
+it('offers only the four kinds of provider that have plans', () => {
+  const base = { businessName: 'Ana' };
+  for (const providerType of ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY']) {
+    expect(providerOnboardingFormSchema.safeParse({ ...base, providerType }).success).toBe(true);
+  }
+  expect(providerOnboardingFormSchema.safeParse({ ...base, providerType: 'TECHNICIAN' }).success).toBe(false);
 });

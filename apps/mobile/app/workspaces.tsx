@@ -28,6 +28,7 @@ import {
   type WorkspaceInvitationPreview,
   type WorkspaceMember,
 } from '@/src/services/api/endpoints/workspaces';
+import { useRouter } from 'expo-router';
 import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -52,6 +53,7 @@ export default function WorkspacesScreen() {
   const { colors } = theme;
   const { showToast } = useToast();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const workspaces = useAuthWorkspaces();
   const activeWorkspaceId = useAppStore((state) => state.activeWorkspaceId);
   const user = useAuthStore((state) => state.user);
@@ -97,11 +99,13 @@ export default function WorkspacesScreen() {
 
   const create = useMutation({
     mutationFn: () => workspacesApi.create({ name: createName.trim(), type: createType }),
-    onSuccess: async () => {
+    onSuccess: async (created) => {
       setCreateName('');
-      setNotice({ message: t("ui.workspace-created"), tone: 'success' });
       showToast(t("ui.workspace-created"), 'success');
       await refresh();
+      // It is hidden until it has a place and a service, so go there next.
+      await useAuthStore.getState().selectWorkspace(created.id);
+      router.push('/provider/onboarding');
     },
     onError: (caught) => error(toApiError(caught).message),
   });

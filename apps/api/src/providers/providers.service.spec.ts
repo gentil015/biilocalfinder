@@ -4,6 +4,7 @@ import { ProvidersService } from './providers.service';
 describe('ProvidersService — onboarding', () => {
   let service: ProvidersService;
   let prisma: any;
+  let review: any;
 
   function baseProvider(overrides: Record<string, any> = {}) {
     return {
@@ -38,6 +39,12 @@ describe('ProvidersService — onboarding', () => {
       serviceOffering: { count: jest.fn().mockResolvedValue(0) },
       providerTeamMember: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), delete: jest.fn() },
     };
+    review = {
+      isNeeded: jest.fn().mockResolvedValue(false),
+      offeredCategories: jest.fn().mockResolvedValue([]),
+      request: jest.fn(),
+      withdraw: jest.fn(),
+    };
     service = new ProvidersService(prisma, {} as any, {
       summaryForProvider: jest.fn().mockResolvedValue(null),
       summariesForProviders: jest.fn().mockResolvedValue(new Map()),
@@ -49,7 +56,7 @@ describe('ProvidersService — onboarding', () => {
       // to ProviderContextService needs no changes to those ~16 existing
       // `prisma.provider.findUnique.mockResolvedValue(...)` fixtures.
       resolveForUser: jest.fn((userId: string) => prisma.provider.findUnique({ where: { userId } })),
-    } as any);
+    } as any, review);
   });
 
   describe('getPublicProfile reputation metrics', () => {
@@ -268,6 +275,27 @@ describe('ProvidersService — onboarding', () => {
       expect(prisma.provider.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ onboardingStep: 'COMPLETED' }) }),
       );
+    });
+
+    it('waits for approval, hidden, when the rule asks for it', async () => {
+      prisma.provider.findUnique.mockResolvedValue(
+        baseProvider({ providerType: 'INDIVIDUAL', onboardingStep: 'SERVICES_SETUP', locationId: 'loc-1' }),
+      );
+      prisma.serviceOffering.count.mockResolvedValue(1);
+      review.isNeeded.mockResolvedValue(true);
+
+      await service.completeOnboarding('user-1');
+
+      expect(prisma.provider.update.mock.calls[0][0].data).toEqual({ onboardingStep: 'VERIFICATION' });
+      expect(review.request).toHaveBeenCalled();
+    });
+
+    it('asks a business for its registration number', async () => {
+      prisma.provider.findUnique.mockResolvedValue(
+        baseProvider({ providerType: 'BUSINESS', onboardingStep: 'SERVICES_SETUP', locationId: 'loc-1', representativeName: 'Ana' }),
+      );
+      prisma.serviceOffering.count.mockResolvedValue(1);
+      await expect(service.completeOnboarding('user-1')).rejects.toThrow(/registration number/);
     });
 
     it('is idempotent once already completed', async () => {

@@ -75,13 +75,9 @@ export class WorkspacesService {
   // ProviderContextService, this project's whole Phase-3-of-Phase-2 TODO)
   // was for: a user creating a second, independently owned workspace of
   // a different type (spec §1's own example — a plumber's individual
-  // workspace AND a separate cleaning-business workspace). Unlike a
-  // user's very first provider (created step-by-step through
-  // ProvidersService's onboarding flow, since that's still keyed by
-  // userId only — see docs/WORKSPACES.md), an additional workspace is
-  // created complete and immediately usable: the owner already knows the
-  // platform, and every piece of it they need next (switcher, members,
-  // billing) is workspace-scoped already.
+  // workspace AND a separate cleaning-business workspace). It starts at the
+  // same setup as a first profile: nobody can find it before it has a place, a
+  // service and, for some kinds of provider, our approval.
   async create(userId: string, dto: CreateWorkspaceDto) {
     const slug = await this.uniqueSlug(dto.name);
 
@@ -92,12 +88,11 @@ export class WorkspacesService {
           slug,
           type: dto.type,
           ownerId: userId,
-          onboardingStep: 'COMPLETED',
-          onboardingCompletedAt: new Date(),
+          onboardingStep: 'PROFILE_DETAILS',
         },
       });
       await tx.provider.create({
-        data: { userId, workspaceId: ws.id, businessName: dto.name, providerType: dto.type },
+        data: { userId, workspaceId: ws.id, businessName: dto.name, providerType: dto.type, onboardingStep: 'PROFILE_DETAILS' },
       });
       await tx.workspaceMembership.create({
         data: { workspaceId: ws.id, userId, role: 'OWNER', status: 'ACTIVE', joinedAt: new Date() },

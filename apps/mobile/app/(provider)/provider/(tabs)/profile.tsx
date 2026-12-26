@@ -194,7 +194,7 @@ export default function ProviderProfileScreen() {
       ) : null}
 
       {profile.data && profile.data.onboardingStep !== 'COMPLETED' ? (
-        <Button label={t('core.finishProfile')} onPress={() => router.push('/provider/onboarding')} fullWidth />
+        <Button label={t(profile.data.onboardingStep === 'VERIFICATION' ? 'core.reviewWaiting' : 'core.finishProfile')} onPress={() => router.push('/provider/onboarding')} fullWidth />
       ) : null}
 
       <Card style={styles.menuGroup}>

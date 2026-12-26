@@ -1,5 +1,5 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, Provider } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../categories/categories.service';
 import { ALLOWED_LEAF_CATEGORY_SLUGS, isAllowedLeafCategorySlug } from '../categories/allowed-categories';
@@ -9,6 +9,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { STORAGE_SERVICE, StorageService, UPLOAD_PREFIX } from '../files/storage.interface';
 import { CreateOfferingDto } from './dto/create-offering.dto';
 import { UpdateOfferingDto } from './dto/update-offering.dto';
+import { ProviderReviewService, reviewedCategories } from '../providers/provider-review.service';
 import { resolvePricing } from './pricing-mode';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -35,6 +36,8 @@ interface NormalizedValueEntry {
 // admin has suspended or hidden must not stay reachable through their listings.
 function visibleProviderFilter() {
   return {
+    // Setup finished and, where our rule asks for it, approved.
+    onboardingStep: 'COMPLETED' as const,
     verificationStatus: { not: 'SUSPENDED' as const },
     user: {
       accountRestrictions: {
@@ -79,6 +82,7 @@ export class ServiceOfferingsService {
     private subscriptions: SubscriptionsService,
     private notifications: NotificationsService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
+    private review: ProviderReviewService,
   ) {}
 
   async create(userId: string, dto: CreateOfferingDto) {
@@ -103,13 +107,17 @@ export class ServiceOfferingsService {
       basePrice: dto.basePrice,
     });
 
+    const waits = await this.waitsForApproval(provider, service.category.slug);
+
     const created = await this.prisma.$transaction(
       async (tx) => {
         await this.subscriptions.canPublishService(provider.id, tx);
+        if (waits) await this.review.request(provider, reviewedCategories([service.category.slug]), tx);
         return tx.serviceOffering.create({
           data: {
             providerId: provider.id,
             serviceId: dto.serviceId,
+            isActive: !waits,
             title: dto.title,
             description: dto.description,
             basePrice: pricing.basePrice,
@@ -128,8 +136,23 @@ export class ServiceOfferingsService {
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
     void this.embeddingIndex.enqueueReindex(created.id);
-    await this.notifyFavoriteClients(provider.id, provider.businessName, created.id, created.title ?? service.name);
-    return created;
+    if (provider.onboardingStep === 'VERIFICATION') {
+      // The admin must see everything this profile will offer.
+      await this.review.request(provider, await this.review.offeredCategories(provider.id));
+    }
+    if (provider.onboardingStep === 'COMPLETED' && !waits) {
+      await this.notifyFavoriteClients(provider.id, provider.businessName, created.id, created.title ?? service.name);
+    }
+    return { ...created, awaitingApproval: waits };
+  }
+
+  // During setup nothing is public yet and finishing setup asks for approval,
+  // so only a live profile can have a single service waiting.
+  private async waitsForApproval(provider: Provider, categorySlug: string): Promise<boolean> {
+    if (provider.onboardingStep !== 'COMPLETED' || !reviewedCategories([categorySlug]).length) return false;
+    // Providers who already did this work here before the rule keep going.
+    if ((await this.review.offeredCategories(provider.id)).includes(categorySlug)) return false;
+    return this.review.isNeeded(provider, provider.providerType ?? 'INDIVIDUAL', [categorySlug]);
   }
 
   private async notifyFavoriteClients(providerId: string, providerName: string, offeringId: string, serviceName: string) {
@@ -151,11 +174,22 @@ export class ServiceOfferingsService {
 
   async findMine(userId: string) {
     const provider = await this.getProvider(userId);
-    return this.prisma.serviceOffering.findMany({
-      where: { providerId: provider.id },
-      include: OFFERING_INCLUDE,
-      orderBy: { createdAt: 'desc' },
-    });
+    const [offerings, waiting] = await Promise.all([
+      this.prisma.serviceOffering.findMany({
+        where: { providerId: provider.id },
+        include: OFFERING_INCLUDE,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.providerApplication.findFirst({
+        where: { providerId: provider.id, status: 'PENDING' },
+        select: { categories: true },
+      }),
+    ]);
+    const waitingSlugs = provider.onboardingStep === 'COMPLETED' ? reviewedCategories(waiting?.categories ?? []) : [];
+    return offerings.map((offering) => ({
+      ...offering,
+      awaitingApproval: !offering.isActive && waitingSlugs.includes(offering.service.category.slug),
+    }));
   }
 
   async findOneForOwner(userId: string, id: string) {
@@ -285,7 +319,7 @@ export class ServiceOfferingsService {
 
   async listPublicSitemapEntries() {
     return this.prisma.serviceOffering.findMany({
-      where: { isActive: true, service: { isActive: true, category: { isActive: true, slug: { in: [...ALLOWED_LEAF_CATEGORY_SLUGS] } } } },
+      where: { isActive: true, provider: visibleProviderFilter(), service: { isActive: true, category: { isActive: true, slug: { in: [...ALLOWED_LEAF_CATEGORY_SLUGS] } } } },
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
     });
@@ -296,6 +330,10 @@ export class ServiceOfferingsService {
     const provider = await this.getProvider(userId);
 
     if (dto.isActive === true && !offering.isActive) {
+      if (await this.waitsForApproval(provider, offering.service.category.slug)) {
+        await this.review.request(provider, reviewedCategories([offering.service.category.slug]));
+        throw new ConflictException('We check electrical work before clients see it. We will tell you when it is approved.');
+      }
       await this.prisma.$transaction(
         async (tx) => {
           await this.subscriptions.canPublishService(provider.id, tx);

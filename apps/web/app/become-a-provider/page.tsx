@@ -6,7 +6,7 @@ import { useI18n } from '@/components/locale-provider';
 import Link from 'next/link';
 import { CheckCircle2, Clock, Search, ShieldCheck, XCircle, AlertCircle } from 'lucide-react';
 import { ApiError, categoriesApi, providerApplicationsApi } from '@/lib/api';
-import { useSession } from '@/components/auth-provider';
+import { useAuth } from '@/components/auth-provider';
 import { PageHeader, Panel, LoadingBlock, EmptyState } from '@/components/ui/page';
 
 const PROVIDER_TYPES = [
@@ -52,7 +52,7 @@ function leafCategories(nodes: any[]): { slug: string; name: string; group: stri
 export default function ApplyToBecomeProviderPage() {
   const router = useRouter();
   const { formats, translateMessage: tr } = useI18n();
-  const { user, loading: sessionLoading } = useSession();
+  const { user, loading: sessionLoading, refresh } = useAuth();
   const [categories, setCategories] = useState<{ slug: string; name: string; group: string }[]>([]);
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -134,10 +134,14 @@ export default function ApplyToBecomeProviderPage() {
       setError('Enter the name clients will see');
       return;
     }
+    if (needsLegal && !form.registrationNumber.trim()) {
+      setError(tr('Enter your business registration number (TIN).'));
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
-      await providerApplicationsApi.submit({
+      const sent = await providerApplicationsApi.submit({
         providerType: form.providerType,
         businessName: form.businessName.trim(),
         description: form.description.trim() || undefined,
@@ -148,6 +152,12 @@ export default function ApplyToBecomeProviderPage() {
         websiteUrl: form.websiteUrl.trim() || undefined,
         categories: selectedCategories,
       });
+      if (sent.status === 'APPROVED') {
+        // Nothing to wait for: the account is a provider account now. The page
+        // itself moves on to setup once the new role is loaded.
+        await refresh();
+        return;
+      }
       const mine = await providerApplicationsApi.mine();
       setApplications(mine);
     } catch (err) {
@@ -161,8 +171,8 @@ export default function ApplyToBecomeProviderPage() {
     return (
       <main className="page-narrow py-6 md:py-10">
         <PageHeader
-          title="Apply to become a provider"
-          description="Tell us what you do. An admin reviews every application, then your account is upgraded."
+          title="Offer your services"
+          description="Tell us what you do. You keep the same login and your past requests."
         />
         <LoadingBlock label="Loading…" />
       </main>
@@ -200,7 +210,7 @@ export default function ApplyToBecomeProviderPage() {
         description={
           pending
             ? 'We will email you when there is a decision.'
-            : 'Tell us what you do. We read every application. You keep the same login and your past requests.'
+            : 'Tell us what you do. You keep the same login and your past requests.'
         }
       />
 
@@ -369,7 +379,7 @@ export default function ApplyToBecomeProviderPage() {
                 {needsLegal && (
                   <div className="field sm:col-span-2">
                     <label htmlFor="registrationNumber" className="label">
-                      {tr('Business registration number')}
+                      {tr('Business registration number (TIN)')}
                     </label>
                     <input
                       id="registrationNumber"
@@ -462,7 +472,7 @@ export default function ApplyToBecomeProviderPage() {
 
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={submitting} className="btn-primary">
-                {submitting ? tr('Submitting…') : tr('Send application')}
+                {submitting ? tr('Submitting…') : tr('Continue')}
               </button>
               <Link href="/account" className="btn-ghost">
                 {tr('Cancel')}
@@ -475,7 +485,7 @@ export default function ApplyToBecomeProviderPage() {
               <li className="flex gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 <span className="text-ink-600">
-                  {tr('We check your details.')}
+                  {tr('We check businesses, agencies and electrical work first. Everyone else can start at once.')}
                 </span>
               </li>
               <li className="flex gap-2.5">

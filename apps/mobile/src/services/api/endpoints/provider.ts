@@ -1,6 +1,6 @@
 import { apiRequest } from '../client';
 import { normalizeProvider, normalizeReview } from '../normalizers';
-import type { OfferingItem, PricingMode, ProviderDetail, ProviderOnboarding, ProviderType, ReviewItem } from '@/src/types/api';
+import type { OfferingItem, PricingMode, ProviderDetail, ProviderOnboarding, ProviderOnboardingStep, ProviderType, ReviewItem } from '@/src/types/api';
 
 export interface CreateOfferingDto {
   serviceId: string;
@@ -42,7 +42,7 @@ export const providerApi = {
       method: 'PATCH',
       body: JSON.stringify(dto),
     }),
-  completeOnboarding: () => apiRequest<Record<string, unknown>>('/providers/me/onboarding/complete', { method: 'POST' }),
+  completeOnboarding: () => apiRequest<{ onboardingStep: ProviderOnboardingStep }>('/providers/me/onboarding/complete', { method: 'POST' }),
 
   offerings: () => apiRequest<OfferingItem[]>('/provider/service-offerings'),
   createOffering: (dto: CreateOfferingDto) =>

@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ProviderApplicationsService } from './provider-applications.service';
 
@@ -8,6 +8,7 @@ describe('ProviderApplicationsService', () => {
   let notifications: any;
   let auditLog: any;
   let providerFraudDetection: any;
+  let subscriptions: any;
   let tx: any;
 
   const userId = 'client-user-1';
@@ -18,16 +19,17 @@ describe('ProviderApplicationsService', () => {
     description: 'Deep cleaning for offices',
     phone: '+250788000222',
     yearsOfExperience: 7,
+    registrationNumber: '102345678',
     categories: ['cleaning'],
   };
 
   beforeEach(() => {
     tx = {
-      workspace: { create: jest.fn(), findUnique: jest.fn() },
-      provider: { create: jest.fn() },
+      workspace: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+      provider: { create: jest.fn(), updateMany: jest.fn(), findUniqueOrThrow: jest.fn() },
       workspaceMembership: { create: jest.fn() },
       user: { updateMany: jest.fn() },
-      providerApplication: { updateMany: jest.fn() },
+      providerApplication: { updateMany: jest.fn(), update: jest.fn() },
     };
 
     prisma = {
@@ -39,12 +41,14 @@ describe('ProviderApplicationsService', () => {
         updateMany: jest.fn(),
       },
       workspace: { findUnique: jest.fn() },
+      serviceOffering: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn() },
       $transaction: jest.fn(),
     };
     notifications = { notify: jest.fn() };
     auditLog = { log: jest.fn() };
     providerFraudDetection = { screenUser: jest.fn().mockResolvedValue({}) };
-    service = new ProviderApplicationsService(prisma, notifications, auditLog, providerFraudDetection);
+    subscriptions = { canPublishService: jest.fn().mockResolvedValue({}) };
+    service = new ProviderApplicationsService(prisma, notifications, auditLog, providerFraudDetection, subscriptions);
 
     prisma.user.findUnique.mockResolvedValue({ id: userId, role: 'CLIENT', status: 'ACTIVE' });
     prisma.providerApplication.findFirst.mockResolvedValue(null);
@@ -60,7 +64,7 @@ describe('ProviderApplicationsService', () => {
       registrationNumber: null,
       categories: ['cleaning'],
     });
-    prisma.providerApplication.create.mockResolvedValue({ id: 'app-1', status: 'PENDING' });
+    prisma.providerApplication.create.mockImplementation(({ data }: any) => ({ id: 'app-1', status: 'PENDING', ...data }));
     // Both review paths claim the row with a conditional updateMany. Returning
     // count 1 is the "I won the claim" case; count 0 means a rival admin (or a
     // rival approve/reject) got there first, and the service must abort.
@@ -76,7 +80,7 @@ describe('ProviderApplicationsService', () => {
   });
 
   describe('submit', () => {
-    it('creates a PENDING application without touching Provider or Workspace', async () => {
+    it('keeps a business waiting without touching Provider or Workspace', async () => {
       const result = await service.submit(userId, validDto);
 
       expect(result.status).toBe('PENDING');
@@ -243,7 +247,7 @@ describe('ProviderApplicationsService', () => {
     it('records the reason so the applicant can see why', async () => {
       await service.reject('app-1', 'admin-1', { reason: 'Could not verify your ID number' });
 
-      expect(prisma.providerApplication.updateMany).toHaveBeenCalledWith(
+      expect(tx.providerApplication.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'app-1', status: 'PENDING' },
           data: expect.objectContaining({
@@ -261,7 +265,64 @@ describe('ProviderApplicationsService', () => {
       await service.reject('app-1', 'admin-1', { reason: 'Not now' });
 
       expect(tx.user.updateMany).not.toHaveBeenCalled();
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.provider.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('who is checked by hand', () => {
+    it.each([
+      ['a painter', { providerType: 'INDIVIDUAL' as const, categories: ['home-services-painting'] }, false],
+      ['a team of decorators', { providerType: 'TEAM' as const, categories: ['events-decoration'] }, false],
+      ['an electrician', { providerType: 'INDIVIDUAL' as const, categories: ['home-services-electrical'] }, true],
+      ['a business', { providerType: 'BUSINESS' as const, categories: [] }, true],
+      ['an agency', { providerType: 'AGENCY' as const, categories: [] }, true],
+    ])('%s', async (_who, dto, waits) => {
+      await service.submit(userId, { businessName: 'Someone', registrationNumber: '102345678', ...dto });
+      expect(tx.provider.create).toHaveBeenCalledTimes(waits ? 0 : 1);
+    });
+
+    it('asks a business for its registration number', async () => {
+      await expect(service.submit(userId, { ...validDto, registrationNumber: ' ' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+  });
+
+  describe('a profile that already exists', () => {
+    const waiting = {
+      id: 'app-1', userId, status: 'PENDING', providerId: 'prov-1', providerType: 'INDIVIDUAL',
+      businessName: 'Volt', categories: ['home-services-electrical'], user: { status: 'ACTIVE' },
+    };
+    beforeEach(() => {
+      prisma.providerApplication.findUnique.mockResolvedValue(waiting);
+      tx.provider.updateMany.mockResolvedValue({ count: 1 });
+      tx.provider.findUniqueOrThrow.mockResolvedValue({ id: 'prov-1', workspaceId: 'ws-1' });
+    });
+
+    it('goes public on approval, without a second profile', async () => {
+      await service.approve('app-1', 'admin-1', {});
+      expect(tx.provider.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'prov-1', onboardingStep: 'VERIFICATION' },
+          data: expect.objectContaining({ onboardingStep: 'COMPLETED' }),
+        }),
+      );
+      expect(tx.provider.create).not.toHaveBeenCalled();
+    });
+
+    it('goes back to setup on rejection', async () => {
+      await service.reject('app-1', 'admin-1', { reason: 'Send your permit' });
+      expect(tx.provider.updateMany).toHaveBeenCalledWith({
+        where: { id: 'prov-1', onboardingStep: 'VERIFICATION' },
+        data: { onboardingStep: 'SERVICES_SETUP' },
+      });
+    });
+
+    it('switches on waiting services only as far as the plan allows', async () => {
+      prisma.serviceOffering.findMany.mockResolvedValue([{ id: 'o-1' }, { id: 'o-2' }]);
+      subscriptions.canPublishService.mockResolvedValueOnce({}).mockRejectedValueOnce(new BadRequestException('full'));
+      await service.approve('app-1', 'admin-1', {});
+      expect(prisma.serviceOffering.update).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -283,7 +344,7 @@ describe('ProviderApplicationsService', () => {
     });
 
     it('aborts a rejection whose row was already claimed by a rival decision', async () => {
-      prisma.providerApplication.updateMany.mockResolvedValue({ count: 0 });
+      tx.providerApplication.updateMany.mockResolvedValue({ count: 0 });
 
       await expect(service.reject('app-1', 'admin-1', { reason: 'Race' })).rejects.toBeInstanceOf(
         ConflictException,

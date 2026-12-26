@@ -642,6 +642,11 @@ model ProviderApplication {
   userId String
   user   User   @relation("ProviderApplicationApplicant", fields: [userId], references: [id], onDelete: Cascade)
 
+  // The profile this decision is about. Null while a client's application
+  // waits, because approval is what creates the profile.
+  providerId String?
+  provider   Provider? @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
   // What they applied with. `providerType` seeds both the new Workspace.type
   // and Provider.providerType at approval, so it is asked up front instead of
   // re-asking during onboarding.
@@ -670,6 +675,7 @@ model ProviderApplication {
   @@index([status, createdAt])
   @@index([userId])
   @@index([reviewedById])
+  @@index([providerId])
   @@map("provider_applications")
 }
 
@@ -797,6 +803,7 @@ model Provider {
   // ProviderTeamMember for why one table covers both cases.
   teamMembers              ProviderTeamMember[]          @relation("ProviderTeam")
   managedByLinks           ProviderTeamMember[]          @relation("ManagedProviderLink")
+  applications             ProviderApplication[]
   fraudReports             FraudReport[]
   verificationChecks       ProviderVerificationCheck[]
   // Providers identified by the public-request matcher. Drives both the

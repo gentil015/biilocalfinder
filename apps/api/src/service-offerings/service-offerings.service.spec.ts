@@ -27,6 +27,7 @@ describe('ServiceOfferingsService.validateAttributeValues', () => {
       { assertCanAddService: jest.fn() } as any,
       { notify: jest.fn() } as any,
       { getUrl: jest.fn((key: string) => `https://cdn/${key}`) } as any,
+      {} as any,
     );
   });
 
@@ -78,7 +79,7 @@ describe('ServiceOfferingsService.findPublic', () => {
         }),
       },
     };
-    const service = new ServiceOfferingsService(prisma, ...([{}, { record: jest.fn() }, {}, {}, {}, {}, {}] as any[] as [any, any, any, any, any, any, any]));
+    const service = new ServiceOfferingsService(prisma, ...([{}, { record: jest.fn() }, {}, {}, {}, {}, {}, {}] as any[] as [any, any, any, any, any, any, any, any]));
 
     const json = JSON.stringify(await service.findPublic('o-1'));
 
@@ -86,5 +87,6 @@ describe('ServiceOfferingsService.findPublic', () => {
     for (const secret of ['+250788123456', 'REG-1', 'Ada', 'KG 1 Ave 5', '-1.94412']) expect(json).not.toContain(secret);
     // Suspended or hidden providers are excluded by the query itself.
     expect(prisma.serviceOffering.findFirst.mock.calls[0][0].where.provider.verificationStatus).toEqual({ not: 'SUSPENDED' });
+    expect(prisma.serviceOffering.findFirst.mock.calls[0][0].where.provider.onboardingStep).toBe('COMPLETED');
   });
 });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Package, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Clock, Package, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ApiError, offeringsApi, subscriptionsApi, getActiveWorkspaceId } from '@/lib/api';
 import { PriceFields, needsAmount, type PriceType } from '@/components/price-fields';
 import { OfferingPriceLabel } from '@/components/pricing';
@@ -108,6 +108,12 @@ export default function MyServicesPage() {
             <li key={offering.id} id={`service-${offering.id}`} className={`surface-card p-4 sm:flex sm:items-center sm:gap-5 sm:p-5 ${highlightId === offering.id ? 'ring-2 ring-brand-400' : ''}`}>
               <div className="min-w-0 flex-1">
                 <h2 className="font-semibold text-ink-950">{name}</h2>
+                {offering.awaitingApproval && (
+                  <p className="mt-1 flex items-start gap-1.5 text-sm font-medium text-ink-700">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    {tr('Waiting for approval. Clients cannot see it yet.')}
+                  </p>
+                )}
                 <p className="mt-0.5 font-semibold text-brand-700"><OfferingPriceLabel offering={offering} /></p>
                 {offering.description && <p className="mt-1.5 line-clamp-2 text-sm text-ink-600">{offering.description}</p>}
               </div>

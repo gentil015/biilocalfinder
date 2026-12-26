@@ -90,7 +90,11 @@ export default function AdminProviderApplicationReviewPage() {
 
       <PageHeader
         title={application.businessName}
-        description="Approving turns this applicant's existing client account into a provider account."
+        description={
+          application.providerId
+            ? 'This profile is ready. Approving shows it to clients.'
+            : "Approving turns this applicant's existing client account into a provider account."
+        }
         actions={<StatusBadge status={application.status} />}
       />
 
@@ -112,6 +116,7 @@ export default function AdminProviderApplicationReviewPage() {
               <Row label="Provider type" value={<span className="capitalize">{application.providerType.toLowerCase()}</span>} />
               <Row label="Phone" value={application.phone} />
               <Row label="Years of experience" value={application.yearsOfExperience} />
+              <Row label="Person in charge" value={application.provider?.representativeName} />
               <Row label="Registration number" value={application.registrationNumber} />
               <Row label="ID number" value={application.idNumber} />
               <Row
@@ -157,6 +162,9 @@ export default function AdminProviderApplicationReviewPage() {
           {!decided && (
             <Panel title="Decision">
               <div className="space-y-4">
+                {application.categories?.includes('home-services-electrical') && (
+                  <p className="alert alert-info">Electrical work: ask for the RURA permit and check it before you approve.</p>
+                )}
                 <div className="field">
                   <label htmlFor="note" className="label">
                     Note for the approval <span className="font-normal text-ink-500">(optional)</span>
@@ -219,6 +227,12 @@ export default function AdminProviderApplicationReviewPage() {
 
         <div className="space-y-5">
           <Panel title="What approval does">
+            {application.providerId ? (
+              <p className="text-sm text-ink-600">
+                Clients can find this profile and the services listed here. A rejection sends it back to setup with your
+                reason. Services already live are not touched.
+              </p>
+            ) : (
             <ul className="space-y-2.5 text-sm text-ink-600">
               <li className="flex gap-2.5">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
@@ -238,6 +252,7 @@ export default function AdminProviderApplicationReviewPage() {
                 </span>
               </li>
             </ul>
+            )}
           </Panel>
 
           {decided && (

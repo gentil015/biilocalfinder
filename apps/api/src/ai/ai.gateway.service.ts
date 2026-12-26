@@ -91,6 +91,13 @@ export class AiGatewayService {
     return /failed \((401|403|404)\)/.test(message);
   }
 
+  // Waiting for a provider's full deadline on every search makes each one
+  // slow, so a provider that just timed out is skipped for the same window.
+  private isTimeout(err: unknown): boolean {
+    const message = err instanceof Error ? err.message : String(err ?? '');
+    return /timed out/i.test(message);
+  }
+
   private checkRate(userId: string | undefined, limit: number) {
     if (!userId) return;
     const now = Date.now();
@@ -185,7 +192,7 @@ export class AiGatewayService {
             `AI ${input.task} rate-limited on ${adapter.name}; trying the next provider for ${this.cooldownMs}ms`,
           );
         } else {
-          if (this.isMisconfigured(err)) this.cooldown.set(adapter.name, Date.now() + this.cooldownMs);
+          if (this.isMisconfigured(err) || this.isTimeout(err)) this.cooldown.set(adapter.name, Date.now() + this.cooldownMs);
           this.logger.warn(`AI ${input.task} failed on ${adapter.name}: ${(err as Error).message}`);
         }
       }

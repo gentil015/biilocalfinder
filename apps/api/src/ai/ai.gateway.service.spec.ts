@@ -168,6 +168,18 @@ describe('AiGatewayService.generate', () => {
     expect(logged).toContain('groq broke');
   });
 
+  it('skips a provider that just timed out on the next call', async () => {
+    const gemini = adapter('gemini', jest.fn().mockRejectedValue(new Error('AI request timed out')));
+    const groq = adapter('groq', jest.fn().mockResolvedValue({ text: 'hi', model: 'q' }));
+    const { gateway } = makeGateway(runtimeSettings(), [gemini, groq]);
+
+    await gateway.generate(input);
+    await gateway.generate(input);
+
+    expect(gemini.generate).toHaveBeenCalledTimes(1);
+    expect(groq.generate).toHaveBeenCalledTimes(2);
+  });
+
   it("never sends one provider's model override to another provider", async () => {
     const gemini = adapter('gemini', jest.fn().mockRejectedValue(new Error('down')));
     const groq = adapter('groq', jest.fn().mockResolvedValue({ text: 'hi', model: 'q' }));

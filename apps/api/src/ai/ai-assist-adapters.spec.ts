@@ -48,4 +48,26 @@ describe('AI assist adapters', () => {
     expect(out.city).toBe('Kigali');
     expect(out.budgetMax).toBe(50000);
   });
+
+  it.each([
+    ['Find a wedding photographer in Kigali', 'photography/wedding-photography'],
+    ['I need a wedding DJ', 'dj/wedding-dj'],
+    ['Paint my four bedroom house', 'painting/interior-painting'],
+    ['Nkeneye umuntu ukora amazi i Kigali', 'plumbing/leak-fixing'],
+    ['I need a carpenter', undefined],
+  ])('without AI, reads "%s" as %s', async (message, key) => {
+    const generate = jest.fn().mockRejectedValue(new Error('down'));
+    const catalog = [
+      ['dj/wedding-dj', 'Wedding DJ', 'DJ'],
+      ['electrical/circuit-breaker-repair', 'Circuit breaker repair', 'Electrical'],
+      ['cleaning/house-cleaning', 'House cleaning', 'Cleaning'],
+      ['plumbing/leak-fixing', 'Leak fixing', 'Plumbing'],
+      ['painting/interior-painting', 'Interior painting', 'Painting'],
+      ['photography/wedding-photography', 'Wedding photography', 'Photography'],
+    ].map(([k, name, category]) => ({ key: k, name, category }));
+    const out = await new AiGatewaySearchAssistProvider({ generate } as any).parse({
+      language: 'en', message, services: catalog, attributes: [],
+    });
+    expect(out.serviceKey).toBe(key);
+  });
 });

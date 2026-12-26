@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { bestServiceMatch } from '../../common/utils/service-retrieval';
 import { resolveRwandaLocation } from '../rwanda-locations';
 import {
   DEFAULT_SEARCH_ASSIST_LANGUAGE,
@@ -22,7 +23,8 @@ export class MockSearchAssistProvider implements SearchAssistProvider {
     const raw = this.normalize(input.message);
     const language = this.detectLanguage(raw) ?? input.language;
 
-    const service = this.matchService(raw, input.services);
+    // Never invents a service: no overlap with the catalog means no service.
+    const service = bestServiceMatch(input.services, input.message);
     const place = resolveRwandaLocation(input.message);
     const urgency = URGENT_RE.test(raw) ? 'urgent' : 'normal';
     const { budgetMin, budgetMax } = this.extractBudget(raw);
@@ -66,27 +68,6 @@ export class MockSearchAssistProvider implements SearchAssistProvider {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/['’]/g, ' ');
-  }
-
-  // --- service matching ---------------------------------------------------
-
-  // Scores each real catalog entry by how many of the message's content
-  // words appear in its name/category and keeps the best — the mock can
-  // never invent a service that is not in `input.services`, and a message
-  // with no overlap resolves to no service at all (the client then sees
-  // only the criteria that were readable).
-  private matchService(text: string, services: SearchAssistInput['services']) {
-    const words = text.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
-    let best: { entry: SearchAssistInput['services'][number]; score: number } | undefined;
-    for (const entry of services) {
-      // categoryKey is the key's prefix (see buildSearchSystemPrompt) — the
-      // mock re-derives it rather than receiving it as a separate field.
-      const haystack = this.normalize(`${entry.name} ${entry.key.split('/')[0]}`);
-      let score = 0;
-      for (const word of words) if (haystack.includes(word)) score += 1;
-      if (score > 0 && (!best || score > best.score)) best = { entry, score };
-    }
-    return best?.entry;
   }
 
   // --- budget / experience / rating extraction ----------------------------

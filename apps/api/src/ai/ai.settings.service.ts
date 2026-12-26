@@ -23,7 +23,7 @@ function buildDefaults(): AiRuntimeSettings {
   // (Gemini) so answer quality is unchanged. A provider that is not
   // configured is skipped by the gateway, so this is safe on any deployment.
   const fastProvider = (process.env.AI_FAST_PROVIDER || 'groq').trim().toLowerCase() as AiProvider;
-  const fastTasks = (process.env.AI_FAST_TASKS || 'translation,provider_reply')
+  const fastTasks = (process.env.AI_FAST_TASKS || 'translation,search_parse,provider_reply')
     .split(',')
     .map((task) => task.trim())
     .filter(Boolean) as AiTask[];

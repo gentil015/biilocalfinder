@@ -104,13 +104,13 @@ export default function LoginScreen() {
         ) : null}
 
         <FormInput
-          label={(t as any)('auth.emailOrPhone', { defaultValue: 'Email or phone number' })}
+          label={t('auth.emailOrPhone')}
           control={control}
           name="email"
           error={errors.email?.message}
           autoCapitalize="none"
           keyboardType="default"
-          placeholder={(t as any)('auth.emailOrPhonePlaceholder', { defaultValue: 'you@example.com or +2507...' })}
+          placeholder={t('auth.emailOrPhonePlaceholder')}
         />
         <PasswordField
           label={t("ui.password")}

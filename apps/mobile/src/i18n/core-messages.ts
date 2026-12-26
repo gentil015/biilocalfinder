@@ -329,6 +329,16 @@ export const enCore = {
   "find.exampleWedding": "I need a photographer for my wedding in Kigali",
   "find.exampleVideo": "I need someone to edit my video",
   "find.exampleApp": "I need someone to build an app for my business",
+  "auth.emailOrPhone": "Email or phone number",
+  "auth.emailOrPhonePlaceholder": "you@example.com or +2507...",
+  "auth.hidePhone": "Hide phone number",
+  "auth.addPhone": "Add phone number (optional)",
+  "auth.countryCode": "Country code",
+  "provider.services.selectedServiceLabel": "Selected service",
+  "provider.services.popularHint": "Popular services. Type to search all services.",
+  "provider.services.pickHint": "Pick the closest match.",
+  "common.change": "Change",
+  "common.searching": "Searching…",
 } as const;
 
 export const rwCore = {
@@ -658,6 +668,16 @@ export const rwCore = {
   "find.exampleWedding": "Nkeneye ufotora mu bukwe bwanjye i Kigali",
   "find.exampleVideo": "Nkeneye untunganyiriza videwo yanjye",
   "find.exampleApp": "Nkeneye unkorera porogaramu y’ubucuruzi bwanjye",
+  "auth.emailOrPhone": "Imeyili cyangwa telefoni",
+  "auth.emailOrPhonePlaceholder": "you@example.com cyangwa +2507...",
+  "auth.hidePhone": "Hisha nimero ya telefoni",
+  "auth.addPhone": "Ongeraho nimero ya telefoni (si ngombwa)",
+  "auth.countryCode": "Kode y'igihugu",
+  "provider.services.selectedServiceLabel": "Serivisi wahisemo",
+  "provider.services.popularHint": "Serivisi zikunzwe. Andika ushakishe muri serivisi zose.",
+  "provider.services.pickHint": "Hitamo iyegereye cyane icyo ushaka.",
+  "common.change": "Hindura",
+  "common.searching": "Turashakisha…",
 } as const;
 
 export const frCore = {
@@ -987,6 +1007,16 @@ export const frCore = {
   "find.exampleWedding": "Je cherche un photographe pour mon mariage à Kigali",
   "find.exampleVideo": "Je cherche quelqu’un pour monter ma vidéo",
   "find.exampleApp": "Je cherche quelqu’un pour créer une application pour mon entreprise",
+  "auth.emailOrPhone": "E-mail ou téléphone",
+  "auth.emailOrPhonePlaceholder": "vous@example.com ou +2507...",
+  "auth.hidePhone": "Masquer le numéro de téléphone",
+  "auth.addPhone": "Ajouter un numéro de téléphone (facultatif)",
+  "auth.countryCode": "Indicatif du pays",
+  "provider.services.selectedServiceLabel": "Service choisi",
+  "provider.services.popularHint": "Services populaires. Écrivez pour chercher parmi tous les services.",
+  "provider.services.pickHint": "Choisissez le plus proche.",
+  "common.change": "Modifier",
+  "common.searching": "Recherche…",
 } as const;
 
 export const swCore = {
@@ -1316,6 +1346,16 @@ export const swCore = {
   "find.exampleWedding": "Nahitaji mpiga picha wa harusi yangu Kigali",
   "find.exampleVideo": "Nahitaji mtu wa kuhariri video yangu",
   "find.exampleApp": "Nahitaji mtu wa kutengeneza programu ya biashara yangu",
+  "auth.emailOrPhone": "Barua pepe au simu",
+  "auth.emailOrPhonePlaceholder": "you@example.com au +2507...",
+  "auth.hidePhone": "Ficha nambari ya simu",
+  "auth.addPhone": "Ongeza nambari ya simu (si lazima)",
+  "auth.countryCode": "Msimbo wa nchi",
+  "provider.services.selectedServiceLabel": "Huduma uliyochagua",
+  "provider.services.popularHint": "Huduma maarufu. Andika ili kutafuta huduma zote.",
+  "provider.services.pickHint": "Chagua inayofanana zaidi.",
+  "common.change": "Badilisha",
+  "common.searching": "Inatafuta…",
 } as const;
 
 export const esCore = {
@@ -1645,4 +1685,14 @@ export const esCore = {
   "find.exampleWedding": "Necesito un fotógrafo para mi boda en Kigali",
   "find.exampleVideo": "Necesito a alguien que edite mi vídeo",
   "find.exampleApp": "Necesito a alguien que cree una aplicación para mi negocio",
+  "auth.emailOrPhone": "Correo o teléfono",
+  "auth.emailOrPhonePlaceholder": "usted@example.com o +2507...",
+  "auth.hidePhone": "Ocultar el teléfono",
+  "auth.addPhone": "Añadir teléfono (opcional)",
+  "auth.countryCode": "Prefijo del país",
+  "provider.services.selectedServiceLabel": "Servicio elegido",
+  "provider.services.popularHint": "Servicios populares. Escriba para buscar en todos los servicios.",
+  "provider.services.pickHint": "Elija el más parecido.",
+  "common.change": "Cambiar",
+  "common.searching": "Buscando…",
 } as const;

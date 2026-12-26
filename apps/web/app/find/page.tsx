@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Check, FilePlus2, LocateFixed, MapPin, MessageCircle, Search, X } from 'lucide-react';
+import { ArrowRight, Check, FilePlus2, LocateFixed, MapPin, MessageCircle, Search, Send, X } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
@@ -11,6 +11,7 @@ import { ErrorState } from '@/components/ui/page';
 import { ProviderCard } from '@/components/provider-card';
 import {
   ApiError,
+  bookingAssistApi,
   findForMeApi,
   messagingApi,
   type FindForMeProvider,
@@ -41,6 +42,58 @@ function CriteriaPills({ result }: { result: FindForMeResult }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// The API's own words. "Rated 4.5 (12)" and "5+ years experience" are left out:
+// the card already shows the rating, and neither can be translated as a phrase.
+const REASONS = [
+  'Matches provider name',
+  'Serves your area',
+  'Very close to you',
+  'Within your selected area',
+  'Available now',
+  'Verified provider',
+];
+
+function ProviderMatch({
+  provider,
+  connecting,
+  disabled,
+  onConnect,
+  onMessage,
+}: {
+  provider: FindForMeProvider;
+  connecting: boolean;
+  disabled: boolean;
+  onConnect: () => void;
+  onMessage: () => void;
+}) {
+  const { translateMessage: tr } = useI18n();
+  const reasons = REASONS.filter((reason) => provider.matchReasons?.includes(reason)).slice(0, 3);
+  return (
+    <li>
+      <ProviderCard provider={provider} />
+      {reasons.length > 0 && (
+        <p className="mt-2 pl-1 text-sm text-ink-600">
+          {tr('Why:')} {reasons.map((reason) => tr(reason)).join(' · ')}
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2 pl-1">
+        <button type="button" onClick={onConnect} disabled={disabled} className="btn-primary btn-sm">
+          <Send className="h-3.5 w-3.5" aria-hidden="true" />
+          {connecting ? tr('Preparing your request…') : tr('Connect me')}
+        </button>
+        <button type="button" onClick={onMessage} disabled={disabled} className="btn-secondary btn-sm">
+          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          {tr('Message')}
+        </button>
+        <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm">
+          {tr('View profile')}
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+    </li>
   );
 }
 
@@ -76,6 +129,7 @@ function FindForMe() {
   const [intro, setIntro] = useState('');
   const [sending, setSending] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
+  const [connectingId, setConnectingId] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
   const language = useMemo<'en' | 'rw' | 'fr' | 'sw' | 'es'>(() => {
@@ -96,7 +150,7 @@ function FindForMe() {
         lat: location?.lat,
         lng: location?.lng,
         radiusKm: location ? 25 : undefined,
-        limit: 6,
+        limit: 3,
       });
       setMessage('');
       setTurns((prev) => [
@@ -170,10 +224,54 @@ function FindForMe() {
     }
   }
 
-  const latestRequest = turns.filter((turn) => turn.role === 'user').at(-1)?.text ?? '';
+  // Everything the client typed, so a refinement ("cheaper") never replaces the
+  // actual job as the description.
+  const said = turns.filter((turn) => turn.role === 'user').map((turn) => turn.text);
+  const place = result?.criteria.find((chip) => chip.key === 'location')?.value;
+
+  // "Connect me": turn the conversation into a request to this one provider and
+  // open it for checking. Nothing is sent from here. Without an account, or if
+  // the AI is unavailable, the client's own words are used as they are.
+  async function connect(provider: FindForMeProvider) {
+    if (!result || connectingId) return;
+    setConnectingId(provider.id);
+    const params = new URLSearchParams({ providerId: provider.id, prepared: '1' });
+    if (result.serviceId) params.set('serviceId', result.serviceId);
+    if (place) params.set('locationNote', place);
+    for (const [from, to] of [['minPrice', 'budgetMin'], ['maxPrice', 'budgetMax']] as const) {
+      if (typeof result.filters[from] === 'number') params.set(to, String(result.filters[from]));
+    }
+    params.set('description', said.join('. ').slice(0, 2000));
+    if (user) {
+      try {
+        const { fields } = await bookingAssistApi.suggest({
+          message: said.at(-1) ?? '',
+          history: said.slice(0, -1).slice(-9).map((text) => ({ role: 'user' as const, text })),
+          language,
+          serviceId: result.serviceId,
+        });
+        const description = [fields.description, fields.additionalNotes].filter(Boolean).join('\n').slice(0, 2000);
+        if (description) params.set('description', description);
+        if (!result.serviceId && fields.serviceId) params.set('serviceId', fields.serviceId);
+        if (fields.preferredDate) params.set('preferredDate', fields.preferredDate);
+        if (fields.preferredTime) params.set('preferredTime', fields.preferredTime);
+        if (fields.budgetMin != null || fields.budgetMax != null) {
+          params.delete('budgetMin');
+          params.delete('budgetMax');
+        }
+        if (fields.budgetMin != null) params.set('budgetMin', String(fields.budgetMin));
+        if (fields.budgetMax != null) params.set('budgetMax', String(fields.budgetMax));
+      } catch {
+        // Keep the client's own words; the form asks for whatever is missing.
+      }
+    }
+    router.push(`/requests/new?${params}`);
+  }
+
   const requestParams = new URLSearchParams();
   if (result?.serviceId) requestParams.set('serviceId', result.serviceId);
-  if (latestRequest) requestParams.set('description', latestRequest);
+  if (place) requestParams.set('locationNote', place);
+  if (said.length) requestParams.set('description', said.join('. ').slice(0, 2000));
   const requestHref = `/requests/new${requestParams.size ? `?${requestParams}` : ''}`;
 
   return (
@@ -319,23 +417,14 @@ function FindForMe() {
                 </div>
                 <ul className="mt-3 space-y-3">
                   {result.providers.map((provider) => (
-                    <li key={provider.id}>
-                      <ProviderCard provider={provider} />
-                      <div className="mt-2 flex flex-wrap gap-2 pl-1">
-                        <button
-                          type="button"
-                          onClick={() => openContact(provider)}
-                          className="btn-secondary btn-sm"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          {tr('Message')}
-                        </button>
-                        <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm">
-                          {tr('View profile')}
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </li>
+                    <ProviderMatch
+                      key={provider.id}
+                      provider={provider}
+                      connecting={connectingId === provider.id}
+                      disabled={connectingId !== null}
+                      onConnect={() => void connect(provider)}
+                      onMessage={() => openContact(provider)}
+                    />
                   ))}
                 </ul>
               </>
@@ -346,23 +435,14 @@ function FindForMe() {
                 <h2 className="card-title mt-6">{tr('Closest available matches')}</h2>
                 <ul className="mt-3 space-y-3">
                   {result.alternatives.map((provider) => (
-                    <li key={provider.id}>
-                      <ProviderCard provider={provider} />
-                      <div className="mt-2 flex flex-wrap gap-2 pl-1">
-                        <button
-                          type="button"
-                          onClick={() => openContact(provider)}
-                          className="btn-secondary btn-sm"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          {tr('Message')}
-                        </button>
-                        <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm">
-                          {tr('View profile')}
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </li>
+                    <ProviderMatch
+                      key={provider.id}
+                      provider={provider}
+                      connecting={connectingId === provider.id}
+                      disabled={connectingId !== null}
+                      onConnect={() => void connect(provider)}
+                      onMessage={() => openContact(provider)}
+                    />
                   ))}
                 </ul>
               </>

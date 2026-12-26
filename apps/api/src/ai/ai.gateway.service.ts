@@ -12,6 +12,7 @@ import { AiSettingsService } from './ai.settings.service';
 import { OpenAiCompatibleProvider } from './providers/openai-compatible.provider';
 import { GeminiProvider } from './providers/gemini.provider';
 import { AnthropicProvider } from './providers/anthropic.provider';
+import { extractJsonObject } from './providers/http-json.util';
 
 const TASK_TO_ENUM: Record<string, string> = {
   assistant_chat: 'ASSISTANT_CHAT', search_parse: 'SEARCH_PARSE', request_assist: 'REQUEST_ASSIST', booking_assist: 'BOOKING_ASSIST',
@@ -83,6 +84,13 @@ export class AiGatewayService {
     return /\b429\b|rate.?limit|quota|resource_exhausted/i.test(message);
   }
 
+  // A wrong key or a retired model name fails the same way on every call, so
+  // it is skipped for the cooldown window just like a rate limit.
+  private isMisconfigured(err: unknown): boolean {
+    const message = err instanceof Error ? err.message : String(err ?? '');
+    return /failed \((401|403|404)\)/.test(message);
+  }
+
   private checkRate(userId: string | undefined, limit: number) {
     if (!userId) return;
     const now = Date.now();
@@ -101,8 +109,11 @@ export class AiGatewayService {
   private modelFor(settings: Awaited<ReturnType<AiSettingsService['getCached']>>, task: AiTask, provider: AiProvider) {
     // A per-task override wins; otherwise use the provider's configured model.
     // This lets an operator point, say, translation at a cheaper fast model
-    // without touching the default chat model.
-    return settings.taskModels?.[task]?.trim() || settings.models[provider] || '';
+    // without touching the default chat model. It names a model of the task's
+    // own provider, so it must never be sent to a fallback provider.
+    const taskProvider = settings.taskProviders[task] || settings.defaultProvider;
+    const override = provider === taskProvider ? settings.taskModels?.[task]?.trim() : '';
+    return override || settings.models[provider] || '';
   }
 
   async generate(input: AiGenerateInput): Promise<AiGenerateResult> {
@@ -123,7 +134,7 @@ export class AiGatewayService {
     const maxTokens = Math.min(input.maxTokens ?? 800, settings.limits.maxOutputTokens);
     const messages = input.messages.map(m => ({ ...m, content: m.content.slice(0, settings.limits.maxContextChars) }));
     const timeoutMs = this.timeoutFor(input.task, input.timeoutMs);
-    let lastErr: any;
+    const failures: string[] = [];
 
     for (const [i, adapter] of candidates.entries()) {
       const providerStart = nowMs();
@@ -139,6 +150,9 @@ export class AiGatewayService {
           timeoutMs,
           signal: input.signal,
         });
+        // Unusable JSON is a provider failure like any other: the next
+        // provider gets a chance instead of the user getting an error.
+        if (input.responseFormat === 'json') extractJsonObject(out.text);
         const providerMs = nowMs() - providerStart;
         const result: AiGenerateResult = {
           text: out.text,
@@ -162,7 +176,7 @@ export class AiGatewayService {
         );
         return result;
       } catch (err) {
-        lastErr = err;
+        failures.push(`${adapter.name}: ${(err as Error)?.message ?? err}`.slice(0, 200));
         // The caller is gone; do not start another paid provider call.
         if (input.signal?.aborted) break;
         if (this.isRateLimit(err)) {
@@ -171,12 +185,13 @@ export class AiGatewayService {
             `AI ${input.task} rate-limited on ${adapter.name}; trying the next provider for ${this.cooldownMs}ms`,
           );
         } else {
+          if (this.isMisconfigured(err)) this.cooldown.set(adapter.name, Date.now() + this.cooldownMs);
           this.logger.warn(`AI ${input.task} failed on ${adapter.name}: ${(err as Error).message}`);
         }
       }
     }
 
-    void this.log({ ...input, provider: preferred, model: settings.models[preferred] || '', latencyMs: Math.round(nowMs() - started), status: 'error', errorMessage: (lastErr as Error)?.message?.slice(0, 500) });
+    void this.log({ ...input, provider: preferred, model: settings.models[preferred] || '', latencyMs: Math.round(nowMs() - started), status: 'error', errorMessage: failures.join(' | ').slice(0, 900) });
     throw new ServiceUnavailableException('AI service is temporarily unavailable. Please try again later.');
   }
 

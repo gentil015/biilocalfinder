@@ -182,6 +182,24 @@ describe('FindForMeService', () => {
     expect(result.alternatives[0].id).toBe('broad');
   });
 
+  it('offers same-category providers, never unrelated ones, when the exact service is missing', async () => {
+    const search = jest.fn().mockResolvedValue({ items: [], total: 0, page: 1, limit: 4 });
+    const { service } = setup(
+      parsed({
+        filters: { serviceId: 'wedding-photo', categoryId: 'photography', q: 'wedding photographer', sort: 'recommended' },
+      }),
+      search,
+    );
+
+    const result = await service.search(DTO);
+
+    const calls = search.mock.calls.map(([params]) => params);
+    expect(calls).toHaveLength(3);
+    expect(calls.every((params) => params.categoryId === 'photography' && params.q === undefined)).toBe(true);
+    expect(calls[2].serviceId).toBeUndefined();
+    expect(result.alternatives).toEqual([]);
+  });
+
   it('combines the original request and the refinement so follow-ups keep context', async () => {
     const search = jest.fn().mockResolvedValue({ items: [provider('p1')], total: 1, page: 1, limit: 6 });
     const { service, searchAssist } = setup(parsed(), search);

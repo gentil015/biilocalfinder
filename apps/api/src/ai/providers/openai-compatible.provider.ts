@@ -37,11 +37,17 @@ export class OpenAiCompatibleProvider implements AiProviderAdapter {
   }
 
   private body(input: AiAdapterGenerateInput, model: string, stream: boolean) {
+    const resolved = input.model || this.defaultModel || model;
+    // Groq's gpt-oss models spend hidden reasoning tokens from the same output
+    // budget. With a small cap the JSON is cut off and Groq answers 400
+    // "json_validate_failed", so keep reasoning low and leave room to finish.
+    const groqReasoning = this.name === 'groq' && /gpt-oss/i.test(resolved);
     return JSON.stringify({
-      model: input.model || this.defaultModel || model,
+      model: resolved,
       messages: this.messages(input),
       temperature: input.temperature ?? 0.2,
-      max_tokens: input.maxTokens ?? 800,
+      max_tokens: groqReasoning ? Math.max(input.maxTokens ?? 800, 2048) : input.maxTokens ?? 800,
+      ...(groqReasoning ? { reasoning_effort: 'low' } : {}),
       ...(stream ? { stream: true } : {}),
       ...(input.responseFormat === 'json' ? { response_format: { type: 'json_object' } } : {}),
       ...(input.tools?.length

@@ -23,16 +23,24 @@ interface RequestForm {
   preferredDate: string;
   preferredTime: string;
   additionalNotes: string;
+  budgetMin: string;
+  budgetMax: string;
 }
 
-type RequiredField = 'serviceId' | 'description' | 'locationNote' | 'preferredDate';
+type RequiredField = 'serviceId' | 'description' | 'locationNote' | 'preferredDate' | 'budgetMax';
 
 const FIELD_IDS: Record<RequiredField, string> = {
   serviceId: 'service',
   description: 'description',
   locationNote: 'location-note',
   preferredDate: 'date',
+  budgetMax: 'budget-max',
 };
+
+/** A price from a link, or nothing: links can carry anything. */
+function amountParam(value: string | null): string {
+  return value && /^\d{1,10}(\.\d+)?$/.test(value) ? value : '';
+}
 
 function localIsoDate(daysFromToday = 0): string {
   const date = new Date();
@@ -62,6 +70,8 @@ function NewServiceRequestForm() {
   const providerId = searchParams.get('providerId') ?? undefined;
   const serviceOfferingId = searchParams.get('serviceOfferingId') ?? undefined;
   const fromLogin = searchParams.get('draft') === '1';
+  // Filled in by "Connect me": say so, and show every value that will be sent.
+  const prepared = searchParams.get('prepared') === '1';
 
   const [form, setForm] = useState<RequestForm>(() => ({
     serviceId: searchParams.get('serviceId') ?? '',
@@ -71,6 +81,8 @@ function NewServiceRequestForm() {
     preferredDate: searchParams.get('preferredDate') ?? '',
     preferredTime: searchParams.get('preferredTime') ?? '',
     additionalNotes: searchParams.get('additionalNotes') ?? '',
+    budgetMin: amountParam(searchParams.get('budgetMin')),
+    budgetMax: amountParam(searchParams.get('budgetMax')),
   }));
   const [errors, setErrors] = useState<Partial<Record<RequiredField, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -146,7 +158,25 @@ function NewServiceRequestForm() {
     }
   }, [provider, options]);
 
+  // "Closest matches" offer something related, not the exact service that was
+  // searched for. Never send a provider a request for a service they don't do.
+  useEffect(() => {
+    if (!provider || serviceOfferingId || options.length === 0) return;
+    setForm((prev) =>
+      prev.serviceId && !options.some((option) => option.value === prev.serviceId)
+        ? { ...prev, serviceId: options.length === 1 ? options[0].value : '' }
+        : prev,
+    );
+  }, [provider, options, serviceOfferingId]);
+
   const providerName = offering?.provider?.businessName ?? provider?.businessName ?? null;
+  // Only asked when it came with the request, so the plain form stays short.
+  const [showTime, setShowTime] = useState(!!form.preferredTime);
+  const [showBudget, setShowBudget] = useState(!!(form.budgetMin || form.budgetMax));
+  useEffect(() => {
+    if (form.preferredTime) setShowTime(true);
+    if (form.budgetMin || form.budgetMax) setShowBudget(true);
+  }, [form.preferredTime, form.budgetMin, form.budgetMax]);
   const today = localIsoDate();
   const tomorrow = localIsoDate(1);
   const customDate = pickingDate || (!!form.preferredDate && form.preferredDate !== today && form.preferredDate !== tomorrow);
@@ -167,6 +197,9 @@ function NewServiceRequestForm() {
     if (!form.locationNote.trim()) found.locationNote = t('requests.simple.errorWhere');
     if (!form.preferredDate) found.preferredDate = t('requests.new.dateRequired');
     else if (form.preferredDate < today) found.preferredDate = t('requests.new.datePast');
+    if (form.budgetMin && form.budgetMax && Number(form.budgetMin) > Number(form.budgetMax)) {
+      found.budgetMax = tr('The highest price must be more than the lowest.');
+    }
     return found;
   }
 
@@ -188,6 +221,7 @@ function NewServiceRequestForm() {
         // Private browsing can block storage; they would retype it after login.
       }
       const back = new URLSearchParams({ draft: '1' });
+      if (prepared) back.set('prepared', '1');
       if (providerId) back.set('providerId', providerId);
       if (serviceOfferingId) back.set('serviceOfferingId', serviceOfferingId);
       router.push(`/register?next=${encodeURIComponent(`/requests/new?${back}`)}`);
@@ -206,6 +240,8 @@ function NewServiceRequestForm() {
         locationNote: form.locationNote.trim(),
         preferredDate: form.preferredDate,
         preferredTime: form.preferredTime || undefined,
+        budgetMin: form.budgetMin ? Number(form.budgetMin) : undefined,
+        budgetMax: form.budgetMax ? Number(form.budgetMax) : undefined,
         additionalNotes: form.additionalNotes || undefined,
       });
       try {
@@ -251,6 +287,12 @@ function NewServiceRequestForm() {
             : 'Providers near you will reply with their prices. Asking is free and nothing is booked yet.',
         )}
       />
+
+      {prepared && (
+        <p className="alert alert-info mb-5" role="status">
+          {tr('We filled this in from what you told us. Check it, add what is missing, then send it.')}
+        </p>
+      )}
 
       {offeringError && (
         <ErrorState className="mb-5" title="We couldn’t load this provider’s details, so the request can’t be sent yet." onRetry={loadOffering} />
@@ -344,6 +386,38 @@ function NewServiceRequestForm() {
           )}
           {errorFor('preferredDate')}
         </fieldset>
+
+        {showTime && (
+          <div>
+            <FieldLabel htmlFor="time" label={tr('Time')} />
+            <input id="time" type="time" value={form.preferredTime} onChange={(event) => update({ preferredTime: event.target.value })} />
+          </div>
+        )}
+
+        {showBudget && (
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-ink-900">{tr('Your budget (RWF)')}</legend>
+            <div className="flex gap-2">
+              {(['budgetMin', 'budgetMax'] as const).map((key) => (
+                <input
+                  key={key}
+                  id={key === 'budgetMin' ? 'budget-min' : 'budget-max'}
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  aria-label={tr(key === 'budgetMin' ? 'Lowest price' : 'Highest price')}
+                  placeholder={tr(key === 'budgetMin' ? 'Lowest price' : 'Highest price')}
+                  value={form[key]}
+                  onChange={(event) => update({ [key]: event.target.value })}
+                  aria-invalid={key === 'budgetMax' && !!errors.budgetMax}
+                  aria-describedby={key === 'budgetMax' && errors.budgetMax ? 'budget-max-error' : undefined}
+                  className="min-w-0 flex-1"
+                />
+              ))}
+            </div>
+            {errorFor('budgetMax')}
+          </fieldset>
+        )}
 
         {submitError && (
           <div className="alert alert-error" role="alert">

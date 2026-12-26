@@ -170,7 +170,14 @@ export class FindForMeService {
       };
     }
 
-    const exact = await this.runSearch(interpreted.filters, interpreted.attributes, page, limit);
+    // Once the service is known, the leftover words ("bedroom", "house") must
+    // not also have to appear in the provider's profile. A named provider is
+    // the one case where the words matter as much as the service.
+    const named = criteria.some((chip) => chip.key === 'provider');
+    const filters: SearchFilters = { ...interpreted.filters };
+    if (filters.serviceId && !named) delete filters.q;
+
+    const exact = await this.runSearch(filters, interpreted.attributes, page, limit);
 
     if (exact.total > 0) {
       return {
@@ -194,7 +201,7 @@ export class FindForMeService {
     // No exact match: retry with only the essential criteria, so the client
     // still sees real, relevant providers instead of a dead end. Nothing is
     // invented and the reply labels these as broader matches.
-    const relaxed = await this.relaxedSearch(interpreted.filters, interpreted.attributes, limit);
+    const relaxed = await this.relaxedSearch(filters, interpreted.attributes, limit, named);
     const suggestions = this.buildSuggestions(interpreted.filters, interpreted.attributes, copy);
 
     return {
@@ -252,6 +259,7 @@ export class FindForMeService {
     filters: SearchFilters,
     attributes: Record<string, string> | undefined,
     limit: number,
+    named: boolean,
   ): Promise<{ items: FindForMeProvider[] }> {
     const relaxed: SearchFilters = { ...filters };
     delete relaxed.minRating;
@@ -263,6 +271,16 @@ export class FindForMeService {
 
     let result = await this.runSearch(relaxed, attributes, 1, Math.min(limit, 4));
     if (result.total > 0) return { items: result.items };
+
+    // Nobody offers that exact service: a neighbour in the same category often
+    // does the job (event photographer for a wedding). Stop there. A band is
+    // not an answer to someone who needs a photographer.
+    if (relaxed.categoryId && !named) {
+      const sameCategory: SearchFilters = { ...relaxed };
+      delete sameCategory.serviceId;
+      result = await this.runSearch(sameCategory, undefined, 1, Math.min(limit, 4));
+      return { items: result.items };
+    }
 
     // Still nothing: drop the service constraint but keep any provider-name /
     // expertise keywords and the location the client named.

@@ -16,7 +16,7 @@ Rules:
 - Extract ONLY what the client actually said. Never invent details, dates, times, budgets, prices, or provider availability. Omit unknown keys.
 - serviceKey must be copied exactly from provided services list, only if clearly matched. If locked, never suggest another.
 - title <= 90 chars. description faithful rewrite <= 2000 chars.
-- preferredDate/preferredTime only when stated. Work out words like "tomorrow", "Friday" or "this weekend" (= the coming Saturday) from today and todayWeekday. Omit a vague date like "next month". Budgets are RWF only if stated.
+- preferredDate/preferredTime only when stated. Work out words like "tomorrow", "Friday" or "this weekend" (= the coming Saturday) from today and todayWeekday. Omit a vague date like "next month". Budgets are RWF only if stated. One amount ("budget 250000") is budgetMax alone; use budgetMin only for "at least" or a range.
 - values only for provided field slugs and only when service known. SELECT one option, MULTI_SELECT array, BOOLEAN true/false. Never fabricate NUMBER/PRICE.
 - Do NOT ask which service/title/description is missing; system asks those. Use questions (max 3) only for missing useful details.
 - reply: 1-3 short sentences.`;
@@ -45,6 +45,7 @@ export class AiGatewayBookingAssistProvider implements BookingAssistProvider {
       return await gatewayJson<BookingAssistOutput>(this.gateway, {
         task: 'booking_assist', feature: 'booking_assist', system: SYSTEM,
         user: payload, temperature: 0.2, maxTokens: 900,
+        timeoutMs: 6_000, totalTimeoutMs: 8_000,
       });
     } catch (err) {
       // The client can still send a request without AI: keep their own words.

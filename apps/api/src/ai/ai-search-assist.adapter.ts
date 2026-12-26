@@ -20,6 +20,8 @@ export class AiGatewaySearchAssistProvider implements SearchAssistProvider {
         user: buildSearchUserPayload(input),
         temperature: 0.1,
         maxTokens: 700,
+        timeoutMs: 3_500,
+        totalTimeoutMs: 5_000,
       });
     } catch (err) {
       // Search must keep working without AI: read the plain keywords instead.

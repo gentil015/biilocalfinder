@@ -1,4 +1,6 @@
 import { AiGatewayBookingAssistProvider } from './ai-booking-assist.adapter';
+import { linkedSignal } from './providers/http-json.util';
+import { AiGatewayService } from './ai.gateway.service';
 import { AiGatewaySearchAssistProvider } from './ai-search-assist.adapter';
 
 const services = [{ key: 'home-services-plumbing/leak-fixing', name: 'Leak fixing', category: 'Plumbing' }];
@@ -48,6 +50,32 @@ describe('AI assist adapters', () => {
     expect(out.city).toBe('Kigali');
     expect(out.budgetMax).toBe(50000);
   });
+
+  it('stops waiting for slow AI within 5 seconds and still answers', async () => {
+    const hang = (name: string) => ({
+      name,
+      isConfigured: () => true,
+      generate: jest.fn((i: any) => new Promise((_, reject) => {
+        const { signal, clear } = linkedSignal(i.timeoutMs, i.signal);
+        signal.addEventListener('abort', () => { clear(); reject(signal.reason); });
+      })),
+    });
+    const settings = { getCached: async () => ({
+      enabled: true, features: {}, taskProviders: {}, taskModels: {}, models: {}, defaultProvider: 'groq',
+      limits: { perUserPerMinute: 12, maxOutputTokens: 1200, maxContextChars: 12000 },
+    }) };
+    const gateway = new AiGatewayService({ aiUsageLog: { create: async () => undefined } } as any, settings as any);
+    (gateway as any).adapters = [hang('groq'), hang('gemini'), hang('openai')];
+    // Keeps the event loop alive: both deadline timers are unref'd.
+    const alive = setInterval(() => undefined, 100);
+    const started = Date.now();
+    const out = await new AiGatewaySearchAssistProvider(gateway).parse({
+      language: 'en', message: 'I need plumbing in Kigali', services, attributes: [],
+    });
+    clearInterval(alive);
+    expect(Date.now() - started).toBeLessThan(5_500);
+    expect(out.serviceKey).toBe('home-services-plumbing/leak-fixing');
+  }, 10_000);
 
   it.each([
     ['Find a wedding photographer in Kigali', 'photography/wedding-photography'],

@@ -34,6 +34,28 @@ import { runInBackground } from '../common/utils/background';
 export const NOTIFICATIONS_QUEUE = 'notifications';
 export const NOTIFICATION_OUTBOX_RECOVERY_JOB = 'recover-outbox';
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const RECOVERY_EVERY = 5 * MINUTE;
+/** A message not picked up this long after it was due is sent again. */
+const PICKUP_TIME = 5 * MINUTE;
+/** A message being sent for longer than this was interrupted. */
+const SEND_TIME = 15 * MINUTE;
+/** A normal job tries 3 times, so this allows the job and one more round. */
+const MAX_ATTEMPTS = 5;
+/** Older than this, a message is only added to the list in the app: no push, email or SMS. */
+const ALERT_WITHIN = 24 * HOUR;
+/** Older than this, it is no longer useful and is not sent. */
+const KEEP_WITHIN = 30 * 24 * HOUR;
+
+/** The outbox prevents duplicates, so finished jobs need not stay in Redis. */
+const DISPATCH_OPTIONS = {
+  attempts: 3,
+  backoff: { type: 'exponential' as const, delay: 2000 },
+  removeOnComplete: true,
+  removeOnFail: true,
+};
+
 export interface NotificationJobData {
   userId: string;
   type: NotificationType;
@@ -48,6 +70,8 @@ export interface NotificationJobData {
   category?: NotificationCategory;
   locale?: string;
   delayMs?: number;
+  /** Set when a message goes out late: when it was written (ISO date). */
+  writtenAt?: string;
 }
 
 export interface NotificationListFilter {
@@ -92,15 +116,20 @@ export class NotificationsService implements OnModuleInit {
 
   onModuleInit() {
     runInBackground(this.logger, 'Scheduling outbox recovery', async () => {
-      await this.queue.add(
-        NOTIFICATION_OUTBOX_RECOVERY_JOB,
-        {} as NotificationJobData,
+      await this.queue.upsertJobScheduler(
+        'recover-outbox-every-5-min',
+        { every: RECOVERY_EVERY },
         {
-          jobId: NOTIFICATION_OUTBOX_RECOVERY_JOB,
-          repeat: { every: 60_000 },
-          removeOnComplete: true,
-          removeOnFail: true,
+          name: NOTIFICATION_OUTBOX_RECOVERY_JOB,
+          data: {} as NotificationJobData,
+          opts: { removeOnComplete: true, removeOnFail: true },
         },
+      );
+      // The schedule used before ran every minute and is still stored in Redis.
+      await this.queue.removeRepeatable(
+        NOTIFICATION_OUTBOX_RECOVERY_JOB,
+        { every: MINUTE },
+        NOTIFICATION_OUTBOX_RECOVERY_JOB,
       );
     });
   }
@@ -122,6 +151,7 @@ export class NotificationsService implements OnModuleInit {
           userId: data.userId,
           type: data.type,
           payload: data as any,
+          availableAt: new Date(Date.now() + (data.delayMs ?? 0) + PICKUP_TIME),
         },
       });
     } catch (err) {
@@ -153,7 +183,7 @@ export class NotificationsService implements OnModuleInit {
           userId: data.userId,
           type: data.type,
           payload: data as any,
-          availableAt: new Date(Date.now() + (data.delayMs ?? 0)),
+          availableAt: new Date(Date.now() + (data.delayMs ?? 0) + PICKUP_TIME),
         })),
         skipDuplicates: true,
       });
@@ -169,8 +199,7 @@ export class NotificationsService implements OnModuleInit {
           data,
           opts: {
             jobId: data.dedupeKey ? toJobId(data.dedupeKey) : undefined,
-            attempts: 3,
-            backoff: { type: 'exponential' as const, delay: 2000 },
+            ...DISPATCH_OPTIONS,
             ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
           },
         })),
@@ -183,8 +212,7 @@ export class NotificationsService implements OnModuleInit {
   private async enqueue(data: NotificationJobData) {
     try {
       await this.queue.add('dispatch', data, {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 2000 },
+        ...DISPATCH_OPTIONS,
         ...(data.dedupeKey ? { jobId: toJobId(data.dedupeKey) } : {}),
         ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
       });
@@ -193,12 +221,18 @@ export class NotificationsService implements OnModuleInit {
     }
   }
 
-  async claimOutboxEvent(eventKey: string | undefined, attempts = 1) {
-    if (!eventKey) return;
-    await this.prisma.notificationOutbox.updateMany({
-      where: { eventKey },
-      data: { status: 'PROCESSING', attempts: Math.max(attempts, 1) },
+  /** False when this message was already sent or dropped, so nothing must be sent. */
+  async claimOutboxEvent(eventKey: string | undefined): Promise<boolean> {
+    if (!eventKey) return true;
+    const claimed = await this.prisma.notificationOutbox.updateMany({
+      where: { eventKey, status: { notIn: ['DONE', 'CANCELLED'] } },
+      data: {
+        status: 'PROCESSING',
+        attempts: { increment: 1 },
+        availableAt: new Date(Date.now() + SEND_TIME),
+      },
     });
+    return claimed.count > 0;
   }
 
   async completeOutboxEvent(eventKey: string | undefined, status: 'DONE' | 'FAILED', error?: string) {
@@ -238,7 +272,23 @@ export class NotificationsService implements OnModuleInit {
     });
   }
 
+  /**
+   * Sends messages that never reached the queue or were interrupted, for
+   * example while Redis was unavailable.
+   */
   async recoverPendingOutbox() {
+    const now = Date.now();
+    const waiting = { status: { in: ['PENDING', 'PROCESSING'] }, availableAt: { lte: new Date(now) } };
+    await this.prisma.notificationOutbox.updateMany({
+      where: { ...waiting, createdAt: { lt: new Date(now - KEEP_WITHIN) } },
+      data: { status: 'CANCELLED', lastError: 'Too old to send', processedAt: new Date(now) },
+    });
+    await this.prisma.notificationOutbox.updateMany({
+      where: { ...waiting, attempts: { gte: MAX_ATTEMPTS } },
+      data: { status: 'FAILED', processedAt: new Date(now) },
+    });
+
+    // Reserves the rows, so two servers never pick the same ones.
     const rows = await this.prisma.$queryRaw<
       Array<{
         eventKey: string;
@@ -246,36 +296,52 @@ export class NotificationsService implements OnModuleInit {
         type: NotificationType;
         payload: NotificationJobData;
         attempts: number;
+        createdAt: Date;
       }>
     >`
       UPDATE "notification_outbox"
-      SET status = 'PROCESSING', attempts = attempts + 1, "lastError" = NULL
-      WHERE status IN ('PENDING', 'PROCESSING')
-        AND "availableAt" <= NOW()
-        AND attempts < 5
-      ORDER BY "availableAt" ASC
-      LIMIT 100
-      RETURNING "eventKey", "userId", "type", payload, attempts
+      SET status = 'PROCESSING',
+          "availableAt" = (NOW() AT TIME ZONE 'UTC') + INTERVAL '15 minutes'
+      WHERE id IN (
+        SELECT id FROM "notification_outbox"
+        WHERE status IN ('PENDING', 'PROCESSING')
+          AND "availableAt" <= (NOW() AT TIME ZONE 'UTC')
+          AND attempts < ${MAX_ATTEMPTS}
+        ORDER BY "availableAt" ASC
+        LIMIT 100
+        FOR UPDATE SKIP LOCKED
+      )
+      RETURNING "eventKey", "userId", "type", payload, attempts, "createdAt"
     `;
     if (rows.length === 0) return 0;
 
+    // If this fails, the rows are due again after the reserved time.
     await this.queue.addBulk(
       rows.map((row) => ({
         name: 'dispatch',
-        data: {
-          ...row.payload,
-          eventKey: row.eventKey,
-          userId: row.userId,
-          type: row.type,
-        } as NotificationJobData,
-        opts: {
-          jobId: toJobId(row.eventKey),
-          attempts: 3,
-          backoff: { type: 'exponential' as const, delay: 2000 },
-        },
+        data: this.lateMessage(row, now),
+        // A failed job from before may still hold the plain id in Redis.
+        opts: { ...DISPATCH_OPTIONS, jobId: `${toJobId(row.eventKey)}.again${row.attempts}` },
       })),
     );
     return rows.length;
+  }
+
+  private lateMessage(
+    row: { eventKey: string; userId: string; type: NotificationType; payload: NotificationJobData; createdAt: Date },
+    now: number,
+  ): NotificationJobData {
+    const data: NotificationJobData = {
+      ...row.payload,
+      eventKey: row.eventKey,
+      userId: row.userId,
+      type: row.type,
+      writtenAt: row.createdAt.toISOString(),
+    };
+    // Permits, checks and account limits still need an answer days later.
+    const stillUrgent = NOTIFICATION_TYPE_CATEGORY[row.type] === 'TRUST';
+    if (stillUrgent || now - row.createdAt.getTime() <= ALERT_WITHIN) return data;
+    return { ...data, channels: (data.channels ?? ['inApp']).filter((channel) => channel === 'inApp') };
   }
 
   async findMine(userId: string, page = 1, limit = 20, filters: NotificationListFilter = {}) {

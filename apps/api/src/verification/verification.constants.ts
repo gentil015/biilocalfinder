@@ -1,6 +1,5 @@
 import { VerificationDocumentType, VerificationType } from '@prisma/client';
 
-export const VERIFICATION_QUEUE = 'verification';
 
 // How long an approval lasts unless the admin picks something else.
 export const DEFAULT_VALIDITY_MONTHS = 12;

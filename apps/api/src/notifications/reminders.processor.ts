@@ -1,13 +1,7 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Logger, OnModuleInit } from '@nestjs/common';
-import { Job, Queue } from 'bullmq';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from './notifications.service';
-import { runInBackground } from '../common/utils/background';
-
-export const REMINDERS_QUEUE = 'reminders';
-const REMINDERS_JOB = 'sweep';
+import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -22,30 +16,21 @@ function personName(user?: { firstName?: string | null; lastName?: string | null
   return name || 'there';
 }
 
-@Processor(REMINDERS_QUEUE)
-export class RemindersProcessor extends WorkerHost implements OnModuleInit {
+@Injectable()
+export class RemindersProcessor implements OnModuleInit {
   private readonly logger = new Logger(RemindersProcessor.name);
 
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
-    @InjectQueue(REMINDERS_QUEUE) private queue: Queue,
-  ) {
-    super();
-  }
+    private tasks: ScheduledTasksService,
+  ) {}
 
   onModuleInit() {
-    runInBackground(this.logger, 'Scheduling reminders', async () => {
-      await this.queue.upsertJobScheduler(
-        'reminders-every-5-min',
-        { every: 5 * MINUTE },
-        { name: REMINDERS_JOB },
-      );
-    });
+    this.tasks.register('reminders', { everyMinutes: 5 }, () => this.run());
   }
 
-  async process(job: Job) {
-    if (job.name !== REMINDERS_JOB) return { ignored: true };
+  async run() {
     const now = new Date();
     const [pendingResponses, reviewRequests, subscriptions, messages, requests, profiles] = await Promise.all([
       this.pendingProviderResponses(now),

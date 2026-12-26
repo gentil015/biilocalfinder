@@ -1,37 +1,27 @@
-import { Logger, Module, OnModuleInit } from '@nestjs/common';
-import { BullModule, InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { Module, OnModuleInit } from '@nestjs/common';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { FilesModule } from '../files/files.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { DataRetentionService } from './data-retention.service';
-import { DataRetentionProcessor } from './data-retention.processor';
-import { DATA_RETENTION_QUEUE } from './data-retention.constants';
-import { runInBackground } from '../common/utils/background';
+import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 
 @Module({
   imports: [
     FilesModule,
     NotificationsModule,
-    BullModule.registerQueue({ name: DATA_RETENTION_QUEUE }),
   ],
   controllers: [UsersController],
-  providers: [UsersService, DataRetentionService, DataRetentionProcessor],
+  providers: [UsersService, DataRetentionService],
   exports: [UsersService],
 })
 export class UsersModule implements OnModuleInit {
-  private readonly logger = new Logger(UsersModule.name);
-
-  constructor(@InjectQueue(DATA_RETENTION_QUEUE) private queue: Queue) {}
+  constructor(
+    private retention: DataRetentionService,
+    private tasks: ScheduledTasksService,
+  ) {}
 
   onModuleInit() {
-    runInBackground(this.logger, 'Scheduling the daily data-retention purge', async () => {
-      await this.queue.upsertJobScheduler(
-        'data-retention-daily-purge',
-        { pattern: '30 3 * * *' },
-        { name: 'purge' },
-      );
-    });
+    this.tasks.register('data-retention', { dailyAtUtc: '03:30' }, () => this.retention.purge());
   }
 }

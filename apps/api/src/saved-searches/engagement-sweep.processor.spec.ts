@@ -45,8 +45,8 @@ describe('EngagementSweepProcessor targeting', () => {
       ensureDefaults: jest.fn(),
     };
     const savedSearches: any = { findNewMatches: jest.fn().mockResolvedValue([]) };
-    const queue: any = { upsertJobScheduler: jest.fn() };
-    const processor = new EngagementSweepProcessor(prisma, notifications, campaigns, savedSearches, queue);
+    const tasks: any = { register: jest.fn() };
+    const processor = new EngagementSweepProcessor(prisma, notifications, campaigns, savedSearches, tasks);
     return { processor, prisma, notifications, campaigns };
   }
 

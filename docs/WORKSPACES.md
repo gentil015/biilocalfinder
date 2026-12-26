@@ -364,5 +364,5 @@ lead to the same setup, and a profile is public only at `COMPLETED`.
   can be sent 30 days before the old one ends.
 - Electricians who were live before this rule have 30 days
   (`Provider.licenceGraceUntil`) to send a permit.
-- The sweep in `licences.service.ts` runs when the API starts, daily from the
-  queue, and from `POST /admin/verifications/sweep`.
+- The sweep in `licences.service.ts` runs when the API starts, daily
+  (`ScheduledTasksService`), and from `POST /admin/verifications/sweep`.

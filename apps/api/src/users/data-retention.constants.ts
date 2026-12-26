@@ -1,4 +1,3 @@
-export const DATA_RETENTION_QUEUE = 'data-retention';
 
 function days(value: string | undefined, fallback: number): number {
   const parsed = Number(value);

@@ -2,6 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { Job } from 'bullmq';
+import { QUIET_WORKER } from '../common/utils/queue-worker-options';
 import { PrismaService } from '../prisma/prisma.service';
 import { SocketServerRegistry } from '../realtime/socket-server-registry.service';
 import {
@@ -44,7 +45,7 @@ export function safePushPreviewBody(type: NotificationJobData['type'], body?: st
   return body;
 }
 
-@Processor(NOTIFICATIONS_QUEUE)
+@Processor(NOTIFICATIONS_QUEUE, QUIET_WORKER)
 export class NotificationsProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationsProcessor.name);
 
@@ -62,8 +63,8 @@ export class NotificationsProcessor extends WorkerHost {
 
   async process(job: Job<NotificationJobData | Record<string, unknown>>) {
     if (job.name === NOTIFICATION_OUTBOX_RECOVERY_JOB) {
-      const recovered = await this.notifications.recoverPendingOutbox();
-      return { recovered };
+      // The database keeps this schedule now; this one is left over in Redis.
+      return this.notifications.removeOldSchedules();
     }
 
     const data = job.data as NotificationJobData;

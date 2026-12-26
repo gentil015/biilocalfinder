@@ -1,14 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import { InteractionEntityType, InteractionType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RecommendationCacheService } from '../recommendation-cache.service';
 import {
   CACHE_INVALIDATING_INTERACTIONS,
   INTERACTION_WEIGHTS,
 } from '../recommendation/recommendation.constants';
-
-export const PERSONALIZATION_QUEUE = 'personalization';
 
 interface CategoryServiceRef {
   categoryId?: string;
@@ -21,7 +18,7 @@ export class InteractionService {
 
   constructor(
     private prisma: PrismaService,
-    @InjectQueue(PERSONALIZATION_QUEUE) private queue: Queue,
+    private cache: RecommendationCacheService,
   ) {}
 
   // The one method the rest of the app calls (spec §19: "prefer recording
@@ -82,7 +79,8 @@ export class InteractionService {
       }
 
       if (CACHE_INVALIDATING_INTERACTIONS.includes(type)) {
-        await this.queue.add('invalidate-cache', { userId }, { removeOnComplete: true });
+        // Never throws; the next visit to the home page computes a new list.
+        await this.cache.invalidate(userId);
       }
     } catch (err) {
       // Personalization is a soft enhancement — log and move on.

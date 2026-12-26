@@ -2940,3 +2940,11 @@ model JobDelegation {
   @@index([bookingId])
   @@map("job_delegations")
 }
+
+/// When each timed job last ran. One API copy claims a run by moving the time.
+model ScheduledTask {
+  name      String   @id
+  lastRunAt DateTime
+
+  @@map("scheduled_tasks")
+}

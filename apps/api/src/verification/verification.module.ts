@@ -1,20 +1,17 @@
 import { Logger, Module, OnModuleInit } from '@nestjs/common';
-import { BullModule, InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { FilesModule } from '../files/files.module';
 import { TrustSafetyModule } from '../trust-safety/trust-safety.module';
-import { VERIFICATION_QUEUE } from './verification.constants';
 import { VerificationService } from './verification.service';
 import { LicencesService } from './licences.service';
 import { ContactVerificationService } from './contact-verification.service';
-import { VerificationSweepProcessor } from './verification-sweep.processor';
 import {
   AdminVerificationController,
   ContactVerificationController,
   ProviderLicencesController,
   ProviderVerificationController,
 } from './verification.controller';
+import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 import { runInBackground } from '../common/utils/background';
 
 @Module({
@@ -22,14 +19,12 @@ import { runInBackground } from '../common/utils/background';
     NotificationsModule,
     FilesModule,
     TrustSafetyModule,
-    BullModule.registerQueue({ name: VERIFICATION_QUEUE }),
   ],
   controllers: [ProviderVerificationController, ProviderLicencesController, ContactVerificationController, AdminVerificationController],
   providers: [
     VerificationService,
     LicencesService,
     ContactVerificationService,
-    VerificationSweepProcessor,
   ],
   exports: [VerificationService],
 })
@@ -37,17 +32,19 @@ export class VerificationModule implements OnModuleInit {
   private readonly logger = new Logger(VerificationModule.name);
 
   constructor(
-    @InjectQueue(VERIFICATION_QUEUE) private queue: Queue,
     private licences: LicencesService,
+    private verification: VerificationService,
+    private tasks: ScheduledTasksService,
   ) {}
 
   onModuleInit() {
-    // Hiding work with an ended permit must not wait for Redis.
+    // Hiding work with an ended permit must not wait for the daily sweep.
     runInBackground(this.logger, 'The permit sweep', () => this.licences.sweep());
-    runInBackground(this.logger, 'Scheduling the daily verification sweep', async () => {
-      // Idempotent: the same scheduler id is upserted on every boot, so
-      // running several API instances never multiplies the job.
-      await this.queue.upsertJobScheduler('verification-daily-sweep', { pattern: '0 2 * * *' }, { name: 'sweep' });
+    // Marks lapsed approvals as EXPIRED, which also removes the badge and the
+    // search boost, and sends "expires soon" reminders.
+    this.tasks.register('verification-sweep', { dailyAtUtc: '02:00' }, async () => {
+      await this.licences.sweep();
+      await this.verification.sweepExpired();
     });
   }
 }

@@ -40,6 +40,12 @@ export class QuotesController {
     return this.quotesService.findForRequest(requestId, user.id);
   }
 
+  /** The signed-in client's offers that can still be accepted. */
+  @Get('quotes/open')
+  openForClient(@CurrentUser() user: { id: string }) {
+    return this.quotesService.openForClient(user.id);
+  }
+
   @Post('quotes/:id/accept')
   accept(@CurrentUser() user: { id: string }, @Param('id') id: string, @Body() dto: AcceptQuoteDto) {
     return this.quotesService.accept(id, user.id, dto);

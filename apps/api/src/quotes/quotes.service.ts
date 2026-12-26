@@ -18,6 +18,7 @@ import { CreateQuoteDto } from './dto/create-quote.dto';
 import { ProposeRevisionDto } from './dto/propose-revision.dto';
 import { AcceptQuoteDto } from './dto/accept-quote.dto';
 import { RestrictionType } from '@prisma/client';
+import { describeOffer } from './offer-state';
 
 export const QUOTE_ATTACHMENT_PREFIX = 'quote-attachments';
 
@@ -213,6 +214,36 @@ export class QuotesService {
     });
   }
 
+  /** Every offer this client can still answer, newest first, across all requests. */
+  async openForClient(userId: string) {
+    const quotes = await this.prisma.quote.findMany({
+      where: {
+        status: 'PENDING',
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        request: { client: { userId }, status: { in: [...ACCEPTING_STATUSES] } },
+      },
+      include: {
+        provider: { select: { businessName: true } },
+        request: { select: { title: true } },
+        revisions: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    });
+    return quotes.map((quote) => ({
+      id: quote.id,
+      requestId: quote.requestId,
+      requestTitle: quote.request.title,
+      providerName: quote.provider.businessName,
+      currency: quote.currency,
+      estimatedDuration: quote.estimatedDuration,
+      description: quote.description,
+      includedItems: quote.includedItems,
+      excludedItems: quote.excludedItems,
+      ...describeOffer(quote, quote.revisions[0]),
+    }));
+  }
+
   // --- Negotiation (spec §14): structured price proposals, not plain chat ---
 
   async proposeRevision(quoteId: string, userId: string, dto: ProposeRevisionDto) {
@@ -347,7 +378,7 @@ export class QuotesService {
 
   async accept(quoteId: string, userId: string, dto: AcceptQuoteDto = {}) {
     const quote = await this.getQuoteOrThrow(quoteId);
-    await this.assertQuoteParticipant(quote, userId);
+    const { role } = await this.assertQuoteParticipant(quote, userId);
     await this.assertBookingAllowed(userId);
     const providerOwner = await this.prisma.provider.findUniqueOrThrow({
       where: { id: quote.providerId },
@@ -395,6 +426,12 @@ export class QuotesService {
         orderBy: { createdAt: 'desc' },
       });
     }
+    // A booking needs a yes from the other side: nobody can accept their own
+    // unanswered price, and a provider cannot accept their own offer.
+    const ownPrice = agreedRevision
+      ? agreedRevision.status === 'PENDING' && agreedRevision.proposedBy === role
+      : role === 'PROVIDER';
+    if (ownPrice) throw new ForbiddenException('Waiting on the other party to respond to this proposal');
     const agreedPrice = agreedRevision?.price ?? quote.price;
     const agreedDate = agreedRevision?.proposedDate ?? quote.proposedDate;
     const agreedDuration = agreedRevision?.estimatedDuration ?? quote.estimatedDuration;

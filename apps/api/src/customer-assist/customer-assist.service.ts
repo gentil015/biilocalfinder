@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ServicesService } from '../services/services.service';
 import { redactPII } from '../common/utils/pii-redaction';
+import { describeOffer } from '../quotes/offer-state';
 import { extractJsonObject } from '../ai/providers/http-json.util';
 import { ReplyStreamExtractor } from './reply-stream.util';
 import { GroundedReplyStream, groundReply, trustedFactsFromContext } from './reply-grounding';
@@ -80,8 +81,12 @@ const RICH_ACTION_LABELS: Record<CustomerAssistRichActionKind, Record<CustomerAs
 
 const MAX_ACTION_PRICE = 1_000_000_000;
 
+const MAX_OFFER_CARDS = 3;
+
 interface ClientRefs {
   requests: Map<string, string>;
+  // Only offers the client can still answer.
+  offers: Map<string, string>;
   bookings: Map<string, string>;
 }
 
@@ -394,7 +399,11 @@ export class CustomerAssistService {
       }),
       this.prisma.quote.findMany({
         where: { request: { clientId: profile.id } },
-        include: { provider: true, request: { include: { service: true } } },
+        include: {
+          provider: true,
+          request: { include: { service: true } },
+          revisions: { orderBy: { createdAt: 'desc' }, take: 1 },
+        },
         orderBy: { createdAt: 'desc' },
         take: 8,
       }),
@@ -402,6 +411,8 @@ export class CustomerAssistService {
 
     const requestRefs = new Map<string, string>();
     const bookingRefs = new Map<string, string>();
+    const offerRefs = new Map<string, string>();
+    const accepting = CUSTOMER_ASSIST_ACCEPTING_REQUEST_STATUSES as readonly string[];
 
     const context: CustomerAssistClientContext = {
       requests: requests.map((r, i) => {
@@ -427,17 +438,30 @@ export class CustomerAssistService {
           scheduledAt: b.scheduledAt?.toISOString() ?? null,
         };
       }),
-      quotes: quotes.map((q, i) => ({
-        ref: `cq${i + 1}`,
-        request: q.request.title,
-        provider: q.provider.businessName,
-        price: Number(q.price),
-        status: q.status,
-        createdAt: q.createdAt.toISOString(),
-      })),
+      quotes: quotes.map((q, i) => {
+        const ref = `cq${i + 1}`;
+        const canAnswer =
+          q.status === 'PENDING' &&
+          accepting.includes(q.request.status) &&
+          (!q.expiresAt || q.expiresAt.getTime() > Date.now());
+        if (canAnswer) offerRefs.set(ref, q.id);
+        const offer = describeOffer(q, q.revisions[0]);
+        return {
+          ref,
+          request: q.request.title,
+          provider: q.provider.businessName,
+          price: offer.price,
+          currency: q.currency,
+          proposedDate: offer.proposedDate?.slice(0, 10) ?? null,
+          askedPrice: offer.askedPrice,
+          status: q.status,
+          canAnswer,
+          createdAt: q.createdAt.toISOString(),
+        };
+      }),
     };
 
-    return { context: { client: context }, clientRefs: { requests: requestRefs, bookings: bookingRefs } };
+    return { context: { client: context }, clientRefs: { requests: requestRefs, bookings: bookingRefs, offers: offerRefs } };
   }
 
   private async loadProviderContext(
@@ -654,7 +678,19 @@ export class CustomerAssistService {
       questions: this.validateQuestions(output.questions),
       suggestions: { services, providers },
       actions: this.buildActions(output, ctx),
+      offerIds: this.buildOfferIds(output.actions, ctx),
     };
+  }
+
+  // The model may only point at an offer; it carries no price and no accept
+  // action, so nothing it says can agree to anything for the client.
+  private buildOfferIds(intents: unknown, ctx: ActionResultContext): string[] {
+    if (!Array.isArray(intents) || ctx.role !== 'CLIENT') return [];
+    const ids = (intents as CustomerAssistActionIntent[])
+      .filter((intent) => intent?.kind === 'show-offer')
+      .map((intent) => ctx.clientRefs?.offers.get(this.sanitizeText(intent.quoteRef, 10)))
+      .filter((id): id is string => !!id);
+    return [...new Set(ids)].slice(0, MAX_OFFER_CARDS);
   }
 
   // Deep links the assistant may offer, built entirely server-side from a

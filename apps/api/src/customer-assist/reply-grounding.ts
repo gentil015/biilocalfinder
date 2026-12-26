@@ -64,7 +64,7 @@ export function trustedFactsFromContext(context?: CustomerAssistContext): string
 }
 
 function claimIsGrounded(sentence: string, trusted: string[]): boolean {
-  const amounts = sentence.match(/\d[\d,\.]*/g)?.map(normalize) ?? [];
+  const amounts = sentence.match(/\d+(?:[,.]\d+)*/g)?.map(normalize) ?? [];
   if (amounts.length) {
     return amounts.every((amount) => trusted.some((fact) => normalize(fact).includes(amount)));
   }

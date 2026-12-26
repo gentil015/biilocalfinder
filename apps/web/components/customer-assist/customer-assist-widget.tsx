@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUp, Bookmark, CalendarDays, ChevronRight, FileText, Flag, Languages, MapPin, MessageSquare, Search, Send, Sparkles, Star, Store, ToggleLeft, UserCog, Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react';
 import {
@@ -12,14 +13,24 @@ import {
   type CustomerAssistAction,
   type CustomerAssistActionKind,
   type CustomerAssistResult,
+  type OpenOffer,
 } from '@/lib/api';
+import { useSession } from '@/components/auth-provider';
+import { formatCurrency } from '@/lib/format';
 import { useI18n } from '@/components/locale-provider';
+import { OfferCard, useOfferSentence } from '@/components/customer-assist/offer-card';
+import { useOpenOffers } from '@/components/customer-assist/use-open-offers';
 
 interface Turn {
   role: 'user' | 'assistant';
   text: string;
   result?: CustomerAssistResult;
+  /** A live offer card. `text` stays empty: the words follow the offer. */
+  offerId?: string;
 }
+
+/** Changes whenever the provider moved, so the client is told again. */
+const offerNews = (offer: OpenOffer) => `${offer.state}:${offer.price}:${offer.revisionId ?? ''}`;
 
 const QUICK_STARTS = [
   'I need someone to clean my house tomorrow.',
@@ -60,6 +71,13 @@ export function AssistantChat({
 }) {
   const router = useRouter();
   const { locale, translateMessage: tr } = useI18n();
+  const { user } = useSession();
+  const offerSentence = useOfferSentence();
+  const { offers, reload: reloadOffers } = useOpenOffers(!!user);
+  const [booked, setBooked] = useState<Record<string, { text: string; bookingId: string }>>({});
+  // What the client was already told about each offer in the chat on screen.
+  const toldRef = useRef(new Map<string, string>());
+  const [threadKey, setThreadKey] = useState(0);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -91,21 +109,48 @@ export function AssistantChat({
   // for a response nobody will read.
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  /** Puts the card for each offer at the end of the chat, once per offer. */
+  const showOffers = useCallback((list: OpenOffer[]) => {
+    if (list.length === 0) return;
+    list.forEach((offer) => toldRef.current.set(offer.id, offerNews(offer)));
+    const ids = new Set(list.map((offer) => offer.id));
+    setTurns((prev) => [
+      ...prev.filter((turn) => !turn.offerId || !ids.has(turn.offerId)),
+      ...list.map((offer): Turn => ({ role: 'assistant', text: '', offerId: offer.id })),
+    ]);
+  }, []);
+
+  // Tell the client about a new or changed price, but never in the middle of
+  // an answer. Offers come from the API, so this works when the AI does not.
+  useEffect(() => {
+    if (busy) return;
+    // After the client asks again, the next answer is news even if it is the same.
+    offers.forEach((offer) => offer.state === 'ASKED' && toldRef.current.set(offer.id, offerNews(offer)));
+    showOffers(
+      offers
+        .filter((offer) => offer.state !== 'ASKED' && toldRef.current.get(offer.id) !== offerNews(offer))
+        .reverse(),
+    );
+  }, [offers, busy, threadKey, showOffers]);
+
   useEffect(() => {
     if (conversationId === shownRef.current) return;
     abortRef.current?.abort();
     shownRef.current = conversationId;
     setTurns([]);
     setError(null);
+    toldRef.current.clear();
+    setThreadKey((key) => key + 1);
     if (!conversationId) return;
     let cancelled = false;
     aiApi
       .conversation(conversationId)
       .then((detail) => {
         if (cancelled) return;
-        setTurns(
-          detail.messages.flatMap((m) => (m.role === 'user' || m.role === 'assistant' ? [{ role: m.role, text: m.content }] : [])),
+        const earlier = detail.messages.flatMap((m) =>
+          m.role === 'user' || m.role === 'assistant' ? [{ role: m.role, text: m.content }] : [],
         );
+        setTurns((prev) => [...earlier, ...prev.filter((turn) => turn.offerId)]);
       })
       .catch((err) => !cancelled && setError(err instanceof Error ? err.message : 'failed'));
     return () => {
@@ -156,7 +201,7 @@ export function AssistantChat({
     const message = text.trim();
     if (!message || busy) return;
 
-    const history = turns.map((t) => ({
+    const history = turns.filter((t) => !t.offerId).map((t) => ({
       role: t.role as 'user' | 'assistant',
       text: t.text,
     }));
@@ -201,6 +246,10 @@ export function AssistantChat({
       );
       if (!controller.signal.aborted) {
         setTurns((prev) => [...prev, { role: 'assistant', text: result.reply, result }]);
+        if (result.offerIds?.length) {
+          const current = await reloadOffers().catch(() => offers);
+          showOffers(current.filter((offer) => result.offerIds?.includes(offer.id)));
+        }
         if (readAloud) speak(result.reply);
       }
     } catch (err) {
@@ -314,7 +363,7 @@ export function AssistantChat({
             ref={scrollRef}
             className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-canvas px-4 py-4"
           >
-            {turns.length === 0 && (
+            {turns.every((turn) => turn.offerId) && (
               <>
                 <AssistantBubble text={tr(WELCOME)} avatar={<Sparkles className="h-4 w-4" aria-hidden="true" />} />
                 <p className="px-1 text-xs text-ink-500">
@@ -338,6 +387,25 @@ export function AssistantChat({
             {turns.map((turn, i) =>
               turn.role === 'user' ? (
                 <UserBubble key={i} text={turn.text} />
+              ) : turn.offerId ? (
+                <OfferTurn
+                  key={turn.offerId}
+                  offer={offers.find((offer) => offer.id === turn.offerId)}
+                  booked={booked[turn.offerId]}
+                  sentence={offerSentence}
+                  onAccepted={(offer, bookingId) =>
+                    setBooked((all) => ({
+                      ...all,
+                      [offer.id]: {
+                        bookingId,
+                        text: tr('You accepted {price} from {provider}. Your booking is made.')
+                          .replace('{price}', () => formatCurrency(offer.price, offer.currency))
+                          .replace('{provider}', () => offer.providerName),
+                      },
+                    }))
+                  }
+                  onChanged={async () => void (await reloadOffers())}
+                />
               ) : (
                 <AssistantTurn
                   key={i}
@@ -460,6 +528,38 @@ function AssistantBubble({ text, avatar }: { text: string; avatar?: React.ReactN
           {text}
         </p>
       </div>
+    </div>
+  );
+}
+
+function OfferTurn({
+  offer,
+  booked,
+  sentence,
+  onAccepted,
+  onChanged,
+}: {
+  offer?: OpenOffer;
+  booked?: { text: string; bookingId: string };
+  sentence: (offer: OpenOffer) => string;
+  onAccepted: (offer: OpenOffer, bookingId: string) => void;
+  onChanged: () => Promise<void>;
+}) {
+  const { translateMessage: tr } = useI18n();
+  return (
+    <div className="space-y-2" role="status">
+      <AssistantBubble text={booked?.text ?? (offer ? sentence(offer) : tr('This offer is no longer open.'))} />
+      {booked ? (
+        <div className="pl-9">
+          <Link href={`/bookings/${booked.bookingId}`} className="btn-primary">{tr('Open booking')}</Link>
+        </div>
+      ) : (
+        offer && (
+          <div className="sm:pl-9">
+            <OfferCard offer={offer} onAccepted={onAccepted} onChanged={onChanged} />
+          </div>
+        )
+      )}
     </div>
   );
 }

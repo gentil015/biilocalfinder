@@ -169,6 +169,7 @@ describe('CustomerAssistService', () => {
         status: 'PENDING',
         request: { title: 'Leaking sink', service: { name: 'Plumbing' } },
         provider: { businessName: 'Acme Plumbing' },
+        revisions: [],
         createdAt: new Date(),
       },
     ]);
@@ -428,6 +429,50 @@ describe('CustomerAssistService', () => {
         service.chatStream({ consentToProcess: true, message: 'Hello' }, () => {}, undefined, undefined, controller.signal),
       ).rejects.toThrow('aborted');
       expect(provider.suggest).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('offers', () => {
+    const quote = (id: string, over: Record<string, unknown> = {}) => ({
+      id,
+      price: 200000,
+      currency: 'RWF',
+      status: 'PENDING',
+      expiresAt: null,
+      proposedDate: null,
+      createdAt: new Date(),
+      provider: { businessName: 'Moshe Studio' },
+      request: { title: 'Wedding photos', status: 'QUOTED', service: { name: 'Wedding photography' } },
+      revisions: [],
+      ...over,
+    });
+
+    it('shows only the client\'s own open offers, and never an accept action', async () => {
+      const prisma = makePrisma();
+      clientContext(prisma);
+      prisma.quote.findMany.mockResolvedValue([
+        quote('q-open'),
+        quote('q-declined', { status: 'REJECTED' }),
+        quote('q-expired', { expiresAt: new Date(Date.now() - 1000) }),
+      ]);
+      const provider = fakeProvider({
+        reply: 'Moshe Studio can do it for 200,000.',
+        actions: ['cq1', 'cq1', 'cq2', 'cq3', 'cq9', 'q-open'].map((quoteRef) => ({ kind: 'show-offer', quoteRef })),
+      });
+      const { service } = makeService(provider, prisma);
+
+      const result = await service.chat({ consentToProcess: true, message: 'Any price yet?' }, { id: 'user-1', role: 'CLIENT' });
+
+      expect(result.offerIds).toEqual(['q-open']);
+      expect(result.actions).toEqual([]);
+      expect(result.reply).toBe('Moshe Studio can do it for 200,000.');
+      expect(provider.suggest.mock.calls[0][0].context.client.quotes.map((q: any) => q.canAnswer)).toEqual([true, false, false]);
+    });
+
+    it('shows no offers to a guest', async () => {
+      const { service } = makeService(fakeProvider({ reply: 'Sign in.', actions: [{ kind: 'show-offer', quoteRef: 'cq1' }] }));
+      const result = await service.chat({ consentToProcess: true, message: 'Any price yet?' });
+      expect(result.offerIds).toEqual([]);
     });
   });
 });

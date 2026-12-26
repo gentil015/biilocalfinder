@@ -70,7 +70,12 @@ export interface CustomerAssistClientQuote {
   request: string;
   provider: string;
   price: number;
+  currency: string;
+  proposedDate: string | null;
+  // The price the client asked for, while the provider has not answered yet.
+  askedPrice: number | null;
   status: string;
+  canAnswer: boolean;
   createdAt: string;
 }
 
@@ -184,6 +189,7 @@ export interface CustomerAssistActionIntent {
   requestRef?: string;
   bookingRef?: string;
   offeringRef?: string;
+  quoteRef?: string;
   price?: number;
   estimatedDuration?: string;
   status?: string;
@@ -297,6 +303,9 @@ export interface CustomerAssistResult {
     providers: CustomerAssistProviderRow[];
   };
   actions: CustomerAssistAction[];
+  // The client's own open offers to show as cards. Ids only: the app loads the
+  // live offer, and accepting it is always the client's own tap.
+  offerIds: string[];
 }
 
 // Shared by every real provider (Groq, Gemini) so the routing instructions
@@ -378,6 +387,9 @@ export const CUSTOMER_ASSIST_SYSTEM_PROMPT = [
   '- "prefill-request": a client posting a request. Give a catalog "serviceKey" plus title, description, preferredDate',
   '  (YYYY-MM-DD), preferredTime (HH:MM), budgetMin, budgetMax, additionalNotes when known.',
   '- "open-request": open one of the caller\'s own requests, using its "ref" from context.',
+  '- "show-offer": a client asking about prices or offers they received. Use the quote "ref" as "quoteRef", only when',
+  '  canAnswer=true, up to 3. It shows a card where the client can accept or ask for a lower price. You may then name',
+  '  that provider and price exactly as in the snapshot. Never say you accepted, sent or booked anything yourself.',
   '- "open-booking": open one of the caller\'s own bookings, using its "ref" from context.',
   '- "open-offering": open a provider offering, using its "ref" from context.',
   '- "send-quote": a provider quoting an incoming request; use its "ref" and a numeric "price", optional',
@@ -385,7 +397,7 @@ export const CUSTOMER_ASSIST_SYSTEM_PROMPT = [
   '  user confirms.',
   '- "toggle-availability": a provider switching status, with "status"="AVAILABLE" or "UNAVAILABLE". WRITE, needs',
   '  confirmation.',
-  'Refs are prefixed by type: cr=client request, cb=client booking, pr=provider incoming request, pb=provider booking,',
+  'Refs are prefixed by type: cr=client request, cb=client booking, cq=quote the client received, pr=provider incoming request, pb=provider booking,',
   'o=offering. Each action is {"kind":string,...fields}. Use refs EXACTLY as given; never invent one. Omit actions the',
   'role or context does not allow. Never put URLs in actions.',
   '- Today is {today}.',

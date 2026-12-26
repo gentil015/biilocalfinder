@@ -84,12 +84,17 @@ export function tokenize(value: string): string[] {
     .filter((word) => word.length > 1 && !STOPWORDS.has(word));
 }
 
+// "leaking" triggers "leak", but "carpenter" must not trigger "car" and
+// "house" must not trigger "housekeeping".
+function triggers(trigger: string, token: string): boolean {
+  if (trigger.length <= 3) return token === trigger || token === `${trigger}s`;
+  return token.startsWith(trigger);
+}
+
 function expandQuery(tokens: string[]): Set<string> {
   const out = new Set(tokens);
   for (const concept of CONCEPTS) {
-    const hit = concept.triggers.some(
-      (trigger) => out.has(trigger) || tokens.some((token) => token.startsWith(trigger) || trigger.startsWith(token)),
-    );
+    const hit = concept.triggers.some((trigger) => tokens.some((token) => triggers(trigger, token)));
     if (hit) for (const term of concept.expand) out.add(term);
   }
   return out;
@@ -153,6 +158,20 @@ export function rankServiceCandidates<T extends RetrievableService>(
     .sort((a, b) => b.score - a.score || a.service.name.localeCompare(b.service.name))
     .slice(0, limit)
     .map((scored) => scored.service);
+}
+
+/**
+ * The single best service for a sentence, or undefined when nothing matches.
+ * Used when no AI model is available to choose.
+ */
+export function bestServiceMatch<T extends RetrievableService>(services: T[], message: string): T | undefined {
+  const query = expandQuery(tokenize(message));
+  let best: { service: T; score: number } | undefined;
+  for (const service of services) {
+    const score = scoreService(service, query);
+    if (score > 0 && (!best || score > best.score)) best = { service, score };
+  }
+  return best?.service;
 }
 
 /** Distinct categories present in the catalog, as `{ key, name }` pairs. */

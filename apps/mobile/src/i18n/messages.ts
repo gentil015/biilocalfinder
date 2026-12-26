@@ -2005,10 +2005,6 @@ export const en = {
   "find.contactError": "Could not open the conversation. Try again.",
   "find.locationUnsupported": "Your browser does not support location.",
   "find.locationError": "We could not get your location. You can still name a city.",
-  "find.examplePainting": "I need someone to paint my house in Kigali. It has four bedrooms, and I want someone available this weekend. My budget is 250,000 RWF.",
-  "find.exampleElectrician": "Find an experienced electrician in Kigali to install wiring in a new house.",
-  "find.examplePhotographer": "I need a wedding photographer in Kigali next month. Show me verified providers.",
-  "find.examplePlumber": "Find a plumber near me available today.",
 };
 
 export type TranslationKey = keyof typeof en;
@@ -3958,10 +3954,6 @@ export const rw: Partial<Record<TranslationKey, string>> = {
   "find.contactError": "Ntibyakunze gufungura ikiganiro. Ongera ugerageze.",
   "find.locationUnsupported": "Mudasobwa yawe ntiyemera aho uri.",
   "find.locationError": "Ntibyakunze kubona aho uri. Ushobora kuvuga umujyi.",
-  "find.examplePainting": "Nkeneye umuntu wo kurangiye inzu yanjye i Kigali. Ifite ibyumba bine, kandi nshaka umuntu uboneka iyi weekend. Ingengo yanjye ni 250,000 RWF.",
-  "find.exampleElectrician": "Shaka umunyabwenge w'amashanyarazi i Kigali wakora insinga mu nzu nshya.",
-  "find.examplePhotographer": "Nkeneye umufotozi w'ubukwe i Kigali ukwezi gutaha. Nwereke abatanga serivisi bemejwe.",
-  "find.examplePlumber": "Shaka umufundi w'amazi hafi yanjye uboneka uyu munsi.",
 };
 
 export const fr: Partial<Record<TranslationKey, string>> = {
@@ -5909,10 +5901,6 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   "find.contactError": "Impossible d'ouvrir la conversation. Réessayez.",
   "find.locationUnsupported": "Votre navigateur ne prend pas en charge la localisation.",
   "find.locationError": "Impossible d'obtenir votre position. Vous pouvez toujours nommer une ville.",
-  "find.examplePainting": "Je cherche quelqu'un pour peindre ma maison à Kigali. Elle a quatre chambres et je veux quelqu'un disponible ce week-end. Mon budget est de 250 000 RWF.",
-  "find.exampleElectrician": "Trouvez un électricien expérimenté à Kigali pour installer le câblage d'une nouvelle maison.",
-  "find.examplePhotographer": "Je cherche un photographe de mariage à Kigali le mois prochain. Montrez-moi des prestataires vérifiés.",
-  "find.examplePlumber": "Trouvez un plombier près de chez moi disponible aujourd'hui.",
 };
 
 export const sw: Partial<Record<TranslationKey, string>> = {
@@ -7860,10 +7848,6 @@ export const sw: Partial<Record<TranslationKey, string>> = {
   "find.contactError": "Imeshindwa kufungua mazungumzo. Jaribu tena.",
   "find.locationUnsupported": "Kivinjari chako hakitumii eneo.",
   "find.locationError": "Imeshindwa kupata eneo lako. Bado unaweza kutaja mji.",
-  "find.examplePainting": "Nahitaji mtu wa kupaka rangi nyumba yangu Kigali. Ina vyumba vinne, na ninataka mtu anayepatikana wikendi hii. Bajeti yangu ni 250,000 RWF.",
-  "find.exampleElectrician": "Tafuta fundi umeme mwenye uzoefu Kigali kufunga waya kwenye nyumba mpya.",
-  "find.examplePhotographer": "Nahitaji mpiga picha wa harusi Kigali mwezi ujao. Nionyeshe watoa huduma waliothibitishwa.",
-  "find.examplePlumber": "Tafuta fundi bomba karibu nami anayepatikana leo.",
 };
 
 export const es: Partial<Record<TranslationKey, string>> = {
@@ -9811,10 +9795,6 @@ export const es: Partial<Record<TranslationKey, string>> = {
   "find.contactError": "No se pudo abrir la conversación. Inténtalo de nuevo.",
   "find.locationUnsupported": "Tu navegador no admite la ubicación.",
   "find.locationError": "No pudimos obtener tu ubicación. Aún puedes indicar una ciudad.",
-  "find.examplePainting": "Necesito a alguien para pintar mi casa en Kigali. Tiene cuatro habitaciones y quiero a alguien disponible este fin de semana. Mi presupuesto es de 250.000 RWF.",
-  "find.exampleElectrician": "Encuentra un electricista con experiencia en Kigali para instalar el cableado de una casa nueva.",
-  "find.examplePhotographer": "Necesito un fotógrafo de bodas en Kigali el próximo mes. Muéstrame proveedores verificados.",
-  "find.examplePlumber": "Encuentra un fontanero cerca de mí disponible hoy.",
 };
 
 export const dictionaries: Record<AppLocale, Partial<Record<TranslationKey, string>>> = {

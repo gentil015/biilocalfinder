@@ -276,6 +276,27 @@ export interface ReviewItem {
   bookingId?: string | null;
 }
 
+/** An offer the signed-in client can still answer. */
+export interface OpenOffer {
+  id: string;
+  requestId: string;
+  requestTitle: string;
+  providerName: string;
+  currency: string;
+  estimatedDuration: string | null;
+  description: string | null;
+  includedItems: string[];
+  excludedItems: string[];
+  /** Whose turn it is: the server works it out from the latest price proposal. */
+  state: 'NEW' | 'CHANGED' | 'ASKED' | 'AGREED' | 'KEPT';
+  /** What the client pays by accepting now. */
+  price: number;
+  proposedDate: string | null;
+  askedPrice: number | null;
+  /** The provider's changed price, to pass along when accepting it. */
+  revisionId: string | null;
+}
+
 export interface QuoteItem {
   id: string;
   requestId: string;

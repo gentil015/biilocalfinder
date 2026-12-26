@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import {
   Bell,
@@ -23,10 +23,10 @@ import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { SearchBar } from '@/src/components/ui/SearchBar';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
+import { AskAi } from '@/src/features/find/AskAi';
 import { useCategories, useMyRequests, useProviderSearch } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
 import { useStatusLabels } from '@/src/i18n/status';
@@ -37,9 +37,6 @@ import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metri
 import type { Category, ServiceRequestItem } from '@/src/types/api';
 import { formatServiceTitle } from '@/src/utils/format';
 import { requestStage } from '@/src/utils/request-stage';
-
-/** From this many words on, people are describing a job, not naming a service. */
-const SENTENCE_WORDS = 5;
 
 const CATEGORY_ICONS: [RegExp, typeof Wrench][] = [
   [/clean/i, Sparkles],
@@ -67,7 +64,6 @@ export default function CustomerHomeScreen() {
   const statusLabels = useStatusLabels();
   const user = useAuthStore((state) => state.user);
   const place = useAppStore((state) => state.selectedLocation);
-  const [query, setQuery] = useState('');
   const categories = useCategories();
   const requests = useMyRequests();
   const near = place?.latitude !== undefined && place?.longitude !== undefined ? { lat: place.latitude, lng: place.longitude } : {};
@@ -82,12 +78,6 @@ export default function CustomerHomeScreen() {
 
   const refreshing = categories.isRefetching || requests.isRefetching || providers.isRefetching;
   const refresh = () => void Promise.all([categories.refetch(), requests.refetch(), providers.refetch()]);
-
-  const search = () => {
-    const text = query.trim();
-    if (text.split(/\s+/).length >= SENTENCE_WORDS) router.push({ pathname: '/find', params: { q: text } });
-    else router.push({ pathname: '/explore', params: text ? { q: text } : {} });
-  };
 
   return (
     <Screen
@@ -109,8 +99,7 @@ export default function CustomerHomeScreen() {
         </View>
         <Text accessibilityRole="header" style={[typography.h1, { color: colors.white }]}>{t('core.whatHelp')}</Text>
         <Text style={[typography.body, styles.heroText]}>{t('core.helpFree')}</Text>
-        <SearchBar value={query} onChangeText={setQuery} placeholder={t('core.searchPlaceholder')} onSubmitEditing={search} />
-        <Button label={t('core.search')} variant="secondary" onPress={search} fullWidth />
+        <AskAi />
       </View>
 
       <View style={styles.body}>

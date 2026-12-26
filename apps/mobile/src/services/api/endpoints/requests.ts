@@ -3,6 +3,7 @@ import { normalizeAgreement, normalizeBooking, normalizeServiceRequest } from '.
 import type {
   BookingItem,
   NegotiationSummary,
+  OpenOffer,
   QuoteItem,
   QuoteRevision,
   ServiceRequestItem,
@@ -72,6 +73,7 @@ export const requestsApi = {
     })),
   cancel: async (id: string) => normalizeServiceRequest(await apiRequest<ServiceRequestItem>(`/service-requests/${id}`, { method: 'DELETE' })),
 
+  openOffers: () => apiRequest<OpenOffer[]>('/quotes/open'),
   quotes: (requestId: string) => apiRequest<QuoteItem[]>(`/service-requests/${requestId}/quotes`),
   createQuote: (dto: CreateQuoteDto) =>
     apiRequest<QuoteItem>('/quotes', { method: 'POST', body: JSON.stringify(dto) }),

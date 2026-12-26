@@ -163,13 +163,13 @@ export default function RegisterScreen() {
         />
         <Pressable onPress={() => setShowPhone((v) => !v)} accessibilityRole="button">
           <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
-            {showPhone ? (t as any)('auth.hidePhone', { defaultValue: 'Hide phone number' }) : (t as any)('auth.addPhone', { defaultValue: 'Add phone number (optional)' })}
+            {showPhone ? t('auth.hidePhone') : t('auth.addPhone')}
           </Text>
         </Pressable>
         {showPhone ? (
           <View style={{ gap: spacing.md }}>
             <FormInput
-              label={(t as any)('auth.countryCode', { defaultValue: 'Country code' })}
+              label={t('auth.countryCode')}
               control={control}
               name="countryCode"
               error={(errors as any).countryCode?.message}

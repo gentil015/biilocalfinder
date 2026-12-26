@@ -543,7 +543,7 @@ export default function ProviderServicesScreen() {
             <FieldLabel label={t('provider.services.service')} required />
             {selectedService ? (
               <View style={{ borderWidth: borderWidth.thin, borderColor: colors.primary, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs }}>
-                <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700', textTransform: 'uppercase' }]}>{(t as any)('provider.services.selectedServiceLabel', { defaultValue: 'Selected service' })}</Text>
+                <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700', textTransform: 'uppercase' }]}>{t('provider.services.selectedServiceLabel')}</Text>
                 <Text style={[typography.bodyStrong, { color: colors.text }]}>{selectedService.name}</Text>
                 {selectedService.category?.name ? (
                   <Text style={[typography.caption, { color: colors.textMuted }]}>
@@ -552,7 +552,7 @@ export default function ProviderServicesScreen() {
                 ) : null}
                 {!editingId ? (
                   <Pressable onPress={clearSelectedService} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
-                    <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{(t as any)('common.change', { defaultValue: 'Change' })}</Text>
+                    <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{t('common.change')}</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -561,14 +561,14 @@ export default function ProviderServicesScreen() {
                 <SearchBar
                   value={serviceQuery}
                   onChangeText={setServiceQuery}
-                  placeholder={(t as any)('provider.services.searchPlaceholder', { defaultValue: 'Search services (e.g. plumber, makeup)…' })}
+                  placeholder={t('provider.services.searchPlaceholder')}
                 />
                 <Text style={[typography.caption, { color: colors.textMuted }]}>
                   {serviceQuery.trim().length < 2
-                    ? (t as any)('provider.services.popularHint', { defaultValue: 'Popular services — type to search all services.' })
+                    ? t('provider.services.popularHint')
                     : serviceSearching
-                      ? (t as any)('common.searching', { defaultValue: 'Searching…' })
-                      : (t as any)('provider.services.pickHint', { defaultValue: 'Pick the closest match.' })}
+                      ? t('common.searching')
+                      : t('provider.services.pickHint')}
                 </Text>
                 {serviceSearching && serviceResults.length === 0 ? <ListSkeleton rows={2} /> : null}
                 <View style={{ gap: spacing.xs }}>

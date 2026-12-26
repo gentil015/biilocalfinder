@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { CalendarDays, ChevronRight, MapPin } from '@/src/components/icons';
-import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { TradeTile } from '@/src/components/domain/TradeTile';
+import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
-import { categoryImageForText } from '@/src/constants/marketplace';
 import { useStatusLabels } from '@/src/i18n/status';
 import { useI18n } from '@/src/i18n';
+import { elevation } from '@/src/theme/elevation';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
+import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem, ServiceRequestStatus } from '@/src/types/api';
 import { formatAddress, formatDate, formatDisplayName, formatServiceTitle, truncate } from '@/src/utils/format';
 
@@ -47,32 +48,26 @@ export function RequestCard({
     : '';
 
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={`${t('request.open')}: ${serviceName}`}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && styles.pressed,
+        { backgroundColor: colors.surface },
+        elevation.subtle,
       ]}
     >
       <View style={styles.top}>
-        <Image
-          source={categoryImageForText(`${serviceName} ${description}`)}
-          style={styles.thumb}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          transition={150}
-        />
+        <TradeTile of={[serviceName, request.title, description]} size={60} />
         <View style={styles.heading}>
           <View style={styles.titleRow}>
-            <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
+            <Badge label={statusLabels.request(request.status)} tone={requestTone(request.status)} />
+            <Text style={[typography.h3, { color: colors.text }]} numberOfLines={2}>
               {serviceName}
             </Text>
-            <Badge label={statusLabels.request(request.status)} tone={requestTone(request.status)} />
           </View>
-          <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={2}>
+          <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={2}>
             {truncate(description, 110)}
           </Text>
         </View>
@@ -80,7 +75,7 @@ export function RequestCard({
 
       {clientName ? (
         <View style={styles.clientRow}>
-          <Avatar uri={request.client?.avatarUrl} name={clientName} size={22} />
+          <Avatar uri={request.client?.avatarUrl} name={clientName} size={28} />
           <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
             {clientName}
           </Text>
@@ -112,22 +107,19 @@ export function RequestCard({
           <ChevronRight size={17} color={colors.primary} />
         </View>
       )}
-    </Pressable>
+    </Press>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.xl,
-    borderWidth: borderWidth.thin,
-    padding: spacing.md,
+    padding: spacing.lg,
     gap: spacing.md,
   },
-  pressed: { opacity: 0.88 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  thumb: { width: 68, height: 68, borderRadius: radius.lg },
   heading: { flex: 1, gap: spacing.xs, minWidth: 0 },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  titleRow: { alignItems: 'flex-start', gap: 6 },
   clientRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   meta: {

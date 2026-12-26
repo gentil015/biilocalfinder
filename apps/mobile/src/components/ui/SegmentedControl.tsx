@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';
-import { elevation } from '@/src/theme/elevation';
 
 export interface SegmentOption<T extends string> {
   label: string;
@@ -23,60 +23,59 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const { colors } = useTheme();
 
+  // More than three words do not fit side by side on a phone, so they slide.
+  const slides = options.length > 3;
+  const items = options.map((option) => {
+    const selected = option.value === value;
+    return (
+      <Press
+        key={option.value}
+        accessibilityRole="tab"
+        accessibilityLabel={option.label}
+        accessibilityState={{ selected }}
+        onPress={() => onChange(option.value)}
+        style={[styles.segment, slides ? styles.sliding : styles.sharing, selected && { backgroundColor: colors.night }]}
+      >
+        <Text
+          numberOfLines={1}
+          style={[typography.small, { color: selected ? colors.white : colors.textSecondary, fontWeight: '600' }]}
+        >
+          {option.label}
+          {typeof option.count === 'number' ? ` · ${option.count}` : ''}
+        </Text>
+      </Press>
+    );
+  });
+
+  if (slides) {
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityRole="tablist"
+        style={[styles.track, { backgroundColor: colors.surfaceMuted }]}
+        contentContainerStyle={styles.container}
+      >
+        {items}
+      </ScrollView>
+    );
+  }
   return (
-    <View
-      style={[styles.container, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
-      accessibilityRole="tablist"
-    >
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="tab"
-            accessibilityLabel={option.label}
-            accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
-            style={({ pressed }) => [
-              styles.segment,
-              selected && [styles.selected, { backgroundColor: colors.surfaceElevated }],
-              selected && elevation.subtle,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text
-              numberOfLines={1}
-              style={[
-                typography.small,
-                { color: selected ? colors.primaryDark : colors.textSecondary, fontWeight: '600' },
-              ]}
-            >
-              {option.label}
-              {typeof option.count === 'number' ? ` · ${option.count}` : ''}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View style={[styles.track, styles.container, { backgroundColor: colors.surfaceMuted }]} accessibilityRole="tablist">
+      {items}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    padding: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    gap: spacing.xs,
-  },
+  track: { borderRadius: radius.pill, flexGrow: 0 },
+  container: { flexDirection: 'row', padding: spacing.xs, gap: spacing.xs },
   segment: {
-    flex: 1,
     minHeight: hit.min,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
   },
-  selected: { borderRadius: radius.sm },
-  pressed: { opacity: 0.7 },
+  sharing: { flex: 1, paddingHorizontal: spacing.sm },
+  sliding: { paddingHorizontal: spacing.lg },
 });

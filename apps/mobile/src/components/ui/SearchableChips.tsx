@@ -42,7 +42,7 @@ export function SearchableChips({
 
   return (
     <View style={styles.container}>
-      <SearchBar value={query} onChangeText={setQuery} placeholder={placeholder ?? t('common.search')} />
+      <SearchBar filled value={query} onChangeText={setQuery} placeholder={placeholder ?? t('common.search')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {onClear && clearLabel ? (
           <Chip label={clearLabel} selected={selectedIds.length === 0} disabled={disabled} onPress={onClear} />

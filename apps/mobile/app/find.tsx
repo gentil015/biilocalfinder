@@ -27,6 +27,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
+import { SkyHero } from '@/src/components/layout/SkyHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
@@ -280,15 +281,7 @@ export default function FindForMeScreen() {
         >
           {!result ? (
             <>
-              <View style={styles.intro}>
-                <View style={[styles.introIcon, { backgroundColor: colors.goldSoft }]}>
-                  <Sparkles size={18} color={colors.gold} />
-                </View>
-                <View style={styles.introText}>
-                  <Text style={[typography.h3, { color: colors.text }]}>{t('find.describe')}</Text>
-                  <Text style={[typography.small, { color: colors.textMuted }]}>{t('find.subtitle')}</Text>
-                </View>
-              </View>
+              <SkyHero card title={t('find.describe')} subtitle={t('find.subtitle')} />
 
               <Card variant="elevated" style={styles.composer}>
                 <TextInput
@@ -430,7 +423,7 @@ export default function FindForMeScreen() {
                 </View>
               ) : null}
 
-              <Card style={[styles.summary, { borderLeftColor: colors.gold }]}>
+              <Card style={styles.summary}>
                 <View style={styles.summaryRow}>
                   <View style={[styles.summaryIcon, { backgroundColor: colors.goldSoft }]}>
                     <Sparkles size={16} color={colors.gold} />
@@ -587,18 +580,14 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl, gap: spacing.lg },
-  intro: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  introIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  introText: { flex: 1, gap: spacing.xs },
-  composer: { gap: spacing.md, borderRadius: radius.xl, padding: spacing.lg },
+  composer: { marginTop: -56, marginHorizontal: spacing.sm, gap: spacing.md, borderRadius: radius.xl, padding: spacing.lg },
   input: {
     minHeight: 104,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.lg,
     textAlignVertical: 'top',
-    fontSize: 16,
-    lineHeight: 23,
+    fontSize: 17,
+    lineHeight: 24,
   },
   composerMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   locationSlot: { flexShrink: 1 },
@@ -630,7 +619,7 @@ const styles = StyleSheet.create({
   },
   queryText: { flex: 1 },
   updating: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },
-  summary: { gap: spacing.md, borderLeftWidth: 3, borderRadius: radius.xl },
+  summary: { gap: spacing.md, borderRadius: radius.xl },
   summaryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   summaryIcon: { width: 30, height: 30, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   summaryText: { flex: 1, lineHeight: 20 },

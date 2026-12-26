@@ -7,7 +7,6 @@ import {
   CalendarCheck,
   CheckCircle2,
   ChevronRight,
-  ClipboardList,
   Clock3,
   CreditCard,
   Images,
@@ -16,8 +15,9 @@ import {
   ShieldCheck,
   Wrench,
 } from '@/src/components/icons';
+import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
+import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { IconButton } from '@/src/components/ui/IconButton';
 import { MenuRow } from '@/src/components/ui/MenuRow';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
@@ -27,8 +27,8 @@ import { useBookings, useConversations, useIncomingRequests, useLicences, useOff
 import { useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
-import { formatServiceTitle } from '@/src/utils/format';
+import { borderWidth, spacing, typography } from '@/src/theme/metrics';
+import { formatBusinessName, formatServiceTitle } from '@/src/utils/format';
 import { requestStage } from '@/src/utils/request-stage';
 
 const ACTIVE_BOOKING = ['ACCEPTED', 'CONFIRMED', 'IN_PROGRESS'];
@@ -110,27 +110,31 @@ export default function ProviderHomeScreen() {
 
   return (
     <Screen
+      sky
+      padded={false}
       contentStyle={styles.screen}
       refreshControl={
         <RefreshControl
           refreshing={lists.some((list) => list.isRefetching)}
           onRefresh={() => void Promise.all([...lists, offerings, profile, licences].map((list) => list.refetch()))}
-          tintColor={colors.primary}
+          tintColor={colors.gold}
         />
       }
     >
-      <View style={styles.row}>
-        <View style={styles.fill}>
-          <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>
-            {user?.firstName ? `${t('core.hello')}, ${user.firstName}` : t('core.hello')}
-          </Text>
-          {waiting > 0 ? (
-            <Text style={[typography.body, { color: colors.textSecondary }]}>{t('core.waiting')}</Text>
-          ) : null}
-        </View>
-        <IconButton icon={<Bell size={20} color={colors.text} />} label={t('core.notifications')} variant="ghost" onPress={() => router.push('/notifications')} />
-      </View>
+      <SkyHero
+        title={user?.firstName ? `${t('core.hello')}, ${user.firstName}` : t('core.hello')}
+        subtitle={waiting > 0 ? t('core.waiting') : undefined}
+        eyebrow={profile.data?.businessName ? formatBusinessName(profile.data.businessName) : undefined}
+        action={<HeroIconButton icon={<Bell size={20} color={colors.white} />} label={t('core.notifications')} onPress={() => router.push('/notifications')} />}
+      >
+        <HeroStats>
+          <HeroStat value={newRequests.length} label={t('core.newRequests')} />
+          <HeroStat value={unread.length} label={t('core.unread')} />
+          <HeroStat value={jobs.length} label={t('core.yourJobs')} />
+        </HeroStats>
+      </SkyHero>
 
+      <View style={styles.body}>
       {failed ? <Notice message={t('core.loadError')} tone="error" /> : null}
       {loading ? <ListSkeleton rows={3} /> : null}
       {!loading && !failed && waiting === 0 ? (
@@ -140,7 +144,7 @@ export default function ProviderHomeScreen() {
         </Card>
       ) : null}
 
-      <TodoList title={t('core.newRequests')} items={newRequests} icon={<ClipboardList size={20} color={colors.primaryDark} />} />
+      <TodoList title={t('core.newRequests')} items={newRequests} />
       <TodoList title={t('core.unread')} items={unread} icon={<MessageCircle size={20} color={colors.primaryDark} />} />
       <TodoList title={t('core.yourJobs')} items={jobs} icon={<CalendarCheck size={20} color={colors.primaryDark} />} />
 
@@ -156,16 +160,17 @@ export default function ProviderHomeScreen() {
       ) : null}
 
       <Card style={styles.list}>
-        <MenuRow icon={<Clock3 size={20} color={colors.textMuted} />} label={t('core.workingHours')} onPress={() => router.push('/availability')} />
-        <MenuRow icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.whereIWork')} onPress={() => router.push('/provider/service-areas')} />
-        <MenuRow icon={<BarChart3 size={20} color={colors.textMuted} />} label={t('core.results')} onPress={() => router.push('/provider/insights')} />
-        <MenuRow icon={<CreditCard size={20} color={colors.textMuted} />} label={t('core.planBilling')} onPress={() => router.push('/provider/subscription')} />
+        <MenuRow icon={<Clock3 size={20} color={colors.textMuted} />} label={t('core.workingHours')} tone="blue" onPress={() => router.push('/availability')} />
+        <MenuRow icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.whereIWork')} tone="teal" onPress={() => router.push('/provider/service-areas')} />
+        <MenuRow icon={<BarChart3 size={20} color={colors.textMuted} />} label={t('core.results')} tone="violet" onPress={() => router.push('/provider/insights')} />
+        <MenuRow icon={<CreditCard size={20} color={colors.textMuted} />} label={t('core.planBilling')} tone="orange" onPress={() => router.push('/provider/subscription')} />
       </Card>
+      </View>
     </Screen>
   );
 }
 
-function TodoList({ title, items, icon }: { title: string; items: Todo[]; icon: ReactNode }) {
+function TodoList({ title, items, icon }: { title: string; items: Todo[]; icon?: ReactNode }) {
   const { colors } = useTheme();
   if (items.length === 0) return null;
   return (
@@ -184,11 +189,15 @@ function TodoList({ title, items, icon }: { title: string; items: Todo[]; icon: 
               pressed && styles.pressed,
             ]}
           >
-            <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
+            {icon ? (
+              <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>{icon}</View>
+            ) : (
+              <TradeTile of={[item.title]} size={48} />
+            )}
             <View style={styles.fill}>
               <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
               {item.detail ? <Text style={[typography.small, { color: colors.textMuted }]} numberOfLines={1}>{item.detail}</Text> : null}
-              <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{item.action}</Text>
+              <Text style={[typography.small, { color: colors.primary, fontWeight: '700' }]}>{item.action}</Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />
           </Pressable>
@@ -199,11 +208,12 @@ function TodoList({ title, items, icon }: { title: string; items: Todo[]; icon: 
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.xl, paddingBottom: spacing.xxxl },
+  screen: { paddingBottom: spacing.xl },
+  body: { padding: spacing.lg, paddingTop: spacing.xl, gap: spacing.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   fill: { flex: 1, minWidth: 0 },
   list: { padding: 0, gap: 0, overflow: 'hidden' },
-  todo: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
-  icon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  todo: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
+  icon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },
 });

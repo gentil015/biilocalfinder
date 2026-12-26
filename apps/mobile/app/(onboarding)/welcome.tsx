@@ -1,16 +1,18 @@
-import { ArrowRight, BadgeCheck, ChevronRight, Languages, MessageCircle, Search, ShieldCheck, Sparkles, Wallet } from '@/src/components/icons';
+import { ArrowRight, BadgeCheck, Languages, MessageCircle, Search, ShieldCheck, Wallet } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '@/src/components/ui/Typography';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HeroTag } from '@/src/components/layout/SkyHero';
+import { SkyScene } from '@/src/components/layout/SkyScene';
 import { Button } from '@/src/components/ui/Button';
-import { Card } from '@/src/components/ui/Card';
+import { Press } from '@/src/components/ui/Press';
+import { Rise } from '@/src/components/ui/Rise';
 import { Screen } from '@/src/components/ui/Screen';
-import { MARKETPLACE_HERO_IMAGE } from '@/src/constants/marketplace';
+import { Text } from '@/src/components/ui/Typography';
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, spacing, typography } from '@/src/theme/metrics';
-import { elevation } from '@/src/theme/elevation';
+import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 
 type Step = { icon: typeof Search; titleKey: TranslationKey; bodyKey: TranslationKey };
 
@@ -43,6 +45,8 @@ const trustPoints: { icon: typeof ShieldCheck; labelKey: TranslationKey }[] = [
 export default function WelcomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const { t, localeName } = useI18n();
 
   const goTo = async (route: '/register' | '/login') => {
@@ -51,125 +55,64 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <Screen padded={false} contentStyle={styles.content}>
-      <View style={[styles.hero, { backgroundColor: colors.primaryDark }]}>
-        <Image source={{ uri: MARKETPLACE_HERO_IMAGE }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        <View style={styles.heroOverlay} />
-        <View style={styles.heroGlow} />
-        <View style={styles.heroContent}>
-          <View style={styles.brand}>
-            <View style={[styles.brandIcon, { backgroundColor: 'rgba(216,166,78,0.18)', borderColor: 'rgba(216,166,78,0.35)' }]}>
-              <Sparkles size={14} color={colors.gold} />
-            </View>
-            <Text style={[typography.eyebrow, styles.brandText, { color: colors.white }]}>
-              {t('welcome.brand')}
-            </Text>
-          </View>
+    <Screen sky padded={false}>
+      <View style={[styles.hero, { minHeight: height - insets.top }]}>
+        <SkyScene hills={height * 0.42} sun={124} homes={false} />
+        <View style={styles.top}>
+          <Text style={[typography.bodyStrong, styles.fill, { color: colors.white }]}>{t('welcome.brand')}</Text>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel={`${t('language.title')}: ${localeName}`}
+            onPress={() => router.push('/settings/language')}
+            style={styles.language}
+          >
+            <Languages size={18} color={colors.white} />
+            <Text style={[typography.small, { color: colors.white, fontWeight: '600' }]}>{localeName}</Text>
+          </Press>
+        </View>
 
-          <View style={styles.heroCopy}>
-            <Text style={[typography.display, styles.heroTitle, { color: colors.white }]}>
-              {t('welcome.heroTitle')}
-            </Text>
-            <Text style={[typography.body, styles.heroBody, { color: 'rgba(255,255,255,0.84)' }]}>
-              {t('welcome.heroBody')}
-            </Text>
-          </View>
+        <Rise style={styles.copy}>
+          <Text accessibilityRole="header" style={[typography.hero, styles.title]}>{t('welcome.heroTitle')}</Text>
+          <Text style={[typography.body, styles.soft]}>{t('welcome.heroBody')}</Text>
+        </Rise>
 
-          <View style={styles.trustRow}>
+        <Rise order={3} style={styles.actions}>
+          <View style={styles.trust}>
             {trustPoints.map((point) => (
-              <View key={point.labelKey} style={styles.trustPill}>
-                <point.icon size={13} color={colors.gold} />
-                <Text style={[typography.caption, { color: 'rgba(255,255,255,0.9)' }]}>
-                  {t(point.labelKey)}
-                </Text>
-              </View>
+              <HeroTag key={point.labelKey} icon={<point.icon size={14} color={colors.gold} />} label={t(point.labelKey)} />
             ))}
           </View>
-        </View>
+          <Button label={t('welcome.createAccount')} variant="sun" icon={<ArrowRight size={18} />} onPress={() => goTo('/register')} fullWidth />
+          <Button label={t('welcome.signIn')} variant="glass" onPress={() => goTo('/login')} fullWidth />
+          <Text style={[typography.caption, styles.soft, styles.center]}>{t('welcome.termsNote')}</Text>
+        </Rise>
       </View>
 
       <View style={styles.body}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('language.title')}
-          onPress={() => router.push('/settings/language')}
-          style={[styles.languageCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}
-        >
-          <View style={[styles.languageIcon, { backgroundColor: colors.primarySoft }]}>
-            <Languages size={18} color={colors.primaryDark} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>
-              {t('language.title')}: {localeName}
-            </Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('language.firstUseBody')}</Text>
-          </View>
-          <ChevronRight size={18} color={colors.textMuted} />
-        </Pressable>
-
-        <View style={styles.sectionIntro}>
-          <Text style={[typography.eyebrow, { color: colors.primaryDark }]}>
-            {t('welcome.howItWorks')}
-          </Text>
-          <Text style={[typography.h2, { color: colors.text }]}>{t('welcome.stepsTitle')}</Text>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>
-            {t('welcome.stepsSubtitle')}
-          </Text>
+        <View style={styles.intro}>
+          <Text style={[typography.h1, { color: colors.text }]}>{t('welcome.stepsTitle')}</Text>
+          <Text style={[typography.body, { color: colors.textSecondary }]}>{t('welcome.stepsSubtitle')}</Text>
         </View>
-
-        <Card variant="elevated" style={styles.stepsCard}>
-          <View style={styles.steps}>
-            {steps.map((step, index) => (
-              <View
-                key={step.titleKey}
-                style={[
-                  styles.step,
-                  index < steps.length - 1 && {
-                    borderBottomWidth: 1,
-                    borderBottomColor: colors.border,
-                    paddingBottom: spacing.md,
-                  },
-                ]}
-              >
-                <View style={styles.stepLeft}>
-                  <View style={[styles.stepNumber, { backgroundColor: colors.primarySoft }]}>
-                    <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{index + 1}</Text>
-                  </View>
-                  <View style={[styles.stepIcon, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-                    <step.icon size={18} color={colors.primaryDark} />
-                  </View>
-                </View>
-                <View style={styles.stepText}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                    {t(step.titleKey)}
-                  </Text>
-                  <Text style={[typography.small, { color: colors.textSecondary }]}>
-                    {t(step.bodyKey)}
-                  </Text>
-                </View>
+        {steps.map((step, index) => {
+          const [background, ink] = [
+            [colors.primary, colors.white],
+            [colors.gold, colors.onSun],
+            [colors.night, colors.white],
+          ][index];
+          return (
+            <View key={step.titleKey} style={[styles.step, { backgroundColor: background }]}>
+              <View style={styles.bigIcon}>
+                <step.icon size={150} color={ink} strokeWidth={1.2} opacity={0.18} />
               </View>
-            ))}
-          </View>
-        </Card>
-
-        <View style={[styles.promise, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}>
-          <ShieldCheck size={18} color={colors.primaryDark} />
-          <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-            {t('welcome.promise')}
-          </Text>
-        </View>
-
-        <View style={styles.actions}>
-          <Button
-            label={t('welcome.createAccount')}
-            onPress={() => goTo('/register')}
-            icon={<ArrowRight size={18} color={colors.textOnPrimary} />}
-            fullWidth
-          />
-          <Button label={t('welcome.signIn')} variant="secondary" onPress={() => goTo('/login')} fullWidth />
-          <Text style={[typography.caption, { color: colors.textMuted, textAlign: 'center' }]}>
-            {t('welcome.termsNote')}
-          </Text>
+              <Text style={[typography.display, { color: ink }]}>{index + 1}</Text>
+              <Text style={[typography.h2, { color: ink }]}>{t(step.titleKey)}</Text>
+              <Text style={[typography.body, { color: ink }]}>{t(step.bodyKey)}</Text>
+            </View>
+          );
+        })}
+        <View style={styles.promise}>
+          <ShieldCheck size={20} color={colors.primary} />
+          <Text style={[typography.small, styles.fill, { color: colors.textSecondary }]}>{t('welcome.promise')}</Text>
         </View>
       </View>
     </Screen>
@@ -177,87 +120,27 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1 },
-  hero: {
-    minHeight: 340,
-    justifyContent: 'flex-end',
-    padding: spacing.xl,
-    paddingTop: spacing.xxl,
-    overflow: 'hidden',
-  },
-  heroOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(4, 38, 29, 0.68)',
-  },
-  heroGlow: {
-    position: 'absolute',
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(216, 166, 78, 0.16)',
-    top: -90,
-    right: -80,
-  },
-  heroContent: { gap: spacing.xl },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  brandIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: radius.sm,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    borderWidth: 1,
-  },
-  brandText: { letterSpacing: 1.6 },
-  heroCopy: { gap: spacing.sm },
-  heroTitle: { maxWidth: 340 },
-  heroBody: { maxWidth: 320 },
-  trustRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  trustPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  body: { padding: spacing.xl, gap: spacing.lg },
-  languageCard: {
+  fill: { flex: 1 },
+  hero: { padding: spacing.xl, paddingTop: spacing.md, gap: spacing.xl, overflow: 'hidden' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  language: {
+    minHeight: hit.min,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
-  languageIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sectionIntro: { gap: spacing.xs },
-  stepsCard: { paddingVertical: spacing.md },
-  steps: { gap: spacing.md },
-  step: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' as const },
-  stepLeft: { alignItems: 'center', gap: spacing.xs },
-  stepNumber: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    borderWidth: 1,
-  },
-  stepText: { flex: 1, gap: 3, paddingTop: 2 },
-  promise: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-  },
-  actions: { gap: spacing.md, marginTop: spacing.xs },
+  copy: { gap: spacing.md, marginTop: spacing.md },
+  title: { color: '#FFFFFF', fontSize: 46, lineHeight: 47 },
+  soft: { color: 'rgba(255,255,255,0.9)' },
+  center: { textAlign: 'center' },
+  trust: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
+  actions: { marginTop: 'auto', gap: spacing.md },
+  body: { padding: spacing.lg, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl, gap: spacing.md },
+  intro: { gap: spacing.xs, marginBottom: spacing.sm },
+  step: { borderRadius: radius.xl, padding: spacing.xl, gap: spacing.xs, overflow: 'hidden' },
+  bigIcon: { position: 'absolute', right: -26, top: -14 },
+  promise: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
 });

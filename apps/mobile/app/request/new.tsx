@@ -246,7 +246,7 @@ export default function NewRequestScreen() {
             </View>
           ) : (
             <>
-              <SearchBar value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('core.chooseService')} />
+              <SearchBar filled value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('core.chooseService')} />
               {options.slice(0, SERVICES_SHOWN).map((service) => (
                 <Pressable
                   key={service.id}

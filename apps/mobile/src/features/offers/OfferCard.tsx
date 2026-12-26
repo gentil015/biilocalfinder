@@ -94,7 +94,7 @@ export function OfferCard({
   return (
     <Card>
       <Text style={[typography.small, { color: colors.textSecondary }]}>{offer.requestTitle}</Text>
-      <Text style={[typography.h2, { color: colors.primaryDark }]}>{amount}</Text>
+      <Text style={[typography.metric, { color: colors.text }]}>{amount}</Text>
       <Text style={[typography.bodyStrong, { color: colors.text }]}>
         {[offer.providerName, offer.estimatedDuration].filter(Boolean).join(' · ')}
       </Text>

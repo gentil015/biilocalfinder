@@ -513,7 +513,7 @@ export default function ExploreScreen() {
             icon={<SlidersHorizontal size={20} />}
             label={t('core.filters')}
             variant="surface"
-            size={52}
+            size={56}
             onPress={() => setShowFilters(true)}
             badgeCount={activeFilterCount || undefined}
           />
@@ -526,7 +526,7 @@ export default function ExploreScreen() {
           <ChevronRight size={16} color={colors.textMuted} />
         </Pressable>
         <View style={styles.searchRow}>
-          <Text accessibilityRole="header" style={[typography.h3, { color: colors.text, flex: 1 }]}>
+          <Text accessibilityRole="header" style={[typography.h1, { color: colors.text, flex: 1 }]}>
             {resultTab === 'services' ? t('core.services') : t('core.results')}
             {resultTab === 'services' ? ` (${serviceTotal})` : results.data ? ` (${results.data.total})` : ''}
           </Text>
@@ -854,8 +854,8 @@ const styles = StyleSheet.create({
   servicesSection: { gap: spacing.sm, paddingBottom: spacing.sm },
   serviceRow: { gap: spacing.md, paddingRight: spacing.md, flexGrow: 0 },
   notice: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
-  resultItem: { gap: spacing.xs },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
+  resultItem: { gap: spacing.sm },
   compareToggle: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';
 import { FieldLabel } from './FieldLabel';
@@ -48,6 +49,7 @@ export function Input({
 }: InputProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const [focused, setFocused] = useState(false);
   const requirement = required ? t('common.required') : optional ? t('common.optional') : null;
   const inputAccessibilityLabel = label
     ? requirement
@@ -68,7 +70,11 @@ export function Input({
         maxLength={maxLength}
         multiline={multiline}
         numberOfLines={numberOfLines}
-        onBlur={onBlur}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
@@ -80,7 +86,7 @@ export function Input({
           typography.body,
           {
             backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
+            borderColor: error ? colors.danger : focused ? colors.primary : colors.border,
             color: colors.text,
           },
         ]}
@@ -95,11 +101,11 @@ export function Input({
 const styles = StyleSheet.create({
   wrapper: { gap: spacing.sm },
   input: {
-    minHeight: 48,
+    minHeight: 56,
     borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
+    borderWidth: 1.5,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  multiline: { minHeight: 100, textAlignVertical: 'top' },
+  multiline: { minHeight: 116, textAlignVertical: 'top' },
 });

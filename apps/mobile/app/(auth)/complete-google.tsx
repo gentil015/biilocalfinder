@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter, Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
+import { SkyHero } from '@/src/components/layout/SkyHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Notice } from '@/src/components/ui/Notice';
@@ -16,7 +17,7 @@ import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { Check, ShieldCheck, Sparkles, UserRound } from '@/src/components/icons';
+import { Check, ShieldCheck } from '@/src/components/icons';
 
 
 export default function CompleteGoogleScreen() {
@@ -83,20 +84,10 @@ export default function CompleteGoogleScreen() {
   };
 
   return (
-    <Screen contentStyle={styles.content}>
-      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <View style={styles.heroContent}>
-          <View style={[styles.heroBadge, { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
-            <Sparkles size={13} color={colors.gold} />
-            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>{t("ui.bii-localfinder")}</Text>
-          </View>
-          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t("ui.choose-your-role")}</Text>
-          <Text style={[typography.body, { color: 'rgba(255,255,255,0.84)', maxWidth: 320 }]}>
-            {email ? `Continue as ${email}. ` : ''}{t("ui.select-how-you-want-to")}
-          </Text>
-        </View>
-      </View>
+    <Screen sky padded={false}>
+      <SkyHero back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.choose-your-role")} subtitle={`${email ? `Continue as ${email}. ` : ''}${t('ui.select-how-you-want-to')}`} />
 
+      <View style={styles.body}>
       <Card variant="elevated" style={{ gap: spacing.md }}>
         {!token ? (
           <>
@@ -133,17 +124,16 @@ export default function CompleteGoogleScreen() {
 
       <View style={styles.footer}>
         <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.already-have-an-account")}</Text>
-        <Link href="/login" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{t("ui.sign-in")}</Link>
+        <Link href="/login" style={[typography.button, { color: colors.primaryDark }]}>{t("ui.sign-in")}</Link>
+      </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.lg, paddingBottom: spacing.xxl },
-  hero: { borderRadius: radius.xl, overflow: 'hidden', padding: spacing.xl, marginTop: spacing.xs },
-  heroContent: { gap: spacing.sm },
-  heroBadge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 6 },
+  // The form stands on the front hill.
+  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, marginTop: -34 },
   terms: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   secureNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', borderWidth: 1, borderRadius: radius.md, padding: spacing.md },

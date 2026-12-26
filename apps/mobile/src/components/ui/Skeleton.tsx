@@ -58,9 +58,10 @@ export function Skeleton({
 }
 
 export function ProviderCardSkeleton() {
+  const { colors } = useTheme();
   return (
-    <View style={styles.card}>
-      <Skeleton width={56} height={56} style={{ borderRadius: radius.pill }} />
+    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+      <Skeleton width={56} height={56} style={{ borderRadius: 19 }} />
       <View style={styles.lines}>
         <Skeleton width="65%" height={16} />
         <Skeleton width="45%" height={12} />
@@ -82,7 +83,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 export function ProfileSkeleton() {
   return (
     <View style={styles.profile}>
-      <Skeleton width={72} height={72} style={{ borderRadius: radius.pill }} />
+      <Skeleton width={72} height={72} style={{ borderRadius: 19 }} />
       <View style={styles.profileLines}>
         <Skeleton width="52%" height={18} />
         <Skeleton width="38%" height={12} />
@@ -102,6 +103,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: radius.lg,
+    minHeight: 108,
     alignItems: 'center',
   },
   lines: { flex: 1, gap: 8 },

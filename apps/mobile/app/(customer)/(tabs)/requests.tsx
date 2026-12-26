@@ -1,17 +1,18 @@
 import { CalendarDays, ChevronRight, CircleCheck, Clock3, CreditCard, Plus, ShieldCheck, Sparkles } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { MarketplaceRequestCard } from '@/src/components/marketplace/MarketplaceRequestCard';
+import { HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
+import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { Screen } from '@/src/components/ui/Screen';
 import { SegmentedControl } from '@/src/components/ui/SegmentedControl';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
-import { MARKETPLACE_HERO_IMAGE } from '@/src/constants/marketplace';
 import { useBookings, useMyRequests } from '@/src/hooks/queries';
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { BOOKING_JOURNEY_STEPS, bookingJourneyStep } from '@/src/utils/booking-journey';
@@ -66,18 +67,6 @@ function bookingAdviceKeys(status: string): { title: TranslationKey; detail: Tra
     default:
       return { title: 'booking.guideDefaultTitle', detail: 'booking.guideDefaultBody' };
   }
-}
-
-function HeroStat({ value, label }: { value: number; label: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.heroStat}>
-      <Text style={[typography.h2, { color: colors.white }]}>{value}</Text>
-      <Text style={[typography.caption, styles.heroStatLabel]} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
-  );
 }
 
 function CustomerBookingCard({ booking, onPress }: { booking: BookingItem; onPress: () => void }) {
@@ -153,7 +142,7 @@ function CustomerBookingCard({ booking, onPress }: { booking: BookingItem; onPre
 
 export default function CustomerRequestsScreen() {
   const router = useRouter();
-  const { colors, elevation } = useTheme();
+  const { colors } = useTheme();
   const { t } = useI18n();
   const [tab, setTab] = useState<'requests' | 'bookings'>('requests');
   const requests = useMyRequests();
@@ -183,45 +172,31 @@ export default function CustomerRequestsScreen() {
 
   return (
     <Screen
+      sky
       padded={false}
-      refreshControl={<RefreshControl refreshing={active.isFetching && !active.isLoading} onRefresh={() => void active.refetch()} tintColor={colors.primary} />}
-      contentStyle={{ paddingBottom: spacing.xxxl }}
+      refreshControl={<RefreshControl refreshing={active.isFetching && !active.isLoading} onRefresh={() => void active.refetch()} tintColor={colors.gold} />}
+      contentStyle={{ paddingBottom: spacing.xl }}
     >
-      <View style={[styles.hero, { backgroundColor: colors.primaryDark }, elevation.raised]}>
-        <Image source={{ uri: MARKETPLACE_HERO_IMAGE }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        <View style={styles.heroOverlay} />
-        <View style={styles.heroGlow} />
-        <View style={styles.heroContent}>
-          <View style={styles.heroHeader}>
-            <View style={styles.brandRow}>
-              <View style={styles.brandDot} />
-              <Text style={[typography.eyebrow, { color: colors.white }]}>{t("welcome.brand")}</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('customer.requests.newRequest')}
-              onPress={() => router.push('/request/new')}
-              style={({ pressed }) => [styles.newRequest, { backgroundColor: colors.gold }, pressed && styles.pressed]}
-            >
-              <Plus size={16} color={colors.primaryDark} />
-              <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
-                {t('customer.requests.newRequest')}
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.heroCopy}>
-            <Text style={[typography.display, { color: colors.white }]}>{t('customer.requests.title')}</Text>
-            <Text style={[typography.body, styles.heroSubtitle]}>{t('customer.requests.subtitle')}</Text>
-          </View>
-
-          <View style={styles.heroStats}>
-            <HeroStat value={requests.data?.length ?? 0} label={t('customer.requests.requests')} />
-            <HeroStat value={requestGroups.needsAction.length} label={t('customer.requests.needsAction.title')} />
-            <HeroStat value={bookings.data?.length ?? 0} label={t('customer.requests.bookings')} />
-          </View>
-        </View>
-      </View>
+      <SkyHero
+        title={t('customer.requests.title')}
+        subtitle={t('customer.requests.subtitle')}
+        eyebrow={t('welcome.brand')}
+        action={
+          <Button
+            label={t('customer.requests.newRequest')}
+            icon={<Plus size={18} />}
+            variant="sun"
+            size="sm"
+            onPress={() => router.push('/request/new')}
+          />
+        }
+      >
+        <HeroStats>
+          <HeroStat value={requests.data?.length ?? 0} label={t('customer.requests.requests')} />
+          <HeroStat value={requestGroups.needsAction.length} label={t('customer.requests.needsAction.title')} />
+          <HeroStat value={bookings.data?.length ?? 0} label={t('customer.requests.bookings')} />
+        </HeroStats>
+      </SkyHero>
 
       <View style={styles.body}>
         <SegmentedControl
@@ -347,51 +322,7 @@ export default function CustomerRequestsScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.lg,
-    overflow: 'hidden',
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
-  },
-  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(4, 38, 29, 0.76)' },
-  heroGlow: {
-    position: 'absolute',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: 'rgba(216, 166, 78, 0.18)',
-    top: -120,
-    right: -70,
-  },
-  heroContent: { gap: spacing.lg },
-  heroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  brandDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B8893B' },
-  newRequest: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  heroCopy: { gap: spacing.sm },
-  heroSubtitle: { color: 'rgba(255,255,255,0.82)', maxWidth: 310 },
-  heroStats: {
-    flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
-  },
-  heroStat: { flex: 1, alignItems: 'center', gap: 1, paddingHorizontal: spacing.xs },
-  heroStatLabel: { color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
   body: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.lg },
-  pressed: { opacity: 0.85 },
   bookingIntro: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
   introIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   introCopy: { flex: 1, gap: spacing.xs },
@@ -404,7 +335,7 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   stepTrack: { flexDirection: 'row', gap: spacing.xs },
   stepBarContainer: { flex: 1, minWidth: 0, gap: 5 },
-  stepBar: { height: 4, borderRadius: 2 },
+  stepBar: { height: 6, borderRadius: 3 },
   bookingFooter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs },
   bookingFooterCopy: { flex: 1, gap: 2 },
 });

@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2, X } from '@/src/components/icons';
-import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -12,10 +11,11 @@ import { resolvePricingMode, PricingModeCards, pricingModeLabelKey, usePricingLa
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
+import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
-import { HeroIconButton, HeroStat, HeroStats, ProviderHero } from '@/src/components/layout/ProviderHero';
+import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
 import { FieldLabel } from '@/src/components/ui/FieldLabel';
 import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
@@ -25,7 +25,6 @@ import { SearchBar } from '@/src/components/ui/SearchBar';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
-import { categoryImageForText } from '@/src/constants/marketplace';
 import { useI18n } from '@/src/i18n';
 import { queryKeys, useOfferings } from '@/src/hooks/queries';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
@@ -394,8 +393,8 @@ export default function ProviderServicesScreen() {
   };
 
   return (
-    <Screen padded={false} contentStyle={{ paddingBottom: spacing.xxxl }}>
-      <ProviderHero
+    <Screen sky padded={false} contentStyle={{ paddingBottom: spacing.xl }}>
+      <SkyHero
         eyebrow={t('provider.services.eyebrow')}
         title={t('provider.services.title')}
         subtitle={t('provider.services.subtitle')}
@@ -411,7 +410,7 @@ export default function ProviderServicesScreen() {
           <HeroStat value={offerings.data?.length ?? 0} label={t('provider.services.eyebrow')} />
           <HeroStat value={offerings.data?.filter((offering) => offering.isActive).length ?? 0} label={t('provider.services.active')} />
         </HeroStats>
-      </ProviderHero>
+      </SkyHero>
 
       <View style={styles.body}>
         {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
@@ -435,13 +434,7 @@ export default function ProviderServicesScreen() {
               return (
                 <Card key={offering.id} variant="elevated" style={[cardStyle, elevation.subtle]}>
                   <View style={styles.offeringTop}>
-                    <Image
-                      source={categoryImageForText(`${offering.title ?? ''} ${offering.service?.name ?? ''} ${offering.service?.category?.name ?? ''}`)}
-                      style={styles.offeringThumb}
-                      contentFit="cover"
-                      cachePolicy="memory-disk"
-                      transition={150}
-                    />
+                    <TradeTile of={[offering.service?.category?.name, offering.service?.name, offering.title]} size={60} />
                     <View style={styles.offeringHeading}>
                       <View style={styles.offeringTitleRow}>
                         <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
@@ -514,7 +507,7 @@ export default function ProviderServicesScreen() {
                       label={t('provider.services.delete')}
                       variant="danger"
                       size="sm"
-                      icon={<Trash2 size={14} color={colors.white} />}
+                      icon={<Trash2 size={14} />}
                       loading={deleting}
                       onPress={() => setPendingDeleteId(offering.id)}
                       style={{ flex: 1 }}
@@ -568,7 +561,7 @@ export default function ProviderServicesScreen() {
               </View>
             ) : (
               <View style={{ gap: spacing.sm }}>
-                <SearchBar
+                <SearchBar filled
                   value={serviceQuery}
                   onChangeText={setServiceQuery}
                   placeholder={t('provider.services.searchPlaceholder')}

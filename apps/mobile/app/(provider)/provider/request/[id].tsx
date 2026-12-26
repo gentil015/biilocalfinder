@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  ArrowLeft,
   CalendarDays,
   Check,
   ChevronRight,
@@ -21,6 +20,7 @@ import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } fr
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
+import { HeroIconButton, SkyHero } from '@/src/components/layout/SkyHero';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
@@ -343,46 +343,25 @@ export default function ProviderRequestDetailScreen() {
 
   return (
     <Screen
+      sky
       padded={false}
-      edges={['top', 'bottom']}
       contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}
     >
-      <View
-        style={[
-          styles.hero,
-          { backgroundColor: colors.primaryDark, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl },
-        ]}
-      >
-        <View style={styles.heroTop}>
-          <IconButton
-            icon={<ArrowLeft size={20} color={colors.white} />}
-            label={t('provider.requestDetail.back')}
-            variant="ghost"
-            size={hit.min}
-            onPress={() => router.back()}
-          />
-          <View style={styles.heroHeading}>
-            <Text style={[typography.eyebrow, { color: colors.goldSoft }]}>{t('provider.requestDetail.eyebrow')}</Text>
-            <Text style={[typography.h2, { color: colors.white }]} numberOfLines={2}>
-              {data.title}
-            </Text>
-          </View>
-          <IconButton
+      <SkyHero
+        back
+        eyebrow={t('provider.requestDetail.eyebrow')}
+        action={
+          <HeroIconButton
             icon={<RefreshCw size={19} color={colors.white} />}
             label={t('provider.requestDetail.refresh')}
-            variant="ghost"
-            size={hit.min}
             disabled={request.isFetching || quotes.isFetching}
             onPress={refresh}
           />
-        </View>
-        <View style={styles.heroMeta}>
-          <Badge label={t(requestStatusKey(data.status))} tone={requestTone(data.status)} />
-          <Text style={[typography.small, { color: colors.white }]}>
-            {serviceName} · {clientName}
-          </Text>
-        </View>
-      </View>
+        }
+        title={data.title}
+        subtitle={`${serviceName} · ${clientName}`}
+        badges={<Badge label={t(requestStatusKey(data.status))} tone={requestTone(data.status)} />}
+      />
 
       <View style={[styles.body, { paddingHorizontal: spacing.lg }]}>
         <Card variant="elevated" style={cardStyle}>
@@ -837,10 +816,6 @@ function QuoteSummary({
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: spacing.lg },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  heroHeading: { flex: 1, gap: spacing.xs },
-  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   body: { gap: spacing.xs },
   section: { marginTop: spacing.md, gap: spacing.xs },
   stepHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },

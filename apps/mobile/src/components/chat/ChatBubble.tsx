@@ -61,8 +61,8 @@ export function ChatBubble({
           message.deletedAt
             ? { borderWidth: borderWidth.thin, borderStyle: 'dashed', borderColor: colors.borderStrong }
             : mine
-              ? { backgroundColor: colors.primary, borderBottomRightRadius: 4 }
-              : { backgroundColor: colors.surface, borderWidth: borderWidth.thin, borderColor: colors.border, borderBottomLeftRadius: 4 },
+              ? { backgroundColor: colors.primary, borderBottomRightRadius: 6 }
+              : { backgroundColor: colors.surface, borderBottomLeftRadius: 6 },
           pressed && styles.pressed,
         ]}
       >
@@ -177,7 +177,7 @@ export function ChatBubble({
 }
 
 const styles = StyleSheet.create({
-  bubble: { borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 10, gap: 6 },
+  bubble: { borderRadius: radius.lg, paddingHorizontal: 16, paddingVertical: 11, gap: 6 },
   pressed: { opacity: 0.88 },
   quote: { borderLeftWidth: 3, paddingLeft: 8, paddingVertical: 2, opacity: 0.85 },
   location: { width: 240, maxWidth: '100%', gap: 8 },

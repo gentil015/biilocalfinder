@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { ArrowLeft, Heart, Star } from '@/src/components/icons';
+import { ArrowLeft, Heart } from '@/src/components/icons';
 import { ProviderPortfolioGallery } from '@/src/components/domain/ProviderPortfolioGallery';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
+import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
 import { Avatar, VerificationBadge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
@@ -22,8 +23,10 @@ import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { elevation } from '@/src/theme/elevation';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { borderWidth, spacing, typography } from '@/src/theme/metrics';
+import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem } from '@/src/types/api';
 import { formatAddress, formatBusinessName, formatServiceTitle } from '@/src/utils/format';
 
@@ -137,37 +140,31 @@ export default function ProviderScreen() {
   const small = [typography.small, { color: colors.textSecondary }];
 
   return (
-    <Screen scroll={false} padded={false} edges={['top', 'bottom']} contentStyle={styles.fill}>
+    <Screen sky scroll={false} padded={false} contentStyle={styles.fill}>
       <ScrollView contentContainerStyle={styles.page}>
-        <View style={styles.row}>
-          {back}
-          <View style={styles.fill} />
-          <IconButton
-            icon={<Heart size={20} color={saved ? colors.danger : colors.text} fill={saved ? colors.danger : 'transparent'} />}
-            label={saved ? t('ui.remove-favorite') : t('core.save')}
-            variant="ghost"
-            disabled={toggleSaved.isPending}
-            onPress={() => toggleSaved.mutate()}
-          />
-        </View>
+        <SkyHero
+          back
+          action={
+            <HeroIconButton
+              icon={<Heart size={20} color={saved ? colors.gold : colors.white} fill={saved ? colors.gold : 'transparent'} />}
+              label={saved ? t('ui.remove-favorite') : t('core.save')}
+              disabled={toggleSaved.isPending}
+              onPress={() => toggleSaved.mutate()}
+            />
+          }
+          leading={<Avatar uri={data.logoUrl ?? data.avatarUrl} name={name} size={84} />}
+          title={name}
+          subtitle={[city, available].filter(Boolean).join(' · ') || undefined}
+          badges={<VerificationBadge status={data.verificationStatus} adminVerified={data.adminVerified} />}
+        >
+          <HeroStats>
+            <HeroStat value={reviewCount > 0 && rating > 0 ? `${rating.toFixed(1)} ★` : t('core.new')} label={`${t('core.reviews')} (${reviewCount})`} />
+            {data.yearsOfExperience > 0 ? <HeroStat value={data.yearsOfExperience} label={t('core.experienceYears')} /> : null}
+            {data.completedJobCount ? <HeroStat value={data.completedJobCount} label={t('core.jobsDone')} /> : null}
+          </HeroStats>
+        </SkyHero>
 
-        <View style={[styles.row, styles.top]}>
-          <Avatar uri={data.logoUrl ?? data.avatarUrl} name={name} size={76} />
-          <View style={[styles.fill, styles.tight]}>
-            <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>{name}</Text>
-            <VerificationBadge status={data.verificationStatus} adminVerified={data.adminVerified} />
-            <View style={styles.row}>
-              <Star size={16} color={colors.gold} fill={colors.gold} />
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                {reviewCount > 0 && rating > 0 ? `${rating.toFixed(1)} (${reviewCount})` : t('core.new')}
-              </Text>
-            </View>
-            {city || available ? <Text style={small}>{[city, available].filter(Boolean).join(' · ')}</Text> : null}
-            {data.yearsOfExperience > 0 ? <Text style={small}>{t('core.experienceYears')}: {data.yearsOfExperience}</Text> : null}
-            {data.completedJobCount ? <Text style={small}>{t('core.jobsDone')}: {data.completedJobCount}</Text> : null}
-          </View>
-        </View>
-
+        <View style={styles.body}>
         {notice ? <Notice message={notice} tone="info" /> : null}
 
         <View>
@@ -179,7 +176,7 @@ export default function ProviderScreen() {
               {(allServices ? offerings : offerings.slice(0, FIRST_SERVICES)).map((offering, index) => (
                 <View key={offering.id} style={[styles.service, index > 0 && { borderTopWidth: borderWidth.thin, borderTopColor: colors.border }]}>
                   <Text style={[typography.bodyStrong, { color: colors.text }]}>{formatServiceTitle(offering.title ?? offering.service?.name)}</Text>
-                  <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{priceOf(offering)}</Text>
+                  <Text style={[typography.h3, { color: colors.primary }]}>{priceOf(offering)}</Text>
                   {offering.description ? <Text style={small} numberOfLines={3}>{offering.description}</Text> : null}
                   <Button label={t('core.askPrice')} variant="secondary" size="sm" onPress={() => ask(offering)} />
                 </View>
@@ -274,30 +271,33 @@ export default function ProviderScreen() {
           size="sm"
           onPress={() => router.push({ pathname: '/reports', params: { providerId: id } })}
         />
+        </View>
       </ScrollView>
 
-      <View style={[styles.bar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+      <SafeAreaView edges={['bottom']} style={[styles.bar, elevation.overlay, { backgroundColor: colors.surface }]}>
         {cheapest ? (
-          <View style={styles.fill}>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('core.from')}</Text>
-            <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{money(cheapest.basePrice, cheapest.currency)}</Text>
+          <View style={styles.barPrice}>
+            <Text style={[typography.small, { color: colors.textMuted }]}>{t('core.from')}</Text>
+            <Text style={[typography.h3, { color: colors.text }]} numberOfLines={1}>{money(cheapest.basePrice, cheapest.currency)}</Text>
           </View>
         ) : null}
-        <Button label={t('core.message')} variant="secondary" loading={chat.isPending} onPress={message} />
-        <Button label={t('core.askPrice')} onPress={() => ask()} />
-      </View>
+        <Button label={t('core.message')} variant="secondary" loading={chat.isPending} onPress={message} style={styles.barButton} />
+        <Button label={t('core.askPrice')} onPress={() => ask()} style={styles.barButton} />
+      </SafeAreaView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxxl },
+  page: { paddingBottom: spacing.xl },
+  body: { padding: spacing.lg, paddingTop: spacing.xl, gap: spacing.xl },
   fill: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  top: { alignItems: 'flex-start', gap: spacing.lg },
   tight: { gap: spacing.xs },
   stack: { gap: spacing.md },
   list: { padding: 0, gap: 0 },
   service: { padding: spacing.lg, gap: spacing.sm },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderTopWidth: borderWidth.thin },
+  barButton: { flexGrow: 1, paddingHorizontal: spacing.md },
+  barPrice: { width: '100%', flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingHorizontal: spacing.xs },
+  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
 });

@@ -59,15 +59,16 @@ export function ConfirmDialog({
           <View style={[styles.iconWrap, { backgroundColor: destructive ? colors.dangerSoft : colors.primarySoft }]}>
             <TriangleAlert size={22} color={destructive ? colors.danger : colors.primary} />
           </View>
-          <Text accessibilityRole="header" style={[typography.h3, { color: colors.text }]}>{title}</Text>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>{message}</Text>
+          <Text accessibilityRole="header" style={[typography.h2, { color: colors.text }]}>{title}</Text>
+          <Text style={[typography.body, { color: colors.textSecondary }]}>{message}</Text>
           <View style={styles.actions}>
-            <Button label={cancelText} onPress={onCancel} variant="secondary" />
+            <Button label={cancelText} onPress={onCancel} variant="secondary" style={styles.action} />
             <Button
               label={confirmText}
               onPress={onConfirm}
               variant={destructive ? 'danger' : 'primary'}
               loading={loading}
+              style={styles.action}
             />
           </View>
         </View>
@@ -95,5 +96,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
+  action: { flexGrow: 1, paddingHorizontal: spacing.md },
 });

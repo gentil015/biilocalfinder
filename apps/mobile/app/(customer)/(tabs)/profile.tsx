@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
+import { SkyHero } from '@/src/components/layout/SkyHero';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
@@ -96,20 +97,17 @@ export default function CustomerProfileScreen() {
   const iconColor = colors.primaryDark;
 
   return (
-    <Screen contentStyle={styles.page}>
-      <View style={styles.identityRow}>
-        <Avatar uri={user?.avatarUrl} name={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`} size={60} />
-        <View style={styles.identity}>
-          <Text accessibilityRole="header" style={[typography.h2, { color: colors.text }]} numberOfLines={2}>
-            {user?.firstName} {user?.lastName}
-          </Text>
-          <Text style={[typography.small, { color: colors.textMuted }]} numberOfLines={1}>{user?.email}</Text>
-        </View>
-        {!editing && profile.data ? (
-          <Button label={t('core.edit')} variant="secondary" size="sm" onPress={() => setEditing(true)} />
-        ) : null}
-      </View>
+    <Screen sky padded={false}>
+      <SkyHero
+        leading={<Avatar uri={user?.avatarUrl} name={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`} size={76} />}
+        title={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()}
+        subtitle={user?.email}
+        badges={
+          !editing && profile.data ? <Button label={t('core.edit')} variant="sun" size="sm" onPress={() => setEditing(true)} /> : undefined
+        }
+      />
 
+      <View style={styles.body}>
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       {profile.isError ? (
@@ -139,12 +137,12 @@ export default function CustomerProfileScreen() {
       ) : null}
 
       <Card style={styles.menuGroup}>
-        <MenuRow icon={<Heart size={18} color={iconColor} />} label={t('core.savedProviders')} onPress={() => router.push('/favorites')} />
-        <MenuRow icon={<Bookmark size={18} color={iconColor} />} label={t('core.searchAlerts')} onPress={() => router.push('/saved-searches')} />
-        <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.myArea')} onPress={() => router.push('/location')} />
-        <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} onPress={() => router.push('/disputes')} />
-        <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} onPress={() => router.push('/assistant')} />
-        <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} onPress={() => router.push('/account')} />
+        <MenuRow icon={<Heart size={18} color={iconColor} />} label={t('core.savedProviders')} tone="pink" onPress={() => router.push('/favorites')} />
+        <MenuRow icon={<Bookmark size={18} color={iconColor} />} label={t('core.searchAlerts')} tone="orange" onPress={() => router.push('/saved-searches')} />
+        <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.myArea')} tone="teal" onPress={() => router.push('/location')} />
+        <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} tone="violet" onPress={() => router.push('/disputes')} />
+        <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} tone="blue" onPress={() => router.push('/assistant')} />
+        <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} tone="slate" onPress={() => router.push('/account')} />
       </Card>
 
       <Card style={styles.menuGroup}>
@@ -166,15 +164,14 @@ export default function CustomerProfileScreen() {
         onConfirm={() => void confirmSignOut()}
         onCancel={() => setSignOutOpen(false)}
       />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: spacing.lg, paddingBottom: spacing.xxxl },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  identity: { flex: 1, gap: spacing.xs, minWidth: 0 },
+  body: { gap: spacing.lg, padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl },
   form: { gap: spacing.md },
   actions: { gap: spacing.sm },
-  menuGroup: { gap: 0, paddingVertical: spacing.xs },
+  menuGroup: { gap: 0, padding: spacing.xs },
 });

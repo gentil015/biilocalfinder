@@ -5,7 +5,7 @@ import { CircleCheck, CircleX, Info, X } from '@/src/components/icons';
 import { useI18n } from '@/src/i18n';
 import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { hit, motion, radius, spacing, typography } from '@/src/theme/metrics';
+import { hit, layout, motion, radius, spacing, typography } from '@/src/theme/metrics';
 import { elevation } from '@/src/theme/elevation';
 import type { NoticeTone } from './Notice';
 
@@ -79,10 +79,10 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
   const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const Icon = icons[toast.tone];
   const foreground = {
-    success: colors.success,
-    error: colors.danger,
-    warning: colors.warning,
-    info: colors.info,
+    success: '#6FD9B8',
+    error: '#FF9B92',
+    warning: colors.gold,
+    info: '#9CC8FF',
   }[toast.tone];
 
   useEffect(() => {
@@ -98,7 +98,7 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
       accessibilityLiveRegion="polite"
       style={[
         styles.card,
-        { opacity, backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+        { opacity, backgroundColor: colors.night },
         elevation.overlay,
       ]}
     >
@@ -110,8 +110,8 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
         style={styles.pressable}
       >
         <Icon size={18} color={foreground} />
-        <Text style={[typography.small, { color: colors.text, flex: 1 }]}>{toast.message}</Text>
-        <X size={16} color={colors.textMuted} />
+        <Text style={[typography.small, { color: colors.white, flex: 1, fontWeight: '600' }]}>{toast.message}</Text>
+        <X size={16} color="rgba(255,255,255,0.7)" />
       </Pressable>
     </Animated.View>
   );
@@ -128,10 +128,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.lg,
     right: spacing.lg,
-    bottom: spacing.xxl,
+    bottom: layout.dockHeight + layout.dockGap * 2 + spacing.lg,
     gap: spacing.sm,
     zIndex: 100,
   },
-  card: { borderRadius: radius.md, borderWidth: 1 },
-  pressable: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
+  card: { borderRadius: radius.lg },
+  pressable: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.lg },
 });

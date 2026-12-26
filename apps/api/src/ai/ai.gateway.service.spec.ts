@@ -140,6 +140,46 @@ describe('AiGatewayService.stream', () => {
   });
 });
 
+describe('AiGatewayService.generate', () => {
+  const adapter = (name: AiProvider, generate: jest.Mock): any => ({ name, isConfigured: () => true, generate });
+
+  it('tries the next provider when the first returns unusable JSON', async () => {
+    const gemini = adapter('gemini', jest.fn().mockResolvedValue({ text: '{"cut": ', model: 'g' }));
+    const groq = adapter('groq', jest.fn().mockResolvedValue({ text: '{"ok":true}', model: 'q' }));
+    const { gateway } = makeGateway(runtimeSettings(), [gemini, groq]);
+
+    const result = await gateway.generate({ ...input, responseFormat: 'json' });
+
+    expect(result.provider).toBe('groq');
+    expect(result.fallbackUsed).toBe(true);
+  });
+
+  it('skips a misconfigured provider on the next call and logs every failure', async () => {
+    const gemini = adapter('gemini', jest.fn().mockRejectedValue(new Error('AI provider gemini failed (404): gone')));
+    const groq = adapter('groq', jest.fn().mockRejectedValue(new Error('groq broke')));
+    const { gateway, prisma } = makeGateway(runtimeSettings(), [gemini, groq]);
+
+    await expect(gateway.generate(input)).rejects.toThrow();
+    await expect(gateway.generate(input)).rejects.toThrow();
+
+    expect(gemini.generate).toHaveBeenCalledTimes(1);
+    const logged = prisma.aiUsageLog.create.mock.calls[0][0].data.errorMessage;
+    expect(logged).toContain('gemini');
+    expect(logged).toContain('groq broke');
+  });
+
+  it("never sends one provider's model override to another provider", async () => {
+    const gemini = adapter('gemini', jest.fn().mockRejectedValue(new Error('down')));
+    const groq = adapter('groq', jest.fn().mockResolvedValue({ text: 'hi', model: 'q' }));
+    const { gateway } = makeGateway(runtimeSettings({ taskModels: { assistant_chat: 'gemini-special' } }), [gemini, groq]);
+
+    await gateway.generate(input);
+
+    expect(gemini.generate.mock.calls[0][0].model).toBe('gemini-special');
+    expect(groq.generate.mock.calls[0][0].model).toBe('groq-test');
+  });
+});
+
 describe('AiSettingsService.getCached', () => {
   it('reads the runtime row once across consecutive AI calls', async () => {
     const prisma = fakePrisma();

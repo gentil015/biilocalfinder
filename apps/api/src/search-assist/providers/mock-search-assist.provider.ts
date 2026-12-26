@@ -242,5 +242,5 @@ const STOPWORDS = new Set([
   'rwanda', 'kigali', // the city itself never belongs in q — location is its own criterion
 ]);
 
-const MONEY_SUFFIX_RE = /(\d[\d\s,.]*)\s*(?:rwf|francs?\b|fr\b)/g;
+const MONEY_SUFFIX_RE = /(\d[\d\s,.]*)\s*(?:rwf|frw|francs?\b|fr\b)/g;
 const BUDGET_CONTEXT_RE = /\b(?:budget|price|prix|amafaranga|mararo)\b[^\d]{0,24}(\d[\d\s,.]*)/g;

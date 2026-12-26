@@ -1542,7 +1542,7 @@ export interface BookingAssistFields {
 
 export interface BookingAssistResult {
   reply: string;
-  language: 'en' | 'rw' | 'fr';
+  language: 'en' | 'rw' | 'fr' | 'sw' | 'es';
   fields: BookingAssistFields;
   missingFields: ('service' | 'title' | 'description')[];
   questions: string[];
@@ -1554,6 +1554,7 @@ export const bookingAssistApi = {
   suggest: (data: {
     message: string;
     history?: { role: 'user' | 'assistant'; text: string }[];
+    language?: 'en' | 'rw' | 'fr' | 'sw' | 'es';
     serviceId?: string;
     filledFields?: ('service' | 'title' | 'description')[];
   }) =>

@@ -275,5 +275,5 @@ const SERVICE_GROUPS: { trigger: string[]; match: string }[] = [
   { trigger: ['engine', 'vehicle', 'voiture', 'garage', 'diagnostic'], match: 'car repair' },
 ];
 
-const MONEY_SUFFIX_RE = /(\d[\d\s,.]*)\s*(?:rwf|francs?\b|fr\b)/g;
+const MONEY_SUFFIX_RE = /(\d[\d\s,.]*)\s*(?:rwf|frw|francs?\b|fr\b)/g;
 const BUDGET_CONTEXT_RE = /\b(?:budget|price|prix|amafaranga|mararo)\b[^\d]{0,24}(\d[\d\s,.]*)/g;

@@ -12,7 +12,18 @@ export function Avatar({ src, name, className = 'h-11 w-11 text-sm' }: { src?: s
     >
       {src && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+        <img
+          // A picture can fail before React is listening for onError.
+          ref={(image) => {
+            if (image?.complete && image.naturalWidth === 0) setFailed(true);
+          }}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
       ) : (
         <span aria-hidden="true">{formatInitials(name)}</span>
       )}

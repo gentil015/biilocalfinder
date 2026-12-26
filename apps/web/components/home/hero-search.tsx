@@ -37,7 +37,7 @@ export function HeroSearch() {
   }
 
   return (
-    <form role="search" onSubmit={go} className="grid gap-3 rounded-2xl bg-surface p-4 text-ink-900 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-end">
+    <form role="search" onSubmit={go} className="grid gap-3 text-ink-900 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-end">
       <div>
         <label htmlFor={`${uid}-what`} className="label">
           {tr('What do you need?')}

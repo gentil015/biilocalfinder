@@ -911,7 +911,7 @@ export const CORE_COPY: Record<string, string> = {
   "What a badge does not mean": "Alama haimaanishi nini",
   "We do not test how well someone works. Read the reviews and agree the price before work starts.": "Hatupimi ubora wa kazi ya mtu. Soma maoni na mkubaliane bei kabla ya kuanza.",
   "Find someone good for the job": "Pata mtu mzuri wa kazi hiyo",
-  "Plumbers, cleaners, photographers and more across Rwanda. See their prices and reviews, then ask. It is free for clients.": "Mafundi bomba, wasafishaji, wapiga picha na wengine kote Rwanda. Ona bei na maoni, kisha uliza. Ni bure kwa wateja.",
+  "Real people across Rwanda. See their prices and reviews, then ask. It is free for clients.": "Watu halisi kote Rwanda. Ona bei na maoni, kisha uliza. Ni bure kwa wateja.",
   "Not sure who to ask?": "Hujui umuulize nani?",
   "Post your job and let providers write to you": "Tangaza kazi yako na watoa huduma wakuandikie",
   "Browse by service": "Tazama kwa huduma",

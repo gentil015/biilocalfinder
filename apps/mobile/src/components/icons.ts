@@ -106,3 +106,7 @@ export { default as Minus } from 'lucide-react-native/icons/minus';
 export { default as Pause } from 'lucide-react-native/icons/pause';
 export { default as Play } from 'lucide-react-native/icons/play';
 export { default as Reply } from 'lucide-react-native/icons/reply';
+export { default as Car } from 'lucide-react-native/icons/car';
+export { default as Laptop } from 'lucide-react-native/icons/laptop';
+export { default as Leaf } from 'lucide-react-native/icons/leaf';
+export { default as Scissors } from 'lucide-react-native/icons/scissors';

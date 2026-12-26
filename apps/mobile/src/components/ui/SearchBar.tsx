@@ -13,6 +13,8 @@ interface SearchBarProps {
   placeholder?: string;
   onSubmitEditing?: () => void;
   onClear?: () => void;
+  /** On a white card: grey and flat, so the field can be seen. */
+  filled?: boolean;
 }
 
 export function SearchBar({
@@ -21,6 +23,7 @@ export function SearchBar({
   placeholder,
   onSubmitEditing,
   onClear,
+  filled = false,
 }: SearchBarProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -29,11 +32,13 @@ export function SearchBar({
     <View
       style={[
         styles.bar,
-        { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-        elevation.subtle,
+        { backgroundColor: filled ? colors.surfaceAlt : colors.surfaceElevated },
+        !filled && elevation.subtle,
       ]}
     >
-      <Search size={20} color={colors.textMuted} />
+      <View style={styles.icon}>
+        <Search size={20} color={colors.primary} />
+      </View>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -42,7 +47,7 @@ export function SearchBar({
         accessibilityLabel={label}
         returnKeyType="search"
         onSubmitEditing={onSubmitEditing}
-        style={[typography.body, { color: colors.text, flex: 1 }]}
+        style={[typography.body, { color: colors.text, flex: 1, minWidth: 0 }]}
       />
       {value.length > 0 ? (
         <IconButton
@@ -58,11 +63,12 @@ export function SearchBar({
 }
 
 const styles = StyleSheet.create({
+  icon: { flexShrink: 0 },
   bar: {
-    minHeight: 52,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    minHeight: 56,
+    paddingLeft: spacing.lg + 2,
+    paddingRight: spacing.md,
+    borderRadius: radius.pill,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

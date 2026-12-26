@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { hit, radius, spacing, typography } from '@/src/theme/metrics';
@@ -24,50 +25,47 @@ export function Chip({
   disabled = false,
   tone = 'primary',
 }: ChipProps) {
-  const { colors, borderWidth } = useTheme();
+  const { colors } = useTheme();
   const background = selected
     ? tone === 'primary'
-      ? colors.primary
-      : colors.surfaceElevated
-    : colors.surfaceAlt;
+      ? colors.night
+      : colors.primarySoft
+    : colors.surface;
   const foreground = selected
     ? tone === 'primary'
-      ? colors.textOnPrimary
+      ? colors.white
       : colors.primaryDark
     : colors.textSecondary;
 
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         { backgroundColor: background, borderColor: selected ? background : colors.border },
-        borderWidth.thin ? styles.border : null,
-        pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
       {icon}
       <Text style={[typography.small, { color: foreground, fontWeight: '600' }]}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
 const styles = StyleSheet.create({
   chip: {
     minHeight: hit.min,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderWidth: 1,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
   },
-  border: { borderWidth: 1 },
-  pressed: { opacity: 0.78 },
   disabled: { opacity: 0.5 },
 });

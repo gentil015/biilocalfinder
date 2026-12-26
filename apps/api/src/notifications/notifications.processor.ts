@@ -59,6 +59,7 @@ export class NotificationsProcessor extends WorkerHost {
     @Inject(WHATSAPP_SENDER) private whatsappSender: WhatsAppSender,
   ) {
     super();
+    this.notifications.deliver = (data) => this.dispatch(data);
   }
 
   async process(job: Job<NotificationJobData | Record<string, unknown>>) {
@@ -67,7 +68,10 @@ export class NotificationsProcessor extends WorkerHost {
       return this.notifications.removeOldSchedules();
     }
 
-    const data = job.data as NotificationJobData;
+    return this.dispatch(job.data as NotificationJobData);
+  }
+
+  private async dispatch(data: NotificationJobData) {
     if ((await this.notifications.claimOutboxEvent(data.eventKey)) === false) return null;
 
     const user = await this.prisma.user.findUnique({

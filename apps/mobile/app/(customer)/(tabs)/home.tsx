@@ -1,27 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import {
-  Bell,
-  Cake,
-  CalendarHeart,
-  Camera,
-  ChevronRight,
-  ClipboardList,
-  Droplets,
-  Music,
-  PaintRoller,
-  Search,
-  Sparkles,
-  UtensilsCrossed,
-  Wrench,
-  Zap,
-} from '@/src/components/icons';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import { ArrowRight, Bell, ChevronRight } from '@/src/components/icons';
+import { SkyScene } from '@/src/components/layout/SkyScene';
+import { HeroIconButton } from '@/src/components/layout/SkyHero';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
+import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice } from '@/src/components/ui/Notice';
+import { Press } from '@/src/components/ui/Press';
+import { Rise } from '@/src/components/ui/Rise';
 import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState } from '@/src/components/ui/States';
@@ -33,22 +22,11 @@ import { useStatusLabels } from '@/src/i18n/status';
 import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
+import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
+import { tradeFor } from '@/src/theme/trades';
 import type { Category, ServiceRequestItem } from '@/src/types/api';
 import { formatServiceTitle } from '@/src/utils/format';
 import { requestStage } from '@/src/utils/request-stage';
-
-const CATEGORY_ICONS: [RegExp, typeof Wrench][] = [
-  [/clean/i, Sparkles],
-  [/plumb/i, Droplets],
-  [/electric/i, Zap],
-  [/paint/i, PaintRoller],
-  [/photo|video/i, Camera],
-  [/cater|food/i, UtensilsCrossed],
-  [/dj|music/i, Music],
-  [/decor/i, Cake],
-  [/event|wedding/i, CalendarHeart],
-];
 
 /** The categories that own services; home repairs lead because they are needed most. */
 function leaves(tree: Category[]): Category[] {
@@ -81,58 +59,54 @@ export default function CustomerHomeScreen() {
 
   return (
     <Screen
+      sky
       padded={false}
       contentStyle={styles.screen}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.gold} />}
     >
-      <View style={[styles.hero, { backgroundColor: colors.primaryDark }]}>
+      <View style={styles.hero}>
+        <SkyScene hills={HILLS} sun={88} />
         <View style={styles.row}>
           <Text style={[typography.bodyStrong, styles.fill, { color: colors.white }]} numberOfLines={1}>
             {user?.firstName ? `${t('core.hello')}, ${user.firstName}` : t('core.hello')}
           </Text>
-          <IconButton
+          <HeroIconButton
             icon={<Bell size={20} color={colors.white} />}
             label={t('core.notifications')}
-            variant="ghost"
             onPress={() => router.push('/notifications')}
           />
         </View>
-        <Text accessibilityRole="header" style={[typography.h1, { color: colors.white }]}>{t('core.whatHelp')}</Text>
+        <Text accessibilityRole="header" style={[typography.hero, { color: colors.white }]}>{t('core.whatHelp')}</Text>
         <Text style={[typography.body, styles.heroText]}>{t('core.helpFree')}</Text>
-        <AskAi />
       </View>
 
-      <View style={styles.body}>
-        <View style={styles.center}>
-          <Text style={[typography.small, { color: colors.textSecondary }]}>{t('core.preferContact')}</Text>
-          <Button label={t('core.postJob')} variant="ghost" size="sm" onPress={() => router.push('/request/new')} />
-        </View>
+      <Rise style={styles.ask}>
+        <AskAi />
+      </Rise>
 
+      <View style={styles.body}>
         {jobs.length > 0 ? (
           <View>
             <SectionHeader title={t('core.myJobs')} />
             <Card style={styles.list}>
               {jobs.map((job, index) => (
-                <Pressable
+                <Press
                   key={job.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${formatServiceTitle(job.title)}. ${statusLabels.request(job.status)}`}
                   onPress={() => router.push({ pathname: '/request/[id]', params: { id: job.id } })}
                   style={[styles.job, index > 0 && { borderTopColor: colors.border, borderTopWidth: borderWidth.thin }]}
                 >
-                  <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
-                    {job.quotes?.length ? (
-                      <ClipboardList size={20} color={colors.primaryDark} />
-                    ) : (
-                      <Search size={20} color={colors.primaryDark} />
-                    )}
-                  </View>
-                  <View style={styles.fill}>
+                  <TradeTile of={[job.service?.name, job.title, job.description]} size={48} />
+                  <View style={[styles.fill, styles.tight]}>
                     <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{formatServiceTitle(job.title)}</Text>
-                    <Text style={[typography.small, { color: colors.primaryDark }]} numberOfLines={1}>{statusLabels.request(job.status)}</Text>
+                    <View style={styles.row}>
+                      <View style={[styles.dot, { backgroundColor: job.quotes?.length ? colors.gold : colors.borderStrong }]} />
+                      <Text style={[typography.small, styles.fill, { color: colors.textSecondary }]} numberOfLines={1}>{statusLabels.request(job.status)}</Text>
+                    </View>
                   </View>
                   <ChevronRight size={18} color={colors.textMuted} />
-                </Pressable>
+                </Press>
               ))}
             </Card>
           </View>
@@ -143,29 +117,31 @@ export default function CustomerHomeScreen() {
             <SectionHeader title={t('core.chooseService')} />
             <View style={styles.grid}>
               {leaves(categories.data).map((category) => {
-                const Icon = CATEGORY_ICONS.find(([pattern]) => pattern.test(category.name))?.[1] ?? Wrench;
+                const { icon: Icon, color, ink } = tradeFor(category.name, category.slug);
                 return (
-                  <Pressable
+                  <Press
                     key={category.id}
                     accessibilityRole="button"
                     accessibilityLabel={category.name}
                     onPress={() => router.push({ pathname: '/explore', params: { q: category.name } })}
-                    style={({ pressed }) => [
-                      styles.tile,
-                      { backgroundColor: colors.surface, borderColor: colors.border },
-                      pressed && styles.pressed,
-                    ]}
+                    style={[styles.tile, { backgroundColor: color }]}
                   >
-                    <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
-                      <Icon size={20} color={colors.primaryDark} />
+                    <View style={styles.bigIcon}>
+                      <Icon size={78} color={ink} strokeWidth={1.6} opacity={0.28} />
                     </View>
-                    <Text style={[typography.small, styles.tileText, { color: colors.text }]} numberOfLines={2}>{category.name}</Text>
-                  </Pressable>
+                    <Icon size={24} color={ink} strokeWidth={2.2} />
+                    <Text style={[typography.small, styles.tileText, { color: ink }]} numberOfLines={2}>{category.name}</Text>
+                  </Press>
                 );
               })}
             </View>
           </View>
         ) : null}
+
+        <View style={[styles.banner, { backgroundColor: colors.night }]}>
+          <Text style={[typography.h2, { color: colors.white }]}>{t('core.preferContact')}</Text>
+          <Button label={t('core.postJob')} variant="sun" onPress={() => router.push('/request/new')} />
+        </View>
 
         <View>
           <SectionHeader
@@ -178,12 +154,13 @@ export default function CustomerHomeScreen() {
             <ListSkeleton rows={3} />
           ) : providers.data?.items.length ? (
             <View style={styles.stack}>
-              {providers.data.items.map((provider) => (
-                <ProviderCard
-                  key={provider.id}
-                  provider={provider}
-                  onPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
-                />
+              {providers.data.items.map((provider, index) => (
+                <Rise key={provider.id} order={index}>
+                  <ProviderCard
+                    provider={provider}
+                    onPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
+                  />
+                </Rise>
               ))}
             </View>
           ) : (
@@ -197,41 +174,53 @@ export default function CustomerHomeScreen() {
         </View>
 
         {user?.role === 'CLIENT' ? (
-          <Card variant="muted">
-            <Text style={[typography.h3, { color: colors.text }]}>{t('core.offerTitle')}</Text>
-            <Text style={[typography.small, { color: colors.textSecondary }]}>{t('core.offerBody')}</Text>
-            <Button label={t('core.offerAction')} variant="secondary" onPress={() => router.push('/become-provider')} />
-          </Card>
+          <View style={[styles.banner, { backgroundColor: colors.gold }]}>
+            <Text style={[typography.h2, { color: colors.onSun }]}>{t('core.offerTitle')}</Text>
+            <Text style={[typography.body, { color: colors.onSun }]}>{t('core.offerBody')}</Text>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel={t('core.offerAction')}
+              onPress={() => router.push('/become-provider')}
+              style={[styles.onSunButton, { backgroundColor: colors.night }]}
+            >
+              <Text style={[typography.button, { color: colors.white }]}>{t('core.offerAction')}</Text>
+              <ArrowRight size={18} color={colors.gold} />
+            </Press>
+          </View>
         ) : null}
       </View>
     </Screen>
   );
 }
 
+const HILLS = 150;
+
 const styles = StyleSheet.create({
-  screen: { paddingBottom: spacing.xxxl },
-  hero: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
-  heroText: { color: 'rgba(255,255,255,0.85)' },
-  body: { padding: spacing.lg, gap: spacing.xl },
+  screen: { paddingBottom: spacing.xl },
+  hero: { paddingHorizontal: spacing.lg + 4, paddingTop: spacing.sm, paddingBottom: HILLS + 40, gap: spacing.md, overflow: 'hidden' },
+  heroText: { color: 'rgba(255,255,255,0.9)', maxWidth: 300 },
+  // The question box stands on the front hill.
+  ask: { marginTop: -76 },
+  body: { padding: spacing.lg, paddingTop: spacing.xxl, gap: spacing.xxl },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  center: { alignItems: 'center' },
   fill: { flex: 1, minWidth: 0 },
-  stack: { gap: spacing.md },
+  tight: { gap: 3 },
+  stack: { gap: spacing.lg },
   list: { padding: 0, gap: 0 },
-  job: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
-  icon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  job: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: {
     flexBasis: '30%',
     flexGrow: 1,
-    minHeight: 100,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    padding: spacing.sm,
+    minHeight: 112,
+    justifyContent: 'space-between',
+    padding: spacing.md,
     borderRadius: radius.lg,
-    borderWidth: borderWidth.thin,
+    overflow: 'hidden',
   },
-  tileText: { textAlign: 'center', fontWeight: '600' },
-  pressed: { opacity: 0.85 },
+  bigIcon: { position: 'absolute', right: -20, top: 26 },
+  tileText: { fontWeight: '700' },
+  banner: { borderRadius: radius.xl, padding: spacing.xl, gap: spacing.md, alignItems: 'flex-start' },
+  onSunButton: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, paddingHorizontal: spacing.xl },
 });

@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter, useSegments } from 'expo-router';
-import { ArrowLeft, BellOff, MessageCircle, Plus } from '@/src/components/icons';
+import { BellOff, MessageCircle, Plus } from '@/src/components/icons';
 import { useCallback, useMemo, useState } from 'react';
-import { Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
@@ -192,10 +192,10 @@ export default function MessagesScreen() {
                 variant="elevated"
                 onPress={() => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } })}
                 onLongPress={() => setOptionsFor(conversation)}
-                style={[styles.row, { borderWidth: borderWidth.thin, opacity: muted ? 0.72 : 1 }]}
+                style={[styles.row, muted && styles.muted]}
               >
                 <View>
-                  <Avatar uri={conversation.provider?.avatarUrl ?? other?.avatarUrl} name={name} size={48} />
+                  <Avatar uri={conversation.provider?.avatarUrl ?? other?.avatarUrl} name={name} size={56} />
                   {online ? (
                     <View style={[styles.onlineDot, { borderColor: colors.surface, backgroundColor: colors.success }]} />
                   ) : null}
@@ -301,7 +301,8 @@ export default function MessagesScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  detail: { flex: 1, gap: 4 },
+  muted: { opacity: 0.72 },
+  detail: { flex: 1, gap: 3 },
   line: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   optionRow: { gap: 4 },

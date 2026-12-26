@@ -4,8 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Clock, Star } from '@/src/components/icons';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { colorForName } from '@/src/theme/trades';
 import { radius, spacing } from '@/src/theme/metrics';
 import type { AvailabilityStatus, VerificationStatus } from '@/src/types/api';
+
+/** Soft square, not a circle. */
+const ROUND = 0.34;
 
 export function Avatar({
   uri,
@@ -16,7 +20,7 @@ export function Avatar({
   name: string;
   size?: number;
 }) {
-  const { colors, typography } = useTheme();
+  const { typography } = useTheme();
   const initials = name
     .split(' ')
     .map((part) => part.charAt(0))
@@ -29,17 +33,17 @@ export function Avatar({
       <View
         style={[
           styles.avatar,
-          { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primarySoft },
+          { width: size, height: size, borderRadius: size * ROUND, backgroundColor: colorForName(name) },
         ]}
       >
-        <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{initials || 'BII'}</Text>
+        <Text style={[typography.h3, { color: '#FFFFFF', fontSize: size * 0.36, lineHeight: size * 0.46 }]}>{initials || 'BII'}</Text>
       </View>
     );
   }
   return (
     <Image
       source={{ uri }}
-      style={[{ width: size, height: size, borderRadius: size / 2 }, styles.avatar]}
+      style={[{ width: size, height: size, borderRadius: size * ROUND }, styles.avatar]}
       contentFit="cover"
       cachePolicy="memory-disk"
     />
@@ -56,7 +60,7 @@ export function Badge({
   const { colors, typography } = useTheme();
   const background = {
     neutral: colors.surfaceAlt,
-    success: colors.primarySoft,
+    success: colors.successSoft,
     warning: colors.warningSoft,
     danger: colors.dangerSoft,
     accent: colors.goldSoft,
@@ -70,7 +74,7 @@ export function Badge({
   }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
-      <Text style={[typography.caption, { color: foreground }]}>{label}</Text>
+      <Text style={[typography.caption, { color: foreground, fontWeight: '700' }]}>{label}</Text>
     </View>
   );
 }
@@ -149,7 +153,7 @@ export function RatingRow({ rating, count }: { rating: number | string; count?: 
   return (
     <View style={styles.row}>
       <Star size={14} color={colors.gold} fill={colors.gold} />
-      <Text style={[typography.small, { color: colors.text }]}>{value.toFixed(1)}</Text>
+      <Text style={[typography.small, { color: colors.text, fontWeight: '700' }]}>{value.toFixed(1)}</Text>
       {typeof count === 'number' ? (
         <Text style={[typography.caption, { color: colors.textMuted }]}>({count})</Text>
       ) : null}
@@ -160,8 +164,8 @@ export function RatingRow({ rating, count }: { rating: number | string; count?: 
 const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center' },
   badge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: radius.pill,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },

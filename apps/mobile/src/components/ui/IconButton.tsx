@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing } from '@/src/theme/metrics';
@@ -26,7 +27,7 @@ export function IconButton({
   disabled = false,
   badgeCount,
 }: IconButtonProps) {
-  const { colors, borderWidth } = useTheme();
+  const { colors } = useTheme();
   const background =
     variant === 'primary'
       ? colors.primary
@@ -46,19 +47,17 @@ export function IconButton({
     : icon;
 
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       hitSlop={6}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.base,
-        { width: size, height: size, backgroundColor: background, borderColor: colors.border },
-        borderWidth.thin && variant === 'surface' ? styles.border : null,
+        { width: size, height: size, backgroundColor: background},
         variant === 'surface' ? elevation.subtle : null,
-        pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
@@ -70,7 +69,7 @@ export function IconButton({
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -78,10 +77,8 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
   },
-  border: { borderWidth: 1 },
-  pressed: { opacity: 0.72 },
   disabled: { opacity: 0.45 },
   badge: {
     position: 'absolute',

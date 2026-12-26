@@ -46,11 +46,10 @@ export function AppScreenHeader({
             <Text style={[typography.eyebrow, { color: colors.primary }]}>{eyebrow}</Text>
           ) : null}
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={[
-              large ? typography.h1 : typography.h2,
+              large || !back ? typography.h1 : typography.h2,
               { color: colors.text },
-              !back && styles.standaloneTitle,
             ]}
           >
             {title}
@@ -76,7 +75,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   leading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
-  text: { flex: 1, gap: spacing.xs },
+  text: { flex: 1, gap: 2 },
   action: { flexShrink: 0 },
-  standaloneTitle: { marginLeft: spacing.xs },
 });

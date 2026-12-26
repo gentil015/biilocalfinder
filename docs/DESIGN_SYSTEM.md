@@ -1,7 +1,7 @@
 # BII LocalFinder web design system
 
 "Trusted local craft": calm, precise, and clearly from Rwanda. This replaces `docs/design-system.md`,
-which describes the retired green-and-ivory style. It covers `apps/web`; the mobile app has its own theme.
+which describes the retired green-and-ivory style. It covers `apps/web`; the mobile app has its own section at the end.
 
 Source of truth: `apps/web/tailwind.config.ts`, `apps/web/app/globals.css`, `apps/web/components/ui`.
 
@@ -70,3 +70,29 @@ Icons: `lucide-react` only, 16px in text and 20px in buttons. No emoji.
 - Every text goes through `translateMessage` or `t`, with rows for fr, rw, sw and es.
 - Money goes through `useCurrency().formatMoney`; visitors see RWF. The platform never handles the client's payment, so never write as if it does.
 - Never show a number, review or partner that is not in the database.
+
+## Mobile app (`apps/mobile`)
+
+Same colours and letters as the web, made for a phone.
+
+- **The sky is the signature.** `SkyScene` draws the hills of Rwanda under the
+  sky as it is now: sunrise, day, sunset, or night with a moon and stars
+  (`src/theme/sky.ts`). `SkyHero` puts a page title on it. Use it inside
+  `<Screen sky padded={false}>`, and add the page to
+  `src/navigation/sky-routes.ts` so the clock and battery turn white.
+  Words must end above the sun.
+- **Every trade has one colour and one icon.** Always take them from
+  `tradeFor()` in `src/theme/trades.ts`, or show a `TradeTile`. Do not choose a
+  colour on the page.
+- **Letters.** Bricolage Grotesque for titles, Instrument Sans for the rest.
+  Use the `Text` and `TextInput` from `components/ui/Typography`. On phones the
+  font file carries the weight: with `fontWeight` 700 beside a font file,
+  Android shows its own system letters instead. Those wrappers prevent it, but
+  other components (such as `Link`) must use a `typography` style unchanged.
+- **Shapes.** Cards are white with a soft shadow and no border. Buttons and
+  chips are pills. The chosen option is dark (`night`) with white words. `sun`
+  buttons are for dark backgrounds only.
+- **Movement.** `Press` for touch and `Rise` for entering. Both stay still when
+  the phone asks for less movement.
+- **Tabs.** `TabDock` floats over the page. `Screen` leaves room under the last
+  item by itself.

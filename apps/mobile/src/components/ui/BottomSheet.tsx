@@ -40,7 +40,7 @@ export function BottomSheet({ visible, title, onClose, children, footer }: Botto
               <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             </View>
             <View style={styles.header}>
-              <Text accessibilityRole="header" style={[typography.h3, { color: colors.text }]}>{title}</Text>
+              <Text accessibilityRole="header" style={[typography.h2, { color: colors.text }]}>{title}</Text>
               <IconButton icon={<X size={18} />} label={t("ui.close-sheet")} variant="ghost" size={hit.min} onPress={onClose} />
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -60,12 +60,12 @@ const styles = StyleSheet.create({
   keyboard: { maxHeight: '86%' },
   sheet: {
     maxHeight: '86%',
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
     paddingBottom: spacing.xl,
   },
   handleWrap: { alignItems: 'center', paddingTop: spacing.sm },
-  handle: { width: 42, height: 4, borderRadius: radius.pill },
+  handle: { width: 44, height: 5, borderRadius: radius.pill },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

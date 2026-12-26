@@ -1,6 +1,6 @@
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, BadgeCheck, Check, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, UserRound } from '@/src/components/icons';
+import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, UserRound } from '@/src/components/icons';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,6 +13,7 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
+import { SkyHero } from '@/src/components/layout/SkyHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
@@ -89,32 +90,10 @@ export default function RegisterScreen() {
   const isProvider = roleField.field.value === 'PROVIDER';
 
   return (
-    <Screen contentStyle={styles.content}>
-      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <View style={[styles.heroOrb, { backgroundColor: colors.textOnPrimary }]} importantForAccessibility="no-hide-descendants" />
-        <View style={[styles.heroOrbSmall, { backgroundColor: colors.gold }]} importantForAccessibility="no-hide-descendants" />
-        <View style={styles.heroContent}>
-          <View style={[styles.heroBadge, { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
-            <Sparkles size={13} color={colors.gold} />
-            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>{t("ui.bii-localfinder")}</Text>
-          </View>
-          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t("ui.create-your-account")}</Text>
-          <Text style={[typography.body, styles.heroSubtitle, { color: 'rgba(255,255,255,0.84)' }]}>
-            {t("ui.join-a-trusted-marketplace-where")}
-          </Text>
-          <View style={styles.heroPills}>
-            <View style={styles.heroPill}>
-              <ShieldCheck size={13} color={colors.white} />
-              <Text style={[typography.caption, styles.heroPillText]}>{t("ui.trusted-community")}</Text>
-            </View>
-            <View style={styles.heroPill}>
-              <BadgeCheck size={13} color={colors.white} />
-              <Text style={[typography.caption, styles.heroPillText]}>{t("ui.verified-profiles")}</Text>
-            </View>
-          </View>
-        </View>
-      </View>
+    <Screen sky padded={false}>
+      <SkyHero back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.create-your-account")} subtitle={t("ui.join-a-trusted-marketplace-where")} />
 
+      <View style={styles.body}>
       <Card variant="elevated" style={styles.formCard}>
         <View style={styles.sectionHead}>
           <View style={[styles.sectionIcon, { backgroundColor: colors.primarySoft }]}>
@@ -236,7 +215,7 @@ export default function RegisterScreen() {
 
       <View style={styles.footer}>
         <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.already-have-an-account")}</Text>
-        <Link href="/login" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
+        <Link href="/login" style={[typography.button, { color: colors.primaryDark }]}>
           {t("ui.sign-in")}
         </Link>
       </View>
@@ -246,6 +225,7 @@ export default function RegisterScreen() {
         <Text style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}>
           {t("ui.your-details-are-used-to")}
         </Text>
+      </View>
       </View>
     </Screen>
   );
@@ -297,56 +277,8 @@ function PasswordField<T extends FieldValues>({
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.lg, paddingBottom: spacing.xxl },
-  hero: {
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    padding: spacing.xl,
-    marginTop: spacing.xs,
-  },
-  heroOrb: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    right: -80,
-    top: -90,
-    opacity: 0.08,
-  },
-  heroOrbSmall: {
-    position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    left: -50,
-    bottom: -70,
-    opacity: 0.14,
-  },
-  heroContent: { gap: spacing.sm },
-  heroBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 6,
-  },
-  heroSubtitle: { maxWidth: 320, marginTop: 2 },
-  heroPills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
-  heroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-  },
-  heroPillText: { color: 'rgba(255,255,255,0.9)' },
+  // The form stands on the front hill.
+  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, marginTop: -34 },
   formCard: { gap: spacing.md },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing.xs },
   sectionIcon: { width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

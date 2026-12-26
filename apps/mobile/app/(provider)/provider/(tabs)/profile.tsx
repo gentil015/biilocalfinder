@@ -25,6 +25,7 @@ import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
+import { SkyHero } from '@/src/components/layout/SkyHero';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
@@ -144,18 +145,17 @@ export default function ProviderProfileScreen() {
   const name = profile.data?.businessName ?? user?.firstName ?? t("ui.your-business");
 
   return (
-    <Screen contentStyle={styles.page}>
-      <View style={styles.identityRow}>
-        <Avatar uri={logoUrl || profile.data?.avatarUrl} name={name} size={60} />
-        <View style={styles.identity}>
-          <Text accessibilityRole="header" style={[typography.h2, { color: colors.text }]} numberOfLines={2}>{name}</Text>
-          <Text style={[typography.small, { color: colors.textMuted }]} numberOfLines={1}>{user?.email}</Text>
-        </View>
-        {!editing && profile.data ? (
-          <Button label={t('core.edit')} variant="secondary" size="sm" onPress={() => setEditing(true)} />
-        ) : null}
-      </View>
+    <Screen sky padded={false}>
+      <SkyHero
+        leading={<Avatar uri={logoUrl || profile.data?.avatarUrl} name={name} size={76} />}
+        title={name}
+        subtitle={user?.email}
+        badges={
+          !editing && profile.data ? <Button label={t('core.edit')} variant="sun" size="sm" onPress={() => setEditing(true)} /> : undefined
+        }
+      />
 
+      <View style={styles.body}>
       {notice ? <Notice message={notice} tone={noticeTone} /> : null}
       {profile.isError ? (
         <ErrorState message={t("ui.profile-could-not-be-loaded")} onRetry={() => void profile.refetch()} />
@@ -205,22 +205,22 @@ export default function ProviderProfileScreen() {
             onPress={() => router.push({ pathname: '/provider/[id]', params: { id: profile.data!.id } })}
           />
         ) : null}
-        <MenuRow icon={<Images size={18} color={iconColor} />} label={t('core.photosWork')} onPress={() => router.push('/provider/portfolio')} />
-        <MenuRow icon={<CalendarClock size={18} color={iconColor} />} label={t('core.workingHours')} onPress={() => router.push('/availability')} />
-        <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.whereIWork')} onPress={() => router.push('/provider/service-areas')} />
+        <MenuRow icon={<Images size={18} color={iconColor} />} label={t('core.photosWork')} tone="pink" onPress={() => router.push('/provider/portfolio')} />
+        <MenuRow icon={<CalendarClock size={18} color={iconColor} />} label={t('core.workingHours')} tone="blue" onPress={() => router.push('/availability')} />
+        <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.whereIWork')} tone="teal" onPress={() => router.push('/provider/service-areas')} />
         <MenuRow icon={<ShieldCheck size={18} color={iconColor} />} label={t('core.getVerified')} value={statusLabels.verification(verificationStatus)} onPress={() => router.push('/verification')} />
-        <MenuRow icon={<Star size={18} color={iconColor} />} label={t('core.reviews')} onPress={() => router.push('/reviews')} />
-        <MenuRow icon={<Briefcase size={18} color={iconColor} />} label={t('core.workExperience')} onPress={() => router.push('/provider/experience')} />
-        <MenuRow icon={<GraduationCap size={18} color={iconColor} />} label={t('core.education')} onPress={() => router.push('/provider/education')} />
+        <MenuRow icon={<Star size={18} color={iconColor} />} label={t('core.reviews')} tone="orange" onPress={() => router.push('/reviews')} />
+        <MenuRow icon={<Briefcase size={18} color={iconColor} />} label={t('core.workExperience')} tone="violet" onPress={() => router.push('/provider/experience')} />
+        <MenuRow icon={<GraduationCap size={18} color={iconColor} />} label={t('core.education')} tone="slate" onPress={() => router.push('/provider/education')} />
       </Card>
 
       <Card style={styles.menuGroup}>
-        <MenuRow icon={<CreditCard size={18} color={iconColor} />} label={t('core.planBilling')} onPress={() => router.push('/provider/subscription')} />
-        <MenuRow icon={<BarChart3 size={18} color={iconColor} />} label={t('core.moreClients')} onPress={() => router.push('/provider/insights')} />
-        <MenuRow icon={<Building2 size={18} color={iconColor} />} label={t('core.teamBusinesses')} onPress={() => router.push('/workspaces')} />
-        <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} onPress={() => router.push('/disputes')} />
-        <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} onPress={() => router.push('/assistant')} />
-        <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} onPress={() => router.push('/account')} />
+        <MenuRow icon={<CreditCard size={18} color={iconColor} />} label={t('core.planBilling')} tone="orange" onPress={() => router.push('/provider/subscription')} />
+        <MenuRow icon={<BarChart3 size={18} color={iconColor} />} label={t('core.moreClients')} tone="violet" onPress={() => router.push('/provider/insights')} />
+        <MenuRow icon={<Building2 size={18} color={iconColor} />} label={t('core.teamBusinesses')} tone="teal" onPress={() => router.push('/workspaces')} />
+        <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} tone="violet" onPress={() => router.push('/disputes')} />
+        <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} tone="blue" onPress={() => router.push('/assistant')} />
+        <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} tone="slate" onPress={() => router.push('/account')} />
       </Card>
 
       <Card style={styles.menuGroup}>
@@ -247,17 +247,17 @@ export default function ProviderProfileScreen() {
         }}
         onCancel={() => setConfirmSignOut(false)}
       />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: spacing.lg, paddingBottom: spacing.xxxl },
+  body: { gap: spacing.lg, padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl },
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  identity: { flex: 1, gap: spacing.xs, minWidth: 0 },
   form: { gap: spacing.md },
   actions: { gap: spacing.sm },
   logoPanel: { gap: spacing.md, padding: spacing.md, borderWidth: 1, borderRadius: radius.md },
   logoActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  menuGroup: { gap: 0, paddingVertical: spacing.xs },
+  menuGroup: { gap: 0, padding: spacing.xs },
 });

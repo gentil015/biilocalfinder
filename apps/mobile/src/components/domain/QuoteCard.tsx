@@ -45,10 +45,10 @@ export function QuoteCard({
         </View>
         <Badge label={statusLabels.quote(quote.status)} tone={tone} />
       </View>
-      <View style={[styles.priceRow, { backgroundColor: colors.surfaceAlt }]}>
+      <View style={[styles.priceRow, { backgroundColor: colors.goldSoft }]}>
         <View style={{ flex: 1 }}>
           <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.quoted-price")}</Text>
-          <Text style={[typography.h2, { color: colors.primaryDark }]}>{formatMoney(quote.price, quote.currency)}</Text>
+          <Text style={[typography.metric, { color: colors.text }]}>{formatMoney(quote.price, quote.currency)}</Text>
         </View>
         {quote.proposedDate ? (
           <View style={styles.metaItem}>
@@ -116,7 +116,7 @@ export function QuoteCard({
         <View style={styles.actions}>
           <Button
             label={t("pricing.accept")}
-            size="sm"
+            style={styles.action}
             icon={<Check size={15} />}
             loading={accepting}
             disabled={accepting || rejecting}
@@ -124,7 +124,7 @@ export function QuoteCard({
           />
           <Button
             label={t("pricing.reject")}
-            size="sm"
+            style={styles.action}
             variant="secondary"
             icon={<X size={15} />}
             loading={rejecting}
@@ -140,9 +140,10 @@ export function QuoteCard({
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   identity: { flex: 1, gap: 2 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   items: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   itemPill: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, maxWidth: '100%' },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  action: { flexGrow: 1 },
 });

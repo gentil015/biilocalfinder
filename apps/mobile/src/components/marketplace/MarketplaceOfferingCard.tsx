@@ -1,11 +1,12 @@
 import { useI18n } from '@/src/i18n';
-import { BadgeCheck, MapPin, Sparkles, Star } from '@/src/components/icons';
+import { BadgeCheck, MapPin, Star } from '@/src/components/icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
+import { tradeFor } from '@/src/theme/trades';
 import type { OfferingItem } from '@/src/types/api';
 import { formatBusinessName } from '@/src/utils/format';
 
@@ -28,6 +29,7 @@ export function MarketplaceOfferingCard({
   const providerName = provider?.businessName ? formatBusinessName(provider.businessName) : t('provider.localProfessional');
   const rating = provider?.rating;
   const city = provider?.location?.city;
+  const trade = tradeFor(offering.service?.category?.name, offering.service?.name, title);
 
   return (
     <Pressable
@@ -36,7 +38,7 @@ export function MarketplaceOfferingCard({
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { backgroundColor: colors.surface },
         elevation.subtle,
         pressed && styles.pressed,
       ]}
@@ -45,8 +47,8 @@ export function MarketplaceOfferingCard({
         {imageUri ? (
           <Image source={{ uri: imageUri }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={150} />
         ) : (
-          <View style={[styles.image, styles.iconFallback, { backgroundColor: colors.primarySoft }]}>
-            <Sparkles size={34} color={colors.primaryDark} />
+          <View style={[styles.image, styles.iconFallback, { backgroundColor: trade.color }]}>
+            <trade.icon size={64} color={trade.ink} strokeWidth={1.6} />
           </View>
         )}
         <View style={[styles.imageBadge, { backgroundColor: colors.surface }]}>
@@ -108,7 +110,7 @@ export function MarketplaceOfferingCard({
 }
 
 const styles = StyleSheet.create({
-  card: { width: 268, borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
+  card: { width: 268, borderRadius: radius.xl, overflow: 'hidden' },
   pressed: { opacity: 0.88 },
   imageWrap: { height: 128 },
   image: { width: '100%', height: '100%' },

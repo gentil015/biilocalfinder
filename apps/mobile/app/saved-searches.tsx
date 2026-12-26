@@ -232,7 +232,7 @@ export default function SavedSearchesScreen() {
                     label={t("provider.services.delete")}
                     variant="danger"
                     size="sm"
-                    icon={<Trash2 size={14} color={colors.white} />}
+                    icon={<Trash2 size={14} />}
                     loading={deleting}
                     onPress={() => setPendingDelete(search)}
                   />

@@ -1,6 +1,6 @@
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, ShieldCheck } from '@/src/components/icons';
+import { ArrowRight } from '@/src/components/icons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { type Control, type FieldPath, type FieldValues, useController, useForm } from 'react-hook-form';
@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { GoogleAuthButton } from '@/src/components/auth/GoogleAuthButton';
+import { SkyHero } from '@/src/components/layout/SkyHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
@@ -20,7 +21,7 @@ import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, spacing, typography } from '@/src/theme/metrics';
+import { spacing, typography } from '@/src/theme/metrics';
 import { loginSchema } from '@/src/utils/validation';
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -75,22 +76,10 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen contentStyle={styles.content}>
-      <View style={[styles.hero, { backgroundColor: colors.primary }]}>
-        <View style={[styles.heroOrb, { backgroundColor: colors.textOnPrimary }]} importantForAccessibility="no-hide-descendants" />
-        <View style={[styles.heroOrbSmall, { backgroundColor: colors.gold }]} importantForAccessibility="no-hide-descendants" />
-        <View style={styles.heroContent}>
-          <View style={[styles.heroBadge, { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)' }]}>
-            <ShieldCheck size={13} color={colors.gold} />
-            <Text style={[typography.eyebrow, { color: colors.textOnPrimary }]}>{t("ui.bii-localfinder")}</Text>
-          </View>
-          <Text style={[typography.h1, { color: colors.textOnPrimary }]}>{t("ui.welcome-back")}</Text>
-          <Text style={[typography.body, styles.heroSubtitle, { color: 'rgba(255,255,255,0.84)' }]}>
-            {t("ui.sign-in-to-manage-your")}
-          </Text>
-        </View>
-      </View>
+    <Screen sky padded={false}>
+      <SkyHero back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.welcome-back")} subtitle={t("ui.sign-in-to-manage-your")} />
 
+      <View style={styles.body}>
       <Card variant="elevated" style={styles.formCard}>
         <View style={styles.formHeader}>
           <Text style={[typography.h3, { color: colors.text }]}>{t("ui.sign-in-to-your-account")}</Text>
@@ -142,9 +131,10 @@ export default function LoginScreen() {
 
       <View style={styles.footer}>
         <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.new-to-bii-localfinder")}</Text>
-        <Link href="/register" style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
+        <Link href="/register" style={[typography.button, { color: colors.primaryDark }]}>
           {t("ui.create-an-account")}
         </Link>
+      </View>
       </View>
     </Screen>
   );
@@ -181,43 +171,8 @@ function PasswordField<T extends FieldValues>({
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.lg, paddingBottom: spacing.xxl },
-  hero: {
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    padding: spacing.xl,
-    marginTop: spacing.xs,
-  },
-  heroOrb: {
-    position: 'absolute',
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    right: -70,
-    top: -80,
-    opacity: 0.08,
-  },
-  heroOrbSmall: {
-    position: 'absolute',
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    left: -40,
-    bottom: -60,
-    opacity: 0.14,
-  },
-  heroContent: { gap: spacing.sm },
-  heroBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 6,
-  },
-  heroSubtitle: { maxWidth: 300, marginTop: 2 },
+  // The form stands on the front hill.
+  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, marginTop: -34 },
   formCard: { gap: spacing.md },
   formHeader: { gap: 2, marginBottom: spacing.xs },
   forgotLink: { alignSelf: 'flex-end', marginTop: -spacing.xs },

@@ -1,5 +1,6 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
+import { withinRedisTime } from '../common/utils/within-redis-time';
 import { PrismaService } from '../prisma/prisma.service';
 import { RECOMMENDATION_CACHE_PREFIX, RECOMMENDATION_CACHE_TTL_SECONDS } from './recommendation/recommendation.constants';
 
@@ -17,6 +18,7 @@ export class RecommendationCacheService implements OnModuleDestroy {
     // ioredis parses `rediss://` (TLS) and credentials from the URL itself,
     // so pass the string through rather than hand-rolling options.
     this.redis = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: null });
+    this.redis.on('error', () => undefined);
   }
 
   async onModuleDestroy() {
@@ -25,8 +27,7 @@ export class RecommendationCacheService implements OnModuleDestroy {
 
   async get<T>(userId: string, type: 'providers' | 'services'): Promise<T | null> {
     try {
-      if (this.redis.status === 'wait') await this.redis.connect();
-      const raw = await this.redis.get(`${RECOMMENDATION_CACHE_PREFIX}${userId}:${type}`);
+      const raw = await withinRedisTime(() => this.redis.get(`${RECOMMENDATION_CACHE_PREFIX}${userId}:${type}`));
       return raw ? (JSON.parse(raw) as T) : null;
     } catch {
       return null; // cache is best-effort; a miss just means recompute
@@ -35,13 +36,12 @@ export class RecommendationCacheService implements OnModuleDestroy {
 
   async set(userId: string, type: 'providers' | 'services', entityIds: string[], payload: unknown) {
     try {
-      if (this.redis.status === 'wait') await this.redis.connect();
-      await this.redis.set(
+      await withinRedisTime(() => this.redis.set(
         `${RECOMMENDATION_CACHE_PREFIX}${userId}:${type}`,
         JSON.stringify(payload),
         'EX',
         RECOMMENDATION_CACHE_TTL_SECONDS,
-      );
+      ));
     } catch {
       /* best-effort */
     }
@@ -58,11 +58,10 @@ export class RecommendationCacheService implements OnModuleDestroy {
 
   async invalidate(userId: string) {
     try {
-      if (this.redis.status === 'wait') await this.redis.connect();
-      await this.redis.del(
+      await withinRedisTime(() => this.redis.del(
         `${RECOMMENDATION_CACHE_PREFIX}${userId}:providers`,
         `${RECOMMENDATION_CACHE_PREFIX}${userId}:services`,
-      );
+      ));
     } catch {
       /* best-effort */
     }

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { RequestCard } from '@/src/components/domain/RequestCard';
+import { SkyHero } from '@/src/components/layout/SkyHero';
 import { Button } from '@/src/components/ui/Button';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
@@ -58,16 +59,15 @@ export default function ProviderRequestsScreen() {
 
   return (
     <Screen
-      contentStyle={styles.screen}
+      sky
+      padded={false}
       refreshControl={
-        <RefreshControl refreshing={requests.isRefetching} onRefresh={() => void requests.refetch()} tintColor={colors.primary} />
+        <RefreshControl refreshing={requests.isRefetching} onRefresh={() => void requests.refetch()} tintColor={colors.gold} />
       }
     >
-      <View style={styles.heading}>
-        <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>{t('core.requests')}</Text>
-        <Text style={[typography.small, { color: colors.textSecondary }]}>{t('core.requestsHint')}</Text>
-      </View>
+      <SkyHero title={t('core.requests')} subtitle={t('core.requestsHint')} />
 
+      <View style={styles.body}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {REQUEST_STAGES.map((option) => {
           const count = all.filter((request) => requestStage(request) === option).length;
@@ -130,13 +130,13 @@ export default function ProviderRequestsScreen() {
         onConfirm={() => skipping && skip.mutate(skipping.id)}
         onCancel={() => setSkipping(null)}
       />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing.lg, paddingBottom: spacing.xxxl },
-  heading: { gap: spacing.xs },
+  body: { gap: spacing.lg, padding: spacing.lg, paddingTop: spacing.xl },
   chips: { gap: spacing.sm },
   empty: { textAlign: 'center', paddingVertical: spacing.xxl },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

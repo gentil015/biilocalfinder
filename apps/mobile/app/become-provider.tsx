@@ -1,7 +1,6 @@
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, CircleX, Clock, ShieldCheck } from '@/src/components/icons';
-import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -25,7 +24,7 @@ import {
 } from '@/src/services/api/endpoints/parity-provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
-import { useRoleGuard } from '@/src/hooks/useRoleGuard';
+import { useGuardRedirect, useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { Category } from '@/src/types/api';
@@ -79,8 +78,6 @@ function leafCategories(nodes: Category[], parentName?: string): LeafCategory[] 
 export default function BecomeProviderScreen() {
   const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
-  const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
   const theme = useTheme();
   const { colors } = theme;
@@ -99,11 +96,7 @@ export default function BecomeProviderScreen() {
   const [step, setStep] = useState(0);
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
 
-  useEffect(() => {
-    if (status === 'anonymous' && pathname !== '/login') router.replace('/login');
-    if (user?.role === 'PROVIDER' && pathname !== '/provider') router.replace('/provider');
-    if (user?.role === 'ADMIN' && pathname !== '/home') router.replace('/home');
-  }, [status, user?.role, pathname, router]);
+  useGuardRedirect(user?.role === 'PROVIDER' ? '/provider' : null);
 
   useEffect(() => {
     if (!user || form.businessName) return;

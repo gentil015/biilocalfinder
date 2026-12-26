@@ -110,3 +110,6 @@ export { default as Car } from 'lucide-react-native/icons/car';
 export { default as Laptop } from 'lucide-react-native/icons/laptop';
 export { default as Leaf } from 'lucide-react-native/icons/leaf';
 export { default as Scissors } from 'lucide-react-native/icons/scissors';
+export { default as Maximize2 } from 'lucide-react-native/icons/maximize-2';
+export { default as MoveHorizontal } from 'lucide-react-native/icons/move-horizontal';
+export { default as PartyPopper } from 'lucide-react-native/icons/party-popper';

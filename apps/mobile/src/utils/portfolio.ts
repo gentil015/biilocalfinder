@@ -1,0 +1,222 @@
+import { en, type TranslationKey } from '@/src/i18n/messages';
+
+/**
+ * Portfolios that fit the trade. The API decides the style and the questions
+ * (apps/api/src/portfolio/portfolio-styles.ts); this file has the names of
+ * the texts and the steps of saving. The website has the same file in
+ * apps/web/lib/portfolio.ts.
+ */
+export type PortfolioStyle = 'BEFORE_AFTER' | 'REPAIR' | 'ALBUM' | 'EVENT' | 'MENU' | 'SHOW' | 'PHOTOS';
+export type PortfolioDetails = Record<string, string[]>;
+
+export interface PortfolioGuide {
+  style: PortfolioStyle;
+  fields: { key: string; max: number; options: string[] }[];
+  link: boolean;
+}
+
+export interface PortfolioStyles {
+  services: (PortfolioGuide & { serviceId: string; name: string; category: string })[];
+  other: PortfolioGuide;
+}
+
+export interface PortfolioMedia {
+  id: string;
+  url: string;
+  mediaType?: 'IMAGE' | 'VIDEO' | null;
+  beforeAfterRole?: 'BEFORE' | 'AFTER' | null;
+  beforeAfterGroup?: string | null;
+  caption?: string | null;
+}
+
+export interface PortfolioProject {
+  id: string;
+  title: string;
+  description?: string | null;
+  projectDate?: string | null;
+  serviceId?: string | null;
+  service?: { id: string; name: string } | null;
+  style?: PortfolioStyle;
+  details?: PortfolioDetails | null;
+  link?: string | null;
+  images: PortfolioMedia[];
+}
+
+/** The names of the two photos of a pair: first, then second. */
+export const pairNames = (style: PortfolioStyle): [TranslationKey, TranslationKey] =>
+  style === 'REPAIR' ? ['work.problem', 'work.result'] : ['ui.before', 'ui.after'];
+export const usesPairs = (style: PortfolioStyle) => style === 'BEFORE_AFTER' || style === 'REPAIR';
+
+const text = (key: string) => (key in en ? (key as TranslationKey) : null);
+/** A question this version of the app does not know yet is left out. */
+export const fieldText = (key: string) => text(`work.field.${key.endsWith('_problem') ? 'problem' : key}`);
+export const optionText = (key: string) => text(`work.option.${key}`);
+
+/** The chosen answers, in the order the provider gave them. */
+export const factsOf = (details?: PortfolioDetails | null) =>
+  Object.values(details ?? {})
+    .flat()
+    .map(optionText)
+    .filter((key) => key !== null);
+
+/** Full pairs, and everything else. Half a pair is an ordinary photo, so clients still see it. */
+export function splitMedia<T extends PortfolioMedia>(images: T[]) {
+  const groups = new Map<string, { before?: T; after?: T }>();
+  for (const image of images) {
+    if (!image.beforeAfterGroup || !image.beforeAfterRole) continue;
+    const group = groups.get(image.beforeAfterGroup) ?? {};
+    group[image.beforeAfterRole === 'BEFORE' ? 'before' : 'after'] = image;
+    groups.set(image.beforeAfterGroup, group);
+  }
+  const pairs = [...groups].flatMap(([key, { before, after }]) => (before && after ? [{ key, before, after }] : []));
+  const paired = new Set(pairs.flatMap((pair) => [pair.before.id, pair.after.id]));
+  return { pairs, photos: images.filter((image) => !paired.has(image.id)) };
+}
+
+/** Projects with something to look at. */
+export const hasWork = (project: { images?: unknown[] | null; link?: string | null }) =>
+  Boolean(project.images?.length || project.link);
+
+/* Adding and changing a project ------------------------------------------- */
+
+export interface DraftPhoto<File> {
+  key: string;
+  /** Where to show it from: a file on this device, or our storage. */
+  url: string;
+  kind: 'IMAGE' | 'VIDEO';
+  caption: string;
+  file?: File;
+  /** Set when the file reached storage, so a second try does not send it again. */
+  uploaded?: { key: string; url: string };
+  /** Set when it is part of the project. */
+  id?: string;
+  savedCaption?: string;
+}
+
+export interface Draft<File> {
+  id?: string;
+  serviceId: string;
+  title: string;
+  description: string;
+  date: string;
+  details: PortfolioDetails;
+  link: string;
+  pairs: { key: string; before?: DraftPhoto<File>; after?: DraftPhoto<File> }[];
+  photos: DraftPhoto<File>[];
+  /** Photos to take out of the project when it is saved. */
+  removed: string[];
+}
+
+export const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+export function toDraft<File>(project: PortfolioProject | null, serviceId = ''): Draft<File> {
+  const photo = (image: PortfolioMedia): DraftPhoto<File> => ({
+    key: image.id,
+    id: image.id,
+    url: image.url,
+    kind: image.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE',
+    caption: image.caption ?? '',
+    savedCaption: image.caption ?? '',
+  });
+  const { pairs, photos } = splitMedia(project?.images ?? []);
+  return {
+    id: project?.id,
+    serviceId: project ? (project.service?.id ?? project.serviceId ?? '') : serviceId,
+    title: project?.title ?? '',
+    description: project?.description ?? '',
+    date: project?.projectDate?.slice(0, 10) ?? '',
+    details: project?.details ?? {},
+    link: project?.link ?? '',
+    pairs: pairs.map(({ key, before, after }) => ({ key, before: photo(before), after: photo(after) })),
+    photos: photos.map(photo),
+    removed: [],
+  };
+}
+
+export const draftPhotos = <File>(draft: Draft<File>) => [
+  ...draft.pairs.flatMap((pair) => [pair.before, pair.after]).filter((photo) => photo !== undefined),
+  ...draft.photos,
+];
+
+export type DraftProblem = 'empty' | 'half_pair';
+
+export function draftProblem<File>(draft: Draft<File>, guide: PortfolioGuide): DraftProblem | null {
+  if (draft.pairs.some((pair) => !pair.before !== !pair.after)) return 'half_pair';
+  if (draftPhotos(draft).length === 0 && !(guide.link && draft.link.trim())) return 'empty';
+  return null;
+}
+
+/** Answers that belong to the chosen service; the rest came from another one. */
+export function answersFor(guide: PortfolioGuide, details: PortfolioDetails): PortfolioDetails {
+  return Object.fromEntries(
+    guide.fields
+      .map(({ key, options, max }) => [key, (details[key] ?? []).filter((answer) => options.includes(answer)).slice(0, max)] as const)
+      .filter(([, answers]) => answers.length > 0),
+  );
+}
+
+interface SaveSteps<File> {
+  upload: (file: File, kind: 'IMAGE' | 'VIDEO') => Promise<{ key: string; url: string }>;
+  create: (data: Record<string, unknown>) => Promise<{ id: string }>;
+  update: (id: string, data: Record<string, unknown>) => Promise<unknown>;
+  addImage: (id: string, data: Record<string, unknown>) => Promise<{ id: string }>;
+  nameImage: (imageId: string, caption: string) => Promise<unknown>;
+  removeImage: (imageId: string) => Promise<unknown>;
+}
+
+/**
+ * Sends the photos, then the project. What is finished is written into the
+ * draft, so pressing the button again after a bad connection goes on from there.
+ */
+export async function saveDraft<File>(
+  draft: Draft<File>,
+  guide: PortfolioGuide,
+  fallbackTitle: string,
+  steps: SaveSteps<File>,
+  onProgress?: (done: number, total: number) => void,
+) {
+  const toSend = draftPhotos(draft).filter((photo) => !photo.id && !photo.uploaded && photo.file);
+  for (const [index, photo] of toSend.entries()) {
+    onProgress?.(index + 1, toSend.length);
+    photo.uploaded = await steps.upload(photo.file as File, photo.kind);
+  }
+
+  const data = {
+    title: draft.title.trim() || fallbackTitle,
+    description: draft.description.trim(),
+    serviceId: draft.serviceId,
+    details: answersFor(guide, draft.details),
+    ...(guide.link || draft.id ? { link: guide.link ? draft.link.trim() : '' } : {}),
+  };
+  if (draft.id) await steps.update(draft.id, { ...data, projectDate: draft.date || null });
+  else draft.id = (await steps.create({ ...data, projectDate: draft.date || undefined })).id;
+
+  while (draft.removed.length) {
+    await steps.removeImage(draft.removed[0]);
+    draft.removed.shift();
+  }
+
+  const add = async (photo: DraftPhoto<File> | undefined, pair?: { role: 'BEFORE' | 'AFTER'; group: string }) => {
+    if (!photo) return;
+    const caption = photo.caption.trim();
+    if (!photo.id) {
+      const { id } = await steps.addImage(draft.id!, {
+        url: photo.uploaded!.url,
+        storageKey: photo.uploaded!.key,
+        mediaType: photo.kind,
+        beforeAfterRole: pair?.role,
+        beforeAfterGroup: pair?.group,
+        caption: caption || undefined,
+      });
+      photo.id = id;
+    } else if (caption !== (photo.savedCaption ?? '')) {
+      await steps.nameImage(photo.id, caption);
+    }
+    photo.savedCaption = caption;
+  };
+  for (const pair of draft.pairs) {
+    await add(pair.before, { role: 'BEFORE', group: pair.key });
+    await add(pair.after, { role: 'AFTER', group: pair.key });
+  }
+  for (const photo of draft.photos) await add(photo);
+}

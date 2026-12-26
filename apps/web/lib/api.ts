@@ -1,4 +1,5 @@
 import { prepareImageForUpload } from './image-compression';
+import type { PortfolioMedia, PortfolioProject, PortfolioStyles } from './portfolio';
 
 const PRODUCTION_API_URL = 'https://api.biilocalfinder.com';
 
@@ -979,22 +980,17 @@ export const filesApi = {
 };
 
 export const portfolioApi = {
-  mine: () => authRequest<any[]>('/providers/me/portfolios'),
-  create: (data: { title: string; description?: string; serviceId?: string; projectDate?: string }) =>
-    authRequest<any>('/providers/me/portfolios', { method: 'POST', body: JSON.stringify(data) }),
+  mine: () => authRequest<PortfolioProject[]>('/providers/me/portfolios'),
+  styles: () => authRequest<PortfolioStyles>('/providers/me/portfolios/styles'),
+  create: (data: Record<string, unknown>) =>
+    authRequest<PortfolioProject>('/providers/me/portfolios', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Record<string, unknown>) =>
-    authRequest<any>(`/providers/me/portfolios/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    authRequest<PortfolioProject>(`/providers/me/portfolios/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   remove: (id: string) => authRequest<any>(`/providers/me/portfolios/${id}`, { method: 'DELETE' }),
-  addImage: (
-    portfolioId: string,
-    data: {
-      url: string;
-      storageKey: string;
-      mediaType?: 'IMAGE' | 'VIDEO';
-      beforeAfterRole?: 'BEFORE' | 'AFTER';
-      beforeAfterGroup?: string;
-    },
-  ) => authRequest<any>(`/providers/me/portfolios/${portfolioId}/images`, { method: 'POST', body: JSON.stringify(data) }),
+  addImage: (portfolioId: string, data: Record<string, unknown>) =>
+    authRequest<PortfolioMedia>(`/providers/me/portfolios/${portfolioId}/images`, { method: 'POST', body: JSON.stringify(data) }),
+  nameImage: (imageId: string, caption: string) =>
+    authRequest<PortfolioMedia>(`/providers/me/portfolios/images/${imageId}`, { method: 'PATCH', body: JSON.stringify({ caption }) }),
   removeImage: (imageId: string) =>
     authRequest<any>(`/providers/me/portfolios/images/${imageId}`, { method: 'DELETE' }),
   uploadImage: (file: File) => {

@@ -1,3 +1,4 @@
+import type { PortfolioProject } from '@/src/utils/portfolio';
 export type UserRole = 'CLIENT' | 'PROVIDER' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'PENDING_VERIFICATION';
 export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY';
@@ -167,30 +168,6 @@ export interface ProviderEducation {
   position?: number | null;
 }
 
-export interface ProviderPortfolioImage {
-  id: string;
-  storageKey?: string | null;
-  url?: string | null;
-  caption?: string | null;
-  position?: number | null;
-  mediaType?: 'IMAGE' | 'VIDEO' | null;
-  // Set on both halves of a before/after pair; `beforeAfterGroup` is the
-  // shared key that ties one BEFORE image to its AFTER image.
-  beforeAfterRole?: 'BEFORE' | 'AFTER' | null;
-  beforeAfterGroup?: string | null;
-}
-
-export interface ProviderPortfolio {
-  id: string;
-  title?: string | null;
-  description?: string | null;
-  projectDate?: string | null;
-  isBeforeAfter?: boolean;
-  serviceId?: string | null;
-  service?: { id: string; name: string } | null;
-  images?: ProviderPortfolioImage[];
-}
-
 export interface ReviewSummary {
   total: number;
   average: number | null;
@@ -215,7 +192,7 @@ export interface ProviderDetail extends ProviderSearchItem {
   services?: OfferingItem[];
   experiences?: ProviderExperience[];
   educations?: ProviderEducation[];
-  portfolios?: ProviderPortfolio[];
+  portfolios?: PortfolioProject[];
   reviews?: ReviewItem[];
   reviewSummary?: ReviewSummary | null;
   serviceAreas?: Array<{ id: string; label: string; latitude: number; longitude: number; radiusKm: number }>;

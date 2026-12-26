@@ -3,7 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { ArrowLeft, Heart } from '@/src/components/icons';
-import { ProviderPortfolioGallery } from '@/src/components/domain/ProviderPortfolioGallery';
+import { PortfolioGallery } from '@/src/components/domain/PortfolioGallery';
+import { hasWork } from '@/src/utils/portfolio';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
 import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
@@ -125,7 +126,7 @@ export default function ProviderScreen() {
         : availability.availableTomorrow
           ? t('core.availableTomorrow')
           : `${t('core.nextAvailable')}: ${date(availability.nextAvailableDate, { day: 'numeric', month: 'short' })}`;
-  const photos = (data.portfolios ?? []).filter((project) => project.images?.length);
+  const photos = (data.portfolios ?? []).filter(hasWork);
   const about = [data.description, data.bio].filter((text, index, all): text is string => Boolean(text) && all.indexOf(text) === index);
   const month = (value?: string | null) =>
     value ? date(value, { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -191,7 +192,7 @@ export default function ProviderScreen() {
         {photos.length > 0 ? (
           <View>
             <SectionHeader title={t('core.photos')} />
-            <ProviderPortfolioGallery projects={photos} />
+            <PortfolioGallery projects={photos} />
           </View>
         ) : null}
 

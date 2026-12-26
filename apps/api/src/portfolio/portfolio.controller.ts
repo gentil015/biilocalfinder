@@ -6,7 +6,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PortfolioService } from './portfolio.service';
 import { CreatePortfolioDto } from './dto/create-portfolio.dto';
 import { UpdatePortfolioDto } from './dto/update-portfolio.dto';
-import { AddPortfolioImageDto } from './dto/add-portfolio-image.dto';
+import { AddPortfolioImageDto, UpdatePortfolioImageDto } from './dto/add-portfolio-image.dto';
 
 @ApiTags('portfolio')
 @ApiBearerAuth()
@@ -19,6 +19,12 @@ export class PortfolioController {
   @Get()
   findMine(@CurrentUser() user: { id: string }) {
     return this.portfolioService.findMine(user.id);
+  }
+
+  /** How to show work for each service of this provider. */
+  @Get('styles')
+  styles(@CurrentUser() user: { id: string }) {
+    return this.portfolioService.styles(user.id);
   }
 
   @Post()
@@ -43,6 +49,11 @@ export class PortfolioController {
     @Body() dto: AddPortfolioImageDto,
   ) {
     return this.portfolioService.addImage(user.id, id, dto);
+  }
+
+  @Patch('images/:imageId')
+  updateImage(@CurrentUser() user: { id: string }, @Param('imageId') imageId: string, @Body() dto: UpdatePortfolioImageDto) {
+    return this.portfolioService.updateImage(user.id, imageId, dto);
   }
 
   @Delete('images/:imageId')

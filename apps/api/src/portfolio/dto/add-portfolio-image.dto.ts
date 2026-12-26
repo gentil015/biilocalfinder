@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { BeforeAfterRole, PortfolioMediaType } from '@prisma/client';
 
 export class AddPortfolioImageDto {
@@ -28,4 +28,17 @@ export class AddPortfolioImageDto {
   @IsOptional()
   @IsString()
   beforeAfterGroup?: string;
+
+  @ApiProperty({ required: false, description: 'A name for the photo, such as a dish' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  caption?: string;
+}
+
+export class UpdatePortfolioImageDto {
+  @ApiProperty({ description: 'A name for the photo. Empty removes it.' })
+  @IsString()
+  @MaxLength(80)
+  caption: string;
 }

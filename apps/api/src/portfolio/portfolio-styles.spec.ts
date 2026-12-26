@@ -1,0 +1,71 @@
+import { CATEGORY_TREE } from '../../prisma/taxonomy';
+import { checkDetails, checkLink, fittingDetails, guideFor, withStyle } from './portfolio-styles';
+
+const dj = guideFor('events-dj');
+const painting = guideFor('home-services-painting');
+
+describe('portfolio styles', () => {
+  it('has its own style for every category we offer', () => {
+    const slugs = CATEGORY_TREE.flatMap((parent) =>
+      parent.children.map((child) => `${parent.slug}-${child.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`),
+    );
+    expect(Object.fromEntries(slugs.map((slug) => [slug, guideFor(slug).style]))).toEqual({
+      'home-services-cleaning': 'BEFORE_AFTER',
+      'home-services-plumbing': 'REPAIR',
+      'home-services-electrical': 'REPAIR',
+      'home-services-painting': 'BEFORE_AFTER',
+      'events-event-planning': 'EVENT',
+      'events-decoration': 'EVENT',
+      'events-catering': 'MENU',
+      'events-dj': 'SHOW',
+      'events-photography': 'ALBUM',
+    });
+  });
+
+  it('gives a new category the style of its group', () => {
+    expect(guideFor('home-services-gardening').style).toBe('BEFORE_AFTER');
+    expect(guideFor('events-lighting').style).toBe('EVENT');
+    expect(guideFor('teaching-maths').style).toBe('PHOTOS');
+    expect(guideFor(null).style).toBe('PHOTOS');
+  });
+
+  it('accepts only the answers of the trade', () => {
+    expect(checkDetails(dj, { music: ['gospel', 'gospel', 'reggae'], guests: [] })).toEqual({ music: ['gospel', 'reggae'] });
+    for (const details of [{ music: ['jazz'] }, { surface: ['wood'] }, { guests: ['up_to_50', 'over_300'] }, { music: 'gospel' }, []]) {
+      expect(() => checkDetails(dj, details)).toThrow();
+    }
+    expect(() => checkDetails(dj, JSON.parse('{"__proto__": ["x"]}'))).toThrow();
+  });
+
+  it('keeps answers that still fit after the service changed', () => {
+    expect(fittingDetails(painting, { place: ['house'], music: ['gospel'], surface: ['wood', 'gold'] })).toEqual({
+      place: ['house'],
+      surface: ['wood'],
+    });
+    expect(fittingDetails(painting, null)).toEqual({});
+  });
+
+  it('accepts links from known music and video sites only', () => {
+    expect(checkLink(dj, ' youtu.be/abc ')).toBe('https://youtu.be/abc');
+    expect(checkLink(dj, 'http://www.mixcloud.com/x/')).toBe('https://www.mixcloud.com/x/');
+    for (const link of [
+      'https://youtube.com.evil.example/x',
+      'https://evilyoutube.com/x',
+      'https://youtube.com@evil.example/x',
+      'javascript:alert(1)//youtube.com',
+      'https://user:pw@youtube.com/x',
+      'https://youtube.com:8443/x',
+      'not a link',
+    ]) {
+      expect(() => checkLink(dj, link)).toThrow();
+    }
+    expect(() => checkLink(painting, 'https://youtu.be/abc')).toThrow('does not use a link');
+  });
+
+  it('hides a link the trade does not use', () => {
+    const link = 'https://youtu.be/abc';
+    expect(withStyle({ link, service: { category: { slug: 'events-dj' } } })).toMatchObject({ style: 'SHOW', link });
+    expect(withStyle({ link, service: null, details: { time: ['one_day'] } })).toMatchObject({ style: 'PHOTOS', link, details: { time: ['one_day'] } });
+    expect(withStyle({ link, service: { category: { slug: 'home-services-plumbing' } } }).link).toBeNull();
+  });
+});

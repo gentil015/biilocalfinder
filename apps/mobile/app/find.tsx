@@ -1,4 +1,4 @@
-import { useI18n } from '@/src/i18n';
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import {
   ArrowRight,
   FileText,
@@ -7,6 +7,7 @@ import {
   MapPin,
   MessageCircle,
   Search,
+  Send,
   Sparkles,
   Wrench,
   X,
@@ -33,6 +34,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { Screen } from '@/src/components/ui/Screen';
+import { keepDraft, prepareRequest, requestFromSearch } from '@/src/features/find/connect';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { discoveryApi, type FindForMeProvider, type FindForMeResult } from '@/src/services/api/endpoints/discovery';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
@@ -52,6 +54,17 @@ const EXAMPLES = [
 ] as const;
 
 const EXAMPLE_ICONS = [Sparkles, Wrench, ImageIcon, MapPin] as const;
+
+// The API's own words. "Rated 4.5 (12)" and "5+ years experience" are left out:
+// the card already shows the rating, and neither can be translated as a phrase.
+const REASONS: Record<string, TranslationKey> = {
+  'Matches provider name': 'find.reasonName',
+  'Serves your area': 'find.reasonServesArea',
+  'Very close to you': 'find.reasonClose',
+  'Within your selected area': 'find.reasonInArea',
+  'Available now': 'find.reasonAvailable',
+  'Verified provider': 'find.reasonVerified',
+};
 
 function buildIntro(provider: FindForMeProvider, result: FindForMeResult, latest: string) {
   const service = result.serviceLabel || 'a service';
@@ -98,14 +111,13 @@ export default function FindForMeScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [contacting, setContacting] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState<string | null>(null);
 
   const activeLocation = currentLocation.location;
   const useGps = Boolean(activeLocation);
   const canSend = Boolean(message.trim()) && !loading;
-  const latestQuery = useMemo(
-    () => turns.filter((turn) => turn.role === 'user').at(-1)?.text ?? '',
-    [turns],
-  );
+  const said = useMemo(() => turns.filter((turn) => turn.role === 'user').map((turn) => turn.text), [turns]);
+  const latestQuery = said.at(-1) ?? '';
   const resultQuery = useMemo(() => {
     const q = result?.filters.q;
     return typeof q === 'string' ? q : '';
@@ -148,7 +160,7 @@ export default function FindForMeScreen() {
         lat: coords?.latitude,
         lng: coords?.longitude,
         radiusKm: coords ? 25 : undefined,
-        limit: 6,
+        limit: 3,
       });
       setMessage('');
       setResult(response);
@@ -172,7 +184,7 @@ export default function FindForMeScreen() {
   }, [handedOver]);
 
   async function contact(provider: FindForMeProvider) {
-    if (!result || contacting) return;
+    if (!result || contacting || connecting) return;
     if (!user) {
       router.push('/login');
       return;
@@ -180,13 +192,28 @@ export default function FindForMeScreen() {
     setContacting(provider.id);
     setError(null);
     try {
-      const latest = turns.filter((turn) => turn.role === 'user').at(-1)?.text ?? '';
-      const conversation = await messagingApi.createConversation(provider.id, buildIntro(provider, result, latest));
+      const conversation = await messagingApi.createConversation(provider.id, buildIntro(provider, result, latestQuery));
       router.push(`/messages/${conversation.id}`);
     } catch (err) {
       setError(toApiError(err).message || t('find.contactError'));
     } finally {
       setContacting(null);
+    }
+  }
+
+  async function connect(provider: FindForMeProvider) {
+    if (!result || connecting || contacting) return;
+    setConnecting(provider.id);
+    setError(null);
+    try {
+      const params = await prepareRequest({ providerId: provider.id, result, said, language, signedIn: Boolean(user) });
+      if (user) router.push({ pathname: '/request/new', params });
+      else {
+        keepDraft(params);
+        router.push({ pathname: '/login', params: { redirect: '/request/new?draft=1' } });
+      }
+    } finally {
+      setConnecting(null);
     }
   }
 
@@ -201,33 +228,44 @@ export default function FindForMeScreen() {
 
   function openRequest() {
     if (!result) return;
-    router.push({
-      pathname: '/request/new',
-      params: {
-        ...(result.serviceId ? { serviceId: result.serviceId } : {}),
-        ...(latestQuery ? { description: latestQuery } : {}),
-      },
-    });
+    router.push({ pathname: '/request/new', params: { ...requestFromSearch(result, said), prepared: '1' } });
   }
 
-  const renderProvider = (provider: FindForMeProvider) => (
-    <View key={provider.id} style={styles.providerBlock}>
-      <ProviderCard
-        provider={provider}
-        onPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
-      />
-      <Button
-        label={t('find.message')}
-        variant="secondary"
-        size="sm"
-        fullWidth
-        icon={<MessageCircle size={16} color={colors.primaryDark} />}
-        loading={contacting === provider.id}
-        disabled={Boolean(contacting) && contacting !== provider.id}
-        onPress={() => void contact(provider)}
-      />
-    </View>
-  );
+  const renderProvider = (provider: FindForMeProvider) => {
+    const reasons = Object.keys(REASONS).filter((reason) => provider.matchReasons?.includes(reason)).slice(0, 3);
+    return (
+      <View key={provider.id} style={styles.providerBlock}>
+        <ProviderCard
+          provider={provider}
+          onPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
+        />
+        {reasons.length ? (
+          <Text style={[typography.small, { color: colors.textSecondary }]}>
+            {t('find.why')} {reasons.map((reason) => t(REASONS[reason])).join(' · ')}
+          </Text>
+        ) : null}
+        <Button
+          label={connecting === provider.id ? t('find.preparing') : t('find.connect')}
+          size="sm"
+          fullWidth
+          icon={<Send size={16} color={colors.white} />}
+          loading={connecting === provider.id}
+          disabled={Boolean(connecting || contacting)}
+          onPress={() => void connect(provider)}
+        />
+        <Button
+          label={t('find.message')}
+          variant="secondary"
+          size="sm"
+          fullWidth
+          icon={<MessageCircle size={16} color={colors.primaryDark} />}
+          loading={contacting === provider.id}
+          disabled={Boolean(connecting || contacting)}
+          onPress={() => void contact(provider)}
+        />
+      </View>
+    );
+  };
 
   return (
     <Screen scroll={false} padded={false} edges={['top', 'bottom']} contentStyle={styles.fill}>

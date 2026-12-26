@@ -127,10 +127,24 @@ export interface RequestAssistSuggestion {
   skippedCount?: number;
 }
 
+export type AssistLanguage = 'en' | 'rw' | 'fr' | 'sw' | 'es';
+
+export interface BookingAssistFields {
+  serviceId?: string;
+  title?: string;
+  description?: string;
+  preferredDate?: string;
+  preferredTime?: string;
+  budgetMin?: number;
+  budgetMax?: number;
+  additionalNotes?: string;
+  [key: string]: unknown;
+}
+
 export interface BookingAssistSuggestion {
   reply: string;
   language: string;
-  fields: Record<string, unknown>;
+  fields: BookingAssistFields;
   missingFields: string[];
   questions: string[];
   suggestedCount?: number;
@@ -434,6 +448,7 @@ export const parityCustomerApi = {
     history?: AssistTurn[];
     serviceId?: string;
     filledFields?: string[];
+    language?: AssistLanguage;
     consentToProcess: boolean;
   }) => post<BookingAssistSuggestion>('/booking-assist/suggest', { ...dto, consentToProcess: dto.consentToProcess === true }),
   customerAssistChat,

@@ -41,6 +41,7 @@ export function buildSearchSystemPrompt(): string {
     '- "urgency": "urgent" only when the client needs the work done today, now, ASAP or immediately;',
     '  "normal" otherwise (include it in both cases).',
     '- Budget keys are RWF amounts only when the client explicitly stated money. Never estimate.',
+    '  One amount ("budget 250000") is "budgetMax" alone. Use "budgetMin" only for "at least" or a range.',
     '- "minExperience": whole years only when stated (e.g. "at least 3 years of experience").',
     '- "minRating": a number from 1 to 5 only when stated ("at least 4 stars", "4+ rating").',
     '- "verifiedOnly": true only when the client explicitly asks for verified, licensed or certified',

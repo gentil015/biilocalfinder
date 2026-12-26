@@ -188,7 +188,8 @@ export class BookingAssistService {
     if (budgetMin !== undefined && budgetMax !== undefined && budgetMin > budgetMax) {
       skipped += 2; // an inverted range is unusable — drop the pair, never guess which end is wrong
     } else {
-      if (budgetMin !== undefined) fields.budgetMin = budgetMin;
+      // The same amount twice is one stated budget: a ceiling, not an exact price.
+      if (budgetMin !== undefined && budgetMin !== budgetMax) fields.budgetMin = budgetMin;
       if (budgetMax !== undefined) fields.budgetMax = budgetMax;
     }
 

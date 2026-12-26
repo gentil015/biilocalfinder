@@ -337,7 +337,8 @@ export class SearchAssistService {
     if (min !== undefined && max !== undefined && min > max) {
       skipped += 2; // inverted range is unusable — drop the pair, never guess which end is wrong
     } else {
-      if (min !== undefined) filters.minPrice = min;
+      // The same amount twice is one stated budget: a ceiling, not an exact price.
+      if (min !== undefined && min !== max) filters.minPrice = min;
       if (max !== undefined) filters.maxPrice = max;
     }
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {

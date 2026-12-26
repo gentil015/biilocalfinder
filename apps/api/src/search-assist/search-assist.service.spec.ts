@@ -158,6 +158,13 @@ describe('SearchAssistService.parse', () => {
     expect(result.chips[0]).toEqual({ key: 'service', value: 'CCTV installation' });
   });
 
+  it('treats the same amount twice as a maximum budget, not an exact price', async () => {
+    const service = makeService(fakeProvider({ budgetMin: 250000, budgetMax: 250000 }));
+    const result = await service.parse({ consentToProcess: true, message: 'budget 250000 RWF' } as any);
+    expect(result.filters.minPrice).toBeUndefined();
+    expect(result.filters.maxPrice).toBe(250000);
+  });
+
   it('drops an inverted budget pair rather than guessing which end is wrong', async () => {
     const service = makeService(fakeProvider({ budgetMin: 60000, budgetMax: 30000 }));
 

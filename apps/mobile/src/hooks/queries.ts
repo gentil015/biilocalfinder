@@ -41,6 +41,7 @@ export const queryKeys = {
   onboarding: ['provider', 'onboarding'] as const,
   availability: ['provider', 'availability'] as const,
   verification: ['provider', 'verification'] as const,
+  licences: ['provider', 'licences'] as const,
   analytics: ['provider', 'analytics'] as const,
   inboxReviews: ['provider', 'reviews'] as const,
   workspaces: ['workspaces'] as const,
@@ -229,6 +230,11 @@ export function useOfferings() {
 export function useOnboarding() {
   const queryKey = useWorkspaceScopedKey(queryKeys.onboarding);
   return useQuery({ queryKey, queryFn: () => providerApi.onboarding() });
+}
+
+export function useLicences() {
+  const queryKey = useWorkspaceScopedKey(queryKeys.licences);
+  return useQuery({ queryKey, queryFn: () => providerApi.licences() });
 }
 
 export function useAvailability() {

@@ -111,7 +111,11 @@ export default function MyServicesPage() {
                 {offering.awaitingApproval && (
                   <p className="mt-1 flex items-start gap-1.5 text-sm font-medium text-ink-700">
                     <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    {tr('Waiting for approval. Clients cannot see it yet.')}
+                    {offering.needsPermit ? (
+                      <Link href="/provider/permit" className="text-link">{tr('Hidden. Send your permit to show it.')}</Link>
+                    ) : (
+                      tr('Waiting for approval. Clients cannot see it yet.')
+                    )}
                   </p>
                 )}
                 <p className="mt-0.5 font-semibold text-brand-700"><OfferingPriceLabel offering={offering} /></p>

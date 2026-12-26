@@ -21,6 +21,8 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { MAX_UPLOAD_BYTES } from '../files/storage.interface';
 import { VerificationService } from './verification.service';
 import { ContactVerificationService } from './contact-verification.service';
+import { LicencesService } from './licences.service';
+import { SubmitLicenceDto } from './dto/submit-licence.dto';
 import { SubmitVerificationDto } from './dto/submit-verification.dto';
 import {
   ApproveVerificationDto,
@@ -60,6 +62,28 @@ export class ProviderVerificationController {
   }
 }
 
+// ---- Provider: permits for licensed work ----
+
+@ApiTags('verification')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@RequireWorkspacePermission('verification.manage')
+@Controller('provider/licences')
+export class ProviderLicencesController {
+  constructor(private licences: LicencesService) {}
+
+  @Get()
+  mine(@CurrentUser() user: { id: string }) {
+    return this.licences.mine(user.id);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60 * 60 * 1000 } })
+  @Post()
+  submit(@CurrentUser() user: { id: string }, @Body() dto: SubmitLicenceDto) {
+    return this.licences.submit(user.id, dto);
+  }
+}
+
 // ---- Any signed-in user: prove ownership of their email ----
 
 @ApiTags('verification')
@@ -90,7 +114,10 @@ export class ContactVerificationController {
 @Roles('ADMIN')
 @Controller('admin/verifications')
 export class AdminVerificationController {
-  constructor(private verification: VerificationService) {}
+  constructor(
+    private verification: VerificationService,
+    private licences: LicencesService,
+  ) {}
 
   @Get()
   queue(@Query() query: VerificationQueueQueryDto) {
@@ -98,8 +125,9 @@ export class AdminVerificationController {
   }
 
   @Post('sweep')
-  sweep() {
-    return this.verification.sweepExpired();
+  async sweep() {
+    const permits = await this.licences.sweep();
+    return { ...(await this.verification.sweepExpired()), permits };
   }
 
   @Get(':id')

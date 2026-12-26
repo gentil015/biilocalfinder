@@ -8,11 +8,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { Prisma, VerificationStatus, VerificationType } from '@prisma/client';
+import { Prisma, VerificationDocumentType, VerificationStatus, VerificationType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { STORAGE_SERVICE, StorageService } from '../files/storage.interface';
+import { ProviderReviewService } from '../providers/provider-review.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { ProviderFraudDetectionService } from '../trust-safety/provider-fraud-detection.service';
 import { SubmitVerificationDto } from './dto/submit-verification.dto';
@@ -44,6 +45,7 @@ const TYPE_LABEL: Record<VerificationType, string> = {
   IDENTITY: 'identity',
   BUSINESS: 'business',
   SERVICE: 'service',
+  LICENCE: 'permit',
 };
 
 // What providers (and admins) see for a record. Document storage keys are
@@ -66,6 +68,7 @@ export class VerificationService {
     @Inject(STORAGE_SERVICE) private storage: StorageService,
     private providerContext: ProviderContextService,
     private providerFraudDetection: ProviderFraudDetectionService,
+    private review: ProviderReviewService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -115,7 +118,7 @@ export class VerificationService {
   // Provider side
   // ---------------------------------------------------------------------
 
-  private async providerFor(userId: string) {
+  async providerFor(userId: string) {
     // Was `prisma.provider.findUnique({ where: { userId } })`, which is a
     // PrismaClientValidationError at runtime now that Provider.userId isn't
     // @unique (manual-sql/010) — every call here 500'd. ProviderContextService
@@ -150,7 +153,71 @@ export class VerificationService {
     return { storageKey: key, mimeType: mime, sizeBytes: file.size, originalName: file.originalname.slice(0, 200) };
   }
 
+  /** Checks uploaded files belong to this provider and really exist, and
+   * returns the rows to store for them. */
+  async documentRows(providerId: string, documents: { storageKey: string; documentType: VerificationDocumentType }[]) {
+    const ownPrefix = `${VERIFICATION_DOC_PREFIX}/${providerId}/`;
+    const seen = new Set<string>();
+    for (const { storageKey } of documents) {
+      if (!storageKey.startsWith(ownPrefix) || storageKey.includes('..')) {
+        throw new BadRequestException('Invalid document reference');
+      }
+      if (seen.has(storageKey)) throw new BadRequestException('The same document was attached twice');
+      seen.add(storageKey);
+    }
+    // Trust the storage layer, not the client, for file metadata — and make
+    // sure every referenced file was really uploaded.
+    const [stats, contents] = await Promise.all([
+      Promise.all(documents.map((d) => this.storage.statObject(d.storageKey))),
+      Promise.all(documents.map((d) => this.storage.readPrivate(d.storageKey))),
+    ]);
+    if (stats.some((s) => !s) || contents.some((content) => !content)) {
+      throw new BadRequestException('One or more documents were not found. Upload them again.');
+    }
+    return documents.map((d, i) => ({
+      documentType: d.documentType,
+      storageKey: d.storageKey,
+      mimeType: stats[i]!.mimeType,
+      sizeBytes: stats[i]!.sizeBytes,
+      contentHash: crypto.createHash('sha256').update(contents[i]!).digest('hex'),
+    }));
+  }
+
+  /** Permits, for the admin who decides on a profile. Hands out short-lived
+   * links to private files, so every open is written to the audit trail. */
+  async licencesForReview(providerId: string, adminId: string) {
+    const records = await this.prisma.verificationRecord.findMany({
+      where: { providerId, type: 'LICENCE' },
+      include: { documents: true },
+      orderBy: { submittedAt: 'desc' },
+      take: 5,
+    });
+    if (!records.length) return [];
+    await this.auditLog.log(adminId, 'VERIFICATION_DOCUMENTS_VIEWED', 'Provider', providerId, {
+      recordIds: records.map((record) => record.id),
+    });
+    return Promise.all(
+      records.map(async (record) => ({
+        id: record.id,
+        category: record.categorySlug,
+        status: record.status,
+        legalName: record.legalName,
+        referenceNumber: record.referenceNumber,
+        expiresAt: record.expiresAt,
+        submittedAt: record.submittedAt,
+        documents: await Promise.all(
+          record.documents.map(async (d) => ({
+            id: d.id,
+            mimeType: d.mimeType,
+            url: await this.storage.getSignedUrl(d.storageKey, SIGNED_URL_TTL_SECONDS),
+          })),
+        ),
+      })),
+    );
+  }
+
   async submit(userId: string, dto: SubmitVerificationDto, now = new Date()) {
+    if (dto.type === 'LICENCE') throw new BadRequestException('Send a permit from the permit page');
     const provider = await this.providerFor(userId);
 
     // What is being verified
@@ -165,17 +232,10 @@ export class VerificationService {
 
     // Documents
     const accepted = ACCEPTED_DOCUMENTS[dto.type];
-    const ownPrefix = `${VERIFICATION_DOC_PREFIX}/${provider.id}/`;
-    const seen = new Set<string>();
     for (const d of dto.documents) {
       if (!accepted.includes(d.documentType)) {
         throw new BadRequestException(`${d.documentType} is not accepted for a ${TYPE_LABEL[dto.type]} verification`);
       }
-      if (!d.storageKey.startsWith(ownPrefix) || d.storageKey.includes('..')) {
-        throw new BadRequestException('Invalid document reference');
-      }
-      if (seen.has(d.storageKey)) throw new BadRequestException('The same document was attached twice');
-      seen.add(d.storageKey);
     }
     if (!dto.documents.some((d) => REQUIRED_ANY_OF[dto.type].includes(d.documentType))) {
       throw new BadRequestException(
@@ -183,15 +243,7 @@ export class VerificationService {
       );
     }
 
-    // Trust the storage layer, not the client, for file metadata — and make
-    // sure every referenced file was really uploaded.
-    const [stats, contents] = await Promise.all([
-      Promise.all(dto.documents.map((d) => this.storage.statObject(d.storageKey))),
-      Promise.all(dto.documents.map((d) => this.storage.readPrivate(d.storageKey))),
-    ]);
-    if (stats.some((s) => !s) || contents.some((content) => !content)) {
-      throw new BadRequestException('One or more documents were not found. Upload them again.');
-    }
+    const documents = await this.documentRows(provider.id, dto.documents);
 
     // Rules about what's already on file
     const existing = await this.prisma.verificationRecord.findMany({
@@ -220,15 +272,7 @@ export class VerificationService {
             legalName: dto.legalName,
             referenceNumber: dto.referenceNumber,
             submitterNote: dto.note,
-            documents: {
-              create: dto.documents.map((d, i) => ({
-                documentType: d.documentType,
-                storageKey: d.storageKey,
-                mimeType: stats[i]!.mimeType,
-                sizeBytes: stats[i]!.sizeBytes,
-                contentHash: crypto.createHash('sha256').update(contents[i]!).digest('hex'),
-              })),
-            },
+            documents: { create: documents },
           },
           include: RECORD_INCLUDE,
         });
@@ -257,7 +301,8 @@ export class VerificationService {
     const provider = await this.providerFor(userId);
     const [records, offerings] = await Promise.all([
       this.prisma.verificationRecord.findMany({
-        where: { providerId: provider.id },
+        // Permits have their own page (LicencesService).
+        where: { providerId: provider.id, type: { not: 'LICENCE' } },
         include: RECORD_INCLUDE,
         orderBy: { submittedAt: 'desc' },
       }),
@@ -318,6 +363,8 @@ export class VerificationService {
     const where: Prisma.VerificationRecordWhereInput = {
       status: query.status ?? 'PENDING',
       ...(query.type ? { type: query.type } : {}),
+      // A waiting permit is decided together with its profile, in Provider applications.
+      ...((query.status ?? 'PENDING') === 'PENDING' ? { NOT: { type: 'LICENCE' } } : {}),
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.verificationRecord.findMany({
@@ -387,6 +434,10 @@ export class VerificationService {
     return { ...record, documents, documentLinksExpireInSeconds: SIGNED_URL_TTL_SECONDS, history, openReports };
   }
 
+  private assertNotLicence(type: VerificationType) {
+    if (type === 'LICENCE') throw new BadRequestException('Decide on this permit in Provider applications');
+  }
+
   private async loadForDecision(id: string) {
     const record = await this.prisma.verificationRecord.findUnique({
       where: { id },
@@ -409,6 +460,7 @@ export class VerificationService {
     now = new Date(),
   ) {
     const record = await this.loadForDecision(id);
+    this.assertNotLicence(record.type);
     this.assertTransition(record.status, 'VERIFIED');
     const expiresAt = addMonths(now, dto.validityMonths ?? DEFAULT_VALIDITY_MONTHS);
 
@@ -468,6 +520,7 @@ export class VerificationService {
 
   async reject(id: string, adminId: string, dto: VerificationReasonDto, now = new Date()) {
     const record = await this.loadForDecision(id);
+    this.assertNotLicence(record.type);
     this.assertTransition(record.status, 'REJECTED');
 
     const updated = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
@@ -516,6 +569,7 @@ export class VerificationService {
         where: { id },
         data: { status: 'SUSPENDED', reviewedAt: now, reviewedById: adminId, decisionNote: dto.reason },
       });
+      if (record.type === 'LICENCE') await this.review.hold(record.providerId, record.categorySlug!, tx);
       await this.recomputeProvider(tx, record.providerId, now);
       return r;
     });
@@ -683,7 +737,7 @@ export class VerificationService {
 
   async sweepExpired(now = new Date()) {
     const due = await this.prisma.verificationRecord.findMany({
-      where: { status: 'VERIFIED', expiresAt: { lte: now } },
+      where: { type: { not: 'LICENCE' }, status: 'VERIFIED', expiresAt: { lte: now } },
       include: { provider: { select: { userId: true } } },
     });
 
@@ -712,6 +766,7 @@ export class VerificationService {
 
     const soon = await this.prisma.verificationRecord.findMany({
       where: {
+        type: { not: 'LICENCE' },
         status: 'VERIFIED',
         expiresAt: { gt: now, lte: addDays(now, EXPIRY_REMINDER_DAYS) },
         expiryReminderSentAt: null,

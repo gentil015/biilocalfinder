@@ -9,7 +9,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { STORAGE_SERVICE, StorageService, UPLOAD_PREFIX } from '../files/storage.interface';
 import { CreateOfferingDto } from './dto/create-offering.dto';
 import { UpdateOfferingDto } from './dto/update-offering.dto';
-import { ProviderReviewService, reviewedCategories } from '../providers/provider-review.service';
+import { LICENSED_CATEGORIES, ProviderReviewService } from '../providers/provider-review.service';
 import { resolvePricing } from './pricing-mode';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -107,17 +107,17 @@ export class ServiceOfferingsService {
       basePrice: dto.basePrice,
     });
 
-    const waits = await this.waitsForApproval(provider, service.category.slug);
+    const waits = await this.waitsForLicence(provider, service.category.slug);
 
     const created = await this.prisma.$transaction(
       async (tx) => {
         await this.subscriptions.canPublishService(provider.id, tx);
-        if (waits) await this.review.request(provider, reviewedCategories([service.category.slug]), tx);
         return tx.serviceOffering.create({
           data: {
             providerId: provider.id,
             serviceId: dto.serviceId,
             isActive: !waits,
+            heldForLicence: waits,
             title: dto.title,
             description: dto.description,
             basePrice: pricing.basePrice,
@@ -143,16 +143,15 @@ export class ServiceOfferingsService {
     if (provider.onboardingStep === 'COMPLETED' && !waits) {
       await this.notifyFavoriteClients(provider.id, provider.businessName, created.id, created.title ?? service.name);
     }
-    return { ...created, awaitingApproval: waits };
+    const needsPermit = waits && (await this.review.missingLicences(provider, [service.category.slug])).length > 0;
+    return { ...created, awaitingApproval: waits, needsPermit };
   }
 
-  // During setup nothing is public yet and finishing setup asks for approval,
-  // so only a live profile can have a single service waiting.
-  private async waitsForApproval(provider: Provider, categorySlug: string): Promise<boolean> {
-    if (provider.onboardingStep !== 'COMPLETED' || !reviewedCategories([categorySlug]).length) return false;
-    // Providers who already did this work here before the rule keep going.
-    if ((await this.review.offeredCategories(provider.id)).includes(categorySlug)) return false;
-    return this.review.isNeeded(provider, provider.providerType ?? 'INDIVIDUAL', [categorySlug]);
+  // During setup nothing is public yet and finishing setup asks for the
+  // permit, so services are held only once the profile has been sent or is live.
+  private async waitsForLicence(provider: Provider, categorySlug: string): Promise<boolean> {
+    if (provider.onboardingStep !== 'COMPLETED' && provider.onboardingStep !== 'VERIFICATION') return false;
+    return !(await this.review.mayOffer(provider, categorySlug));
   }
 
   private async notifyFavoriteClients(providerId: string, providerName: string, offeringId: string, serviceName: string) {
@@ -174,22 +173,19 @@ export class ServiceOfferingsService {
 
   async findMine(userId: string) {
     const provider = await this.getProvider(userId);
-    const [offerings, waiting] = await Promise.all([
+    const [offerings, licences] = await Promise.all([
       this.prisma.serviceOffering.findMany({
         where: { providerId: provider.id },
         include: OFFERING_INCLUDE,
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.providerApplication.findFirst({
-        where: { providerId: provider.id, status: 'PENDING' },
-        select: { categories: true },
-      }),
+      this.review.licences(provider, LICENSED_CATEGORIES),
     ]);
-    const waitingSlugs = provider.onboardingStep === 'COMPLETED' ? reviewedCategories(waiting?.categories ?? []) : [];
-    return offerings.map((offering) => ({
-      ...offering,
-      awaitingApproval: !offering.isActive && waitingSlugs.includes(offering.service.category.slug),
-    }));
+    return offerings.map((offering) => {
+      const licence = licences.find((l) => l.category === offering.service.category.slug);
+      const held = !offering.isActive && offering.heldForLicence && !!licence && !licence.allowed;
+      return { ...offering, awaitingApproval: held, needsPermit: held && licence.status !== 'WAITING' };
+    });
   }
 
   async findOneForOwner(userId: string, id: string) {
@@ -330,9 +326,9 @@ export class ServiceOfferingsService {
     const provider = await this.getProvider(userId);
 
     if (dto.isActive === true && !offering.isActive) {
-      if (await this.waitsForApproval(provider, offering.service.category.slug)) {
-        await this.review.request(provider, reviewedCategories([offering.service.category.slug]));
-        throw new ConflictException('We check electrical work before clients see it. We will tell you when it is approved.');
+      if (await this.waitsForLicence(provider, offering.service.category.slug)) {
+        await this.prisma.serviceOffering.update({ where: { id }, data: { heldForLicence: true } });
+        throw new ConflictException('Clients can see electrical work only after we approve your permit.');
       }
       await this.prisma.$transaction(
         async (tx) => {
@@ -402,6 +398,7 @@ export class ServiceOfferingsService {
         duration: dto.duration,
         availabilityNote: dto.availabilityNote,
         isActive: dto.isActive,
+        ...(dto.isActive === undefined ? {} : { heldForLicence: false }),
       },
       include: OFFERING_INCLUDE,
     });

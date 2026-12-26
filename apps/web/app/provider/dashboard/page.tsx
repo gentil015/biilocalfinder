@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronRight, Plus } from 'lucide-react';
-import { bookingsApi, messagingApi, providerAnalyticsApi, providerInsightsApi, providerOnboardingApi, requestsApi, type ProviderAnalyticsSummary } from '@/lib/api';
+import { bookingsApi, messagingApi, providerAnalyticsApi, providerInsightsApi, providerOnboardingApi, requestsApi, type ProviderAnalyticsSummary, type ProviderLicence } from '@/lib/api';
 import { onboardingStepPath } from '@/lib/onboarding';
 import { requestStage } from '@/lib/provider-requests';
 import { formatServiceTitle } from '@/lib/format';
@@ -33,6 +33,7 @@ export default function ProviderHomePage() {
   const { user } = useAuth();
   const router = useRouter();
   const [data, setData] = useState<HomeData | null>(null);
+  const [permit, setPermit] = useState<ProviderLicence | null>(null);
   const [profile, setProfile] = useState<{ percent: number; checklist: ProfileChecklistItem[]; advice: { action: string; label: string }[] } | null>(null);
 
   const load = useCallback(async () => {
@@ -58,6 +59,7 @@ export default function ProviderHomePage() {
         advice: insights.value?.recommendedActions ?? [],
       });
     }
+    setPermit(setup?.licences.find((licence) => licence.canSend && licence.status !== 'WAITING') ?? null);
     setData({
       requests: list(requests).filter((r) => requestStage(r) === 'new'),
       bookings: list(bookings).filter((b) => ACTIVE_BOOKING.includes(b.status)),
@@ -84,6 +86,16 @@ export default function ProviderHomePage() {
   // One list, in the order the work should be done: new money first, then
   // people waiting for an answer, then jobs to move forward.
   const todo: Todo[] = [
+    ...(permit
+      ? [{
+          id: 'permit',
+          kind: tr('Permit for electrical work'),
+          href: '/provider/permit',
+          title: tr(permit.allowed ? 'Send your permit to keep your electrical services visible.' : 'Clients cannot see your electrical services.'),
+          detail: permit.dueAt || permit.expiresAt ? `${tr(permit.dueAt ? 'Last day to send it:' : 'Valid until')} ${formats.date((permit.dueAt ?? permit.expiresAt)!)}` : '',
+          action: tr('Send permit'),
+        }]
+      : []),
     ...requests.map((r) => ({
       id: r.id,
       kind: tr('New request'),

@@ -924,10 +924,10 @@ export const adminProviderApplicationsApi = {
   list: (status?: 'PENDING' | 'APPROVED' | 'REJECTED') =>
     authRequest<any[]>(`/admin/provider-applications${status ? `?status=${status}` : ''}`),
   getOne: (id: string) => authRequest<any>(`/admin/provider-applications/${id}`),
-  approve: (id: string, note?: string) =>
+  approve: (id: string, note?: string, licences?: { id: string; expiresOn: string }[]) =>
     authRequest<any>(`/admin/provider-applications/${id}/approve`, {
       method: 'POST',
-      body: JSON.stringify({ note }),
+      body: JSON.stringify({ note, licences }),
     }),
   reject: (id: string, reason: string) =>
     authRequest<any>(`/admin/provider-applications/${id}/reject`, {
@@ -1452,7 +1452,26 @@ export type ProviderOnboardingStep =
   | 'VERIFICATION'
   | 'COMPLETED';
 
+/** The permit for one type of work that needs one, e.g. electrical. */
+export interface ProviderLicence {
+  category: string;
+  status: 'MISSING' | 'WAITING' | 'VALID' | 'EXPIRED' | 'REJECTED' | 'SUSPENDED';
+  /** Clients may see this work now. */
+  allowed: boolean;
+  canSend: boolean;
+  note: string | null;
+  expiresAt: string | null;
+  dueAt: string | null;
+}
+
+export const licencesApi = {
+  mine: () => authRequest<ProviderLicence[]>('/provider/licences'),
+  submit: (data: { category: string; legalName: string; referenceNumber: string; expiresOn: string; documents: string[] }) =>
+    authRequest<ProviderLicence[]>('/provider/licences', { method: 'POST', body: JSON.stringify(data) }),
+};
+
 export interface ProviderOnboardingState {
+  licences: ProviderLicence[];
   review: { status: 'WAITING' | 'REJECTED'; note: string | null; sentAt: string | null } | null;
   providerType: ProviderType | null;
   onboardingStep: ProviderOnboardingStep;

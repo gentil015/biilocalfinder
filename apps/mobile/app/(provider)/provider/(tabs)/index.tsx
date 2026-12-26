@@ -23,7 +23,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { Text } from '@/src/components/ui/Typography';
-import { useBookings, useConversations, useIncomingRequests, useOfferings, useProviderProfile } from '@/src/hooks/queries';
+import { useBookings, useConversations, useIncomingRequests, useLicences, useOfferings, useProviderProfile } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -55,6 +55,7 @@ export default function ProviderHomeScreen() {
   const conversations = useConversations();
   const bookings = useBookings(true);
   const offerings = useOfferings();
+  const licences = useLicences();
   const profile = useProviderProfile();
   const lists = [requests, conversations, bookings];
 
@@ -99,7 +100,9 @@ export default function ProviderHomeScreen() {
   const failed = lists.some((list) => list.isError);
 
   // The few things without which clients cannot find or trust a provider.
+  const permit = licences.data?.find((licence) => licence.canSend && licence.status !== 'WAITING');
   const missing = [
+    permit && { key: 'permit', label: t('core.permitSend'), route: '/provider/permit' as const, icon: ShieldCheck },
     offerings.data?.length === 0 && { key: 'service', label: t('core.addService'), route: '/provider/services' as const, icon: Wrench },
     profile.data && !(profile.data.portfolios?.length) && { key: 'photos', label: t('core.addPhotos'), route: '/provider/portfolio' as const, icon: Images },
     profile.data && profile.data.verificationStatus !== 'VERIFIED' && { key: 'verify', label: t('core.getVerified'), route: '/verification' as const, icon: ShieldCheck },
@@ -111,7 +114,7 @@ export default function ProviderHomeScreen() {
       refreshControl={
         <RefreshControl
           refreshing={lists.some((list) => list.isRefetching)}
-          onRefresh={() => void Promise.all([...lists, offerings, profile].map((list) => list.refetch()))}
+          onRefresh={() => void Promise.all([...lists, offerings, profile, licences].map((list) => list.refetch()))}
           tintColor={colors.primary}
         />
       }

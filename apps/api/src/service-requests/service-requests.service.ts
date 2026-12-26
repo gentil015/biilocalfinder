@@ -7,7 +7,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { ProviderMatchingService } from './provider-matching.service';
 import { CreateServiceRequestDto } from './dto/create-service-request.dto';
-import { REVIEWED_CATEGORIES } from '../providers/provider-review.service';
+import { LICENSED_CATEGORIES } from '../providers/provider-review.service';
 import { isAllowedLeafCategorySlug } from '../categories/allowed-categories';
 
 const REQUEST_INCLUDE = {
@@ -261,7 +261,7 @@ export class ServiceRequestsService {
 
     const provider = await this.prisma.provider.findUniqueOrThrow({
       where: { id: resolved.id },
-      include: { services: { where: { OR: [{ isActive: true }, { service: { category: { slug: { notIn: REVIEWED_CATEGORIES } } } }] } } },
+      include: { services: { where: { OR: [{ isActive: true }, { service: { category: { slug: { notIn: LICENSED_CATEGORIES } } } }] } } },
     });
 
     const serviceIds = provider.services.map((s: (typeof provider.services)[number]) => s.serviceId);

@@ -6,12 +6,14 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, Provider } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { ProviderFraudDetectionService } from '../trust-safety/provider-fraud-detection.service';
-import { needsReview, reviewedCategories, REVIEWED_TYPES } from '../providers/provider-review.service';
+import { needsTypeReview, ProviderReviewService, REVIEWED_TYPES } from '../providers/provider-review.service';
+import { VerificationService } from '../verification/verification.service';
+import { permitExpiry } from '../verification/licences.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { slugify } from '../common/utils/slugify';
 import { SubmitProviderApplicationDto } from './dto/submit-application.dto';
@@ -50,6 +52,8 @@ export class ProviderApplicationsService {
     private auditLog: AuditLogService,
     private providerFraudDetection: ProviderFraudDetectionService,
     private subscriptions: SubscriptionsService,
+    private review: ProviderReviewService,
+    private verification: VerificationService,
   ) {}
 
   // ---------- Client side ----------
@@ -59,7 +63,8 @@ export class ProviderApplicationsService {
    *
    * Kinds of provider we check by hand wait here: approval creates the
    * Provider/Workspace, so a rejected application leaves no half-built profile
-   * behind. Everyone else is upgraded at once and goes on to setup, exactly
+   * behind. Everyone else, electricians too, is upgraded at once and goes on
+   * to setup, which asks for a permit where the work needs one, exactly
    * like a new account that signs up as a provider.
    */
   async submit(userId: string, dto: SubmitProviderApplicationDto) {
@@ -124,7 +129,7 @@ export class ProviderApplicationsService {
       providerType: dto.providerType,
     });
 
-    if (needsReview(dto.providerType, dto.categories ?? [])) return application;
+    if (needsTypeReview(dto.providerType)) return application;
     await this.promote(application, null);
     return this.findOne(application.id);
   }
@@ -159,6 +164,15 @@ export class ProviderApplicationsService {
     return application;
   }
 
+  /** What an admin sees: the application, and the permits of its profile. */
+  async findForReview(id: string, adminId: string) {
+    const application = await this.findOne(id);
+    const licences = application.providerId
+      ? await this.verification.licencesForReview(application.providerId, adminId)
+      : [];
+    return { ...application, licences };
+  }
+
   /**
    * Approves the application and promotes the applicant's EXISTING account.
    *
@@ -173,20 +187,21 @@ export class ProviderApplicationsService {
       throw new ConflictException(`This application was already ${application.status.toLowerCase()}`);
     }
 
-    if (application.providerId) return this.approveProfile(application, adminId, dto.note);
+    if (application.providerId) return this.approveProfile(application, adminId, dto);
     return this.promote(application, adminId, dto.note);
   }
 
   /** Approves a profile that already exists: one waiting to go public, or a
    * live one that added a kind of work we check first. */
-  private async approveProfile(application: Application, adminId: string, note?: string) {
+  private async approveProfile(application: Application, adminId: string, dto: ReviewProviderApplicationDto) {
     const providerId = application.providerId!;
     if (application.user.status !== 'ACTIVE') {
       throw new ConflictException('That account is suspended — activate it before approving');
     }
 
-    const provider = await this.prisma.$transaction(async (tx) => {
-      await this.claim(tx, application.id, adminId, note);
+    const { provider, wentPublic } = await this.prisma.$transaction(async (tx) => {
+      await this.claim(tx, application.id, adminId, dto.note);
+      await this.approveLicences(tx, application, adminId, dto.licences ?? []);
       // Only a profile that is still waiting goes public. One whose owner went
       // back to change something finishes setup again and keeps this approval.
       const published = await tx.provider.updateMany({
@@ -200,9 +215,9 @@ export class ProviderApplicationsService {
           data: { onboardingStep: 'COMPLETED', onboardingCompletedAt: row.onboardingCompletedAt },
         });
       }
-      return row;
+      return { provider: row, wentPublic: published.count === 1 };
     });
-    await this.switchOnApprovedServices(providerId, application.categories);
+    await this.switchOnApprovedServices(provider);
 
     await this.auditLog.log(adminId, 'PROVIDER_APPLICATION_APPROVED', 'ProviderApplication', application.id, {
       userId: application.userId,
@@ -212,31 +227,70 @@ export class ProviderApplicationsService {
     await this.notifications.notify({
       userId: application.userId,
       type: 'NEW_MESSAGE',
-      title: 'Your provider application was approved',
-      body: 'Clients can find you now.',
+      title: wentPublic ? 'Your provider application was approved' : 'Your electrical permit was approved',
+      body: wentPublic ? 'Clients can find you now.' : 'Clients can see your electrical services.',
       data: { providerId },
     });
     await this.screen(application.userId);
     return provider;
   }
 
-  // Services saved while they waited for approval. The plan limit still
-  // counts, so what does not fit stays off and the provider can choose.
-  private async switchOnApprovedServices(providerId: string, categories: string[]) {
-    const approved = reviewedCategories(categories);
-    if (!approved.length) return;
-    const waiting = await this.prisma.serviceOffering.findMany({
-      where: { providerId, isActive: false, service: { category: { slug: { in: approved } } } },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true },
+  /** Licensed work goes public only with a permit the admin has looked at. The
+   * ids say which one that was: the provider may have sent another since. */
+  private async approveLicences(
+    tx: Prisma.TransactionClient,
+    application: Application,
+    adminId: string,
+    checked: { id: string; expiresOn: string }[],
+  ) {
+    const providerId = application.providerId!;
+    const now = new Date();
+    const waiting = await tx.verificationRecord.findMany({
+      where: { providerId, type: 'LICENCE', status: 'PENDING' },
+      select: { id: true, categorySlug: true },
     });
-    for (const offering of waiting) {
-      try {
-        await this.subscriptions.canPublishService(providerId);
-      } catch {
-        return;
-      }
-      await this.prisma.serviceOffering.update({ where: { id: offering.id }, data: { isActive: true } });
+    if (waiting.length !== checked.length || waiting.some((w) => !checked.some((c) => c.id === w.id))) {
+      throw new ConflictException('The permit changed since you opened this page. Open it again and check the new one.');
+    }
+    for (const permit of waiting) {
+      const expiresAt = permitExpiry(checked.find((c) => c.id === permit.id)!.expiresOn, now);
+      await tx.verificationRecord.updateMany({
+        where: { providerId, type: 'LICENCE', categorySlug: permit.categorySlug, status: 'VERIFIED' },
+        data: { status: 'EXPIRED', decisionNote: 'Replaced by a newer permit', reviewedAt: now },
+      });
+      await tx.verificationRecord.update({
+        where: { id: permit.id },
+        data: { status: 'VERIFIED', verifiedAt: now, reviewedAt: now, reviewedById: adminId, expiresAt },
+      });
+    }
+    const provider = await tx.provider.findUniqueOrThrow({ where: { id: providerId } });
+    const missing = await this.review.missingLicences(provider, application.categories, tx);
+    if (missing.length) {
+      throw new ConflictException('There is no permit for electrical work yet. Reject this and ask for the permit.');
+    }
+  }
+
+  // Services held until the permit was approved. The plan limit still counts,
+  // so what does not fit stays off and the provider can choose.
+  private async switchOnApprovedServices(provider: Pick<Provider, 'id' | 'licenceGraceUntil'>) {
+    const held = await this.prisma.serviceOffering.findMany({
+      where: { providerId: provider.id, isActive: false, heldForLicence: true },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, service: { select: { category: { select: { slug: true } } } } },
+    });
+    if (!held.length) return;
+    const allowed = (await this.review.licences(provider, held.map((o) => o.service.category.slug)))
+      .filter((licence) => licence.allowed)
+      .map((licence) => licence.category);
+    for (const offering of held.filter((o) => allowed.includes(o.service.category.slug))) {
+      const fits = await this.subscriptions.canPublishService(provider.id).then(
+        () => true,
+        () => false,
+      );
+      await this.prisma.serviceOffering.update({
+        where: { id: offering.id },
+        data: { isActive: fits, heldForLicence: false },
+      });
     }
   }
 
@@ -392,6 +446,10 @@ export class ProviderApplicationsService {
       }
       // Back to setup, so they can fix what was wrong and send it again.
       if (!application.providerId) return;
+      await tx.verificationRecord.updateMany({
+        where: { providerId: application.providerId, type: 'LICENCE', status: 'PENDING' },
+        data: { status: 'REJECTED', reviewedAt: new Date(), reviewedById: adminId, decisionNote: dto.reason.trim() },
+      });
       const reopened = await tx.provider.updateMany({
         where: { id: application.providerId, onboardingStep: 'VERIFICATION' },
         data: { onboardingStep: 'SERVICES_SETUP' },
@@ -416,7 +474,10 @@ export class ProviderApplicationsService {
     await this.notifications.notify({
       userId: application.userId,
       type: 'NEW_MESSAGE',
-      title: 'Your provider application was not approved',
+      title:
+        application.provider?.onboardingStep === 'COMPLETED'
+          ? 'Your electrical permit was not approved'
+          : 'Your provider application was not approved',
       body: dto.reason.trim(),
       data: { applicationId: id },
     });

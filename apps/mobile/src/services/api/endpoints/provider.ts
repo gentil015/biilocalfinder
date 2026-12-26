@@ -1,6 +1,6 @@
 import { apiRequest } from '../client';
 import { normalizeProvider, normalizeReview } from '../normalizers';
-import type { OfferingItem, PricingMode, ProviderDetail, ProviderOnboarding, ProviderOnboardingStep, ProviderType, ReviewItem } from '@/src/types/api';
+import type { OfferingItem, PricingMode, ProviderDetail, ProviderLicence, ProviderOnboarding, ProviderOnboardingStep, ProviderType, ReviewItem } from '@/src/types/api';
 
 export interface CreateOfferingDto {
   serviceId: string;
@@ -68,6 +68,9 @@ export const providerApi = {
   deleteAvailabilityException: (id: string) =>
     apiRequest<{ success: boolean }>(`/provider/availability/exceptions/${id}`, { method: 'DELETE' }),
 
+  licences: () => apiRequest<ProviderLicence[]>('/provider/licences'),
+  submitLicence: (dto: { category: string; legalName: string; referenceNumber: string; expiresOn: string; documents: string[] }) =>
+    apiRequest<ProviderLicence[]>('/provider/licences', { method: 'POST', body: JSON.stringify(dto) }),
   verification: () => apiRequest<Record<string, unknown>>('/provider/verification'),
   submitVerification: (dto: {
     type: 'IDENTITY' | 'BUSINESS' | 'SERVICE';

@@ -48,6 +48,7 @@ enum VerificationType {
   IDENTITY // the person behind the account (national ID / passport / licence)
   BUSINESS // the registered business (registration, tax certificate)
   SERVICE // one specific ServiceOffering (professional licence, certificate)
+  LICENCE // the permit for one type of work (categorySlug), e.g. electrical
 }
 
 enum VerificationDocumentType {
@@ -738,6 +739,8 @@ model Provider {
   providerType          ProviderType?
   onboardingStep        ProviderOnboardingStep @default(TYPE_SELECTION)
   onboardingCompletedAt DateTime?
+  // Live before permits were asked for: may work without one until then.
+  licenceGraceUntil     DateTime?
   // TEAM/BUSINESS/AGENCY only — INDIVIDUAL reuses the user's own
   // avatarUrl instead of duplicating a "profile photo" field here.
   logoUrl               String?
@@ -820,6 +823,7 @@ model Provider {
   @@index([subscriptionStatus])
   @@index([providerType])
   @@index([onboardingStep])
+  @@index([licenceGraceUntil])
   @@index([userId])
   @@index([locationId])
   @@map("providers")
@@ -1132,6 +1136,8 @@ model ServiceOffering {
   duration         String? // free text, e.g. "2 hours", "half day" — durations vary too widely by category for a single typed field
   currency         String            @default("RWF")
   isActive         Boolean           @default(true)
+  // Off because the permit is missing or ended, not because the owner paused it.
+  heldForLicence   Boolean           @default(false)
   availabilityNote String?
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
@@ -2065,6 +2071,7 @@ model VerificationRecord {
   providerId           String
   type                 VerificationType
   serviceOfferingId    String? // set only when type = SERVICE
+  categorySlug         String? // set only when type = LICENCE
   status               VerificationStatus @default(PENDING)
   legalName            String? // name as it appears on the document / registration
   referenceNumber      String? // business reg. no., licence no., etc. (not a government ID number for IDENTITY)

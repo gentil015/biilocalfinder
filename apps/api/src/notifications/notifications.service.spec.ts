@@ -222,3 +222,51 @@ describe('NotificationsService queue failures', () => {
     expect(queue.add).not.toHaveBeenCalled();
   });
 });
+
+describe('NotificationsService late messages', () => {
+  const HOUR = 60 * 60 * 1000;
+  function setup(rows: any[]) {
+    const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+    const prisma: any = { $queryRaw: jest.fn().mockResolvedValue(rows), notificationOutbox: { updateMany } };
+    const queue: any = { addBulk: jest.fn().mockResolvedValue([]) };
+    return { service: new NotificationsService(prisma, queue), queue, updateMany };
+  }
+  const row = (type: NotificationType, hours: number, payload = {}) => ({
+    eventKey: `booking:1:${type}`,
+    userId: 'u1',
+    type,
+    payload: { title: 'Hi', ...payload },
+    attempts: 0,
+    createdAt: new Date(Date.now() - hours * HOUR),
+  });
+
+  it('alerts for recent messages and permits, and only lists other old ones', async () => {
+    const { service, queue } = setup([
+      row('NEW_QUOTE', 2),
+      row('NEW_QUOTE', 72),
+      row('VERIFICATION_EXPIRING', 72),
+      row('SYSTEM_ANNOUNCEMENT', 72, { channels: ['email'] }),
+    ]);
+
+    await expect(service.recoverPendingOutbox()).resolves.toBe(4);
+
+    const jobs = queue.addBulk.mock.calls[0][0];
+    expect(jobs.map((job: any) => job.data.channels)).toEqual([undefined, ['inApp'], undefined, []]);
+    expect(jobs[0].opts).toMatchObject({ jobId: 'booking.1.NEW_QUOTE.again0', removeOnFail: true });
+    expect(jobs[0].data.writtenAt).toEqual(expect.any(String));
+  });
+
+  it('drops messages older than 30 days and gives up after 5 tries', async () => {
+    const { service, queue, updateMany } = setup([]);
+
+    await expect(service.recoverPendingOutbox()).resolves.toBe(0);
+
+    expect(updateMany.mock.calls.map(([call]) => call.data.status)).toEqual(['CANCELLED', 'FAILED']);
+    expect(queue.addBulk).not.toHaveBeenCalled();
+  });
+
+  it('does not send a message that was already sent', async () => {
+    const { service } = setup([]);
+    await expect(service.claimOutboxEvent('done')).resolves.toBe(false);
+  });
+});

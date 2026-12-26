@@ -67,7 +67,7 @@ export class NotificationsProcessor extends WorkerHost {
     }
 
     const data = job.data as NotificationJobData;
-    await this.notifications.claimOutboxEvent(data.eventKey, job.attemptsMade + 1);
+    if ((await this.notifications.claimOutboxEvent(data.eventKey)) === false) return null;
 
     const user = await this.prisma.user.findUnique({
       where: { id: data.userId },
@@ -122,7 +122,8 @@ export class NotificationsProcessor extends WorkerHost {
       const created = data.eventKey
         ? await this.prisma.notification.upsert({
             where: { userId_eventKey: { userId: data.userId, eventKey: data.eventKey } },
-            create: notificationData,
+            // A late message keeps the day it was written.
+            create: { ...notificationData, ...(data.writtenAt ? { createdAt: new Date(data.writtenAt) } : {}) },
             update: {
               type: data.type,
               title: copy.title,

@@ -11,6 +11,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ALLOWED_DOCUMENT_MIME_TYPES, MAX_UPLOAD_BYTES, STORAGE_SERVICE, StorageService } from '../files/storage.interface';
+import { REVIEWED_CATEGORIES } from '../providers/provider-review.service';
 import { sniffMime } from '../verification/file-sniffer';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
@@ -74,6 +75,12 @@ export class QuotesService {
     const active = this.workspaceContext?.getForUser(providerUserId);
     if (active?.role === 'MEMBER' && request.assignedMembershipId !== active.membershipId) {
       throw new ForbiddenException('This request is not assigned to you');
+    }
+
+    // Not public yet means not competing yet. A request that was already sent
+    // to this profile can still be answered.
+    if (provider.onboardingStep !== 'COMPLETED' && request.providerId !== provider.id) {
+      throw new ForbiddenException('Finish setting up your profile before you send prices');
     }
 
     // Direct requests are private to the pinned provider — unless the client
@@ -603,9 +610,15 @@ export class QuotesService {
   }
 
   private async providerOffersService(providerId: string, serviceId: string): Promise<boolean> {
+    // A paused service still counts, except work we have to approve first.
     const provider = await this.prisma.provider.findUnique({
       where: { id: providerId },
-      select: { services: { select: { serviceId: true } } },
+      select: {
+        services: {
+          where: { OR: [{ isActive: true }, { service: { category: { slug: { notIn: REVIEWED_CATEGORIES } } } }] },
+          select: { serviceId: true },
+        },
+      },
     });
     return !!provider?.services.some((s) => s.serviceId === serviceId);
   }

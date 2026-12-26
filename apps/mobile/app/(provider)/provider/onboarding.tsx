@@ -160,10 +160,12 @@ export default function ProviderOnboardingScreen() {
 
   const complete = useMutation({
     mutationFn: () => providerApi.completeOnboarding(),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       await invalidate();
+      // Some kinds of provider are checked first; the card at the top says so.
+      if (saved.onboardingStep === 'VERIFICATION') return setNotice(null);
       setNotice({ message: t("ui.onboarding-complete"), tone: 'success' });
-      router.back();
+      router.dismissTo('/provider');
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -188,6 +190,17 @@ export default function ProviderOnboardingScreen() {
         action={data?.onboardingStep === 'COMPLETED' ? <Badge label={t("booking.status.complete")} tone="success" /> : undefined}
       />
 
+      {data?.review ? (
+        <Card variant="elevated">
+          <Text style={[typography.bodyStrong, { color: colors.text }]}>
+            {t(data.review.status === 'WAITING' ? 'core.reviewWaiting' : 'core.reviewRejected')}
+          </Text>
+          {data.review.note ? <Text style={[typography.body, { color: colors.text }]}>{data.review.note}</Text> : null}
+          <Text style={[typography.small, { color: colors.textSecondary }]}>
+            {t(data.review.status === 'WAITING' ? 'core.reviewWaitingText' : 'core.reviewFix')}
+          </Text>
+        </Card>
+      ) : null}
       {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
       {onboarding.isError ? <ErrorState message={t("ui.onboarding-state-could-not-be")} onRetry={() => void onboarding.refetch()} /> : null}
       {offerings.isError ? <Notice message={t("ui.service-offerings-could-not-be")} tone="error" /> : null}
@@ -297,10 +310,15 @@ export default function ProviderOnboardingScreen() {
       </Card>
 
       <Button
-        label={t("ui.complete-onboarding")}
-        onPress={() => complete.mutate()}
+        label={t(data?.onboardingStep === "VERIFICATION" ? "core.waitingApproval" : "ui.complete-onboarding")}
+        onPress={() => {
+          const company = data?.providerType === 'BUSINESS' || data?.providerType === 'AGENCY';
+          if (company && !data?.registrationNumber?.trim()) {
+            setNotice({ message: t('core.enterRegistration'), tone: 'warning' });
+          } else complete.mutate();
+        }}
         loading={complete.isPending}
-        disabled={!canComplete || data?.onboardingStep === 'COMPLETED'}
+        disabled={!canComplete || data?.onboardingStep === 'COMPLETED' || data?.onboardingStep === 'VERIFICATION'}
       />
       {!canComplete ? (
         <Notice

@@ -339,6 +339,13 @@ export const enCore = {
   "provider.services.pickHint": "Pick the closest match.",
   "common.change": "Change",
   "common.searching": "Searching…",
+  "core.reviewWaiting": "We are checking your profile",
+  "core.reviewWaitingText": "We check businesses, agencies and electrical work before clients see them. We will tell you when there is a decision.",
+  "core.reviewRejected": "We could not approve your profile yet",
+  "core.reviewFix": "Fix this, then finish setup again.",
+  "core.enterRegistration": "Enter your business registration number (TIN).",
+  "core.youAreProvider": "You can now offer your services",
+  "core.waitingApproval": "Waiting for approval",
 } as const;
 
 export const rwCore = {
@@ -678,6 +685,13 @@ export const rwCore = {
   "provider.services.pickHint": "Hitamo iyegereye cyane icyo ushaka.",
   "common.change": "Hindura",
   "common.searching": "Turashakisha…",
+  "core.reviewWaiting": "Turimo gusuzuma umwirondoro wawe",
+  "core.reviewWaitingText": "Tubanza gusuzuma ibigo, abahagarariye abandi n’imirimo y’amashanyarazi mbere y’uko abakiriya babibona. Tuzakumenyesha icyemezo nigifatwa.",
+  "core.reviewRejected": "Ntiturashobora kwemeza umwirondoro wawe",
+  "core.reviewFix": "Kosora ibi, hanyuma wongere usoze.",
+  "core.enterRegistration": "Andika nimero y’ubucuruzi bwawe (TIN).",
+  "core.youAreProvider": "Ubu ushobora gutanga serivisi zawe",
+  "core.waitingApproval": "Bitegereje kwemezwa",
 } as const;
 
 export const frCore = {
@@ -1017,6 +1031,13 @@ export const frCore = {
   "provider.services.pickHint": "Choisissez le plus proche.",
   "common.change": "Modifier",
   "common.searching": "Recherche…",
+  "core.reviewWaiting": "Nous vérifions votre profil",
+  "core.reviewWaitingText": "Nous vérifions les entreprises, les agences et les travaux d’électricité avant que les clients les voient. Nous vous dirons quand la décision est prise.",
+  "core.reviewRejected": "Nous n’avons pas encore pu approuver votre profil",
+  "core.reviewFix": "Corrigez cela, puis terminez à nouveau.",
+  "core.enterRegistration": "Saisissez le numéro d’enregistrement de votre entreprise (TIN).",
+  "core.youAreProvider": "Vous pouvez maintenant proposer vos services",
+  "core.waitingApproval": "En attente d’approbation",
 } as const;
 
 export const swCore = {
@@ -1356,6 +1377,13 @@ export const swCore = {
   "provider.services.pickHint": "Chagua inayofanana zaidi.",
   "common.change": "Badilisha",
   "common.searching": "Inatafuta…",
+  "core.reviewWaiting": "Tunakagua wasifu wako",
+  "core.reviewWaitingText": "Tunakagua biashara, mawakala na kazi za umeme kabla wateja hawajaziona. Tutakujulisha uamuzi ukifanywa.",
+  "core.reviewRejected": "Bado hatujaweza kuidhinisha wasifu wako",
+  "core.reviewFix": "Rekebisha hili, kisha umalize tena.",
+  "core.enterRegistration": "Andika namba ya usajili wa biashara yako (TIN).",
+  "core.youAreProvider": "Sasa unaweza kutoa huduma zako",
+  "core.waitingApproval": "Inasubiri idhini",
 } as const;
 
 export const esCore = {
@@ -1695,4 +1723,11 @@ export const esCore = {
   "provider.services.pickHint": "Elija el más parecido.",
   "common.change": "Cambiar",
   "common.searching": "Buscando…",
+  "core.reviewWaiting": "Estamos revisando su perfil",
+  "core.reviewWaitingText": "Revisamos las empresas, las agencias y los trabajos eléctricos antes de que los clientes los vean. Le avisaremos cuando haya una decisión.",
+  "core.reviewRejected": "Todavía no pudimos aprobar su perfil",
+  "core.reviewFix": "Corrija esto y termine de nuevo.",
+  "core.enterRegistration": "Escriba el número de registro de su empresa (TIN).",
+  "core.youAreProvider": "Ya puede ofrecer sus servicios",
+  "core.waitingApproval": "Pendiente de aprobación",
 } as const;

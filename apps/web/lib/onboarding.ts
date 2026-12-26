@@ -8,8 +8,10 @@ export function onboardingStepPath(step: ProviderOnboardingStep): string {
     case 'PROFILE_DETAILS':
       return '/provider/onboarding';
     case 'SERVICES_SETUP':
-    case 'VERIFICATION':
       return '/provider/onboarding/services';
+    // Finished, and waiting for our approval.
+    case 'VERIFICATION':
+      return '/provider/onboarding/review';
     case 'COMPLETED':
       return '/provider/dashboard';
     default:

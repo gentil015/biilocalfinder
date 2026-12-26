@@ -7,6 +7,7 @@ import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { ProviderMatchingService } from './provider-matching.service';
 import { CreateServiceRequestDto } from './dto/create-service-request.dto';
+import { REVIEWED_CATEGORIES } from '../providers/provider-review.service';
 import { isAllowedLeafCategorySlug } from '../categories/allowed-categories';
 
 const REQUEST_INCLUDE = {
@@ -110,9 +111,16 @@ export class ServiceRequestsService {
     if (dto.serviceOfferingId) {
       selectedOffering = await this.prisma.serviceOffering.findUnique({
         where: { id: dto.serviceOfferingId },
-        include: { service: { select: { name: true, categoryId: true } } },
+        include: {
+          service: { select: { name: true, categoryId: true } },
+          provider: { select: { onboardingStep: true } },
+        },
       }) as any;
-      if (!selectedOffering || !(selectedOffering as any).isActive) throw new BadRequestException('Service offering not found');
+      if (
+        !selectedOffering ||
+        !(selectedOffering as any).isActive ||
+        (selectedOffering as any).provider.onboardingStep !== 'COMPLETED'
+      ) throw new BadRequestException('Service offering not found');
       if (serviceId && selectedOffering.serviceId !== serviceId) {
         throw new BadRequestException('This offering does not match the selected service');
       }
@@ -131,7 +139,7 @@ export class ServiceRequestsService {
 
     if (!dto.serviceOfferingId && dto.providerId) {
       const provider = await this.prisma.provider.findUnique({ where: { id: dto.providerId } });
-      if (!provider) throw new BadRequestException('Provider not found');
+      if (!provider || provider.onboardingStep !== 'COMPLETED') throw new BadRequestException('Provider not found');
     }
 
     const normalizedValues = dto.attributeValues
@@ -253,7 +261,7 @@ export class ServiceRequestsService {
 
     const provider = await this.prisma.provider.findUniqueOrThrow({
       where: { id: resolved.id },
-      include: { services: true },
+      include: { services: { where: { OR: [{ isActive: true }, { service: { category: { slug: { notIn: REVIEWED_CATEGORIES } } } }] } } },
     });
 
     const serviceIds = provider.services.map((s: (typeof provider.services)[number]) => s.serviceId);

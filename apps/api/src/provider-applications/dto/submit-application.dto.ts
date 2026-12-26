@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
-  IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -14,10 +14,11 @@ import {
   MinLength,
 } from 'class-validator';
 import { ProviderType } from '@prisma/client';
+import { PROVIDER_TYPE_MESSAGE, SELECTABLE_PROVIDER_TYPES } from '../../providers/provider-types';
 
 export class SubmitProviderApplicationDto {
-  @ApiProperty({ enum: ProviderType, description: 'Seeds the workspace and provider type on approval.' })
-  @IsEnum(ProviderType)
+  @ApiProperty({ enum: SELECTABLE_PROVIDER_TYPES, description: 'Seeds the workspace and provider type on approval.' })
+  @IsIn(SELECTABLE_PROVIDER_TYPES, { message: PROVIDER_TYPE_MESSAGE })
   providerType: ProviderType;
 
   @ApiProperty()

@@ -182,7 +182,11 @@ export default function ProviderServicesScreen() {
       await invalidate();
       showToast(t('provider.services.visibilitySuccess'), 'success');
     },
-    onError: reportError,
+    onError: (error) => {
+      // It may be waiting for our approval now; show that.
+      void invalidate();
+      reportError(error);
+    },
   });
   const remove = useMutation({
     mutationFn: (id: string) => providerApi.deleteOffering(id),
@@ -441,8 +445,8 @@ export default function ProviderServicesScreen() {
                           {offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback')}
                         </Text>
                         <Badge
-                          label={offering.isActive ? t('provider.services.active') : t('provider.services.paused')}
-                          tone={offering.isActive ? 'success' : 'neutral'}
+                          label={t(offering.awaitingApproval ? 'core.waitingApproval' : offering.isActive ? 'provider.services.active' : 'provider.services.paused')}
+                          tone={offering.awaitingApproval ? 'warning' : offering.isActive ? 'success' : 'neutral'}
                         />
                       </View>
                       <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
@@ -476,12 +480,12 @@ export default function ProviderServicesScreen() {
                     <View style={{ flex: 1, gap: 1 }}>
                       <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.services.visible')}</Text>
                       <Text style={[typography.small, { color: offering.isActive ? colors.success : colors.textMuted }]}>
-                        {offering.isActive ? t('provider.services.active') : t('provider.services.paused')}
+                        {t(offering.awaitingApproval ? 'core.waitingApproval' : offering.isActive ? 'provider.services.active' : 'provider.services.paused')}
                       </Text>
                     </View>
                     <Switch
                       value={offering.isActive}
-                      disabled={toggling}
+                      disabled={toggling || offering.awaitingApproval}
                       accessibilityLabel={t('provider.services.setVisibility', {
                         name: offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback'),
                       })}

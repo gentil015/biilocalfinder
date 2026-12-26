@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -10,6 +11,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { ProviderFraudDetectionService } from '../trust-safety/provider-fraud-detection.service';
+import { needsReview, reviewedCategories, REVIEWED_TYPES } from '../providers/provider-review.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { slugify } from '../common/utils/slugify';
 import { SubmitProviderApplicationDto } from './dto/submit-application.dto';
 import { ReviewProviderApplicationDto, RejectProviderApplicationDto } from './dto/review-application.dto';
@@ -32,7 +35,10 @@ const APPLICATION_INCLUDE = {
     },
   },
   reviewedBy: { select: { id: true, firstName: true, lastName: true } },
+  provider: { select: { id: true, onboardingStep: true, representativeName: true } },
 } as const;
+
+type Application = Prisma.ProviderApplicationGetPayload<{ include: typeof APPLICATION_INCLUDE }>;
 
 @Injectable()
 export class ProviderApplicationsService {
@@ -43,6 +49,7 @@ export class ProviderApplicationsService {
     private notifications: NotificationsService,
     private auditLog: AuditLogService,
     private providerFraudDetection: ProviderFraudDetectionService,
+    private subscriptions: SubscriptionsService,
   ) {}
 
   // ---------- Client side ----------
@@ -50,9 +57,10 @@ export class ProviderApplicationsService {
   /**
    * A client asks to trade on the marketplace.
    *
-   * Deliberately does NOT create a Provider/Workspace: approval does that, so
-   * a rejected application leaves no half-built provider profile behind and a
-   * PENDING application cannot be reached by any public surface.
+   * Kinds of provider we check by hand wait here: approval creates the
+   * Provider/Workspace, so a rejected application leaves no half-built profile
+   * behind. Everyone else is upgraded at once and goes on to setup, exactly
+   * like a new account that signs up as a provider.
    */
   async submit(userId: string, dto: SubmitProviderApplicationDto) {
     const user = await this.prisma.user.findUnique({
@@ -71,6 +79,10 @@ export class ProviderApplicationsService {
     }
     if (user.status !== 'ACTIVE') {
       throw new ForbiddenException('Your account is not active');
+    }
+
+    if (REVIEWED_TYPES.includes(dto.providerType) && !dto.registrationNumber?.trim()) {
+      throw new BadRequestException('Enter your business registration number (TIN)');
     }
 
     const pending = await this.prisma.providerApplication.findFirst({
@@ -112,7 +124,9 @@ export class ProviderApplicationsService {
       providerType: dto.providerType,
     });
 
-    return application;
+    if (needsReview(dto.providerType, dto.categories ?? [])) return application;
+    await this.promote(application, null);
+    return this.findOne(application.id);
   }
 
   // The applicant's own history, newest first. Powers the status banner on the
@@ -159,6 +173,101 @@ export class ProviderApplicationsService {
       throw new ConflictException(`This application was already ${application.status.toLowerCase()}`);
     }
 
+    if (application.providerId) return this.approveProfile(application, adminId, dto.note);
+    return this.promote(application, adminId, dto.note);
+  }
+
+  /** Approves a profile that already exists: one waiting to go public, or a
+   * live one that added a kind of work we check first. */
+  private async approveProfile(application: Application, adminId: string, note?: string) {
+    const providerId = application.providerId!;
+    if (application.user.status !== 'ACTIVE') {
+      throw new ConflictException('That account is suspended — activate it before approving');
+    }
+
+    const provider = await this.prisma.$transaction(async (tx) => {
+      await this.claim(tx, application.id, adminId, note);
+      // Only a profile that is still waiting goes public. One whose owner went
+      // back to change something finishes setup again and keeps this approval.
+      const published = await tx.provider.updateMany({
+        where: { id: providerId, onboardingStep: 'VERIFICATION' },
+        data: { onboardingStep: 'COMPLETED', onboardingCompletedAt: new Date() },
+      });
+      const row = await tx.provider.findUniqueOrThrow({ where: { id: providerId } });
+      if (published.count === 1) {
+        await tx.workspace.update({
+          where: { id: row.workspaceId },
+          data: { onboardingStep: 'COMPLETED', onboardingCompletedAt: row.onboardingCompletedAt },
+        });
+      }
+      return row;
+    });
+    await this.switchOnApprovedServices(providerId, application.categories);
+
+    await this.auditLog.log(adminId, 'PROVIDER_APPLICATION_APPROVED', 'ProviderApplication', application.id, {
+      userId: application.userId,
+      providerId,
+      providerType: application.providerType,
+    });
+    await this.notifications.notify({
+      userId: application.userId,
+      type: 'NEW_MESSAGE',
+      title: 'Your provider application was approved',
+      body: 'Clients can find you now.',
+      data: { providerId },
+    });
+    await this.screen(application.userId);
+    return provider;
+  }
+
+  // Services saved while they waited for approval. The plan limit still
+  // counts, so what does not fit stays off and the provider can choose.
+  private async switchOnApprovedServices(providerId: string, categories: string[]) {
+    const approved = reviewedCategories(categories);
+    if (!approved.length) return;
+    const waiting = await this.prisma.serviceOffering.findMany({
+      where: { providerId, isActive: false, service: { category: { slug: { in: approved } } } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    for (const offering of waiting) {
+      try {
+        await this.subscriptions.canPublishService(providerId);
+      } catch {
+        return;
+      }
+      await this.prisma.serviceOffering.update({ where: { id: offering.id }, data: { isActive: true } });
+    }
+  }
+
+  // Claim the row FIRST, and claim it conditionally. The status checks above
+  // are only a courtesy for a good error message: two admins clicking at the
+  // same moment both read PENDING, so without an atomic claim each would act.
+  private async claim(tx: Prisma.TransactionClient, id: string, reviewerId: string | null, note?: string) {
+    const claimed = await tx.providerApplication.updateMany({
+      where: { id, status: 'PENDING' },
+      data: {
+        status: 'APPROVED',
+        reviewedAt: new Date(),
+        reviewedById: reviewerId,
+        decisionNote: note?.trim() || null,
+      },
+    });
+    if (claimed.count !== 1) throw new ConflictException('This application was already decided');
+  }
+
+  private async screen(userId: string) {
+    await this.providerFraudDetection
+      .screenUser(userId, 'provider_application_approved')
+      .catch((error: Error) => {
+        this.logger.warn(`Automated provider screening failed after application approval: ${error.message}`);
+      });
+  }
+
+  /** Turns the applicant's client account into a provider account. A null
+   * reviewer means the rule let them through without a person deciding. */
+  private async promote(application: Application, reviewerId: string | null, note?: string) {
+    const id = application.id;
     const user = await this.prisma.user.findUnique({
       where: { id: application.userId },
       select: { id: true, role: true, status: true, firstName: true, lastName: true },
@@ -175,25 +284,7 @@ export class ProviderApplicationsService {
     }
 
     const provider = await this.prisma.$transaction(async (tx) => {
-      // Claim the row FIRST, and claim it conditionally. The status check above
-      // is only a courtesy for a good error message: two admins clicking
-      // Approve at the same moment both read PENDING, so without an atomic
-      // claim each would build a workspace and a provider for the same person.
-      // updateMany with status in the WHERE is the only place that race can be
-      // settled, and doing it first means a loser aborts before writing
-      // anything rather than half-upgrading the account.
-      const claimed = await tx.providerApplication.updateMany({
-        where: { id, status: 'PENDING' },
-        data: {
-          status: 'APPROVED',
-          reviewedAt: new Date(),
-          reviewedById: adminId,
-          decisionNote: dto.note?.trim() || null,
-        },
-      });
-      if (claimed.count !== 1) {
-        throw new ConflictException('This application was already decided');
-      }
+      await this.claim(tx, id, reviewerId, note);
 
       // Same reasoning for the upgrade itself: conditional, so an account that
       // became a provider through some other route can't collect a second
@@ -252,10 +343,14 @@ export class ProviderApplicationsService {
         },
       });
 
+      // Remember which profile this approval belongs to, so finishing setup
+      // does not ask for the same decision again.
+      await tx.providerApplication.update({ where: { id }, data: { providerId: created.id } });
+
       return created;
     });
 
-    await this.auditLog.log(adminId, 'PROVIDER_APPLICATION_APPROVED', 'ProviderApplication', id, {
+    await this.auditLog.log(reviewerId, 'PROVIDER_APPLICATION_APPROVED', 'ProviderApplication', id, {
       userId: user.id,
       providerId: provider.id,
       providerType: application.providerType,
@@ -264,16 +359,12 @@ export class ProviderApplicationsService {
     await this.notifications.notify({
       userId: user.id,
       type: 'NEW_MESSAGE',
-      title: 'Your provider application was approved',
-      body: `${application.businessName} is live. Finish setting up your services to start receiving requests.`,
+      title: reviewerId ? 'Your provider application was approved' : 'You can now offer your services',
+      body: 'Add your services and the place where you work. Then clients can find you.',
       data: { providerId: provider.id },
     });
 
-    await this.providerFraudDetection
-      .screenUser(user.id, 'provider_application_approved')
-      .catch((error: Error) => {
-        this.logger.warn(`Automated provider screening failed after application approval: ${error.message}`);
-      });
+    await this.screen(user.id);
 
     return provider;
   }
@@ -286,18 +377,32 @@ export class ProviderApplicationsService {
 
     // Atomic claim for the same reason as approve(): a reject racing an approve
     // must not be able to land on top of it and rewrite the decision.
-    const claimed = await this.prisma.providerApplication.updateMany({
-      where: { id, status: 'PENDING' },
-      data: {
-        status: 'REJECTED',
-        reviewedAt: new Date(),
-        reviewedById: adminId,
-        decisionNote: dto.reason.trim(),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.providerApplication.updateMany({
+        where: { id, status: 'PENDING' },
+        data: {
+          status: 'REJECTED',
+          reviewedAt: new Date(),
+          reviewedById: adminId,
+          decisionNote: dto.reason.trim(),
+        },
+      });
+      if (claimed.count !== 1) {
+        throw new ConflictException('This application was already decided');
+      }
+      // Back to setup, so they can fix what was wrong and send it again.
+      if (!application.providerId) return;
+      const reopened = await tx.provider.updateMany({
+        where: { id: application.providerId, onboardingStep: 'VERIFICATION' },
+        data: { onboardingStep: 'SERVICES_SETUP' },
+      });
+      if (reopened.count === 1) {
+        await tx.workspace.updateMany({
+          where: { provider: { id: application.providerId } },
+          data: { onboardingStep: 'SERVICES_SETUP' },
+        });
+      }
     });
-    if (claimed.count !== 1) {
-      throw new ConflictException('This application was already decided');
-    }
 
     const updated = await this.prisma.providerApplication.findUnique({
       where: { id },

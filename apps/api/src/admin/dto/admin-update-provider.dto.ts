@@ -1,7 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ProviderType } from '@prisma/client';
-import { IsEnum, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { PROVIDER_TYPE_MESSAGE, SELECTABLE_PROVIDER_TYPES } from '../../providers/provider-types';
+import { IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 // Admin corrections to a provider profile. Deliberately limited to the
 // business-facing fields an admin may need to fix after a support request —
@@ -32,9 +33,9 @@ export class AdminUpdateProviderDto {
   @MaxLength(40)
   phone?: string;
 
-  @ApiPropertyOptional({ enum: ProviderType })
+  @ApiPropertyOptional({ enum: SELECTABLE_PROVIDER_TYPES })
   @IsOptional()
-  @IsEnum(ProviderType)
+  @IsIn(SELECTABLE_PROVIDER_TYPES, { message: PROVIDER_TYPE_MESSAGE })
   providerType?: ProviderType;
 
   @ApiPropertyOptional()

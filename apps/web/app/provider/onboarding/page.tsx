@@ -8,12 +8,11 @@ import { onboardingStepPath } from '@/lib/onboarding';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { OnboardingProgress } from '@/components/onboarding-progress';
+import { SetupReviewNote } from '@/components/setup-review-note';
 import { useOnboardingState } from '@/components/use-onboarding-state';
 import { FieldLabel } from '@/components/ui/field-label';
 import { LoadingBlock, ErrorState } from '@/components/ui/page';
 
-// These four are the kinds of provider that have plans. The API also knows
-// freelancer, technician and mobile service, which are all "I work alone".
 const TYPES: { type: ProviderType; icon: LucideIcon; label: string }[] = [
   { type: 'INDIVIDUAL', icon: User, label: 'I work alone' },
   { type: 'TEAM', icon: Users, label: 'We are a team' },
@@ -27,7 +26,7 @@ export default function ProviderSetupPage() {
   const router = useRouter();
   const { state, failed, retry } = useOnboardingState();
   const [type, setType] = useState<ProviderType>('INDIVIDUAL');
-  const [form, setForm] = useState({ businessName: '', representativeName: '', phone: '', bio: '', logoUrl: '' });
+  const [form, setForm] = useState({ businessName: '', representativeName: '', registrationNumber: '', phone: '', bio: '', logoUrl: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'photo' | 'saving' | null>(null);
   const filled = useRef(false);
@@ -40,6 +39,7 @@ export default function ProviderSetupPage() {
     setForm({
       businessName: state.businessName || fullName,
       representativeName: state.representativeName ?? fullName,
+      registrationNumber: state.registrationNumber ?? '',
       phone: state.phone ?? state.accountPhone ?? '',
       bio: state.bio ?? '',
       logoUrl: state.logoUrl ?? '',
@@ -47,7 +47,7 @@ export default function ProviderSetupPage() {
   }, [state, fullName]);
 
   const update = (patch: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...patch }));
-  const needsRepresentative = type === 'BUSINESS' || type === 'AGENCY';
+  const isCompany = type === 'BUSINESS' || type === 'AGENCY';
 
   async function uploadPhoto(file: File) {
     setBusy('photo');
@@ -64,14 +64,16 @@ export default function ProviderSetupPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!form.businessName.trim()) return setError(tr('Enter the name clients will see.'));
-    if (needsRepresentative && !form.representativeName.trim()) return setError(tr('Enter the name of the person in charge.'));
+    if (isCompany && !form.representativeName.trim()) return setError(tr('Enter the name of the person in charge.'));
+    if (isCompany && !form.registrationNumber.trim()) return setError(tr('Enter your business registration number (TIN).'));
     setBusy('saving');
     setError(null);
     try {
       await providerOnboardingApi.selectType(type);
       const saved = await providerOnboardingApi.updateProfile({
         businessName: form.businessName.trim(),
-        representativeName: needsRepresentative ? form.representativeName.trim() : undefined,
+        representativeName: isCompany ? form.representativeName.trim() : undefined,
+        registrationNumber: isCompany ? form.registrationNumber.trim() : undefined,
         phone: form.phone.trim() || undefined,
         bio: form.bio.trim() || undefined,
         logoUrl: form.logoUrl || undefined,
@@ -95,6 +97,7 @@ export default function ProviderSetupPage() {
       <OnboardingProgress step={1} total={2} />
       <h1 className="page-title">{tr('About you')}</h1>
       <p className="mt-1.5 text-ink-600">{tr('This is what clients see. You can change it later.')}</p>
+      <div className="mt-5"><SetupReviewNote state={state} /></div>
 
       <form onSubmit={submit} noValidate className="surface-card mt-5 space-y-6 p-5 sm:p-6">
         <fieldset>
@@ -122,11 +125,18 @@ export default function ProviderSetupPage() {
           <input id="name" maxLength={150} value={form.businessName} onChange={(event) => update({ businessName: event.target.value })} />
         </div>
 
-        {needsRepresentative && (
+        {isCompany && (
+          <>
           <div>
             <FieldLabel htmlFor="representative" label={tr('Person in charge')} />
             <input id="representative" maxLength={150} value={form.representativeName} onChange={(event) => update({ representativeName: event.target.value })} />
           </div>
+          <div>
+            <FieldLabel htmlFor="registration" label={tr('Business registration number (TIN)')} />
+            <input id="registration" maxLength={60} value={form.registrationNumber} onChange={(event) => update({ registrationNumber: event.target.value })} />
+            <p className="mt-1.5 text-sm text-ink-600">{tr('Only we see this. We check it before clients can find you.')}</p>
+          </div>
+          </>
         )}
 
         <div>

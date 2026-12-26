@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AvailabilityService } from '../availability/availability.service';
 import { ProviderContextService } from './provider-context.service';
+import { ProviderReviewService, REVIEWED_TYPES } from './provider-review.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { UpdateProviderProfileDto } from './dto/update-provider-profile.dto';
 import { SetLocationDto } from './dto/set-location.dto';
@@ -12,7 +13,7 @@ import { UpdateOnboardingProfileDto } from './dto/update-onboarding-profile.dto'
 import { AddTeamMemberDto } from './dto/add-team-member.dto';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { coversPoint, haversineKm } from '../common/utils/geo';
-import { Prisma, ProviderOnboardingStep, ProviderType } from '@prisma/client';
+import { Prisma, Provider, ProviderOnboardingStep, ProviderType } from '@prisma/client';
 import { BOOKING_CONTACT_VISIBLE_STATUSES } from '../bookings/booking-contact';
 
 // Only TEAM and AGENCY profiles keep a roster (spec: TEAM "allow team
@@ -69,6 +70,7 @@ export class ProvidersService {
     private availability: AvailabilityService,
     private interactions: InteractionService,
     private providerContext: ProviderContextService,
+    private review: ProviderReviewService,
     @Optional() private subscriptions?: SubscriptionsService,
   ) {}
 
@@ -425,14 +427,8 @@ export class ProvidersService {
   // heavy PUBLIC_PROVIDER_INCLUDE join that getByUserId/getPublicProfile
   // use for rendering a full profile.
   //
-  // Onboarding is still a single-workspace flow for now (see
-  // docs/WORKSPACES.md): this resolves the ONE workspace a user is
-  // actively onboarding, and — same as before this project — throws if
-  // that's not unambiguous. A user's second-and-later workspaces are
-  // created already-complete via WorkspacesService.create, so they never
-  // need to pass through here (that's also why this ambiguity can't
-  // actually arise in practice yet: nothing creates a second workspace
-  // that still needs step-by-step onboarding).
+  // Every workspace goes through setup, also the second one. The workspace
+  // header says which one; without it, a person with several gets an error.
   private async getOwnProviderRow(userId: string) {
     return this.providerContext.resolveForUser(userId);
   }
@@ -452,8 +448,17 @@ export class ProvidersService {
       },
     });
     if (!provider) throw new NotFoundException('Provider profile not found');
+    const review = provider.onboardingStep === 'COMPLETED' ? null : await this.review.latest(provider.id);
 
     return {
+      // WAITING hides the profile until an admin decides. REJECTED carries the
+      // reason, and finishing setup again asks for a new decision.
+      review:
+        provider.onboardingStep === 'VERIFICATION'
+          ? { status: 'WAITING' as const, note: null, sentAt: review?.createdAt ?? null }
+          : review?.status === 'REJECTED'
+            ? { status: 'REJECTED' as const, note: review.decisionNote, sentAt: review.createdAt }
+            : null,
       providerType: provider.providerType,
       onboardingStep: provider.onboardingStep,
       onboardingCompletedAt: provider.onboardingCompletedAt,
@@ -501,6 +506,9 @@ export class ProvidersService {
     return this.applyOnboardingChange(provider, {
       providerType: dto.providerType,
       onboardingStep: nextStep,
+    }, async (tx) => {
+      // The waiting review was about the old type. Finishing setup asks again.
+      if (isChangingType) await this.review.withdraw(provider.id, tx);
     });
   }
 
@@ -520,6 +528,7 @@ export class ProvidersService {
   private async applyOnboardingChange(
     provider: { id: string; workspaceId: string },
     data: Prisma.ProviderUpdateInput,
+    alongside?: (tx: Prisma.TransactionClient, updated: Provider) => Promise<unknown>,
   ) {
     const workspaceData: Prisma.WorkspaceUpdateInput = {};
     // Provider.providerType is nullable and can also arrive as a Prisma field
@@ -534,6 +543,7 @@ export class ProvidersService {
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const updated = await tx.provider.update({ where: { id: provider.id }, data });
       await tx.workspace.update({ where: { id: provider.workspaceId }, data: workspaceData });
+      await alongside?.(tx, updated);
       return updated;
     });
   }
@@ -572,10 +582,16 @@ export class ProvidersService {
       teamSize: dto.teamSize ?? provider.teamSize,
       logoUrl: dto.logoUrl ?? provider.logoUrl,
       ...(shouldAdvance ? { onboardingStep: 'SERVICES_SETUP' as ProviderOnboardingStep } : {}),
+    }, async (tx, updated) => {
+      // The admin must decide on the details as they are now.
+      if (updated.onboardingStep === 'VERIFICATION') {
+        await this.review.request(updated, await this.review.offeredCategories(updated.id, tx), tx);
+      }
     });
   }
 
-  // Step 3 -> completed. Gates what "Prevent incomplete provider profiles
+  // Step 3 -> completed, or -> waiting for approval (see
+  // provider-review.service.ts for who is approved by hand). Gates what "Prevent incomplete provider profiles
   // from being published publicly" actually means: a location and at
   // least one active, sellable offering. Verification is deliberately NOT
   // required here — it's an independent, ongoing workflow (the existing
@@ -598,10 +614,27 @@ export class ProvidersService {
       throw new BadRequestException('Add at least one service before finishing setup');
     }
 
-    return this.applyOnboardingChange(provider, {
-      onboardingStep: 'COMPLETED',
-      onboardingCompletedAt: new Date(),
-    });
+    if (REVIEWED_TYPES.includes(provider.providerType)) {
+      if (!provider.representativeName?.trim()) {
+        throw new BadRequestException('Authorized representative name is required');
+      }
+      if (!provider.registrationNumber?.trim()) {
+        throw new BadRequestException('Enter your business registration number (TIN) before finishing setup');
+      }
+    }
+
+    const categories = await this.review.offeredCategories(provider.id);
+    if (await this.review.isNeeded(provider, provider.providerType, categories)) {
+      return this.applyOnboardingChange(provider, { onboardingStep: 'VERIFICATION' }, (tx, updated) =>
+        this.review.request(updated, categories, tx),
+      );
+    }
+
+    return this.applyOnboardingChange(
+      provider,
+      { onboardingStep: 'COMPLETED', onboardingCompletedAt: new Date() },
+      (tx) => this.review.withdraw(provider.id, tx),
+    );
   }
 
   // --- Team roster (TEAM members / AGENCY-managed providers) ---

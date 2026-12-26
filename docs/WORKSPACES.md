@@ -243,11 +243,8 @@ Phase 2) is the real 1:1 identity key now.
     there are.
 - **`POST /workspaces`** (`WorkspacesService.create`): the actual
   feature — creates a Workspace + Provider + OWNER membership together,
-  in one transaction, already-complete (`onboardingStep: 'COMPLETED'`)
-  rather than routed through the step-by-step onboarding flow, since an
-  owner adding a second workspace already knows the platform. Immediately
-  usable through everything Phases 2-4 built (switcher, overview,
-  members, billing).
+  in one transaction, starting at `onboardingStep: 'PROFILE_DETAILS'`. It
+  goes through the same setup and approval as a first profile (below).
 - **Fixed a real bug this change would otherwise have introduced**:
   registration (`auth.service.ts`) was creating a bare `Provider` row
   with no `Workspace` at all — would have violated Phase 2's `NOT NULL`
@@ -343,3 +340,19 @@ brief. It is additive on top of Phases 2–5.
 **Verified**: API `tsc` clean; API Jest 303/303; web `tsc` clean; web
 `next lint` has no errors (the existing warnings are unrelated to this
 phase).
+
+## One way in: setup and approval
+
+Signing up as a provider, "Become a provider" and adding another business all
+lead to the same setup, and a profile is public only at `COMPLETED`.
+
+- Low-risk work by an individual or team goes live when setup is finished.
+- Businesses, agencies and anyone offering `home-services-electrical` stop at
+  `VERIFICATION` until an admin approves them. The rule is `needsReview` in
+  `apps/api/src/providers/provider-review.service.ts`.
+- The queue is `ProviderApplication`. `providerId` is set when the profile
+  already exists; one pending entry per user is enforced by the database.
+- An approval covers one profile, its type and the work it listed. A live
+  painter who adds electrical work stays public; only the new service waits.
+- A rejection returns the profile to `SERVICES_SETUP` with the reason.
+- Electricians who were live before this rule stay live.

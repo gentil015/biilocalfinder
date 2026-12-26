@@ -907,7 +907,7 @@ export class CustomerAssistService {
 
     const serviceIds = entries.map((e) => e.serviceId);
     const offerings = await this.prisma.serviceOffering.findMany({
-      where: { serviceId: { in: serviceIds }, isActive: true },
+      where: { serviceId: { in: serviceIds }, isActive: true, provider: { onboardingStep: 'COMPLETED' } },
       include: {
         provider: {
           include: {

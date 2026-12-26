@@ -1,6 +1,6 @@
 export type UserRole = 'CLIENT' | 'PROVIDER' | 'ADMIN';
 export type UserStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' | 'PENDING_VERIFICATION';
-export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY' | 'FREELANCER' | 'TECHNICIAN' | 'MOBILE_SERVICE';
+export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY';
 export type WorkspaceRole = 'OWNER' | 'MANAGER' | 'MEMBER';
 export type VerificationStatus =
   | 'UNVERIFIED'
@@ -235,6 +235,7 @@ export type ProviderOnboardingStep = 'TYPE_SELECTION' | 'PROFILE_DETAILS' | 'SER
 export type SubscriptionStatus = 'INACTIVE' | 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELLED';
 
 export interface ProviderOnboarding {
+  review?: { status: 'WAITING' | 'REJECTED'; note: string | null; sentAt: string | null } | null;
   providerType?: ProviderType | null;
   onboardingStep?: ProviderOnboardingStep | null;
   onboardingCompletedAt?: string | null;
@@ -522,6 +523,8 @@ export interface OfferingProviderSummary {
 
 export interface OfferingItem {
   id: string;
+  /** Saved but hidden: we check this kind of work first. */
+  awaitingApproval?: boolean;
   providerId?: string;
   provider?: OfferingProviderSummary | null;
   serviceId: string;

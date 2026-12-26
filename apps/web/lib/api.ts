@@ -1444,7 +1444,7 @@ export const subscriptionsApi = {
     authRequest<{ paymentStatus: 'PENDING' | 'SUCCEEDED' | 'FAILED'; plan?: SubscriptionPlan }>(`/payments/${paymentId}/status`),
 };
 
-export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY' | 'FREELANCER' | 'TECHNICIAN' | 'MOBILE_SERVICE';
+export type ProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY';
 export type ProviderOnboardingStep =
   | 'TYPE_SELECTION'
   | 'PROFILE_DETAILS'
@@ -1453,6 +1453,7 @@ export type ProviderOnboardingStep =
   | 'COMPLETED';
 
 export interface ProviderOnboardingState {
+  review: { status: 'WAITING' | 'REJECTED'; note: string | null; sentAt: string | null } | null;
   providerType: ProviderType | null;
   onboardingStep: ProviderOnboardingStep;
   onboardingCompletedAt: string | null;

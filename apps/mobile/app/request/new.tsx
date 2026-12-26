@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ArrowLeft, Check, ImagePlus, Send, X } from '@/src/components/icons';
 import { Button } from '@/src/components/ui/Button';
@@ -14,6 +14,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { Text } from '@/src/components/ui/Typography';
+import { readDraft } from '@/src/features/find/connect';
 import { queryKeys, useProvider, useServices } from '@/src/hooks/queries';
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { filesApi } from '@/src/services/api/endpoints/files';
@@ -26,6 +27,7 @@ import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metri
 const MAX_PHOTOS = 5;
 const SERVICES_SHOWN = 6;
 const DAYS_AHEAD = 14;
+const TIMES = Array.from({ length: 32 }, (_, half) => `${String(6 + Math.floor(half / 2)).padStart(2, '0')}:${half % 2 ? '30' : '00'}`);
 
 type Params = Partial<
   Record<
@@ -43,12 +45,14 @@ type Params = Partial<
     | 'isPublic'
     | 'locationId'
     | 'locationLabel'
-    | 'attributeValues',
+    | 'attributeValues'
+    | 'prepared'
+    | 'draft',
     string
   >
 >;
 
-type Field = 'service' | 'description' | 'place' | 'day';
+type Field = 'service' | 'description' | 'place' | 'day' | 'budget';
 
 interface Photo {
   key: string;
@@ -76,10 +80,12 @@ function parseAnswers(value?: string): Record<string, unknown> | undefined {
 }
 
 const amount = (value?: string) => (value && Number.isFinite(Number(value)) ? Number(value) : undefined);
+const digits = (value?: string) => (amount(value) === undefined ? '' : String(Math.round(amount(value)!)));
 
 /** One screen, four questions: which service, what is wrong, where and when. */
 export default function NewRequestScreen() {
-  const params = useLocalSearchParams<Params>();
+  const link = useLocalSearchParams<Params>();
+  const params: Params = link.draft === '1' ? { ...readDraft(), ...link } : link;
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
@@ -91,8 +97,16 @@ export default function NewRequestScreen() {
   const [serviceId, setServiceId] = useState(params.serviceId ?? '');
   const [serviceQuery, setServiceQuery] = useState('');
   const [description, setDescription] = useState(params.description ?? '');
-  const [place, setPlace] = useState(saved?.label ?? params.locationLabel ?? '');
+  // Filled in from "Find for me": the place the client named there wins over the
+  // saved one, and every value that will be sent is shown.
+  const prepared = params.prepared === '1';
+  const [place, setPlace] = useState((prepared && params.locationLabel) || saved?.label || params.locationLabel || '');
   const [day, setDay] = useState(params.preferredDate ?? '');
+  const [time, setTime] = useState(params.preferredTime ?? '');
+  const [budgetMin, setBudgetMin] = useState(digits(params.budgetMin));
+  const [budgetMax, setBudgetMax] = useState(digits(params.budgetMax));
+  // Only asked when it came with the request, so the plain form stays short.
+  const showBudget = Boolean(digits(params.budgetMin) || digits(params.budgetMax));
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [errors, setErrors] = useState<Partial<Record<Field, TranslationKey>>>({});
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -100,6 +114,15 @@ export default function NewRequestScreen() {
   const offeringId = params.serviceOfferingId;
   const offering = provider.data?.serviceOfferings?.find((item) => item.id === offeringId);
   const serviceName = offering?.title ?? services.data?.find((service) => service.id === serviceId)?.name;
+
+  // "Closest matches" offer something related, not the exact service that was
+  // searched for. Never send a provider a request for a service they don't do.
+  useEffect(() => {
+    if (!params.providerId || offeringId) return;
+    const own = [...new Set((provider.data?.serviceOfferings ?? []).map((item) => item.serviceId).filter(Boolean))] as string[];
+    if (!own.length) return;
+    setServiceId((current) => (current && !own.includes(current) ? (own.length === 1 ? own[0] : '') : current));
+  }, [params.providerId, offeringId, provider.data]);
 
   // When asking one provider, offer only what they actually do.
   const options = useMemo(() => {
@@ -111,14 +134,17 @@ export default function NewRequestScreen() {
     return needle ? available.filter((service) => service.name.toLowerCase().includes(needle)) : available;
   }, [params.providerId, provider.data, serviceQuery, services.data]);
 
+  // A day that came with the request goes first, where it can be seen.
+  const givenDay = params.preferredDate && params.preferredDate > isoDay(1) ? params.preferredDate : null;
   const days = useMemo(() => {
     const list = Array.from({ length: DAYS_AHEAD }, (_, index) => isoDay(index));
-    return day && !list.includes(day) && day > list[0] ? [...list, day] : list;
-  }, [day]);
-  const dayLabel = (value: string, index: number) =>
-    index === 0
+    return givenDay ? [givenDay, ...list.filter((value) => value !== givenDay)] : list;
+  }, [givenDay]);
+  const times = params.preferredTime ? [params.preferredTime, ...TIMES.filter((value) => value !== params.preferredTime)] : [];
+  const dayLabel = (value: string) =>
+    value === isoDay(0)
       ? t('core.today')
-      : index === 1
+      : value === isoDay(1)
         ? t('core.tomorrow')
         : date(`${value}T00:00:00`, { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -136,9 +162,9 @@ export default function NewRequestScreen() {
         locationNote: place.trim(),
         locationId: params.locationId,
         preferredDate: day,
-        preferredTime: params.preferredTime || undefined,
-        budgetMin: amount(params.budgetMin),
-        budgetMax: amount(params.budgetMax),
+        preferredTime: time || undefined,
+        budgetMin: amount(budgetMin),
+        budgetMax: amount(budgetMax),
         additionalNotes: params.additionalNotes || params.notes || undefined,
         attributeValues: parseAnswers(params.attributeValues),
         images: photos.length ? photos.map((photo) => photo.key) : undefined,
@@ -155,6 +181,7 @@ export default function NewRequestScreen() {
     if (!description.trim()) found.description = 'core.errorWhat';
     if (!place.trim()) found.place = 'core.errorWhere';
     if (!day || day < isoDay(0)) found.day = 'core.errorWhen';
+    if (budgetMin && budgetMax && Number(budgetMin) > Number(budgetMax)) found.budget = 'core.errorBudget';
     setErrors(found);
     if (Object.keys(found).length === 0) send.mutate();
   };
@@ -198,6 +225,8 @@ export default function NewRequestScreen() {
           {t(params.providerId ? 'core.needDirect' : 'core.needBody')}
         </Text>
       </View>
+
+      {prepared ? <Notice message={t('core.prepared')} /> : null}
 
       <Card style={styles.form}>
         <View style={styles.field}>
@@ -275,10 +304,10 @@ export default function NewRequestScreen() {
         <View style={styles.field}>
           {label(t('core.when'))}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {days.map((value, index) => (
+            {days.map((value) => (
               <Chip
                 key={value}
-                label={dayLabel(value, index)}
+                label={dayLabel(value)}
                 selected={day === value}
                 onPress={() => {
                   setDay(value);
@@ -289,6 +318,43 @@ export default function NewRequestScreen() {
           </ScrollView>
           {problem('day')}
         </View>
+
+        {times.length ? (
+          <View style={styles.field}>
+            {label(t('core.time'))}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {times.map((value) => (
+                <Chip key={value} label={value} selected={time === value} onPress={() => setTime(time === value ? '' : value)} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {showBudget ? (
+          <View style={styles.field}>
+            {label(t('core.budget'))}
+            <View style={styles.budget}>
+              {([
+                ['core.lowestPrice', budgetMin, setBudgetMin],
+                ['core.highestPrice', budgetMax, setBudgetMax],
+              ] as const).map(([key, value, change]) => (
+                <Input
+                  key={key}
+                  label={t(key)}
+                  value={value}
+                  onChangeText={(text) => {
+                    change(text.replace(/\D/g, ''));
+                    clear('budget');
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={10}
+                  containerStyle={styles.fill}
+                />
+              ))}
+            </View>
+            {problem('budget')}
+          </View>
+        ) : null}
 
         <View style={styles.field}>
           {label(t('requests.simple.photos'))}
@@ -343,6 +409,7 @@ const styles = StyleSheet.create({
   chosen: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.md, paddingLeft: spacing.md },
   option: { minHeight: hit.min, justifyContent: 'center', borderBottomWidth: borderWidth.thin, paddingHorizontal: spacing.sm },
   chips: { gap: spacing.sm },
+  budget: { flexDirection: 'row', gap: spacing.md },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   photo: { width: 72, height: 72, borderRadius: radius.md },
   uploading: { opacity: 0.4 },

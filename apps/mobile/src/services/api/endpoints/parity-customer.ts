@@ -175,6 +175,8 @@ export interface CustomerAssistResult {
     providers: Array<{ id: string; businessName: string; city: string | null; rating: number; reviewCount: number; verified: boolean; avatarUrl: string | null }>;
   };
   actions: CustomerAssistAction[];
+  /** Offers to show as cards. Missing from an older API. */
+  offerIds?: string[];
 }
 
 export interface DisputeMessage {

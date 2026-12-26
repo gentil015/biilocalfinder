@@ -2,7 +2,7 @@ import { useI18n } from '@/src/i18n';
 import { useMutation } from '@tanstack/react-query';
 import { Send, Sparkles, Trash2 } from '@/src/components/icons';
 import { type Href, useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
@@ -23,12 +23,25 @@ import {
   type CustomerAssistAction,
   type CustomerAssistResult,
 } from '@/src/services/api/endpoints/parity-customer';
+import { OfferCard, useOfferSentence } from '@/src/features/offers/OfferCard';
+import { useOpenOffers } from '@/src/features/offers/useOpenOffers';
 import { toApiError } from '@/src/services/api/errors';
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import type { OpenOffer } from '@/src/types/api';
+import { formatMoney } from '@/src/utils/format';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 
-type Turn = { role: 'user' | 'assistant'; text: string; result?: CustomerAssistResult };
+type Turn = {
+  role: 'user' | 'assistant';
+  text: string;
+  result?: CustomerAssistResult;
+  /** A live offer card. `text` stays empty: the words follow the offer. */
+  offerId?: string;
+};
+
+/** Changes whenever the provider moved, so the client is told again. */
+const offerNews = (offer: OpenOffer) => `${offer.state}:${offer.price}:${offer.revisionId ?? ''}`;
 
 function asParams(payload: Record<string, unknown> = {}): Record<string, string> {
   return Object.fromEntries(
@@ -208,7 +221,38 @@ export default function AssistantScreen() {
   const streamedRef = useRef('');
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
 
+  const offerSentence = useOfferSentence();
+  const { offers, refetch: refetchOffers } = useOpenOffers(ready);
+  const [booked, setBooked] = useState<Record<string, { text: string; bookingId: string }>>({});
+  // What the client was already told about each offer in this chat.
+  const toldRef = useRef(new Map<string, string>());
+  const [threadKey, setThreadKey] = useState(0);
+  // Where the chat rests: the start of the newest price (or of the answer that
+  // came with it), or the end when null.
+  const restRef = useRef<'offer' | 'answer' | null>(null);
+  const turnY = useRef<number[]>([]);
+  const firstOffer = turns.length - [...turns].reverse().findIndex((turn) => !turn.offerId);
+  const settle = () => requestAnimationFrame(() => {
+    // findIndex is -1 when there are only offers: start with the first one.
+    const start = firstOffer > turns.length ? 0 : restRef.current === 'answer' ? firstOffer - 1 : firstOffer;
+    const y = turnY.current[start];
+    if (restRef.current && y !== undefined) scrollRef.current?.scrollTo({ y, animated: true });
+    else scrollRef.current?.scrollToEnd({ animated: true });
+  });
+
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  /** Puts the card for each offer at the end of the chat, once per offer. */
+  const showOffers = useCallback((list: OpenOffer[], rest: 'offer' | 'answer' = 'offer') => {
+    if (list.length === 0) return;
+    restRef.current = rest;
+    list.forEach((offer) => toldRef.current.set(offer.id, offerNews(offer)));
+    const ids = new Set(list.map((offer) => offer.id));
+    setTurns((current) => [
+      ...current.filter((turn) => !turn.offerId || !ids.has(turn.offerId)),
+      ...list.map((offer): Turn => ({ role: 'assistant', text: '', offerId: offer.id })),
+    ]);
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -220,9 +264,10 @@ export default function AssistantScreen() {
         const detail = await parityCustomerApi.aiConversations.get(latest.id);
         if (cancelled) return;
         setActiveConversationId(latest.id);
-        setTurns(detail.messages
+        const earlier = detail.messages
           .filter((message) => message.role === 'user' || message.role === 'assistant')
-          .map((message) => ({ role: message.role as 'user' | 'assistant', text: message.content })));
+          .map((message): Turn => ({ role: message.role as 'user' | 'assistant', text: message.content }));
+        setTurns((current) => [...earlier, ...current.filter((turn) => turn.offerId)]);
       })
       .catch(() => {
         // The screen remains usable when signed-out or temporarily offline.
@@ -252,12 +297,17 @@ export default function AssistantScreen() {
           },
         },
       ),
-    onSuccess: (result, variables) => {
+    onSuccess: async (result, variables) => {
       if (variables.signal.aborted) return;
+      setStreamingText(null);
       setTurns((current) => [...current, { role: 'assistant', text: result.reply, result }]);
       setFailedPrompt(null);
       setNotice(null);
       setInput('');
+      if (result.offerIds?.length) {
+        const current = (await refetchOffers()).data ?? offers;
+        showOffers(current.filter((offer) => result.offerIds?.includes(offer.id)), 'answer');
+      }
     },
     onError: (error, variables) => {
       if (variables.signal.aborted) {
@@ -277,6 +327,19 @@ export default function AssistantScreen() {
     },
   });
 
+  // Tell the client about a new or changed price, but never in the middle of an
+  // answer. Offers come from the API, so this needs neither the AI nor consent.
+  useEffect(() => {
+    if (chat.isPending) return;
+    // After the client asks again, the next answer is news even if it is the same.
+    offers.forEach((offer) => offer.state === 'ASKED' && toldRef.current.set(offer.id, offerNews(offer)));
+    showOffers(
+      offers
+        .filter((offer) => offer.state !== 'ASKED' && toldRef.current.get(offer.id) !== offerNews(offer))
+        .reverse(),
+    );
+  }, [offers, chat.isPending, threadKey, showOffers]);
+
   const stop = () => abortRef.current?.abort();
 
   const clearHistory = async () => {
@@ -289,6 +352,8 @@ export default function AssistantScreen() {
     }
     setActiveConversationId(null);
     setTurns([]);
+    toldRef.current.clear();
+    setThreadKey((key) => key + 1);
     setClearConfirm(false);
     setNotice(null);
   };
@@ -300,7 +365,8 @@ export default function AssistantScreen() {
       setNotice({ message: t("ui.turn-on-ai-processing-consent"), tone: 'warning' });
       return;
     }
-    const history: AssistTurn[] = turns.map((turn) => ({ role: turn.role, text: turn.text })).slice(-8);
+    restRef.current = null;
+    const history: AssistTurn[] = turns.filter((turn) => !turn.offerId).map((turn) => ({ role: turn.role, text: turn.text })).slice(-8);
     let conversationId = activeConversationId;
     if (!conversationId) {
       try {
@@ -336,7 +402,7 @@ export default function AssistantScreen() {
           title={t("ui.bii-assistant")}
           eyebrow={t("ui.guided-help")}
           subtitle={t("ui.english-kinyarwanda-fran-ais")}
-          action={turns.length > 0 ? (
+          action={turns.some((turn) => !turn.offerId) ? (
             <IconButton
               icon={<Trash2 size={18} />}
               label={t("ui.clear")}
@@ -381,7 +447,7 @@ export default function AssistantScreen() {
           style={styles.thread}
           contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.lg }}
           keyboardShouldPersistTaps="handled"
-          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+          onContentSizeChange={settle}
         >
           {turns.length === 0 ? (
             <EmptyState
@@ -390,8 +456,13 @@ export default function AssistantScreen() {
               message={t("ui.ask-about-services-your-requests")}
             />
           ) : (
-            turns.map((turn, index) => (
-              <View key={`${turn.role}-${index}`} style={{ gap: spacing.sm }}>
+            turns.map((turn, index) => {
+              const offer = turn.offerId ? offers.find((item) => item.id === turn.offerId) : undefined;
+              const done = turn.offerId ? booked[turn.offerId] : undefined;
+              const text = !turn.offerId ? turn.text : done?.text ?? (offer ? offerSentence(offer) : t('core.offerClosed'));
+              return (
+              <View key={turn.offerId ?? `${turn.role}-${index}`}
+                onLayout={(event) => { turnY.current[index] = event.nativeEvent.layout.y; }} style={{ gap: spacing.sm }}>
                 <View
                   style={[
                     styles.bubble,
@@ -403,9 +474,35 @@ export default function AssistantScreen() {
                   ]}
                 >
                   <Text style={[typography.small, { color: turn.role === 'user' ? colors.textOnPrimary : colors.text }]}>
-                    {turn.text}
+                    {text}
                   </Text>
                 </View>
+                {done ? (
+                  <Button
+                    label={t('core.offerOpenBooking')}
+                    onPress={() => router.push({ pathname: '/booking/[id]', params: { id: done.bookingId } })}
+                    fullWidth
+                  />
+                ) : offer ? (
+                  <OfferCard
+                    offer={offer}
+                    onAccepted={(accepted, bookingId) =>
+                      setBooked((all) => ({
+                        ...all,
+                        [accepted.id]: {
+                          bookingId,
+                          text: t('core.offerBooked', {
+                            price: formatMoney(accepted.price, accepted.currency),
+                            provider: accepted.providerName,
+                          }),
+                        },
+                      }))
+                    }
+                    onChanged={() => { restRef.current = 'offer'; return refetchOffers(); }}
+                    onAsk={() => { restRef.current = null; }}
+                    onOpen={() => router.push({ pathname: '/request/[id]', params: { id: offer.requestId } })}
+                  />
+                ) : null}
                 {turn.role === 'assistant' && turn.result ? (
                   <TurnSuggestions
                     result={turn.result}
@@ -416,7 +513,8 @@ export default function AssistantScreen() {
                   />
                 ) : null}
               </View>
-            ))
+              );
+            })
           )}
           {streamingText ? (
             <View

@@ -8,8 +8,9 @@ import {
   MessageCircle,
   Search,
   Send,
+  Smartphone,
   Sparkles,
-  Wrench,
+  Video,
   X,
 } from '@/src/components/icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -35,6 +36,7 @@ import { Skeleton } from '@/src/components/ui/Skeleton';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { Screen } from '@/src/components/ui/Screen';
 import { keepDraft, prepareRequest, requestFromSearch } from '@/src/features/find/connect';
+import { FIND_EXAMPLES } from '@/src/features/find/examples';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { discoveryApi, type FindForMeProvider, type FindForMeResult } from '@/src/services/api/endpoints/discovery';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
@@ -46,14 +48,7 @@ import { truncate } from '@/src/utils/format';
 
 type Turn = { role: 'user' | 'assistant'; text: string };
 
-const EXAMPLES = [
-  'find.examplePainting',
-  'find.exampleElectrician',
-  'find.examplePhotographer',
-  'find.examplePlumber',
-] as const;
-
-const EXAMPLE_ICONS = [Sparkles, Wrench, ImageIcon, MapPin] as const;
+const EXAMPLE_ICONS = [ImageIcon, Video, Smartphone] as const;
 
 // The API's own words. "Rated 4.5 (12)" and "5+ years experience" are left out:
 // the card already shows the rating, and neither can be translated as a phrase.
@@ -357,7 +352,7 @@ export default function FindForMeScreen() {
                     contentContainerStyle={styles.exampleRailContent}
                     keyboardShouldPersistTaps="handled"
                   >
-                    {EXAMPLES.map((key, index) => {
+                    {FIND_EXAMPLES.map((key, index) => {
                       const Icon = EXAMPLE_ICONS[index] ?? Sparkles;
                       return (
                         <Card

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { withinRedisTime } from '../../common/utils/within-redis-time';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   EMBEDDING_PROVIDER,
@@ -40,7 +41,9 @@ export class EmbeddingIndexService {
   // semantically searchable until the next reindexAll backfill.
   async enqueueReindex(offeringId: string): Promise<void> {
     try {
-      await this.queue.add('reindex-offering', { offeringId }, { removeOnComplete: true, removeOnFail: 50 });
+      await withinRedisTime(() =>
+        this.queue.add('reindex-offering', { offeringId }, { removeOnComplete: true, removeOnFail: 50 }),
+      );
     } catch (err) {
       this.logger.warn(`Failed to enqueue embedding reindex for offering ${offeringId}: ${(err as Error).message}`);
     }

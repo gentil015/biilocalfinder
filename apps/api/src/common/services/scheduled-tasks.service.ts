@@ -1,8 +1,11 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { keepAwake } from '../utils/background';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+/** A job that takes longer is stuck and must not block the others. */
+const MAX_RUN_TIME = 2 * MINUTE;
 
 type Schedule = { everyMinutes: number } | { dailyAtUtc: `${number}:${number}` };
 type Task = { schedule: Schedule; run: () => Promise<unknown> };
@@ -13,12 +16,6 @@ export function dueBefore(schedule: Schedule, now: Date): Date {
   const [hours, minutes] = schedule.dailyAtUtc.split(':').map(Number);
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), hours, minutes);
   return new Date(today <= now.getTime() ? today : today - DAY);
-}
-
-/** The same as `waitUntil` in @vercel/functions; does nothing on other hosts. */
-function keepAwake(work: Promise<unknown>) {
-  const context = (globalThis as any)[Symbol.for('@vercel/request-context')]?.get?.();
-  context?.waitUntil?.(work);
 }
 
 /**
@@ -85,11 +82,19 @@ export class ScheduledTasksService implements OnApplicationBootstrap, OnModuleDe
   }
 
   private async run(name: string, task: Task, now: Date, last = new Date(0)) {
+    let timer: NodeJS.Timeout | undefined;
     try {
-      await task.run();
+      await Promise.race([
+        task.run(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('It took too long')), MAX_RUN_TIME);
+        }),
+      ]);
     } catch (error) {
       this.logger.error(`Timed job ${name} failed and will be tried again: ${(error as Error).message}`);
       await this.prisma.scheduledTask.updateMany({ where: { name, lastRunAt: now }, data: { lastRunAt: last } });
+    } finally {
+      clearTimeout(timer);
     }
   }
 

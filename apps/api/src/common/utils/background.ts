@@ -15,3 +15,13 @@ export function runInBackground(logger: Logger, label: string, task: () => Promi
       logger.error(`${label} failed: ${error instanceof Error ? error.message : String(error)}`);
     });
 }
+
+/**
+ * Keeps Vercel awake until this work is finished; it pauses the API after an
+ * answer. The same as `waitUntil` in @vercel/functions, and does nothing on
+ * other hosts.
+ */
+export function keepAwake(work: Promise<unknown>): void {
+  const context = (globalThis as any)[Symbol.for('@vercel/request-context')]?.get?.();
+  context?.waitUntil?.(work);
+}

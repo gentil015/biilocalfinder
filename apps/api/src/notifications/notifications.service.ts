@@ -29,6 +29,7 @@ import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
 import { isSmsConfigured } from './channels/sms-sender';
 import { isWhatsAppConfigured } from './channels/whatsapp-sender';
 import { notificationLink } from './notification-links';
+import { withinRedisTime } from '../common/utils/within-redis-time';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
@@ -107,6 +108,8 @@ function defaultTypeForCategory(category: NotificationCategory): NotificationTyp
 @Injectable()
 export class NotificationsService implements OnModuleInit {
   private readonly logger = new Logger(NotificationsService.name);
+  /** Set by NotificationsProcessor, which knows the channels. */
+  deliver?: (data: NotificationJobData) => Promise<unknown>;
 
   constructor(
     private prisma: PrismaService,
@@ -182,7 +185,7 @@ export class NotificationsService implements OnModuleInit {
     }
 
     try {
-      await this.queue.addBulk(
+      await withinRedisTime(() => this.queue.addBulk(
         prepared.map((data) => ({
           name: 'dispatch',
           data,
@@ -192,22 +195,34 @@ export class NotificationsService implements OnModuleInit {
             ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
           },
         })),
-      );
+      ));
     } catch (err) {
+      await this.sendWithoutQueue(prepared);
       this.logger.warn(`Could not enqueue ${prepared.length} notifications: ${(err as Error).message}`);
     }
   }
 
   private async enqueue(data: NotificationJobData) {
     try {
-      await this.queue.add('dispatch', data, {
+      await withinRedisTime(() => this.queue.add('dispatch', data, {
         ...DISPATCH_OPTIONS,
         ...(data.dedupeKey ? { jobId: toJobId(data.dedupeKey) } : {}),
         ...(data.delayMs && data.delayMs > 0 ? { delay: data.delayMs } : {}),
-      });
+      }));
     } catch (err) {
+      await this.sendWithoutQueue([data]);
       this.logger.warn(`Could not enqueue notification (${data.type}): ${(err as Error).message}`);
     }
+  }
+
+  /** Lets the next recovery run send these messages, without the pickup time. */
+  private async sendWithoutQueue(items: NotificationJobData[]) {
+    await this.prisma.notificationOutbox
+      .updateMany({
+        where: { eventKey: { in: items.filter((item) => !item.delayMs).map((item) => item.eventKey!) }, status: 'PENDING' },
+        data: { availableAt: new Date() },
+      })
+      .catch(() => undefined);
   }
 
   /** False when this message was already sent or dropped, so nothing must be sent. */
@@ -263,7 +278,7 @@ export class NotificationsService implements OnModuleInit {
 
   /**
    * Sends messages that never reached the queue or were interrupted, for
-   * example while Redis was unavailable.
+   * example while Redis is unavailable.
    */
   async recoverPendingOutbox() {
     const now = Date.now();
@@ -297,22 +312,20 @@ export class NotificationsService implements OnModuleInit {
           AND "availableAt" <= (NOW() AT TIME ZONE 'UTC')
           AND attempts < ${MAX_ATTEMPTS}
         ORDER BY "availableAt" ASC
-        LIMIT 100
+        LIMIT 25
         FOR UPDATE SKIP LOCKED
       )
       RETURNING "eventKey", "userId", "type", payload, attempts, "createdAt"
     `;
     if (rows.length === 0) return 0;
 
-    // If this fails, the rows are due again after the reserved time.
-    await this.queue.addBulk(
-      rows.map((row) => ({
-        name: 'dispatch',
-        data: this.lateMessage(row, now),
-        // A failed job from before may still hold the plain id in Redis.
-        opts: { ...DISPATCH_OPTIONS, jobId: `${toJobId(row.eventKey)}.again${row.attempts}` },
-      })),
-    );
+    // Sent from here, not through the queue, so it also works without Redis.
+    // A message that fails is due again after the reserved time.
+    for (const row of rows) {
+      await this.deliver?.(this.lateMessage(row, now)).catch((error: Error) =>
+        this.logger.warn(`Late message ${row.eventKey} was not sent: ${error.message}`),
+      );
+    }
     return rows.length;
   }
 

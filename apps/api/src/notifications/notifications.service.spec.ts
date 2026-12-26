@@ -190,6 +190,7 @@ describe('NotificationsService queue failures', () => {
     return {
       notificationOutbox: {
         create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
     } as any;
@@ -197,10 +198,15 @@ describe('NotificationsService queue failures', () => {
 
   it('does not fail the caller when a single notification cannot be queued', async () => {
     const queue: any = { add: jest.fn().mockRejectedValue(new Error('redis down')), addBulk: jest.fn() };
-    const service = new NotificationsService(prismaMock(), queue, {} as any);
+    const prisma = prismaMock();
+    const service = new NotificationsService(prisma, queue, {} as any);
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
 
     await expect(service.notify(data)).resolves.toBeUndefined();
+    // The next recovery run sends it.
+    expect(prisma.notificationOutbox.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { availableAt: expect.any(Date) } }),
+    );
   });
 
   it('does not fail the caller when bulk notifications cannot be queued', async () => {
@@ -228,8 +234,9 @@ describe('NotificationsService late messages', () => {
   function setup(rows: any[]) {
     const updateMany = jest.fn().mockResolvedValue({ count: 0 });
     const prisma: any = { $queryRaw: jest.fn().mockResolvedValue(rows), notificationOutbox: { updateMany } };
-    const queue: any = { addBulk: jest.fn().mockResolvedValue([]) };
-    return { service: new NotificationsService(prisma, queue, {} as any), queue, updateMany };
+    const service = new NotificationsService(prisma, {} as any, {} as any);
+    const deliver = (service.deliver = jest.fn().mockResolvedValue(null));
+    return { service, deliver, updateMany };
   }
   const row = (type: NotificationType, hours: number, payload = {}) => ({
     eventKey: `booking:1:${type}`,
@@ -241,7 +248,7 @@ describe('NotificationsService late messages', () => {
   });
 
   it('alerts for recent messages and permits, and only lists other old ones', async () => {
-    const { service, queue } = setup([
+    const { service, deliver } = setup([
       row('NEW_QUOTE', 2),
       row('NEW_QUOTE', 72),
       row('VERIFICATION_EXPIRING', 72),
@@ -250,19 +257,27 @@ describe('NotificationsService late messages', () => {
 
     await expect(service.recoverPendingOutbox()).resolves.toBe(4);
 
-    const jobs = queue.addBulk.mock.calls[0][0];
-    expect(jobs.map((job: any) => job.data.channels)).toEqual([undefined, ['inApp'], undefined, []]);
-    expect(jobs[0].opts).toMatchObject({ jobId: 'booking.1.NEW_QUOTE.again0', removeOnFail: true });
-    expect(jobs[0].data.writtenAt).toEqual(expect.any(String));
+    const sent = deliver.mock.calls.map(([data]) => data);
+    expect(sent.map((data) => data.channels)).toEqual([undefined, ['inApp'], undefined, []]);
+    expect(sent[0].writtenAt).toEqual(expect.any(String));
+  });
+
+  it('sends the other messages when one fails', async () => {
+    const { service, deliver } = setup([row('NEW_QUOTE', 1), row('NEW_REVIEW', 1)]);
+    jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+    deliver.mockRejectedValueOnce(new Error('no'));
+
+    await expect(service.recoverPendingOutbox()).resolves.toBe(2);
+    expect(deliver).toHaveBeenCalledTimes(2);
   });
 
   it('drops messages older than 30 days and gives up after 5 tries', async () => {
-    const { service, queue, updateMany } = setup([]);
+    const { service, deliver, updateMany } = setup([]);
 
     await expect(service.recoverPendingOutbox()).resolves.toBe(0);
 
     expect(updateMany.mock.calls.map(([call]) => call.data.status)).toEqual(['CANCELLED', 'FAILED']);
-    expect(queue.addBulk).not.toHaveBeenCalled();
+    expect(deliver).not.toHaveBeenCalled();
   });
 
   it('does not send a message that was already sent', async () => {

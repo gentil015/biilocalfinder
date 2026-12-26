@@ -3,6 +3,8 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { Queue } from 'bullmq';
+import { withinRedisTime } from '../common/utils/within-redis-time';
+import { keepAwake } from '../common/utils/background';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EmbeddingIndexService, toVectorLiteral } from '../search/embedding/embedding-index.service';
@@ -148,7 +150,7 @@ export class ProviderMatchingService {
   // requestId is ignored while the same job is still pending.
   async enqueue(requestId: string): Promise<void> {
     try {
-      await this.queue.add(
+      await withinRedisTime(() => this.queue.add(
         'match-request',
         { requestId },
         {
@@ -158,9 +160,14 @@ export class ProviderMatchingService {
           removeOnComplete: true,
           removeOnFail: 100,
         },
-      );
+      ));
     } catch (err) {
-      this.logger.warn(`Could not enqueue provider matching for request ${requestId}: ${(err as Error).message}`);
+      this.logger.warn(`Matching request ${requestId} without the queue: ${(err as Error).message}`);
+      keepAwake(
+        this.matchAndNotify(requestId).catch((error: Error) =>
+          this.logger.error(`Provider matching failed for request ${requestId}: ${error.message}`),
+        ),
+      );
     }
   }
 

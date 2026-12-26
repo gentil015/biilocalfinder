@@ -1,13 +1,7 @@
-import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Logger, OnModuleInit } from '@nestjs/common';
-import { Job, Queue } from 'bullmq';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { runInBackground } from '../common/utils/background';
-
-export const BOOKING_REMINDER_QUEUE = 'booking-reminders';
-const REMIND_JOB = 'remind';
+import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -18,29 +12,24 @@ const WINDOWS = [
   { key: 'reminder30mSentAt' as const, ms: 30 * MINUTE, label: '30 minutes' },
 ];
 
-// Runs every 5 minutes (DB-backed via BullMQ job scheduler). Sends 24h/2h/30m
+// Runs every 5 minutes (ScheduledTasksService). Sends 24h/2h/30m
 // reminders for CONFIRMED upcoming bookings. Idempotent per-window via
 // per-window sent-at columns; rechecks status before sending.
-@Processor(BOOKING_REMINDER_QUEUE)
-export class BookingReminderProcessor extends WorkerHost implements OnModuleInit {
+@Injectable()
+export class BookingReminderProcessor implements OnModuleInit {
   private readonly logger = new Logger(BookingReminderProcessor.name);
 
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
-    @InjectQueue(BOOKING_REMINDER_QUEUE) private queue: Queue,
-  ) {
-    super();
-  }
+    private tasks: ScheduledTasksService,
+  ) {}
 
   onModuleInit() {
-    runInBackground(this.logger, 'Scheduling booking reminders', async () => {
-      await this.queue.upsertJobScheduler('booking-reminder-5min', { every: 5 * MINUTE }, { name: REMIND_JOB });
-    });
+    this.tasks.register('booking-reminders', { everyMinutes: 5 }, () => this.run());
   }
 
-  async process(job: Job) {
-    if (job.name !== REMIND_JOB) return { ignored: true };
+  async run() {
     const now = new Date();
     let reminded = 0;
 

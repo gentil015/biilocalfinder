@@ -1,13 +1,14 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
+import { QUIET_WORKER } from '../common/utils/queue-worker-options';
 import { PROVIDER_MATCHING_QUEUE, ProviderMatchingService } from './provider-matching.service';
 
 // Runs the provider fan-out off the client's request-creation path. The
 // matching itself includes an embeddings call and a few candidate queries,
 // so doing it inline would make "post a request" wait on work that does not
 // improve the response.
-@Processor(PROVIDER_MATCHING_QUEUE)
+@Processor(PROVIDER_MATCHING_QUEUE, QUIET_WORKER)
 export class ProviderMatchingProcessor extends WorkerHost {
   private readonly logger = new Logger(ProviderMatchingProcessor.name);
 

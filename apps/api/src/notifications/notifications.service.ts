@@ -29,14 +29,13 @@ import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
 import { isSmsConfigured } from './channels/sms-sender';
 import { isWhatsAppConfigured } from './channels/whatsapp-sender';
 import { notificationLink } from './notification-links';
-import { runInBackground } from '../common/utils/background';
+import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 
 export const NOTIFICATIONS_QUEUE = 'notifications';
 export const NOTIFICATION_OUTBOX_RECOVERY_JOB = 'recover-outbox';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const RECOVERY_EVERY = 5 * MINUTE;
 /** A message not picked up this long after it was due is sent again. */
 const PICKUP_TIME = 5 * MINUTE;
 /** A message being sent for longer than this was interrupted. */
@@ -112,26 +111,16 @@ export class NotificationsService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     @InjectQueue(NOTIFICATIONS_QUEUE) private queue: Queue<NotificationJobData>,
+    private tasks: ScheduledTasksService,
   ) {}
 
   onModuleInit() {
-    runInBackground(this.logger, 'Scheduling outbox recovery', async () => {
-      await this.queue.upsertJobScheduler(
-        'recover-outbox-every-5-min',
-        { every: RECOVERY_EVERY },
-        {
-          name: NOTIFICATION_OUTBOX_RECOVERY_JOB,
-          data: {} as NotificationJobData,
-          opts: { removeOnComplete: true, removeOnFail: true },
-        },
-      );
-      // The schedule used before ran every minute and is still stored in Redis.
-      await this.queue.removeRepeatable(
-        NOTIFICATION_OUTBOX_RECOVERY_JOB,
-        { every: MINUTE },
-        NOTIFICATION_OUTBOX_RECOVERY_JOB,
-      );
-    });
+    this.tasks.register('notification-outbox', { everyMinutes: 5 }, () => this.recoverPendingOutbox());
+  }
+
+  async removeOldSchedules() {
+    await this.queue.removeJobScheduler('recover-outbox-every-5-min');
+    await this.queue.removeRepeatable(NOTIFICATION_OUTBOX_RECOVERY_JOB, { every: MINUTE }, NOTIFICATION_OUTBOX_RECOVERY_JOB);
   }
 
   async notify(input: NotificationJobData) {

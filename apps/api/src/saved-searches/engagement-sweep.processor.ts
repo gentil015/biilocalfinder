@@ -1,20 +1,17 @@
-import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger, OnModuleInit } from '@nestjs/common';
-import { Job, Queue } from 'bullmq';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EngagementCampaignService } from '../notifications/engagement-campaign.service';
 import { SavedSearchesService } from './saved-searches.service';
+import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 import { runInBackground } from '../common/utils/background';
 
-export const ENGAGEMENT_QUEUE = 'engagement-campaigns';
-const SWEEP_JOB = 'sweep';
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 type ExplicitInterests = { preferredServices: string[]; preferredCategories: string[] };
 
-@Processor(ENGAGEMENT_QUEUE)
-export class EngagementSweepProcessor extends WorkerHost implements OnModuleInit {
+@Injectable()
+export class EngagementSweepProcessor implements OnModuleInit {
   private readonly logger = new Logger(EngagementSweepProcessor.name);
 
   constructor(
@@ -22,20 +19,15 @@ export class EngagementSweepProcessor extends WorkerHost implements OnModuleInit
     private notifications: NotificationsService,
     private campaigns: EngagementCampaignService,
     private savedSearches: SavedSearchesService,
-    @InjectQueue(ENGAGEMENT_QUEUE) private queue: Queue,
-  ) {
-    super();
-  }
+    private tasks: ScheduledTasksService,
+  ) {}
 
   onModuleInit() {
-    runInBackground(this.logger, 'Scheduling engagement campaigns', async () => {
-      await this.campaigns.ensureDefaults();
-      await this.queue.upsertJobScheduler('engagement-campaigns-every-5-min', { every: 5 * MINUTE }, { name: SWEEP_JOB });
-    });
+    runInBackground(this.logger, 'Preparing engagement campaigns', () => this.campaigns.ensureDefaults());
+    this.tasks.register('engagement-campaigns', { everyMinutes: 5 }, () => this.run());
   }
 
-  async process(job: Job) {
-    if (job.name !== SWEEP_JOB) return { ignored: true };
+  async run() {
     const now = new Date();
     const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const campaigns = await this.prisma.engagementCampaign.findMany({ where: { enabled: true } });

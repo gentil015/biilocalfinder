@@ -18,7 +18,7 @@ describe('NotificationsService email defaults', () => {
       },
       user: { findUnique: jest.fn().mockResolvedValue({ role }) },
     };
-    return { service: new NotificationsService(prisma, queue) };
+    return { service: new NotificationsService(prisma, queue, {} as any) };
   }
 
   it('turns email on by default for providers', async () => {
@@ -58,7 +58,7 @@ describe('NotificationsService dedupe', () => {
         create: jest.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(duplicate),
       },
     };
-    const service = new NotificationsService(prisma, queue);
+    const service = new NotificationsService(prisma, queue, {} as any);
     const data = {
       userId: 'u1',
       type: NotificationType.NEW_MESSAGE,
@@ -77,7 +77,7 @@ describe('NotificationsService dedupe', () => {
     const prisma: any = {
       notificationOutbox: { create: jest.fn().mockResolvedValue({}) },
     };
-    const service = new NotificationsService(prisma, queue);
+    const service = new NotificationsService(prisma, queue, {} as any);
     const data = {
       userId: 'u1',
       type: NotificationType.NEW_MESSAGE,
@@ -105,7 +105,7 @@ describe('NotificationsService reminder filters', () => {
       user: { findUnique: jest.fn().mockResolvedValue({ role: 'CLIENT' }) },
       $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
     };
-    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any, {} as any);
 
     await service.findMine('u1', 1, 20, { remindersOnly: true });
 
@@ -127,7 +127,7 @@ describe('NotificationsService reminder filters', () => {
       user: { findUnique: jest.fn().mockResolvedValue({ role: 'CLIENT' }) },
       $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
     };
-    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any, {} as any);
 
     await service.findMine('u1', 1, 20, { category: 'BOOKINGS', remindersOnly: true });
 
@@ -150,7 +150,7 @@ describe('NotificationsService engagement analytics', () => {
       notificationPreference: { count: jest.fn().mockResolvedValue(4) },
       $queryRaw: jest.fn().mockResolvedValue([{ campaignKey: 'weekly_discovery', delivered: 2n }]),
     };
-    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any, {} as any);
 
     const result = await service.getEngagementAnalytics(30);
 
@@ -173,7 +173,7 @@ describe('NotificationsService engagement analytics', () => {
         findUnique: jest.fn().mockResolvedValue({ id: 'n1', userId: 'u1' }),
       },
     };
-    const service = new NotificationsService(prisma, { add: jest.fn() } as any);
+    const service = new NotificationsService(prisma, { add: jest.fn() } as any, {} as any);
 
     await service.trackClick('n1', 'u1');
 
@@ -197,7 +197,7 @@ describe('NotificationsService queue failures', () => {
 
   it('does not fail the caller when a single notification cannot be queued', async () => {
     const queue: any = { add: jest.fn().mockRejectedValue(new Error('redis down')), addBulk: jest.fn() };
-    const service = new NotificationsService(prismaMock(), queue);
+    const service = new NotificationsService(prismaMock(), queue, {} as any);
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
 
     await expect(service.notify(data)).resolves.toBeUndefined();
@@ -205,7 +205,7 @@ describe('NotificationsService queue failures', () => {
 
   it('does not fail the caller when bulk notifications cannot be queued', async () => {
     const queue: any = { add: jest.fn(), addBulk: jest.fn().mockRejectedValue(new Error('redis down')) };
-    const service = new NotificationsService(prismaMock(), queue);
+    const service = new NotificationsService(prismaMock(), queue, {} as any);
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
 
     await expect(service.notifyMany([data])).resolves.toBeUndefined();
@@ -215,7 +215,7 @@ describe('NotificationsService queue failures', () => {
     const prisma = prismaMock();
     prisma.notificationOutbox.create.mockRejectedValue(new Error('db down'));
     const queue: any = { add: jest.fn(), addBulk: jest.fn() };
-    const service = new NotificationsService(prisma, queue);
+    const service = new NotificationsService(prisma, queue, {} as any);
     jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
 
     await expect(service.notify(data)).resolves.toBeUndefined();
@@ -229,7 +229,7 @@ describe('NotificationsService late messages', () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 0 });
     const prisma: any = { $queryRaw: jest.fn().mockResolvedValue(rows), notificationOutbox: { updateMany } };
     const queue: any = { addBulk: jest.fn().mockResolvedValue([]) };
-    return { service: new NotificationsService(prisma, queue), queue, updateMany };
+    return { service: new NotificationsService(prisma, queue, {} as any), queue, updateMany };
   }
   const row = (type: NotificationType, hours: number, payload = {}) => ({
     eventKey: `booking:1:${type}`,

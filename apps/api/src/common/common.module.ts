@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { AuditLogService } from './services/audit-log.service';
+import { ScheduledTasksService } from './services/scheduled-tasks.service';
 import { HealthController } from './health.controller';
 import { WorkspaceContextService } from './workspace/workspace-context.service';
 import { LaunchRegionsController } from './launch-regions.controller';
@@ -10,7 +11,7 @@ import { WaitlistController } from './waitlist.controller';
 @Global()
 @Module({
   controllers: [HealthController, LaunchRegionsController, WaitlistController, ReferralsController, AnalyticsEventsController],
-  providers: [AuditLogService, WorkspaceContextService],
-  exports: [AuditLogService, WorkspaceContextService],
+  providers: [AuditLogService, ScheduledTasksService, WorkspaceContextService],
+  exports: [AuditLogService, ScheduledTasksService, WorkspaceContextService],
 })
 export class CommonModule {}

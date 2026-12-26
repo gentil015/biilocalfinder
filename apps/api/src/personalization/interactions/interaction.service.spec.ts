@@ -3,7 +3,7 @@ import { InteractionService } from './interaction.service';
 describe('InteractionService', () => {
   let service: InteractionService;
   let prisma: any;
-  let queue: any;
+  let cache: any;
 
   beforeEach(() => {
     prisma = {
@@ -24,8 +24,8 @@ describe('InteractionService', () => {
       booking: { findUnique: jest.fn() },
       quote: { findUnique: jest.fn() },
     };
-    queue = { add: jest.fn() };
-    service = new InteractionService(prisma, queue);
+    cache = { invalidate: jest.fn() };
+    service = new InteractionService(prisma, cache);
   });
 
   it('always records the raw interaction row, even with no resolvable entity', async () => {
@@ -86,21 +86,21 @@ describe('InteractionService', () => {
     );
   });
 
-  it('enqueues a cache-invalidation job for a heavy interaction (booking completed)', async () => {
+  it('clears the recommendations for a heavy interaction (booking completed)', async () => {
     prisma.booking.findUnique.mockResolvedValue({ serviceRequest: { serviceId: 'svc-1' } });
     prisma.service.findUnique.mockResolvedValue({ id: 'svc-1', categoryId: 'cat-1' });
 
     await service.record('user-1', 'COMPLETE_BOOKING', 'BOOKING', 'booking-1');
 
-    expect(queue.add).toHaveBeenCalledWith('invalidate-cache', { userId: 'user-1' }, expect.anything());
+    expect(cache.invalidate).toHaveBeenCalledWith('user-1');
   });
 
-  it('does not enqueue a cache-invalidation job for a lightweight interaction (a view)', async () => {
+  it('keeps the recommendations for a lightweight interaction (a view)', async () => {
     prisma.service.findUnique.mockResolvedValue({ id: 'svc-1', categoryId: 'cat-1' });
 
     await service.record('user-1', 'VIEW_SERVICE', 'SERVICE', 'svc-1');
 
-    expect(queue.add).not.toHaveBeenCalled();
+    expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
   it('never throws — a personalization failure must not break the calling business action', async () => {

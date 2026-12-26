@@ -1300,4 +1300,12 @@ export const CORE_COPY: Record<string, string> = {
   "See the full offer": "Tazama maelezo yote",
   "Included": "Imejumuishwa",
   "Not included": "Haijajumuishwa",
+  "Ask AI": "Uliza AI",
+  "Find for me": "Nitafutie",
+  "How do you want to look?": "Unataka kutafuta vipi?",
+  "Tell the AI what you need. It finds the right people for you.": "Iambie AI unachohitaji. Itakutafutia watu wanaofaa.",
+  "You choose who to contact. The AI never books by itself. An outside AI service reads your words, so do not write passwords or ID numbers.": "Wewe unachagua wa kuwasiliana naye. AI haiwezi kuweka kazi yenyewe. Huduma ya AI ya nje inasoma maneno yako, usiandike nywila au namba ya kitambulisho.",
+  "I need a photographer for my wedding in Kigali": "Nahitaji mpiga picha wa harusi yangu Kigali",
+  "I need someone to edit my video": "Nahitaji mtu wa kuhariri video yangu",
+  "I need someone to build an app for my business": "Nahitaji mtu wa kutengeneza programu ya biashara yangu",
 };

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Building2, ChevronRight, Info, IdCard, MessageSquareQuote } from 'lucide-react';
 import { useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
-import { HeroSearch } from '@/components/home/hero-search';
+import { AskAi } from '@/components/home/ask-ai';
 import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { requestJourney } from '@/components/request-journey';
@@ -74,7 +74,7 @@ export function MarketplaceHome({
     <main>
       <section className="relative overflow-hidden bg-home-night text-white">
         <div className="imigongo absolute inset-y-0 right-0 hidden w-[36rem] text-white/[0.09] lg:block" aria-hidden="true" />
-        <div className="page-shell relative pb-12 pt-10 md:pb-20 md:pt-20">
+        <div className="page-shell relative pb-10 pt-8 md:pb-16 md:pt-14">
           <div className="max-w-3xl">
             {firstName && (
               <p className="mb-3 text-md text-white/80">
@@ -86,8 +86,8 @@ export function MarketplaceHome({
               {tr('Plumbers, cleaners, photographers and more across Rwanda. See their prices and reviews, then ask. It is free for clients.')}
             </p>
           </div>
-          <div className="mt-7 max-w-4xl md:mt-10">
-            <HeroSearch />
+          <div className="mt-6 max-w-4xl md:mt-8">
+            <AskAi />
           </div>
           <p className="mt-4 flex flex-wrap items-center gap-x-2 text-md text-white/80">
             {tr('Not sure who to ask?')}

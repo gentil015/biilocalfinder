@@ -1522,4 +1522,12 @@ export const CORE_COPY: Record<string, string> = {
   "Ask for a lower price": "Demander un prix plus bas",
   "Write a price that is lower than this one.": "Écrivez un prix plus bas que celui-ci.",
   "See the full offer": "Voir l’offre complète",
+  "Ask AI": "Demander à l’IA",
+  "Find for me": "Trouver pour moi",
+  "How do you want to look?": "Comment voulez-vous chercher ?",
+  "Tell the AI what you need. It finds the right people for you.": "Dites à l’IA ce qu’il vous faut. Elle trouve les bonnes personnes pour vous.",
+  "You choose who to contact. The AI never books by itself. An outside AI service reads your words, so do not write passwords or ID numbers.": "C’est vous qui choisissez qui contacter. L’IA ne réserve jamais seule. Un service d’IA externe lit votre texte : n’écrivez ni mot de passe ni numéro d’identité.",
+  "I need a photographer for my wedding in Kigali": "Je cherche un photographe pour mon mariage à Kigali",
+  "I need someone to edit my video": "Je cherche quelqu’un pour monter ma vidéo",
+  "I need someone to build an app for my business": "Je cherche quelqu’un pour créer une application pour mon entreprise",
 };

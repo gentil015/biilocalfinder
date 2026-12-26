@@ -19,6 +19,7 @@ import { useSession } from '@/components/auth-provider';
 import { formatCurrency } from '@/lib/format';
 import { useI18n } from '@/components/locale-provider';
 import { OfferCard, useOfferSentence } from '@/components/customer-assist/offer-card';
+import { useDictation } from '@/components/use-dictation';
 import { useOpenOffers } from '@/components/customer-assist/use-open-offers';
 
 interface Turn {
@@ -80,12 +81,10 @@ export function AssistantChat({
   const [threadKey, setThreadKey] = useState(0);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState('');
+  const { listening, error: voiceError, toggle: toggleListening } = useDictation(locale, setInput);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
   const [readAloud, setReadAloud] = useState(false);
-  const recognitionRef = useRef<any>(null);
   // The chat already on screen: creating it must not reload it mid-answer.
   const shownRef = useRef<string | null>(null);
   // Live text of the assistant turn currently streaming in, or null when
@@ -160,30 +159,10 @@ export function AssistantChat({
 
   useEffect(
     () => () => {
-      recognitionRef.current?.abort?.();
       window.speechSynthesis?.cancel();
     },
     [],
   );
-
-  function toggleListening() {
-    if (listening) return recognitionRef.current?.stop();
-    const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
-    if (!Recognition) return setVoiceError('Voice input is not supported in this browser.');
-    const recognition = new Recognition();
-    recognitionRef.current = recognition;
-    recognition.lang = locale;
-    recognition.interimResults = true;
-    recognition.onresult = (event: any) =>
-      setInput(Array.from(event.results, (result: any) => result[0]?.transcript ?? '').join(' '));
-    recognition.onerror = (event: any) => {
-      if (event.error !== 'aborted') setVoiceError('We could not hear you. Allow the microphone or type instead.');
-    };
-    recognition.onend = () => setListening(false);
-    setVoiceError(null);
-    setListening(true);
-    recognition.start();
-  }
 
   function speak(text: string) {
     if (!('speechSynthesis' in window)) return;

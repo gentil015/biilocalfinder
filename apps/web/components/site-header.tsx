@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ChevronRight, LayoutDashboard, LogOut, Menu, Plus, ShieldCheck } from 'lucide-react';
+import { ChevronRight, LayoutDashboard, LogOut, Menu, Plus, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
 import { BackButton, useCanGoBack } from '@/components/back-button';
 import { useAuth, useSession } from '@/components/auth-provider';
@@ -12,15 +12,26 @@ import { NotificationBell } from '@/components/notification-bell';
 import { Sheet } from '@/components/ui/sheet';
 import { ThemeSegmentedControl, ThemeToggle } from '@/components/theme-toggle';
 
-type NavLink = { href: string; label: string; match?: string[] };
+type NavLink = {
+  href: string;
+  label: string;
+  match?: string[];
+  icon?: LucideIcon;
+  /** Hides the link in the top bar on screens too narrow for it in every language. */
+  hide?: string;
+};
+
+const ASK_AI: NavLink = { href: '/find', label: 'Ask AI', icon: Sparkles };
 
 const GUEST_LINKS: NavLink[] = [
+  ASK_AI,
   { href: '/search', label: 'Find a provider' },
-  { href: '/#how-it-works', label: 'How it works' },
-  { href: '/become-a-provider', label: 'Offer your services' },
+  { href: '/#how-it-works', label: 'How it works', hide: 'max-xl:hidden' },
+  { href: '/become-a-provider', label: 'Offer your services', hide: 'max-lg:hidden' },
 ];
 
 const MEMBER_LINKS: NavLink[] = [
+  { ...ASK_AI, hide: 'max-lg:hidden' },
   { href: '/search', label: 'Find a provider' },
   { href: '/requests', label: 'My jobs', match: ['/bookings', '/disputes'] },
   { href: '/messages', label: 'Messages' },
@@ -28,6 +39,7 @@ const MEMBER_LINKS: NavLink[] = [
 
 /** Only what the phone tab bar does not already offer. */
 const MENU_EXTRA: NavLink[] = [
+  ASK_AI,
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/become-a-provider', label: 'Offer your services' },
   { href: '/settings/languages', label: 'Language' },
@@ -64,18 +76,19 @@ export function SiteHeader() {
           )}
           <BrandMark />
 
-          <nav aria-label={tr('Main')} className="ml-6 hidden items-center md:flex">
+          <nav aria-label={tr('Main')} className="ml-2 hidden items-center md:flex lg:ml-6">
             {(user ? MEMBER_LINKS : GUEST_LINKS).map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={isCurrent(link) ? 'page' : undefined}
-                className={`${link.href.includes('#') ? 'max-lg:hidden' : ''} flex h-16 items-center whitespace-nowrap border-b-2 px-3 text-md font-medium transition-colors ${
+                className={`${link.hide ?? ''} flex h-16 items-center whitespace-nowrap border-b-2 px-2 lg:px-3 text-md font-medium transition-colors ${
                   isCurrent(link)
                     ? 'border-brand-700 text-ink-950'
                     : 'border-transparent text-ink-600 hover:text-ink-950'
                 }`}
               >
+                {link.icon && <link.icon className="mr-1.5 h-4 w-4 text-brand-700 max-lg:hidden" aria-hidden="true" />}
                 {tr(link.label)}
               </Link>
             ))}
@@ -90,7 +103,7 @@ export function SiteHeader() {
                     <span className="max-sm:sr-only">{tr(home.label)}</span>
                   </Link>
                 ) : (
-                  <Link href="/requests/new" className="btn-primary btn-sm hidden lg:inline-flex">
+                  <Link href="/requests/new" className="btn-primary btn-sm hidden xl:inline-flex">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     {tr('Ask for help')}
                   </Link>
@@ -143,7 +156,10 @@ export function SiteHeader() {
                 onClick={close}
                 className="flex min-h-12 items-center justify-between rounded-lg px-2 text-base font-medium text-ink-900 active:bg-ink-100"
               >
-                {tr(link.label)}
+                <span className="flex items-center gap-2">
+                  {link.icon && <link.icon className="h-5 w-5 text-brand-700" aria-hidden="true" />}
+                  {tr(link.label)}
+                </span>
                 <ChevronRight className="h-4 w-4 text-ink-400" aria-hidden="true" />
               </Link>
             ))}

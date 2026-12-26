@@ -1300,4 +1300,12 @@ export const CORE_COPY: Record<string, string> = {
   "See the full offer": "Ver la oferta completa",
   "Included": "Incluido",
   "Not included": "No incluido",
+  "Ask AI": "Pregunta a la IA",
+  "Find for me": "Buscar por mí",
+  "How do you want to look?": "¿Cómo quieres buscar?",
+  "Tell the AI what you need. It finds the right people for you.": "Dile a la IA lo que necesitas. Encuentra a las personas adecuadas.",
+  "You choose who to contact. The AI never books by itself. An outside AI service reads your words, so do not write passwords or ID numbers.": "Tú eliges a quién contactar. La IA nunca reserva sola. Un servicio de IA externo lee tu texto: no escribas contraseñas ni números de identidad.",
+  "I need a photographer for my wedding in Kigali": "Necesito un fotógrafo para mi boda en Kigali",
+  "I need someone to edit my video": "Necesito a alguien que edite mi vídeo",
+  "I need someone to build an app for my business": "Necesito a alguien que cree una aplicación para mi negocio",
 };

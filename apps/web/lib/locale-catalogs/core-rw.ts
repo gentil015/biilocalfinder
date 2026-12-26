@@ -1308,4 +1308,12 @@ export const CORE_COPY: Record<string, string> = {
   "Write a price that is lower than this one.": "Andika igiciro kiri munsi y’iki.",
   "See the full offer": "Reba ibisobanuro byose",
   "Included": "Birimo",
+  "Ask AI": "Baza AI",
+  "Find for me": "Nshakira",
+  "How do you want to look?": "Urashaka gushakisha ute?",
+  "Tell the AI what you need. It finds the right people for you.": "Bwira AI icyo ukeneye. Igushakira ababikora.",
+  "You choose who to contact. The AI never books by itself. An outside AI service reads your words, so do not write passwords or ID numbers.": "Ni wowe uhitamo uwo muvugana. AI ntishobora kukwemereza umurimo. Ibyo wandika bisomwa na serivisi ya AI yo hanze, ntukandike ijambo ry’ibanga cyangwa nimero y’indangamuntu.",
+  "I need a photographer for my wedding in Kigali": "Nkeneye ufotora mu bukwe bwanjye i Kigali",
+  "I need someone to edit my video": "Nkeneye untunganyiriza videwo yanjye",
+  "I need someone to build an app for my business": "Nkeneye unkorera porogaramu y’ubucuruzi bwanjye",
 };

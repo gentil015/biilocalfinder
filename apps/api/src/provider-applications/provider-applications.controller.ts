@@ -51,8 +51,8 @@ export class AdminProviderApplicationsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.service.findOne(id);
+  findOne(@CurrentUser() admin: { id: string }, @Param('id') id: string) {
+    return this.service.findForReview(id, admin.id);
   }
 
   @Post(':id/approve')

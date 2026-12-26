@@ -13,6 +13,7 @@ const TYPE_LABEL: Record<string, string> = {
   IDENTITY: 'Identity',
   BUSINESS: 'Business',
   SERVICE: 'Service',
+  LICENCE: 'Permit',
 };
 
 function statusLabel(status: string) {

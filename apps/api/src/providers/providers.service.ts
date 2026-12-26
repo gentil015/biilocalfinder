@@ -451,6 +451,8 @@ export class ProvidersService {
     const review = provider.onboardingStep === 'COMPLETED' ? null : await this.review.latest(provider.id);
 
     return {
+      // Licensed work this profile offers, and what we have for each.
+      licences: await this.review.licences(provider, await this.review.offeredCategories(provider.id, undefined, true)),
       // WAITING hides the profile until an admin decides. REJECTED carries the
       // reason, and finishing setup again asks for a new decision.
       review:
@@ -624,6 +626,9 @@ export class ProvidersService {
     }
 
     const categories = await this.review.offeredCategories(provider.id);
+    if ((await this.review.missingLicences(provider, categories)).length) {
+      throw new BadRequestException('Add your permit for electrical work, then finish setup.');
+    }
     if (await this.review.isNeeded(provider, provider.providerType, categories)) {
       return this.applyOnboardingChange(provider, { onboardingStep: 'VERIFICATION' }, (tx, updated) =>
         this.review.request(updated, categories, tx),

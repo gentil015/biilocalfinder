@@ -41,6 +41,8 @@ describe('ProvidersService — onboarding', () => {
     };
     review = {
       isNeeded: jest.fn().mockResolvedValue(false),
+      licences: jest.fn().mockResolvedValue([]),
+      missingLicences: jest.fn().mockResolvedValue([]),
       offeredCategories: jest.fn().mockResolvedValue([]),
       request: jest.fn(),
       withdraw: jest.fn(),
@@ -288,6 +290,16 @@ describe('ProvidersService — onboarding', () => {
 
       expect(prisma.provider.update.mock.calls[0][0].data).toEqual({ onboardingStep: 'VERIFICATION' });
       expect(review.request).toHaveBeenCalled();
+    });
+
+    it('does not finish without a permit where the work needs one', async () => {
+      prisma.provider.findUnique.mockResolvedValue(
+        baseProvider({ providerType: 'INDIVIDUAL', onboardingStep: 'SERVICES_SETUP', locationId: 'loc-1' }),
+      );
+      prisma.serviceOffering.count.mockResolvedValue(1);
+      review.missingLicences.mockResolvedValue([{ category: 'home-services-electrical' }]);
+      await expect(service.completeOnboarding('user-1')).rejects.toThrow(/permit/);
+      expect(review.request).not.toHaveBeenCalled();
     });
 
     it('asks a business for its registration number', async () => {

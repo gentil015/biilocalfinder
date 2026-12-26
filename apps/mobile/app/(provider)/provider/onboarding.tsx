@@ -115,10 +115,15 @@ export default function ProviderOnboardingScreen() {
   const showLegal = providerType === 'BUSINESS' || providerType === 'AGENCY';
   const showRepresentative = providerType === 'TEAM' || providerType === 'BUSINESS' || providerType === 'AGENCY';
   const showTeamSize = providerType === 'TEAM' || providerType === 'BUSINESS' || providerType === 'AGENCY';
+  const licence = data?.licences?.[0];
+  const permitMissing = !!licence && !licence.allowed && licence.status !== 'WAITING';
   const checklist = [
     { label: t('provider.check.providerType'), done: Boolean(data?.providerType) },
     { label: t('provider.check.businessDetails'), done: Boolean(data?.businessName && (data?.providerType === 'INDIVIDUAL' || data?.representativeName)) },
     { label: t('provider.check.serviceOffering'), done: hasOffering, onPress: () => router.push('/provider/services') },
+    ...(licence
+      ? [{ label: t('core.permitTitle'), done: licence.allowed || licence.status === 'WAITING', onPress: () => router.push('/provider/permit') }]
+      : []),
     { label: t('provider.check.location'), done: Boolean(data?.location), onPress: () => router.push('/location') },
     { label: t('provider.check.verification'), done: verificationStatus === 'VERIFIED', onPress: () => router.push('/verification') },
   ];
@@ -315,6 +320,8 @@ export default function ProviderOnboardingScreen() {
           const company = data?.providerType === 'BUSINESS' || data?.providerType === 'AGENCY';
           if (company && !data?.registrationNumber?.trim()) {
             setNotice({ message: t('core.enterRegistration'), tone: 'warning' });
+          } else if (permitMissing) {
+            router.push('/provider/permit');
           } else complete.mutate();
         }}
         loading={complete.isPending}

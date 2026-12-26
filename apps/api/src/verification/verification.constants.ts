@@ -19,6 +19,7 @@ export const ACCEPTED_DOCUMENTS: Record<VerificationType, VerificationDocumentTy
   IDENTITY: ['NATIONAL_ID', 'PASSPORT', 'DRIVING_LICENSE'],
   BUSINESS: ['BUSINESS_REGISTRATION', 'TAX_CERTIFICATE'],
   SERVICE: ['PROFESSIONAL_LICENSE', 'CERTIFICATE', 'OTHER'],
+  LICENCE: ['PROFESSIONAL_LICENSE'],
 };
 
 // …and the ones of which a submission must include at least one.
@@ -26,6 +27,7 @@ export const REQUIRED_ANY_OF: Record<VerificationType, VerificationDocumentType[
   IDENTITY: ['NATIONAL_ID', 'PASSPORT', 'DRIVING_LICENSE'],
   BUSINESS: ['BUSINESS_REGISTRATION'],
   SERVICE: ['PROFESSIONAL_LICENSE', 'CERTIFICATE'],
+  LICENCE: ['PROFESSIONAL_LICENSE'],
 };
 
 // Only these two types decide the provider-level badge. SERVICE records

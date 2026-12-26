@@ -125,9 +125,10 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
     setError(message);
     if (message) return;
     setSaving(true);
+    let needsPermit = false;
     try {
       if (needsService && !created.current) {
-        await offeringsApi.create({
+        const saved = await offeringsApi.create({
           serviceId,
           priceType,
           basePrice: needsAmount(priceType) ? Number(amount) : null,
@@ -137,6 +138,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
           attributeValues: answers,
         });
         created.current = true;
+        needsPermit = saved.needsPermit;
       }
       if (setup && place) {
         await providersApi.setLocation({
@@ -145,9 +147,14 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
           city: place.city,
           label: place.label,
         });
+        const { licences } = await providerOnboardingApi.getState();
+        if (licences.some((licence) => !licence.allowed && licence.canSend && licence.status !== 'WAITING')) {
+          router.push('/provider/onboarding/permit');
+          return;
+        }
         await providerOnboardingApi.complete();
       }
-      router.push(setup ? '/provider/dashboard' : '/provider/offerings');
+      router.push(setup ? '/provider/dashboard' : needsPermit ? '/provider/permit' : '/provider/offerings');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : tr('Could not save. Try again.'));
       setSaving(false);

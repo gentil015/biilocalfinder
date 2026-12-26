@@ -9,6 +9,7 @@ describe('ProviderApplicationsService', () => {
   let auditLog: any;
   let providerFraudDetection: any;
   let subscriptions: any;
+  let review: any;
   let tx: any;
 
   const userId = 'client-user-1';
@@ -30,6 +31,7 @@ describe('ProviderApplicationsService', () => {
       workspaceMembership: { create: jest.fn() },
       user: { updateMany: jest.fn() },
       providerApplication: { updateMany: jest.fn(), update: jest.fn() },
+      verificationRecord: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn(), update: jest.fn() },
     };
 
     prisma = {
@@ -47,8 +49,9 @@ describe('ProviderApplicationsService', () => {
     notifications = { notify: jest.fn() };
     auditLog = { log: jest.fn() };
     providerFraudDetection = { screenUser: jest.fn().mockResolvedValue({}) };
+    review = { missingLicences: jest.fn().mockResolvedValue([]), licences: jest.fn().mockResolvedValue([{ category: 'home-services-electrical', allowed: true }]) };
     subscriptions = { canPublishService: jest.fn().mockResolvedValue({}) };
-    service = new ProviderApplicationsService(prisma, notifications, auditLog, providerFraudDetection, subscriptions);
+    service = new ProviderApplicationsService(prisma, notifications, auditLog, providerFraudDetection, subscriptions, review, {} as any);
 
     prisma.user.findUnique.mockResolvedValue({ id: userId, role: 'CLIENT', status: 'ACTIVE' });
     prisma.providerApplication.findFirst.mockResolvedValue(null);
@@ -273,7 +276,7 @@ describe('ProviderApplicationsService', () => {
     it.each([
       ['a painter', { providerType: 'INDIVIDUAL' as const, categories: ['home-services-painting'] }, false],
       ['a team of decorators', { providerType: 'TEAM' as const, categories: ['events-decoration'] }, false],
-      ['an electrician', { providerType: 'INDIVIDUAL' as const, categories: ['home-services-electrical'] }, true],
+      ['an electrician, who adds a permit in setup', { providerType: 'INDIVIDUAL' as const, categories: ['home-services-electrical'] }, false],
       ['a business', { providerType: 'BUSINESS' as const, categories: [] }, true],
       ['an agency', { providerType: 'AGENCY' as const, categories: [] }, true],
     ])('%s', async (_who, dto, waits) => {
@@ -299,8 +302,16 @@ describe('ProviderApplicationsService', () => {
       tx.provider.findUniqueOrThrow.mockResolvedValue({ id: 'prov-1', workspaceId: 'ws-1' });
     });
 
+    const permit = { id: 'lic-1', categorySlug: 'home-services-electrical' };
+    const checked = { licences: [{ id: 'lic-1', expiresOn: '2030-05-01' }] };
+
     it('goes public on approval, without a second profile', async () => {
-      await service.approve('app-1', 'admin-1', {});
+      tx.verificationRecord.findMany.mockResolvedValue([permit]);
+      await service.approve('app-1', 'admin-1', checked);
+      expect(tx.verificationRecord.update.mock.calls[0][0].data).toMatchObject({
+        status: 'VERIFIED',
+        expiresAt: new Date('2030-05-01T21:59:59.000Z'),
+      });
       expect(tx.provider.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'prov-1', onboardingStep: 'VERIFICATION' },
@@ -308,6 +319,18 @@ describe('ProviderApplicationsService', () => {
         }),
       );
       expect(tx.provider.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses to approve a permit the admin has not seen', async () => {
+      tx.verificationRecord.findMany.mockResolvedValue([{ ...permit, id: 'lic-2' }]);
+      await expect(service.approve('app-1', 'admin-1', checked)).rejects.toThrow(/permit changed/);
+      await expect(service.approve('app-1', 'admin-1', {})).rejects.toThrow(/permit changed/);
+    });
+
+    it('refuses to approve electrical work without a permit', async () => {
+      review.missingLicences.mockResolvedValue([{ category: 'home-services-electrical' }]);
+      await expect(service.approve('app-1', 'admin-1', {})).rejects.toThrow(/no permit/);
+      expect(tx.provider.updateMany).not.toHaveBeenCalled();
     });
 
     it('goes back to setup on rejection', async () => {
@@ -319,10 +342,12 @@ describe('ProviderApplicationsService', () => {
     });
 
     it('switches on waiting services only as far as the plan allows', async () => {
-      prisma.serviceOffering.findMany.mockResolvedValue([{ id: 'o-1' }, { id: 'o-2' }]);
+      prisma.serviceOffering.findMany.mockResolvedValue(
+        ['o-1', 'o-2'].map((id) => ({ id, service: { category: { slug: 'home-services-electrical' } } })),
+      );
       subscriptions.canPublishService.mockResolvedValueOnce({}).mockRejectedValueOnce(new BadRequestException('full'));
       await service.approve('app-1', 'admin-1', {});
-      expect(prisma.serviceOffering.update).toHaveBeenCalledTimes(1);
+      expect(prisma.serviceOffering.update.mock.calls.map(([call]: any) => call.data.isActive)).toEqual([true, false]);
     });
   });
 

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2, X } from '@/src/components/icons';
 import { Image } from 'expo-image';
@@ -98,6 +99,7 @@ export default function ProviderServicesScreen() {
   const [selectedService, setSelectedService] = useState<ServiceWithCategory | null>(null);
   const offerings = useOfferings();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const {
     control,
     handleSubmit,
@@ -151,11 +153,12 @@ export default function ProviderServicesScreen() {
   };
   const create = useMutation({
     mutationFn: (values: Values) => providerApi.createOffering(toDto(values, attributeValues)),
-    onSuccess: async () => {
+    onSuccess: async (saved) => {
       await invalidate();
       reset(emptyValues);
       setAttributeValues({});
       setShowForm(false);
+      if (saved.needsPermit) return router.push('/provider/permit');
       const message = t('provider.services.createdSuccess');
       setNotice({ message, tone: 'success' });
       showToast(message, 'success');
@@ -445,7 +448,7 @@ export default function ProviderServicesScreen() {
                           {offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback')}
                         </Text>
                         <Badge
-                          label={t(offering.awaitingApproval ? 'core.waitingApproval' : offering.isActive ? 'provider.services.active' : 'provider.services.paused')}
+                          label={t(offering.needsPermit ? 'core.permitMissing' : offering.awaitingApproval ? 'core.waitingApproval' : offering.isActive ? 'provider.services.active' : 'provider.services.paused')}
                           tone={offering.awaitingApproval ? 'warning' : offering.isActive ? 'success' : 'neutral'}
                         />
                       </View>
@@ -480,7 +483,7 @@ export default function ProviderServicesScreen() {
                     <View style={{ flex: 1, gap: 1 }}>
                       <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.services.visible')}</Text>
                       <Text style={[typography.small, { color: offering.isActive ? colors.success : colors.textMuted }]}>
-                        {t(offering.awaitingApproval ? 'core.waitingApproval' : offering.isActive ? 'provider.services.active' : 'provider.services.paused')}
+                        {t(offering.needsPermit ? 'core.permitMissing' : offering.awaitingApproval ? 'core.waitingApproval' : offering.isActive ? 'provider.services.active' : 'provider.services.paused')}
                       </Text>
                     </View>
                     <Switch
@@ -494,6 +497,9 @@ export default function ProviderServicesScreen() {
                       thumbColor={colors.white}
                     />
                   </View>
+                  {offering.needsPermit ? (
+                    <Button label={t('core.permitSend')} size="sm" onPress={() => router.push('/provider/permit')} fullWidth />
+                  ) : null}
                   <View style={styles.offeringActions}>
                     <Button
                       label={t('provider.services.edit')}

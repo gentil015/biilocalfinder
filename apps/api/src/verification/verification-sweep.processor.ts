@@ -1,5 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { VERIFICATION_QUEUE } from './verification.constants';
+import { LicencesService } from './licences.service';
 import { VerificationService } from './verification.service';
 
 // Runs once a day (scheduled in VerificationModule): flips lapsed approvals
@@ -8,11 +9,15 @@ import { VerificationService } from './verification.service';
 // "expires soon" reminders.
 @Processor(VERIFICATION_QUEUE)
 export class VerificationSweepProcessor extends WorkerHost {
-  constructor(private verification: VerificationService) {
+  constructor(
+    private verification: VerificationService,
+    private licences: LicencesService,
+  ) {
     super();
   }
 
   async process() {
-    return this.verification.sweepExpired();
+    const permits = await this.licences.sweep();
+    return { ...(await this.verification.sweepExpired()), permits };
   }
 }

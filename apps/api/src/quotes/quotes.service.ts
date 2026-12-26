@@ -11,7 +11,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ALLOWED_DOCUMENT_MIME_TYPES, MAX_UPLOAD_BYTES, STORAGE_SERVICE, StorageService } from '../files/storage.interface';
-import { REVIEWED_CATEGORIES } from '../providers/provider-review.service';
+import { LICENSED_CATEGORIES } from '../providers/provider-review.service';
 import { sniffMime } from '../verification/file-sniffer';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
@@ -615,7 +615,7 @@ export class QuotesService {
       where: { id: providerId },
       select: {
         services: {
-          where: { OR: [{ isActive: true }, { service: { category: { slug: { notIn: REVIEWED_CATEGORIES } } } }] },
+          where: { OR: [{ isActive: true }, { service: { category: { slug: { notIn: LICENSED_CATEGORIES } } } }] },
           select: { serviceId: true },
         },
       },

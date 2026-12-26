@@ -234,7 +234,20 @@ export interface ProviderDetail extends ProviderSearchItem {
 export type ProviderOnboardingStep = 'TYPE_SELECTION' | 'PROFILE_DETAILS' | 'SERVICES_SETUP' | 'VERIFICATION' | 'COMPLETED';
 export type SubscriptionStatus = 'INACTIVE' | 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELLED';
 
+/** The permit for one type of work that needs one, e.g. electrical. */
+export interface ProviderLicence {
+  category: string;
+  status: 'MISSING' | 'WAITING' | 'VALID' | 'EXPIRED' | 'REJECTED' | 'SUSPENDED';
+  /** Clients may see this work now. */
+  allowed: boolean;
+  canSend: boolean;
+  note: string | null;
+  expiresAt: string | null;
+  dueAt: string | null;
+}
+
 export interface ProviderOnboarding {
+  licences?: ProviderLicence[];
   review?: { status: 'WAITING' | 'REJECTED'; note: string | null; sentAt: string | null } | null;
   providerType?: ProviderType | null;
   onboardingStep?: ProviderOnboardingStep | null;
@@ -525,6 +538,8 @@ export interface OfferingItem {
   id: string;
   /** Saved but hidden: we check this kind of work first. */
   awaitingApproval?: boolean;
+  /** Hidden until a permit is sent. */
+  needsPermit?: boolean;
   providerId?: string;
   provider?: OfferingProviderSummary | null;
   serviceId: string;

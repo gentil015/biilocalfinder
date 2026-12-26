@@ -25,6 +25,7 @@ export default function AdminProviderApplicationReviewPage() {
   const [loading, setLoading] = useState(true);
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
+  const [permitEnds, setPermitEnds] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +41,8 @@ export default function AdminProviderApplicationReviewPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  const waitingPermits: any[] = (application?.licences ?? []).filter((permit: any) => permit.status === 'PENDING');
+
   async function decide(action: 'approve' | 'reject') {
     if (action === 'reject' && reason.trim().length < 3) {
       setError('Give the applicant a reason — they are shown this.');
@@ -49,7 +52,11 @@ export default function AdminProviderApplicationReviewPage() {
     setError(null);
     try {
       if (action === 'approve') {
-        await adminProviderApplicationsApi.approve(id, note.trim() || undefined);
+        await adminProviderApplicationsApi.approve(
+          id,
+          note.trim() || undefined,
+          waitingPermits.map((permit) => ({ id: permit.id, expiresOn: permitEnds[permit.id] ?? permit.expiresAt.slice(0, 10) })),
+        );
       } else {
         await adminProviderApplicationsApi.reject(id, reason.trim());
       }
@@ -159,12 +166,53 @@ export default function AdminProviderApplicationReviewPage() {
             </Panel>
           )}
 
+          {application.licences?.map((permit: any) => (
+            <Panel key={permit.id} title="Permit for electrical work">
+              <dl>
+                <Row label="Status" value={<StatusBadge status={permit.status} />} />
+                <Row label="Name on the permit" value={permit.legalName} />
+                <Row label="Permit number" value={permit.referenceNumber} />
+                <Row
+                  label="File"
+                  value={permit.documents.map((file: any, index: number) => (
+                    <a key={file.id} href={file.url} target="_blank" rel="noreferrer noopener" className="ml-3 underline">
+                      Open page {index + 1}
+                    </a>
+                  ))}
+                />
+                <Row
+                  label="Last valid day"
+                  value={
+                    permit.status === 'PENDING' ? (
+                      <input
+                        type="date"
+                        aria-label="Last valid day"
+                        value={permitEnds[permit.id] ?? permit.expiresAt.slice(0, 10)}
+                        onChange={(event) => setPermitEnds((prev) => ({ ...prev, [permit.id]: event.target.value }))}
+                      />
+                    ) : (
+                      new Date(permit.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+                    )
+                  }
+                />
+              </dl>
+              {permit.status === 'PENDING' && (
+                <p className="hint mt-3">Links to files stop working after 5 minutes. Reload the page to get new ones.</p>
+              )}
+              {permit.status === 'VERIFIED' && (
+                <Link href={`/admin/verifications/${permit.id}`} className="text-link mt-3">Suspend this permit</Link>
+              )}
+            </Panel>
+          ))}
+
           {!decided && (
             <Panel title="Decision">
               <div className="space-y-4">
-                {application.categories?.includes('home-services-electrical') && (
-                  <p className="alert alert-info">Electrical work: ask for the RURA permit and check it before you approve.</p>
-                )}
+                {waitingPermits.map((permit) => (
+                  <p key={permit.id} className="alert alert-info">
+                    Check the electrical permit first: is it real, does the name match, and is the end date right?
+                  </p>
+                ))}
                 <div className="field">
                   <label htmlFor="note" className="label">
                     Note for the approval <span className="font-normal text-ink-500">(optional)</span>

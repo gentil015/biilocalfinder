@@ -355,4 +355,14 @@ lead to the same setup, and a profile is public only at `COMPLETED`.
 - An approval covers one profile, its type and the work it listed. A live
   painter who adds electrical work stays public; only the new service waits.
 - A rejection returns the profile to `SERVICES_SETUP` with the reason.
-- Electricians who were live before this rule stay live.
+- Electrical work needs a permit (RURA gives it in Rwanda). It is a
+  `VerificationRecord` of type `LICENCE` with a `categorySlug`, sent through
+  `POST /provider/licences` and decided together with the application. The admin
+  confirms the end date.
+- When a permit ends or is suspended, only the electrical services are hidden
+  (`heldForLicence`); a service the owner switched off stays off. A new permit
+  can be sent 30 days before the old one ends.
+- Electricians who were live before this rule have 30 days
+  (`Provider.licenceGraceUntil`) to send a permit.
+- The sweep in `licences.service.ts` runs when the API starts, daily from the
+  queue, and from `POST /admin/verifications/sweep`.

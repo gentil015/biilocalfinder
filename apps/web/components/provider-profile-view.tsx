@@ -14,9 +14,8 @@ import { OfferingPriceLabel } from '@/components/pricing';
 import { ProviderContactDetails } from '@/components/provider-contact';
 import { ProviderLocationMap } from '@/components/provider-location-map';
 import { ReportButton } from '@/components/report-button';
-import { TradePicture } from '@/components/trade-picture';
+import { ProviderPhoto } from '@/components/provider-photo';
 import { ServesYourAreaCheck } from '@/components/serves-your-area-check';
-import { Avatar } from '@/components/ui/avatar';
 import { VerificationLabel } from '@/components/verification-badge';
 import { formatAddress, formatBusinessName, formatDisplayName } from '@/lib/format';
 
@@ -60,10 +59,8 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
   return (
     <main className="page-shell pb-28 pt-4 md:pb-16 md:pt-6">
       <header className="flex flex-col overflow-hidden rounded-3xl bg-ink-100 sm:flex-row-reverse sm:items-center">
-        <TradePicture words={[...services.map((s) => s.title || s.service?.name), provider.description]} className="h-44 shrink-0 sm:h-64 sm:w-72 lg:w-96" />
-        <div className="flex min-w-0 flex-1 items-start gap-4 p-5 sm:items-center sm:gap-6 sm:p-8">
-        <Avatar src={avatarUrl} name={name} className="h-16 w-16 text-xl ring-4 ring-surface sm:h-24 sm:w-24 sm:text-3xl" />
-        <div className="min-w-0 flex-1">
+        <ProviderPhoto src={avatarUrl} name={name} words={[...services.map((s) => s.title || s.service?.name), provider.description]} className="h-64 shrink-0 sm:h-72 sm:w-72 lg:w-96" />
+        <div className="min-w-0 flex-1 p-5 sm:p-8">
           <h1 className="page-title">{name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <a href="#reviews" className="tabular -my-2.5 inline-flex min-h-11 items-center gap-1 font-semibold text-ink-950">
@@ -85,7 +82,6 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
           <div className="mt-1.5 lg:hidden">
             <AvailabilityBadge availability={availability} />
           </div>
-        </div>
         </div>
       </header>
 

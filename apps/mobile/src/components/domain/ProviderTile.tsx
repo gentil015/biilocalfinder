@@ -1,8 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { ArrowRight, BadgeCheck, Star } from '@/src/components/icons';
-import { TradePicture } from '@/src/components/domain/TradeTile';
+import { ProviderPhoto } from '@/src/components/domain/ProviderPhoto';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
-import { Avatar } from '@/src/components/ui/Badges';
 import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { useI18n } from '@/src/i18n';
@@ -30,7 +29,7 @@ export function ProviderTile({ provider, width, onPress }: { provider: ProviderD
       style={[styles.tile, { width }]}
     >
       <View style={[styles.picture, { height: width, backgroundColor: colors.surface }]}>
-        <TradePicture of={[...(provider.serviceNames ?? []), provider.description, name]} size={width} />
+        <ProviderPhoto uri={provider.logoUrl ?? provider.avatarUrl} name={name} of={[...(provider.serviceNames ?? []), provider.description, name]} size={width} />
         <View style={[styles.rating, { backgroundColor: colors.surfaceElevated }]}>
           {rating ? <Star size={13} color={colors.gold} fill={colors.gold} /> : null}
           <Text style={[typography.caption, { color: colors.text, fontWeight: '700' }]}>{rating ?? t('core.new')}</Text>
@@ -40,9 +39,6 @@ export function ProviderTile({ provider, width, onPress }: { provider: ProviderD
             <BadgeCheck size={17} color={colors.success} />
           </View>
         ) : null}
-        <View style={[styles.face, { backgroundColor: colors.surfaceElevated }]}>
-          <Avatar uri={provider.logoUrl ?? provider.avatarUrl} name={name} size={38} />
-        </View>
       </View>
       <View style={styles.words}>
         <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{name}</Text>
@@ -73,7 +69,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   verified: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  face: { position: 'absolute', left: 10, bottom: 10, padding: 3, borderRadius: radius.pill },
   words: { gap: 1, paddingHorizontal: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   price: { flex: 1, minWidth: 0 },

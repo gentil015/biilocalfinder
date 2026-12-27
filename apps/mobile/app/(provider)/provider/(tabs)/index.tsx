@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { AlertsCard } from '@/src/components/domain/AlertsCard';
 import type { ReactNode } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import {
@@ -25,7 +26,7 @@ import { IconButton } from '@/src/components/ui/IconButton';
 import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { Text } from '@/src/components/ui/Typography';
-import { useBookings, useConversations, useIncomingRequests, useLicences, useOfferings, useProviderProfile } from '@/src/hooks/queries';
+import { useBookings, useConversations, useIncomingRequests, useLicences, useOfferings, useProviderProfile, useNotifications } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -59,6 +60,7 @@ export default function ProviderHomeScreen() {
   const offerings = useOfferings();
   const licences = useLicences();
   const profile = useProviderProfile();
+  const notifications = useNotifications();
   const lists = [requests, conversations, bookings];
 
   const day = (value?: string | null) => (value ? date(value, { day: 'numeric', month: 'short' }) : null);
@@ -126,7 +128,7 @@ export default function ProviderHomeScreen() {
         title={user?.firstName ? `${t('core.hello')}, ${user.firstName}` : t('core.hello')}
         subtitle={waiting > 0 ? t('core.waiting') : undefined}
         eyebrow={profile.data?.businessName ? formatBusinessName(profile.data.businessName) : undefined}
-        action={<IconButton icon={<Bell size={20} />} label={t('core.notifications')} onPress={() => router.push('/notifications')} />}
+        action={<IconButton icon={<Bell size={20} />} label={t('core.notifications')} badgeCount={notifications.data?.unreadCount} onPress={() => router.push('/notifications')} />}
       >
         <HeroStats>
           <HeroStat value={newRequests.length} label={t('core.newRequests')} />
@@ -136,6 +138,7 @@ export default function ProviderHomeScreen() {
       </PageHero>
 
       <View style={styles.body}>
+      <AlertsCard provider />
       {failed ? <Notice message={t('core.loadError')} tone="error" /> : null}
       {loading ? <ListSkeleton rows={3} /> : null}
       {!loading && !failed && waiting === 0 ? (

@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { MobileTabBar } from '@/components/mobile-tab-bar';
 import { NavigationHistoryTracker } from '@/components/back-button';
+import { NotificationArrival } from '@/components/notification-arrival';
 import { useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProviderShell } from '@/components/provider-shell';
@@ -70,6 +71,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
         {tr('Skip to main content')}
       </a>
       <NavigationHistoryTracker />
+      <NotificationArrival />
       {!bare && <SiteHeader />}
       <div id="main-content" tabIndex={-1} className="focus:outline-none">
         {content}

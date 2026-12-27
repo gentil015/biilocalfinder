@@ -53,6 +53,7 @@ describe('NotificationsProcessor.dispatchEmail', () => {
       prisma,
       registry,
       notifications,
+      { fill: jest.fn(async (_type: string, _user: string, data: any) => data ?? {}) } as any,
       { send: jest.fn(), isConfigured: jest.fn().mockReturnValue(false) } as any,
       emailSender,
       smsSender,
@@ -113,5 +114,114 @@ describe('NotificationsProcessor.dispatchEmail', () => {
       notificationLink('BOOKING_UPDATED', { bookingId: 'bk_1' }),
     );
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe('NotificationsProcessor delivery', () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.useRealTimers();
+  });
+
+  function build(options: { quiet?: boolean; listed?: { readAt: Date | null }; context?: Record<string, unknown> } = {}) {
+    const prisma: any = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          role: 'CLIENT',
+          email: 'a@example.com',
+          emailVerified: true,
+          firstName: 'Aline',
+          locale: 'en',
+          quietHoursEnabled: Boolean(options.quiet),
+          quietHoursStart: '22:00',
+          quietHoursEnd: '07:00',
+          notificationTimezone: 'Africa/Kigali',
+        }),
+      },
+      notification: {
+        findUnique: jest.fn().mockResolvedValue(options.listed ?? null),
+        upsert: jest.fn().mockResolvedValue({ id: 'n1' }),
+        count: jest.fn().mockResolvedValue(3),
+      },
+      notificationDelivery: { findUnique: jest.fn().mockResolvedValue(null) },
+      pushSubscription: { findMany: jest.fn().mockResolvedValue([{ id: 's1', endpoint: 'https://push.example', p256dh: 'k', auth: 'a' }]) },
+      expoPushSubscription: { findMany: jest.fn().mockResolvedValue([{ token: 'ExponentPushToken[x]' }]) },
+    };
+    const registry: any = { emitToRoom: jest.fn(), isViewingConversation: jest.fn().mockReturnValue(false) };
+    const notifications: any = {
+      claimOutboxEvent: jest.fn().mockResolvedValue(true),
+      completeOutboxEvent: jest.fn(),
+      trackDelivery: jest.fn().mockResolvedValue(undefined),
+      postpone: jest.fn().mockResolvedValue(true),
+      getEffectivePreferenceForType: jest.fn().mockResolvedValue({ mandatory: false, inApp: true, push: true, email: false }),
+    };
+    const context: any = { fill: jest.fn(async (_t: string, _u: string, data: any) => ({ ...data, ...options.context })) };
+    const push: any = { send: jest.fn(), isConfigured: () => true };
+    const off: any = { isConfigured: () => false, send: jest.fn() };
+    const phone = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [{ status: 'ok' }] }) });
+    global.fetch = phone as any;
+    const processor = new NotificationsProcessor(prisma, registry, notifications, context, push, { send: jest.fn() } as any, off, off);
+    return { processor, registry, notifications, push, phone };
+  }
+
+  const match = {
+    userId: 'u1',
+    type: 'NEW_PROVIDER_MATCH' as const,
+    title: 'New for you',
+    body: 'Moshe Studio takes photos.',
+    data: { providerId: 'p1' },
+    eventKey: 'e1',
+  };
+  const seen = { avatarUrl: 'https://img.example/logo.jpg', imageUrl: 'https://img.example/work.jpg' };
+
+  it('sends the face, the picture and the buttons to the browser and to the phone', async () => {
+    const { processor, push, phone } = build({ context: seen });
+    await (processor as any).dispatch(match);
+
+    const message = push.send.mock.calls[0][1];
+    expect(message).toMatchObject({ icon: seen.avatarUrl, image: seen.imageUrl, unread: 3, urgent: false, tag: 'n1' });
+    expect(message.actions.map((action: any) => action.label)).toEqual(['Have a look', 'Fewer of these']);
+    expect(message.actions[0].href).toContain('/providers/p1?n=n1');
+    expect(message.actions[1].href).toMatch(/\/settings\/notifications$/);
+
+    const [sent] = JSON.parse(phone.mock.calls[0][1].body);
+    expect(sent).toMatchObject({ categoryId: 'look_fewer', channelId: 'ideas', badge: 3, richContent: { image: seen.imageUrl } });
+  });
+
+  it('never gives a phone a picture address that it cannot open', async () => {
+    const { processor, push } = build({ context: { avatarUrl: '/uploads/a.jpg', imageUrl: 'data:image/png;base64,x' } });
+    await (processor as any).dispatch(match);
+    expect(push.send.mock.calls[0][1]).toMatchObject({ icon: undefined, image: undefined });
+  });
+
+  it('lists a message at night and sends its alert in the morning', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-27T21:00:00Z')); // 23:00 in Kigali
+    const { processor, registry, notifications, push } = build({ quiet: true });
+    await (processor as any).dispatch(match);
+    expect(registry.emitToRoom).toHaveBeenCalledTimes(1);
+    expect(notifications.postpone).toHaveBeenCalledWith('e1', new Date('2026-12-28T05:00:00Z'));
+    expect(notifications.completeOutboxEvent).not.toHaveBeenCalled();
+    expect(push.send).not.toHaveBeenCalled();
+  });
+
+  it('shows it once in the list, and sends no alert for something already read', async () => {
+    const { processor, registry, notifications, push } = build({ listed: { readAt: new Date() } });
+    await (processor as any).dispatch(match);
+    expect(registry.emitToRoom).not.toHaveBeenCalled();
+    expect(push.send).not.toHaveBeenCalled();
+    expect(notifications.completeOutboxEvent).toHaveBeenCalledWith('e1', 'DONE');
+  });
+
+  it('never sends an admin message where the person turned that channel off', async () => {
+    const message = { ...match, channels: ['inApp', 'push'] };
+    const off = build({});
+    off.notifications.getEffectivePreferenceForType.mockResolvedValue({ mandatory: false, chosen: true, inApp: true, push: false });
+    await (off.processor as any).dispatch(message);
+    expect(off.push.send).not.toHaveBeenCalled();
+
+    const on = build({});
+    await (on.processor as any).dispatch(message);
+    expect(on.push.send).toHaveBeenCalled();
   });
 });

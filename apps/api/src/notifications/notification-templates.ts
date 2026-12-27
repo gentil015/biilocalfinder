@@ -23,22 +23,22 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
   },
   NEW_QUOTE: {
     en: { title: 'New price offer', body: 'A price offer of {amount} {currency} is waiting for you.' },
-    rw: { title: 'Igitaramo gishya cyigiciro', body: 'Igitaramo cyigiciro cya {amount} {currency} kiri hano.' },
+    rw: { title: 'Bakoherereje igiciro', body: 'Uhawe igiciro cya {amount} {currency}. Kirebe usubize.' },
     fr: { title: 'Nouvelle offre de prix', body: 'Une offre de {amount} {currency} vous attend.' },
   },
   QUOTE_ACCEPTED: {
     en: { title: 'Price agreed', body: 'The price of {amount} {currency} was agreed. The booking is ready to confirm.' },
-    rw: { title: 'Igiciro cyemejwe', body: 'Igiciro cya {amount} {currency} cyemejwe. Ubukode bwiteguye kwemezwa.' },
+    rw: { title: 'Igiciro cyemejwe', body: 'Igiciro cya {amount} {currency} cyemejwe. Ubu wakwemeza gahunda.' },
     fr: { title: 'Prix convenu', body: 'Le prix de {amount} {currency} a été convenu. La réservation est prête à être confirmée.' },
   },
   QUOTE_REJECTED: {
     en: { title: 'Quote declined', body: 'Your quote was declined. You can send a new one.' },
-    rw: { title: 'Igiciro ntacyemewe', body: 'Igiciro cyawe nticyemewe. Ushobora kohereza gishya.' },
+    rw: { title: 'Igiciro nticyemewe', body: 'Igiciro cyawe nticyemewe. Ushobora kohereza ikindi.' },
     fr: { title: 'Devis refusé', body: 'Votre devis a été refusé. Vous pouvez en envoyer un nouveau.' },
   },
   QUOTE_UPDATED: {
     en: { title: 'New price offer', body: 'A new price of {amount} {currency} was suggested.' },
-    rw: { title: 'Igitaramo gishya cyigiciro', body: 'Igiciro gishya cya {amount} {currency} cyasabwe.' },
+    rw: { title: 'Igiciro gishya', body: 'Hasabwe igiciro gishya cya {amount} {currency}.' },
     fr: { title: 'Nouvelle offre de prix', body: 'Un nouveau prix de {amount} {currency} a été proposé.' },
   },
   NEW_MESSAGE: {
@@ -48,27 +48,27 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
   },
   BOOKING_CREATED: {
     en: { title: 'Price agreed', body: 'You agreed to {amount} {currency}. Confirm the booking when you are ready.' },
-    rw: { title: 'Igiciro cyemejwe', body: 'Wemeje {amount} {currency}. Emeza ubukode igihe ubishaka.' },
+    rw: { title: 'Igiciro cyemejwe', body: 'Wemeje {amount} {currency}. Emeza gahunda igihe ubishakiye.' },
     fr: { title: 'Prix convenu', body: 'Vous avez accepté {amount} {currency}. Confirmez la réservation quand vous le souhaitez.' },
   },
   BOOKING_REMINDER: {
-    en: { title: 'Booking reminder', body: 'Your {serviceName} booking is coming up soon.' },
-    rw: { title: 'Kwibutsa ubukode', body: 'Ubukode bwawe bwa {serviceName} bugiye kuba vuba.' },
-    fr: { title: 'Rappel de réservation', body: 'Votre réservation {serviceName} approche.' },
+    en: { title: 'Booking reminder', body: '{serviceName}: {when}. See the details or send a message.' },
+    rw: { title: 'Wibuke gahunda yawe', body: '{serviceName}: {when}. Reba ibisobanuro cyangwa wandike ubutumwa.' },
+    fr: { title: 'Rappel de réservation', body: '{serviceName} : {when}. Voyez les détails ou envoyez un message.' },
   },
   BOOKING_PENDING_RESPONSE_REMINDER: {
     en: { title: 'Booking needs your response', body: 'A booking for {serviceName} is still waiting for your response.' },
-    rw: { title: 'Ubukode burategereje igisubizo', body: 'Ubukode bwa {serviceName} buracyategereje igisubizo cyawe.' },
+    rw: { title: 'Gahunda itegereje igisubizo', body: 'Gahunda ya {serviceName} iracyategereje igisubizo cyawe.' },
     fr: { title: 'Réservation en attente de réponse', body: 'Une réservation pour {serviceName} attend toujours votre réponse.' },
   },
   BOOKING_CANCELLED: {
     en: { title: 'Booking cancelled', body: 'A booking was cancelled.' },
-    rw: { title: 'Ubukode bwahagaritswe', body: 'Ubukode burahagaritswe.' },
+    rw: { title: 'Gahunda yahagaritswe', body: 'Gahunda imwe yahagaritswe.' },
     fr: { title: 'Réservation annulée', body: 'Une réservation a été annulée.' },
   },
   BOOKING_RESCHEDULED: {
     en: { title: 'Booking rescheduled', body: 'Your booking time has changed.' },
-    rw: { title: 'Ubukode bwimuriwe', body: 'Igihe cyubukode bwawe cyarahindutse.' },
+    rw: { title: 'Gahunda yimuwe', body: 'Igihe cya gahunda yawe cyahindutse.' },
     fr: { title: 'Réservation déplacée', body: 'L’heure de votre réservation a changé.' },
   },
   AGENCY_INVITATION: {
@@ -191,26 +191,6 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Kumenyesha umutekano', body: '{reason}' },
     fr: { title: 'Alerte de sécurité', body: '{reason}' },
   },
-  SYSTEM_ANNOUNCEMENT: {
-    en: { title: 'Announcement', body: '{message}' },
-    rw: { title: 'Itangazo', body: '{message}' },
-    fr: { title: 'Annonce', body: '{message}' },
-  },
-  MAINTENANCE_SCHEDULED: {
-    en: { title: 'Scheduled maintenance', body: 'Bii LocalFinder will be unavailable during {window}.' },
-    rw: { title: 'Kubungabunga byateguwe', body: 'Bii LocalFinder ntabizaboneka muri {window}.' },
-    fr: { title: 'Maintenance planifiée', body: 'Bii LocalFinder sera indisponible pendant {window}.' },
-  },
-  POLICY_UPDATE: {
-    en: { title: 'Policy update', body: 'We updated our {policyName}. Review the latest terms.' },
-    rw: { title: 'Ihinduka rya politiki', body: 'Twahinduye {policyName}. Subiriza amategeko mashya.' },
-    fr: { title: 'Mise à jour de politique', body: 'Nous avons mis à jour {policyName}. Consultez les conditions.' },
-  },
-  FEATURE_AVAILABLE: {
-    en: { title: 'New feature available', body: '{featureName} is now available.' },
-    rw: { title: 'Ikintu gishya kirahari', body: '{featureName} ubu irahari.' },
-    fr: { title: 'Nouvelle fonctionnalité', body: '{featureName} est maintenant disponible.' },
-  },
 };
 
 
@@ -255,8 +235,8 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
     es: { title: "Precio acordado", body: "Usted aceptó {amount} {currency}. Confirma la reserva cuando estés listo." },
   },
   BOOKING_REMINDER: {
-    sw: { title: "Kikumbusho cha kuhifadhi", body: "Nafasi yako ya {serviceName} inakuja hivi karibuni." },
-    es: { title: "Recordatorio de reserva", body: "Tu reserva de {serviceName} estará disponible pronto." },
+    sw: { title: "Kikumbusho cha nafasi", body: "{serviceName}: {when}. Tazama maelezo au tuma ujumbe." },
+    es: { title: "Recordatorio de reserva", body: "{serviceName}: {when}. Mira los detalles o envía un mensaje." },
   },
   BOOKING_PENDING_RESPONSE_REMINDER: {
     sw: { title: "Kuhifadhi kunahitaji jibu lako", body: "Nafasi ya {serviceName} bado inasubiri jibu lako." },
@@ -358,44 +338,41 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
     sw: { title: "Tahadhari ya usalama", body: "{reason}" },
     es: { title: "Alerta de seguridad", body: "{reason}" },
   },
-  SYSTEM_ANNOUNCEMENT: {
-    sw: { title: "Tangazo", body: "{message}" },
-    es: { title: "Anuncio", body: "{message}" },
-  },
-  MAINTENANCE_SCHEDULED: {
-    sw: { title: "Matengenezo yaliyopangwa", body: "Bii LocalFinder haitapatikana wakati wa {window}." },
-    es: { title: "Mantenimiento programado", body: "Bii LocalFinder no estará disponible durante {window}." },
-  },
-  POLICY_UPDATE: {
-    sw: { title: "Sasisho la sera", body: "Tulisasisha {policyName} yetu. Kagua masharti ya hivi punde." },
-    es: { title: "Actualización de política", body: "Actualizamos nuestro {policyName}. Revise los términos más recientes." },
-  },
-  FEATURE_AVAILABLE: {
-    sw: { title: "Kipengele kipya kinapatikana", body: "{featureName} sasa inapatikana." },
-    es: { title: "Nueva característica disponible", body: "{featureName} ya está disponible." },
-  },
 };
 
-function localeOf(value?: string | null): NotificationLocale {
+export function localeOf(value?: string | null): NotificationLocale {
   return value === 'rw' || value === 'fr' || value === 'sw' || value === 'es' ? value : 'en';
 }
 
-function interpolate(template: string, data: Record<string, unknown> | undefined): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+/** Undefined when a word is missing: people must never read "{clientName}". */
+function interpolate(template: string, data: Record<string, unknown> | undefined): string | undefined {
+  let whole = true;
+  const text = template.replace(/\{(\w+)\}/g, (_match, key: string) => {
     const value = data?.[key];
-    if (value === undefined || value === null || value === '') {
-      return match;
-    }
+    if (value === undefined || value === null || value === '') whole = false;
     return typeof value === 'object' ? JSON.stringify(value) : String(value);
   });
+  return whole ? text : undefined;
 }
 
+/** For a phone or computer whose name the browser does not tell. */
+const NEW_DEVICE: Record<NotificationLocale, string> = {
+  en: 'a new device',
+  rw: 'gikoresho gishya',
+  fr: 'un nouvel appareil',
+  sw: 'kifaa kipya',
+  es: 'un dispositivo nuevo',
+};
+
 export function translateNotification(input: NotificationCopyInput): { title: string; body?: string } {
+  // An admin wrote this one in full.
+  if (input.data?.broadcastId) return { title: input.title, body: input.body };
   const locale = localeOf(input.locale);
   const entry = COPY[input.type]?.[locale] ?? COPY_EXTRA[input.type]?.[locale as 'sw' | 'es'];
   if (!entry) return { title: input.title, body: input.body };
+  const data = input.data?.deviceName === 'a new device' ? { ...input.data, deviceName: NEW_DEVICE[locale] } : input.data;
   return {
-    title: interpolate(entry.title, input.data),
-    body: interpolate(entry.body, input.data),
+    title: interpolate(entry.title, data) ?? input.title,
+    body: interpolate(entry.body, data) ?? input.body,
   };
 }

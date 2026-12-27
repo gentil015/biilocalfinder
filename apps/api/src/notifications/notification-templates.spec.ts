@@ -49,3 +49,25 @@ describe('translateNotification request submission copy', () => {
     expect(copy.title).toBe('Your request has been sent!');
   });
 });
+describe('words that are missing', () => {
+  it('never shows a gap to a person', () => {
+    expect(translateNotification({ type: 'NEW_SERVICE_REQUEST', title: 'New request', body: 'Fix a tap', data: {}, locale: 'en' })).toEqual({
+      title: 'New service request',
+      body: 'Fix a tap',
+    });
+  });
+
+  it('keeps the words of an admin, whatever the topic', () => {
+    for (const type of ['SYSTEM_ANNOUNCEMENT', 'BOOKING_CREATED'] as const) {
+      expect(translateNotification({ type, title: 'Closed on 1 January', body: 'Happy new year', data: { broadcastId: 'b' }, locale: 'rw' })).toEqual({
+        title: 'Closed on 1 January',
+        body: 'Happy new year',
+      });
+    }
+  });
+});
+
+it('says "a new device" in the reader\'s own language', () => {
+  const copy = translateNotification({ type: 'NEW_LOGIN', title: 'New sign-in', body: 'x', locale: 'rw', data: { deviceName: 'a new device' } });
+  expect(copy.body).toContain('gikoresho gishya');
+});

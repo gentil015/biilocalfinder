@@ -12,6 +12,7 @@ import {
 } from '@/lib/api';
 import { disconnectSocket } from '@/lib/socket';
 import { clearOutboxes } from '@/lib/chat';
+import { forgetAlerts } from '@/lib/push';
 
 export interface SessionUser {
   id: string;
@@ -101,6 +102,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     // Revoke server-side first, but never let a failure here trap the user in
     // a signed-in state they can't leave — the local clear is unconditional.
+    // The next person on this device must not get this person's messages.
+    await forgetAlerts();
     await authApi.logout().catch(() => undefined);
     clearTokens();
     disconnectSocket();

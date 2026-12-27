@@ -211,6 +211,12 @@ enum NotificationType {
   AGENCY_INVITATION
   JOB_PASSED_ON
   JOB_PASSED_ON_UPDATE
+  // Reasons to come back: see saved-searches/engagement-sweep.processor.ts.
+  OFFER_WAITING
+  BOOK_AGAIN
+  FIRST_REQUEST_TIP
+  PROVIDER_TIP
+  PROVIDER_DEMAND
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -1948,6 +1954,7 @@ model NotificationOutbox {
   processedAt DateTime?
 
   @@index([status, availableAt])
+  @@index([userId, createdAt])
   @@map("notification_outbox")
 }
 

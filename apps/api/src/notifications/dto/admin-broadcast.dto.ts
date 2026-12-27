@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsArray, IsDateString, IsEnum, IsIn, IsInt, IsObject, IsOptional, IsString, IsUrl, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { NotificationCategory, NotificationType, UserRole } from '@prisma/client';
 import { NotificationChannel, NotificationPriority } from '../notification-categories';
 
@@ -53,6 +53,20 @@ export class AdminBroadcastDto {
   @IsOptional()
   @IsObject()
   data?: Record<string, unknown>;
+
+  /** A big picture under the message. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  @MaxLength(1000)
+  imageUrl?: string;
+
+  /** The page of our website that opens, for example /search. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  link?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -114,3 +114,7 @@ export { default as Scissors } from 'lucide-react-native/icons/scissors';
 export { default as Maximize2 } from 'lucide-react-native/icons/maximize-2';
 export { default as MoveHorizontal } from 'lucide-react-native/icons/move-horizontal';
 export { default as PartyPopper } from 'lucide-react-native/icons/party-popper';
+export { default as BellRing } from 'lucide-react-native/icons/bell-ring';
+export { default as Lightbulb } from 'lucide-react-native/icons/lightbulb';
+export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as ReceiptText } from 'lucide-react-native/icons/receipt-text';

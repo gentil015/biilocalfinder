@@ -2624,7 +2624,7 @@ export const rw: Partial<Record<TranslationKey, string>> = {
   "customer.requests.requestService": "Saba serivisi",
   "customer.requests.openBooking": "Fungura gahunda {title}",
   "customer.requests.professionalFallback": "Umunyamwuga",
-  "notifications.title": "Ubutumwa bwo kukumenyesha",
+  "notifications.title": "Imenyesha",
   "notifications.inbox": "Agasanduku",
   "notifications.settings": "Igenamiterere",
   "notifications.readAll": "Soma byose",

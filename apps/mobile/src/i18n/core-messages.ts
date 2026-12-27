@@ -368,6 +368,15 @@ export const enCore = {
   "core.permitEndsHint": "Day, month, year",
   "core.permitSent": "Permit sent",
   "core.permitMissing": "Permit needed",
+  "core.alertsClientTitle": "Hear it first",
+  "core.alertsClientBody": "Get an alert when someone sends you a price or a message.",
+  "core.alertsProviderTitle": "Answer first, get more jobs",
+  "core.alertsProviderBody": "Get an alert the moment a client asks for your price.",
+  "core.alertsOn": "Turn on alerts",
+  "core.alertsLater": "Not now",
+  "core.yesterday": "Yesterday",
+  "core.inTheApp": "In the app",
+  "core.phoneAlert": "Phone alert",
 } as const;
 
 export const rwCore = {
@@ -736,6 +745,15 @@ export const rwCore = {
   "core.permitEndsHint": "Umunsi, ukwezi, umwaka",
   "core.permitSent": "Uruhushya rwoherejwe",
   "core.permitMissing": "Hakenewe uruhushya",
+  "core.alertsClientTitle": "Banza ubimenye",
+  "core.alertsClientBody": "Menyeshwa igihe hari ukohereje igiciro cyangwa ubutumwa.",
+  "core.alertsProviderTitle": "Subiza mbere, ubone akazi kenshi",
+  "core.alertsProviderBody": "Menyeshwa ako kanya umukiriya agusabye igiciro.",
+  "core.alertsOn": "Fungura imenyesha",
+  "core.alertsLater": "Oya, nyuma",
+  "core.yesterday": "Ejo hashize",
+  "core.inTheApp": "Muri porogaramu",
+  "core.phoneAlert": "Imenyesha kuri telefoni",
 } as const;
 
 export const frCore = {
@@ -1104,6 +1122,15 @@ export const frCore = {
   "core.permitEndsHint": "Jour, mois, année",
   "core.permitSent": "Permis envoyé",
   "core.permitMissing": "Permis requis",
+  "core.alertsClientTitle": "Soyez le premier informé",
+  "core.alertsClientBody": "Recevez une alerte quand on vous envoie un prix ou un message.",
+  "core.alertsProviderTitle": "Répondez le premier, obtenez plus de travail",
+  "core.alertsProviderBody": "Recevez une alerte dès qu’un client demande votre prix.",
+  "core.alertsOn": "Activer les alertes",
+  "core.alertsLater": "Pas maintenant",
+  "core.yesterday": "Hier",
+  "core.inTheApp": "Dans l’application",
+  "core.phoneAlert": "Alerte sur le téléphone",
 } as const;
 
 export const swCore = {
@@ -1472,6 +1499,15 @@ export const swCore = {
   "core.permitEndsHint": "Siku, mwezi, mwaka",
   "core.permitSent": "Kibali kimetumwa",
   "core.permitMissing": "Kibali kinahitajika",
+  "core.alertsClientTitle": "Pata habari kwanza",
+  "core.alertsClientBody": "Pata arifa mtu anapokutumia bei au ujumbe.",
+  "core.alertsProviderTitle": "Jibu kwanza, pata kazi zaidi",
+  "core.alertsProviderBody": "Pata arifa mara tu mteja anapoomba bei yako.",
+  "core.alertsOn": "Washa arifa",
+  "core.alertsLater": "Si sasa",
+  "core.yesterday": "Jana",
+  "core.inTheApp": "Ndani ya programu",
+  "core.phoneAlert": "Arifa kwenye simu",
 } as const;
 
 export const esCore = {
@@ -1840,4 +1876,13 @@ export const esCore = {
   "core.permitEndsHint": "Día, mes, año",
   "core.permitSent": "Permiso enviado",
   "core.permitMissing": "Falta el permiso",
+  "core.alertsClientTitle": "Entérate primero",
+  "core.alertsClientBody": "Recibe una alerta cuando alguien te envíe un precio o un mensaje.",
+  "core.alertsProviderTitle": "Responde primero y consigue más trabajos",
+  "core.alertsProviderBody": "Recibe una alerta en cuanto un cliente pida tu precio.",
+  "core.alertsOn": "Activar alertas",
+  "core.alertsLater": "Ahora no",
+  "core.yesterday": "Ayer",
+  "core.inTheApp": "En la aplicación",
+  "core.phoneAlert": "Alerta en el teléfono",
 } as const;

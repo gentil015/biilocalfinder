@@ -46,7 +46,7 @@ export function Chip({
       onPress={onPress}
       style={[
         styles.chip,
-        { backgroundColor: background, borderColor: selected ? background : colors.border },
+        { backgroundColor: background, borderColor: background },
         disabled && styles.disabled,
       ]}
     >

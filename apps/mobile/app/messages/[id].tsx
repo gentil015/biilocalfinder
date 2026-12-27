@@ -298,7 +298,7 @@ function Thread({ id }: { id: string | undefined }) {
           style={[
             styles.header,
             {
-              backgroundColor: colors.surface,
+              backgroundColor: colors.background,
               borderBottomColor: colors.border,
               borderBottomWidth: borderWidth.thin,
             },

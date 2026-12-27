@@ -20,7 +20,7 @@ import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } fr
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
-import { HeroIconButton, SkyHero } from '@/src/components/layout/SkyHero';
+import { PageHero } from '@/src/components/layout/PageHero';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
@@ -343,16 +343,15 @@ export default function ProviderRequestDetailScreen() {
 
   return (
     <Screen
-      sky
       padded={false}
       contentStyle={{ gap: spacing.lg, paddingBottom: spacing.xxl, maxWidth: layout.maxContentWidth, width: '100%' }}
     >
-      <SkyHero
+      <PageHero
         back
         eyebrow={t('provider.requestDetail.eyebrow')}
         action={
-          <HeroIconButton
-            icon={<RefreshCw size={19} color={colors.white} />}
+          <IconButton
+            icon={<RefreshCw size={19} />}
             label={t('provider.requestDetail.refresh')}
             disabled={request.isFetching || quotes.isFetching}
             onPress={refresh}
@@ -697,7 +696,7 @@ export default function ProviderRequestDetailScreen() {
             />
             <View style={styles.imageViewerHeader}>
               <IconButton
-                icon={<X size={20} color={colors.white} />}
+                icon={<X size={20} />}
                 label={t('provider.requestDetail.closePhoto')}
                 variant="ghost"
                 size={hit.min}
@@ -816,7 +815,7 @@ function QuoteSummary({
 }
 
 const styles = StyleSheet.create({
-  body: { gap: spacing.xs },
+  body: { gap: spacing.md, paddingTop: spacing.lg },
   section: { marginTop: spacing.md, gap: spacing.xs },
   stepHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   stepIcon: { width: 42, height: 42, borderRadius: radiusTokens.md, alignItems: 'center', justifyContent: 'center' },

@@ -75,7 +75,7 @@ export default function PlanScreen() {
     return () => listener.remove();
   }, [checkPayment]);
 
-  const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} variant="ghost" onPress={() => router.back()} />;
+  const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} onPress={() => router.back()} />;
   const refresh = () => void Promise.all(all.map((query) => query.refetch()));
 
   if (subscription.isError || usage.isError || plans.isError) {

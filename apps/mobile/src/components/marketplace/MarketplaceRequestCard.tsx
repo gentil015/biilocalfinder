@@ -6,7 +6,6 @@ import { Text } from '@/src/components/ui/Typography';
 import { Badge } from '@/src/components/ui/Badges';
 import { useStatusLabels } from '@/src/i18n/status';
 import { useI18n } from '@/src/i18n';
-import { elevation } from '@/src/theme/elevation';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem, ServiceRequestStatus } from '@/src/types/api';
@@ -44,7 +43,6 @@ export function MarketplaceRequestCard({
       style={[
         styles.card,
         { backgroundColor: colors.surface },
-        elevation.subtle,
       ]}
     >
       <View style={styles.top}>
@@ -63,13 +61,13 @@ export function MarketplaceRequestCard({
       </View>
 
       <View style={styles.metaRow}>
-        <View style={[styles.meta, { backgroundColor: colors.surfaceAlt }]}>
+        <View style={[styles.meta, { backgroundColor: colors.background }]}>
           <CalendarDays size={14} color={colors.textMuted} />
           <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
             {date}
           </Text>
         </View>
-        <View style={[styles.meta, styles.location, { backgroundColor: colors.surfaceAlt }]}>
+        <View style={[styles.meta, styles.location, { backgroundColor: colors.background }]}>
           <MapPin size={14} color={colors.textMuted} />
           <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
             {location}

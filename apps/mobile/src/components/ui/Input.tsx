@@ -85,7 +85,7 @@ export function Input({
           multiline && styles.multiline,
           typography.body,
           {
-            backgroundColor: colors.surface,
+            backgroundColor: colors.background,
             borderColor: error ? colors.danger : focused ? colors.primary : colors.border,
             color: colors.text,
           },

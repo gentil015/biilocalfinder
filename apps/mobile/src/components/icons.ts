@@ -46,6 +46,7 @@ export { default as Images } from 'lucide-react-native/icons/images';
 export { default as Info } from 'lucide-react-native/icons/info';
 export { default as Languages } from 'lucide-react-native/icons/languages';
 export { default as LayoutDashboard } from 'lucide-react-native/icons/layout-dashboard';
+export { default as LayoutGrid } from 'lucide-react-native/icons/layout-grid';
 export { default as LayoutList } from 'lucide-react-native/icons/layout-list';
 export { default as ListChecks } from 'lucide-react-native/icons/list-checks';
 export { default as LocateFixed } from 'lucide-react-native/icons/locate-fixed';

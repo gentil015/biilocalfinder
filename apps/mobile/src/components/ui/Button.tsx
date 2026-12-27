@@ -8,11 +8,13 @@ import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'sun' | 'glass';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'white';
   loading?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
   icon?: ReactNode;
+  /** Puts the icon after the words, as for an arrow. */
+  iconAfter?: boolean;
   size?: 'sm' | 'md';
   style?: StyleProp<ViewStyle>;
 }
@@ -25,6 +27,7 @@ export function Button({
   disabled = false,
   fullWidth = false,
   icon,
+  iconAfter = false,
   size = 'md',
   style,
 }: ButtonProps) {
@@ -36,9 +39,8 @@ export function Button({
     secondary: [colors.primarySoft, colors.primaryDark],
     danger: [colors.dangerSoft, colors.danger],
     ghost: ['transparent', colors.primaryDark],
-    // The main action on a dark sky.
-    sun: [colors.gold, colors.onSun],
-    glass: ['rgba(255,255,255,0.18)', colors.white],
+    // On a photo.
+    white: ['#FFFFFF', '#17181A'],
   }[variant];
   const tinted = isValidElement<{ color?: string }>(icon)
     ? cloneElement(icon as ReactElement<{ color?: string }>, { color: icon.props.color ?? foreground })
@@ -61,8 +63,9 @@ export function Button({
       ]}
     >
       <View style={[styles.content, loading && styles.hiddenContent]}>
-        {tinted}
+        {iconAfter ? null : tinted}
         <Text style={[typography.button, { color: foreground, textAlign: 'center' }]}>{label}</Text>
+        {iconAfter ? tinted : null}
       </View>
       {loading ? (
         <View style={styles.loadingOverlay}>
@@ -75,7 +78,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 54,
+    minHeight: 56,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,

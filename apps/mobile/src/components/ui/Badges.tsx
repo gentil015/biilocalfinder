@@ -8,9 +8,6 @@ import { colorForName } from '@/src/theme/trades';
 import { radius, spacing } from '@/src/theme/metrics';
 import type { AvailabilityStatus, VerificationStatus } from '@/src/types/api';
 
-/** Soft square, not a circle. */
-const ROUND = 0.34;
-
 export function Avatar({
   uri,
   name,
@@ -33,7 +30,7 @@ export function Avatar({
       <View
         style={[
           styles.avatar,
-          { width: size, height: size, borderRadius: size * ROUND, backgroundColor: colorForName(name) },
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: colorForName(name) },
         ]}
       >
         <Text style={[typography.h3, { color: '#FFFFFF', fontSize: size * 0.36, lineHeight: size * 0.46 }]}>{initials || 'BII'}</Text>
@@ -43,7 +40,7 @@ export function Avatar({
   return (
     <Image
       source={{ uri }}
-      style={[{ width: size, height: size, borderRadius: size * ROUND }, styles.avatar]}
+      style={[{ width: size, height: size, borderRadius: size / 2 }, styles.avatar]}
       contentFit="cover"
       cachePolicy="memory-disk"
     />

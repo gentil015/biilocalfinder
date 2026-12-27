@@ -27,7 +27,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { SkyHero } from '@/src/components/layout/SkyHero';
+import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
@@ -244,7 +244,7 @@ export default function FindForMeScreen() {
           label={connecting === provider.id ? t('find.preparing') : t('find.connect')}
           size="sm"
           fullWidth
-          icon={<Send size={16} color={colors.white} />}
+          icon={<Send size={16} />}
           loading={connecting === provider.id}
           disabled={Boolean(connecting || contacting)}
           onPress={() => void connect(provider)}
@@ -281,7 +281,7 @@ export default function FindForMeScreen() {
         >
           {!result ? (
             <>
-              <SkyHero card title={t('find.describe')} subtitle={t('find.subtitle')} />
+              <PageHero flush title={t('find.describe')} subtitle={t('find.subtitle')} />
 
               <Card variant="elevated" style={styles.composer}>
                 <TextInput
@@ -325,7 +325,7 @@ export default function FindForMeScreen() {
                 ) : null}
                 <Button
                   label={t('find.findProviders')}
-                  icon={loading ? undefined : <Sparkles size={16} color={colors.white} />}
+                  icon={loading ? undefined : <Sparkles size={16} />}
                   loading={loading}
                   disabled={!message.trim() || loading}
                   fullWidth
@@ -533,7 +533,7 @@ export default function FindForMeScreen() {
         </ScrollView>
 
         {result ? (
-          <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.surface }]}>
+          <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
             {error ? <Notice message={error} tone="error" /> : null}
             <View style={[styles.footerField, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
               <TextInput
@@ -563,9 +563,9 @@ export default function FindForMeScreen() {
                 ]}
               >
                 {loading ? (
-                  <ActivityIndicator size="small" color={colors.white} />
+                  <ActivityIndicator size="small" color={colors.textOnPrimary} />
                 ) : (
-                  <ArrowRight size={18} color={colors.white} />
+                  <ArrowRight size={18} color={colors.textOnPrimary} />
                 )}
               </Pressable>
             </View>
@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl, gap: spacing.lg },
-  composer: { marginTop: -56, marginHorizontal: spacing.sm, gap: spacing.md, borderRadius: radius.xl, padding: spacing.lg },
+  composer: { gap: spacing.md, borderRadius: radius.xl, padding: spacing.lg },
   input: {
     minHeight: 104,
     borderRadius: radius.lg,

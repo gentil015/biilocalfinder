@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, spacing } from '@/src/theme/metrics';
-import { elevation } from '@/src/theme/elevation';
+import { borderWidth, radius, spacing } from '@/src/theme/metrics';
 
 interface IconButtonProps {
   icon: ReactNode;
@@ -57,7 +56,7 @@ export function IconButton({
       style={[
         styles.base,
         { width: size, height: size, backgroundColor: background},
-        variant === 'surface' ? elevation.subtle : null,
+        variant === 'surface' ? { borderWidth: borderWidth.thin, borderColor: colors.border } : null,
         disabled && styles.disabled,
       ]}
     >

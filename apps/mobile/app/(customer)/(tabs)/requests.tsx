@@ -5,7 +5,7 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { MarketplaceRequestCard } from '@/src/components/marketplace/MarketplaceRequestCard';
-import { HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
+import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
@@ -172,12 +172,11 @@ export default function CustomerRequestsScreen() {
 
   return (
     <Screen
-      sky
       padded={false}
-      refreshControl={<RefreshControl refreshing={active.isFetching && !active.isLoading} onRefresh={() => void active.refetch()} tintColor={colors.gold} />}
+      refreshControl={<RefreshControl refreshing={active.isFetching && !active.isLoading} onRefresh={() => void active.refetch()} tintColor={colors.text} />}
       contentStyle={{ paddingBottom: spacing.xl }}
     >
-      <SkyHero
+      <PageHero
         title={t('customer.requests.title')}
         subtitle={t('customer.requests.subtitle')}
         eyebrow={t('welcome.brand')}
@@ -185,7 +184,6 @@ export default function CustomerRequestsScreen() {
           <Button
             label={t('customer.requests.newRequest')}
             icon={<Plus size={18} />}
-            variant="sun"
             size="sm"
             onPress={() => router.push('/request/new')}
           />
@@ -196,7 +194,7 @@ export default function CustomerRequestsScreen() {
           <HeroStat value={requestGroups.needsAction.length} label={t('customer.requests.needsAction.title')} />
           <HeroStat value={bookings.data?.length ?? 0} label={t('customer.requests.bookings')} />
         </HeroStats>
-      </SkyHero>
+      </PageHero>
 
       <View style={styles.body}>
         <SegmentedControl

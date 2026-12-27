@@ -1285,7 +1285,7 @@ export const en = {
   "ui.sign-in-to-manage-your-2": "Sign in to manage your sign-in methods.",
   "ui.sign-in-methods": "Sign-in methods",
   "ui.use-either-method-on-any": "Use either method on any device.",
-  "ui.email-amp-password": "Email &amp; password",
+  "ui.email-amp-password": "Email & password",
   "ui.connected": "Connected",
   "ui.disconnect-google": "Disconnect Google",
   "ui.google-sign-in-needs-the": "Google sign-in needs the installed Bii LocalFinder app. Update to the latest version to link Google.",

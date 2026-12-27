@@ -512,7 +512,7 @@ export default function ExploreScreen() {
           <IconButton
             icon={<SlidersHorizontal size={20} />}
             label={t('core.filters')}
-            variant="surface"
+            variant="primary"
             size={56}
             onPress={() => setShowFilters(true)}
             badgeCount={activeFilterCount || undefined}
@@ -671,7 +671,7 @@ export default function ExploreScreen() {
           <Button label={t('messaging.cancel')} variant="ghost" size="sm" onPress={() => { setComparing(false); setCompareIds([]); }} />
           <Button
             label={t("ui.compare-now")}
-            icon={<Check size={16} color={colors.white} />}
+            icon={<Check size={16} />}
             disabled={compareIds.length < 2}
             onPress={() => router.push({ pathname: '/compare', params: { ids: compareIds.join(',') } })}
           />

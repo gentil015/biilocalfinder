@@ -79,7 +79,7 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
   const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const Icon = icons[toast.tone];
   const foreground = {
-    success: '#6FD9B8',
+    success: '#7FD0A1',
     error: '#FF9B92',
     warning: colors.gold,
     info: '#9CC8FF',

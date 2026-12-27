@@ -7,13 +7,14 @@ import { PortfolioGallery } from '@/src/components/domain/PortfolioGallery';
 import { hasWork } from '@/src/utils/portfolio';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
-import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
+import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
 import { Avatar, VerificationBadge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Fold } from '@/src/components/ui/Fold';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice } from '@/src/components/ui/Notice';
+import { TradePicture } from '@/src/components/domain/TradeTile';
 import { Screen } from '@/src/components/ui/Screen';
 import { ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState } from '@/src/components/ui/States';
@@ -97,7 +98,7 @@ export default function ProviderScreen() {
     }
   };
 
-  const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} variant="ghost" onPress={() => router.back()} />;
+  const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} onPress={() => router.back()} />;
   if (provider.isLoading) return <Screen>{back}<ProfileSkeleton /></Screen>;
   if (provider.isError || !provider.data) {
     return (
@@ -141,19 +142,20 @@ export default function ProviderScreen() {
   const small = [typography.small, { color: colors.textSecondary }];
 
   return (
-    <Screen sky scroll={false} padded={false} contentStyle={styles.fill}>
+    <Screen scroll={false} padded={false} contentStyle={styles.fill}>
       <ScrollView contentContainerStyle={styles.page}>
-        <SkyHero
+        <PageHero
           back
+          picture={<TradePicture of={[offerings[0]?.service?.category?.name, offerings[0]?.service?.name, ...(data.serviceNames ?? []), data.description, name]} size={224} />}
           action={
-            <HeroIconButton
-              icon={<Heart size={20} color={saved ? colors.gold : colors.white} fill={saved ? colors.gold : 'transparent'} />}
+            <IconButton
+              icon={<Heart size={20} color={saved ? colors.danger : colors.text} fill={saved ? colors.danger : 'transparent'} />}
               label={saved ? t('ui.remove-favorite') : t('core.save')}
               disabled={toggleSaved.isPending}
               onPress={() => toggleSaved.mutate()}
             />
           }
-          leading={<Avatar uri={data.logoUrl ?? data.avatarUrl} name={name} size={84} />}
+          leading={<Avatar uri={data.logoUrl ?? data.avatarUrl} name={name} size={68} />}
           title={name}
           subtitle={[city, available].filter(Boolean).join(' · ') || undefined}
           badges={<VerificationBadge status={data.verificationStatus} adminVerified={data.adminVerified} />}
@@ -163,7 +165,7 @@ export default function ProviderScreen() {
             {data.yearsOfExperience > 0 ? <HeroStat value={data.yearsOfExperience} label={t('core.experienceYears')} /> : null}
             {data.completedJobCount ? <HeroStat value={data.completedJobCount} label={t('core.jobsDone')} /> : null}
           </HeroStats>
-        </SkyHero>
+        </PageHero>
 
         <View style={styles.body}>
         {notice ? <Notice message={notice} tone="info" /> : null}
@@ -275,7 +277,7 @@ export default function ProviderScreen() {
         </View>
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.bar, elevation.overlay, { backgroundColor: colors.surface }]}>
+      <SafeAreaView edges={['bottom']} style={[styles.bar, elevation.overlay, { backgroundColor: colors.surfaceElevated }]}>
         {cheapest ? (
           <View style={styles.barPrice}>
             <Text style={[typography.small, { color: colors.textMuted }]}>{t('core.from')}</Text>

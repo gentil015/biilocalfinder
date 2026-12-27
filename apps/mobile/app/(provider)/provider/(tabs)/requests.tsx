@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { RequestCard } from '@/src/components/domain/RequestCard';
-import { SkyHero } from '@/src/components/layout/SkyHero';
+import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
@@ -59,13 +59,12 @@ export default function ProviderRequestsScreen() {
 
   return (
     <Screen
-      sky
       padded={false}
       refreshControl={
-        <RefreshControl refreshing={requests.isRefetching} onRefresh={() => void requests.refetch()} tintColor={colors.gold} />
+        <RefreshControl refreshing={requests.isRefetching} onRefresh={() => void requests.refetch()} tintColor={colors.text} />
       }
     >
-      <SkyHero title={t('core.requests')} subtitle={t('core.requestsHint')} />
+      <PageHero title={t('core.requests')} subtitle={t('core.requestsHint')} />
 
       <View style={styles.body}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>

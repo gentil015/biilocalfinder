@@ -216,7 +216,7 @@ export default function NewRequestScreen() {
 
   return (
     <Screen edges={['top', 'bottom']} contentStyle={styles.screen}>
-      <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('requests.simple.goBack')} variant="ghost" onPress={() => router.back()} />
+      <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('requests.simple.goBack')} onPress={() => router.back()} />
       <View style={styles.field}>
         <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>
           {provider.data?.businessName ?? t('core.need')}
@@ -246,7 +246,7 @@ export default function NewRequestScreen() {
             </View>
           ) : (
             <>
-              <SearchBar filled value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('core.chooseService')} />
+              <SearchBar outlined value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('core.chooseService')} />
               {options.slice(0, SERVICES_SHOWN).map((service) => (
                 <Pressable
                   key={service.id}
@@ -390,7 +390,7 @@ export default function NewRequestScreen() {
         {send.isError ? <Notice message={toApiError(send.error).message} tone="error" /> : null}
         <Button
           label={t('core.sendRequest')}
-          icon={<Send size={18} color={colors.white} />}
+          icon={<Send size={18} />}
           onPress={submit}
           loading={send.isPending}
           disabled={photos.some((photo) => photo.uploading)}

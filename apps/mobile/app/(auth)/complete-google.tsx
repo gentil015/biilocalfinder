@@ -1,9 +1,10 @@
+import { Image } from 'expo-image';
 import { useI18n } from '@/src/i18n';
 import { useLocalSearchParams, useRouter, Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { SkyHero } from '@/src/components/layout/SkyHero';
+import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { Notice } from '@/src/components/ui/Notice';
@@ -84,8 +85,8 @@ export default function CompleteGoogleScreen() {
   };
 
   return (
-    <Screen sky padded={false}>
-      <SkyHero back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.choose-your-role")} subtitle={`${email ? `Continue as ${email}. ` : ''}${t('ui.select-how-you-want-to')}`} />
+    <Screen padded={false}>
+      <PageHero picture={<Image source={require('../../assets/rooms/home.webp')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" accessible={false} />} back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.choose-your-role")} subtitle={`${email ? `Continue as ${email}. ` : ''}${t('ui.select-how-you-want-to')}`} />
 
       <View style={styles.body}>
       <Card variant="elevated" style={{ gap: spacing.md }}>
@@ -133,7 +134,7 @@ export default function CompleteGoogleScreen() {
 
 const styles = StyleSheet.create({
   // The form stands on the front hill.
-  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, marginTop: -34 },
+  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, paddingTop: spacing.lg },
   terms: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   secureNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', borderWidth: 1, borderRadius: radius.md, padding: spacing.md },

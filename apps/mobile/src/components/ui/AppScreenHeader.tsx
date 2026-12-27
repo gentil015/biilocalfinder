@@ -43,7 +43,7 @@ export function AppScreenHeader({
         ) : null}
         <View style={styles.text}>
           {eyebrow ? (
-            <Text style={[typography.eyebrow, { color: colors.primary }]}>{eyebrow}</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{eyebrow}</Text>
           ) : null}
           <Text
             numberOfLines={2}

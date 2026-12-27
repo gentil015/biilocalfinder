@@ -75,7 +75,7 @@ export default function BookingScreen() {
     onSuccess: (conversation) => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } }),
   });
 
-  const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} variant="ghost" onPress={() => router.back()} />;
+  const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} onPress={() => router.back()} />;
   if (booking.isLoading) return <Screen>{back}<ListSkeleton rows={3} /></Screen>;
   if (booking.isError || !booking.data) {
     return (

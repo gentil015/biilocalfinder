@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { ArrowLeft, Heart } from '@/src/components/icons';
+import { ArrowLeft } from '@/src/components/icons';
+import { FollowButton } from '@/src/components/domain/FollowButton';
 import { PortfolioGallery } from '@/src/components/domain/PortfolioGallery';
 import { hasWork } from '@/src/utils/portfolio';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
@@ -54,20 +55,10 @@ export default function ProviderScreen() {
   const provider = useProvider(id);
   const reviews = useProviderReviews(id);
   const summary = useReviewSummary(id);
-  const favorites = useFavorites();
   const [allServices, setAllServices] = useState(false);
   const [allReviews, setAllReviews] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const saved = Boolean(favorites.data?.some((item) => item.id === id));
-  const toggleSaved = useMutation({
-    mutationFn: async () => {
-      if (saved) await discoveryApi.removeFavorite(id);
-      else await discoveryApi.addFavorite(id);
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.favorites }),
-    onError: (error) => setNotice(toApiError(error).message),
-  });
   const contact = useMutation({
     mutationFn: () => discoveryApi.providerContact(id),
     onError: () => setNotice(t('core.contactNote')),
@@ -141,14 +132,7 @@ export default function ProviderScreen() {
           back
           tall
           picture={<ProviderPhoto uri={data.logoUrl ?? data.avatarUrl} name={name} of={[offerings[0]?.service?.category?.name, offerings[0]?.service?.name, ...(data.serviceNames ?? []), data.description, name]} size={224} />}
-          action={
-            <IconButton
-              icon={<Heart size={20} color={saved ? colors.danger : colors.text} fill={saved ? colors.danger : 'transparent'} />}
-              label={saved ? t('ui.remove-favorite') : t('core.save')}
-              disabled={toggleSaved.isPending}
-              onPress={() => toggleSaved.mutate()}
-            />
-          }
+          action={<FollowButton providerId={id} name={name} />}
           title={name}
           subtitle={[city, available].filter(Boolean).join(' · ') || undefined}
           badges={<VerificationBadge status={data.verificationStatus} adminVerified={data.adminVerified} />}

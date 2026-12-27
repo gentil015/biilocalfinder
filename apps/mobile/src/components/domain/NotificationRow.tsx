@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
-  Archive, BadgeCheck, Bell, CalendarCheck, CreditCard, Lightbulb, Lock, MessageCircle, ReceiptText, Sparkles, Star, Trash2,
+  Archive, BadgeCheck, Bell, BellRing, CalendarCheck, CreditCard, Images, Lightbulb, Lock, MessageCircle, ReceiptText, Sparkles, Star, Trash2,
 } from '@/src/components/icons';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
@@ -23,6 +23,8 @@ const ICONS: [RegExp, typeof Bell][] = [
   [/PAYMENT|REFUND|SUBSCRIPTION/, CreditCard],
   [/VERIF|LISTING/, BadgeCheck],
   [/PASSWORD|LOGIN|SECURITY|RESTRICT|FRAUD|TRUST/, Lock],
+  [/HOME_REMINDER/, BellRing],
+  [/NEW_WORK/, Images],
   [/DISCOVERY|MATCH|FAVORITE|ENGAGEMENT|BOOK_AGAIN|PERFORMANCE/, Sparkles],
 ];
 

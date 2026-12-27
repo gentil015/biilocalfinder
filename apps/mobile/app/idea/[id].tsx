@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { ArrowLeft, ChevronRight } from '@/src/components/icons';
+import { ArrowLeft, ChevronRight, Images } from '@/src/components/icons';
+import { BoardSheet } from '@/src/components/domain/BoardSheet';
 import { IdeaBoard, IdeaHeart } from '@/src/components/domain/IdeaTile';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
@@ -33,6 +34,7 @@ export default function IdeaScreen() {
   const toggle = useSaveIdea();
   const [ratio, setRatio] = useState(1);
   const [before, setBefore] = useState(false);
+  const [albums, setAlbums] = useState(false);
 
   const back = <IconButton icon={<ArrowLeft size={20} />} label={t('core.back')} onPress={() => router.back()} />;
   if (idea.isLoading) return <Screen>{back}<ProfileSkeleton /></Screen>;
@@ -54,12 +56,12 @@ export default function IdeaScreen() {
   ].filter(Boolean).join(' · ');
   const facts = factsOf(data.details);
 
+  const signedIn = () => {
+    if (status !== 'loading' && status !== 'authenticated') router.push({ pathname: '/login', params: { redirect: `/idea/${id}` } });
+    return status === 'authenticated';
+  };
   const want = () => {
-    if (status === 'loading') return;
-    if (status !== 'authenticated') {
-      router.push({ pathname: '/login', params: { redirect: `/idea/${id}` } });
-      return;
-    }
+    if (!signedIn()) return;
     router.push({
       pathname: '/request/new',
       params: {
@@ -100,6 +102,14 @@ export default function IdeaScreen() {
           <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>{data.title}</Text>
           {facts.length ? <Text style={[typography.small, { color: colors.textMuted }]}>{facts.map((key) => t(key)).join(' · ')}</Text> : null}
           {data.description ? <Text style={[typography.body, { color: colors.textSecondary }]}>{data.description}</Text> : null}
+          <Button
+            label={t('boards.add')}
+            icon={<Images size={18} />}
+            variant="secondary"
+            size="sm"
+            onPress={() => signedIn() && setAlbums(true)}
+            style={styles.album}
+          />
         </View>
 
         <Press
@@ -127,6 +137,7 @@ export default function IdeaScreen() {
         <Button label={t('ideas.want')} onPress={want} fullWidth />
         <Text style={[typography.caption, styles.center, { color: colors.textMuted }]}>{t('ideas.free')}</Text>
       </View>
+      <BoardSheet imageId={id} visible={albums} onClose={() => setAlbums(false)} />
     </Screen>
   );
 }
@@ -138,6 +149,7 @@ const styles = StyleSheet.create({
   back: { position: 'absolute', top: spacing.sm, left: spacing.sm },
   chips: { flexDirection: 'row', gap: spacing.sm },
   words: { gap: spacing.xs },
+  album: { alignSelf: 'flex-start', marginTop: spacing.sm },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg },
   bottom: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.xs, borderTopWidth: borderWidth.thin },
   center: { textAlign: 'center' },

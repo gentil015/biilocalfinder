@@ -24,11 +24,11 @@ export default function FavoritesScreen() {
   const favorites = useFavorites();
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const removeFavorite = useMutation({
-    mutationFn: ({ providerId }: { providerId: string; businessName: string }) =>
+    mutationFn: (providerId: string) =>
       discoveryApi.removeFavorite(providerId),
-    onSuccess: (_result, { businessName }) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.favorites });
-      setNotice({ message: `Removed ${businessName} from favorites.`, tone: 'success' });
+      setNotice(null);
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
@@ -36,13 +36,8 @@ export default function FavoritesScreen() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
-        title={t("ui.favorites")}
-        eyebrow={t("ui.saved-providers")}
-        subtitle={
-          favorites.data?.length
-            ? t('favorites.savedCount', { count: favorites.data.length })
-            : t('ui.providers-you-want-to-revisit')
-        }
+        title={t('follow.title')}
+        subtitle={t('follow.subtitle')}
       />
       {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
       {favorites.isError ? (
@@ -57,7 +52,7 @@ export default function FavoritesScreen() {
               provider={provider}
               isFavorite
               onFavorite={() =>
-                removeFavorite.mutate({ providerId: provider.id, businessName: provider.businessName })
+                removeFavorite.mutate(provider.id)
               }
               onPress={() => router.push({ pathname: '/provider/[id]', params: { id: provider.id } })}
             />
@@ -66,8 +61,8 @@ export default function FavoritesScreen() {
       ) : (
         <EmptyState
           icon={<Heart size={28} color={colors.primary} />}
-          title={t("ui.no-favorites-yet")}
-          message={t("ui.tap-the-heart-on-a")}
+          title={t('follow.none')}
+          message={t('follow.noneBody')}
           actionLabel={t("messaging.browseProviders")}
           onAction={() => router.push('/explore')}
         />

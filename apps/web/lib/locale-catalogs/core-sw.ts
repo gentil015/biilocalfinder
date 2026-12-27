@@ -1613,4 +1613,13 @@ export const CORE_COPY: Record<string, string> = {
   "Ideas and tips": "Mawazo na vidokezo",
   "New people for you, saved searches, and tips for your profile": "Watu wapya kwa ajili yako, utafutaji uliohifadhi, na vidokezo vya wasifu wako",
   "Yesterday": "Jana",
+  "Album": "Albamu",
+  "Photos of work by people on BII LocalFinder. Tap a photo to see who did it.": "Picha za kazi za watu wa BII LocalFinder. Gusa picha kuona nani aliifanya.",
+  "This album has no photos right now.": "Albamu hii haina picha kwa sasa.",
+  "Follow": "Fuata",
+  "Following": "Unafuata",
+  "You get a message when they show new work.": "Unapata ujumbe wanapoonyesha kazi mpya.",
+  "People you follow": "Watu unaofuata",
+  "You follow nobody yet": "Bado hufuati mtu",
+  "Open a provider and tap Follow.": "Fungua mtoa huduma uguse Fuata.",
 };

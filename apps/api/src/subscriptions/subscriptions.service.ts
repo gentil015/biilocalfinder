@@ -421,6 +421,17 @@ export class SubscriptionsService implements OnModuleInit, OnModuleDestroy {
     return { subscription, plan, used, limit, remaining: limit == null ? null : Math.max(limit - used, 0) };
   }
 
+  /** How many more work photos the plan allows; null means no limit. */
+  async portfolioPhotoRoom(providerId: string): Promise<number | null> {
+    const { planId } = await this.ensureFreeSubscription(providerId);
+    const [plan, used] = await Promise.all([
+      this.prisma.subscriptionPlan.findUnique({ where: { id: planId }, include: { entitlements: true } }),
+      this.portfolioMediaCount(providerId, 'IMAGE'),
+    ]);
+    const limit = plan && this.portfolioMediaLimit(plan, 'IMAGE');
+    return limit == null ? null : Math.max(limit - used, 0);
+  }
+
   async expireSubscriptions() {
     const now = new Date();
     const expired = await this.prisma.providerSubscription.findMany({

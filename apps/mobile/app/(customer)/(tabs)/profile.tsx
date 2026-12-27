@@ -1,7 +1,7 @@
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bookmark, Building2, CircleHelp, FileText, Heart, Images, LogOut, MapPin, Settings2, UserPlus } from '@/src/components/icons';
+import { Bookmark, Building2, CircleHelp, FileText, Images, LogOut, MapPin, Settings2, UserCheck, UserPlus, BellRing, CalendarHeart, Gift } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -137,8 +137,11 @@ export default function CustomerProfileScreen() {
       ) : null}
 
       <Card style={styles.menuGroup}>
-        <MenuRow icon={<Heart size={18} color={iconColor} />} label={t('core.savedProviders')} onPress={() => router.push('/favorites')} />
+        <MenuRow icon={<UserCheck size={18} color={iconColor} />} label={t('follow.title')} onPress={() => router.push('/favorites')} />
         <MenuRow icon={<Images size={18} color={iconColor} />} label={t('ideas.saved')} onPress={() => router.push({ pathname: '/ideas', params: { saved: '1' } })} />
+        <MenuRow icon={<CalendarHeart size={18} color={iconColor} />} label={t('plans.title')} onPress={() => router.push('/plans')} />
+        <MenuRow icon={<BellRing size={18} color={iconColor} />} label={t('reminders.title')} onPress={() => router.push('/reminders')} />
+        <MenuRow icon={<Gift size={18} color={iconColor} />} label={t('invite.title')} onPress={() => router.push('/invite')} />
         <MenuRow icon={<Bookmark size={18} color={iconColor} />} label={t('core.searchAlerts')} onPress={() => router.push('/saved-searches')} />
         <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.myArea')} onPress={() => router.push('/location')} />
         <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} onPress={() => router.push('/disputes')} />

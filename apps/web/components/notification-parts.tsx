@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {
-  BadgeCheck, Bell, CalendarCheck, CreditCard, Lightbulb, Lock, MessageCircle, ReceiptText, Sparkles, Star, type LucideIcon,
+  BadgeCheck, Bell, BellRing, CalendarCheck, CreditCard, Images, Lightbulb, Lock, MessageCircle, ReceiptText, Sparkles, Star, type LucideIcon,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
 
@@ -29,6 +29,8 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/PAYMENT|REFUND|SUBSCRIPTION/, CreditCard],
   [/VERIF|LISTING/, BadgeCheck],
   [/PASSWORD|LOGIN|SECURITY|RESTRICT|FRAUD|TRUST/, Lock],
+  [/HOME_REMINDER/, BellRing],
+  [/NEW_WORK/, Images],
   [/DISCOVERY|MATCH|FAVORITE|ENGAGEMENT|BOOK_AGAIN|PERFORMANCE/, Sparkles],
 ];
 const iconFor = (type: string) => ICONS.find(([pattern]) => pattern.test(type))?.[1] ?? Bell;

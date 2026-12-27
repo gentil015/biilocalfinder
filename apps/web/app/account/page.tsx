@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Bell, Bookmark, ChevronDown, ChevronRight, Coins, Download, Flag, Heart, HelpCircle, Languages, LayoutDashboard, LogOut, MailCheck, MapPin, ShieldCheck, Sparkles, Store, Trash2, type LucideIcon } from 'lucide-react';
+import { Bell, Bookmark, ChevronDown, ChevronRight, Coins, Download, Flag, UserCheck, HelpCircle, Languages, LayoutDashboard, LogOut, MailCheck, MapPin, ShieldCheck, Sparkles, Store, Trash2, type LucideIcon } from 'lucide-react';
 import { useAuth, useSession } from '@/components/auth-provider';
 import { ConnectedAccounts } from '@/components/connected-accounts';
 import { useI18n } from '@/components/locale-provider';
@@ -133,7 +133,7 @@ export default function AccountPage() {
           <Row href="/provider/dashboard" label={tr('My business')} icon={LayoutDashboard} />
         ) : (
           <>
-            <Row href="/saved" label={tr('Saved providers')} icon={Heart} />
+            <Row href="/saved" label={tr('People you follow')} icon={UserCheck} />
             <Row href="/account/addresses" label={tr('Saved addresses')} icon={MapPin} />
             <Row href="/saved-searches" label={tr('Search alerts')} icon={Bookmark} />
             <Row href="/become-a-provider" label={tr('Offer your services')} icon={Store} />

@@ -1613,4 +1613,13 @@ export const CORE_COPY: Record<string, string> = {
   "Ideas and tips": "Ideas y consejos",
   "New people for you, saved searches, and tips for your profile": "Personas nuevas para ti, búsquedas guardadas y consejos para tu perfil",
   "Yesterday": "Ayer",
+  "Album": "Álbum",
+  "Photos of work by people on BII LocalFinder. Tap a photo to see who did it.": "Fotos de trabajos de personas en BII LocalFinder. Toca una foto para ver quién lo hizo.",
+  "This album has no photos right now.": "Este álbum no tiene fotos por ahora.",
+  "Follow": "Seguir",
+  "Following": "Siguiendo",
+  "You get a message when they show new work.": "Recibes un mensaje cuando muestran un trabajo nuevo.",
+  "People you follow": "Personas que sigues",
+  "You follow nobody yet": "Aún no sigues a nadie",
+  "Open a provider and tap Follow.": "Abre un proveedor y toca Seguir.",
 };

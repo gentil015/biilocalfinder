@@ -12,6 +12,7 @@ import {
 } from '@/lib/api';
 import { disconnectSocket } from '@/lib/socket';
 import { clearOutboxes } from '@/lib/chat';
+import { sendFriendCode } from '@/lib/friend-code';
 import { forgetAlerts } from '@/lib/push';
 
 export interface SessionUser {
@@ -87,6 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const me = await usersApi.me();
         setUser(me);
+        sendFriendCode();
         return me;
       } catch (err) {
         clearTokens();

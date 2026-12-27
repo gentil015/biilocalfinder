@@ -26,6 +26,7 @@ import { Screen } from '@/src/components/ui/Screen';
 import { SegmentedControl, type SegmentOption } from '@/src/components/ui/SegmentedControl';
 import { CURRENT_TERMS_VERSION } from '@/src/constants/config';
 import { postAuthRouteForRole } from '@/src/navigation/role-routes';
+import { growthApi } from '@/src/services/api/endpoints/growth';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
@@ -47,6 +48,8 @@ export default function RegisterScreen() {
   const { colors } = theme;
   const signIn = useAuthStore((state) => state.signIn);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(false);
+  const [friendCode, setFriendCode] = useState('');
   const [showPhone, setShowPhone] = useState(false);
   const {
     handleSubmit,
@@ -79,6 +82,8 @@ export default function RegisterScreen() {
         termsVersion: CURRENT_TERMS_VERSION,
       });
       await signIn(tokens);
+      // The account exists now; a wrong code must not stop the sign-up.
+      if (friendCode.trim()) await growthApi.useCode(friendCode).catch(() => undefined);
       const currentUser = useAuthStore.getState().user;
       const role = currentUser?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
@@ -168,6 +173,13 @@ export default function RegisterScreen() {
             />
           </View>
         ) : null}
+        {showCode ? (
+          <Input label={t('invite.friendCode')} value={friendCode} onChangeText={setFriendCode} autoCapitalize="none" maxLength={32} optional />
+        ) : (
+          <Pressable onPress={() => setShowCode(true)} accessibilityRole="button">
+            <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>{t('invite.have')}</Text>
+          </Pressable>
+        )}
       </Card>
 
       <Card variant="muted" style={styles.termsCard}>

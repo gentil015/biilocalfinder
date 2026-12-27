@@ -54,7 +54,8 @@ export function useSaveIdea() {
       mark(id, !saved);
       showToast(toApiError(error).message, 'error');
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: SAVED }),
+    // A photo that is not saved any more also leaves the albums.
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: SAVED }), queryClient.invalidateQueries({ queryKey: ['boards'] })]),
   });
   return (idea: Pick<Idea, 'id' | 'saved'>) => {
     if (status === 'loading') return;

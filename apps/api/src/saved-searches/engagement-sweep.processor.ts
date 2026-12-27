@@ -6,6 +6,8 @@ import { EngagementCampaignService } from '../notifications/engagement-campaign.
 import { SavedSearchesService } from './saved-searches.service';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 import { visibleProvider } from '../common/visible-provider';
+import { goalLine } from '../weekly-goal/goal-words';
+import { PROFILE, WeeklyGoalService, missingSteps } from '../weekly-goal/weekly-goal.service';
 import { ProviderStep, nextStep, providerTip } from '../notifications/provider-tips';
 import { runInBackground } from '../common/utils/background';
 
@@ -34,6 +36,7 @@ export class EngagementSweepProcessor implements OnModuleInit {
     private campaigns: EngagementCampaignService,
     private savedSearches: SavedSearchesService,
     private tasks: ScheduledTasksService,
+    private goals: WeeklyGoalService,
   ) {}
 
   onModuleInit() {
@@ -231,23 +234,15 @@ export class EngagementSweepProcessor implements OnModuleInit {
     const providers = await this.prisma.provider.findMany({
       where: { ...visibleProvider(), createdAt: { lte: new Date(now.getTime() - this.rule(campaign, 'minDays', 2) * DAY) } },
       select: {
+        ...PROFILE,
         userId: true,
-        logoUrl: true,
-        locationId: true,
         user: { select: { locale: true, avatarUrl: true } },
-        services: { where: { isActive: true }, select: { basePrice: true, _count: { select: { images: true } } } },
-        _count: { select: { availabilities: { where: { isActive: true } }, portfolios: true, serviceAreas: true } },
       },
       take: this.rule(campaign, 'maxRecipients', 500),
     });
     let sent = 0;
     for (const provider of providers) {
-      const missing: ProviderStep[] = [];
-      if (!provider._count.availabilities) missing.push('hours');
-      if (provider.services.length && provider.services.every((service) => service.basePrice === null)) missing.push('price');
-      if (!provider.logoUrl && !provider.user.avatarUrl) missing.push('photo');
-      if (!provider._count.portfolios && provider.services.every((service) => !service._count.images)) missing.push('work');
-      if (!provider.locationId && !provider._count.serviceAreas) missing.push('city');
+      const missing = missingSteps(provider);
       if (!missing.length || !(await this.welcome(provider.userId, 'PROVIDER_TIP', campaign, now))) continue;
 
       const earlier = await this.prisma.notificationOutbox.findMany({
@@ -486,9 +481,9 @@ export class EngagementSweepProcessor implements OnModuleInit {
           _count: { _all: true },
         })
       : [];
-    const totals = new Map<string, { locale: string; profileViews: number; serviceViews: number }>();
+    const totals = new Map<string, { providerId: string; locale: string; profileViews: number; serviceViews: number }>();
     for (const provider of providers) {
-      const current = totals.get(provider.userId) ?? { locale: provider.user.locale, profileViews: 0, serviceViews: 0 };
+      const current = totals.get(provider.userId) ?? { providerId: provider.id, locale: provider.user.locale, profileViews: 0, serviceViews: 0 };
       totals.set(provider.userId, current);
     }
     for (const row of profileViews) {
@@ -502,15 +497,17 @@ export class EngagementSweepProcessor implements OnModuleInit {
     }
 
     let sent = 0;
-    for (const [userId, count] of totals) {
+    for (const [userId, { providerId, ...count }] of totals) {
       if (count.profileViews + count.serviceViews < this.rule(campaign, 'minProfileViews', 1)) continue;
       if (!(await this.welcome(userId, 'PROVIDER_PERFORMANCE_SUMMARY', campaign, now))) continue;
       const copy = this.campaigns.render(campaign, count.locale, count);
+      // The numbers alone do not help; one thing to do this week does.
+      const goal = await this.goals.goal(providerId).catch(() => null);
       await this.notifications.notify({
         userId,
         type: 'PROVIDER_PERFORMANCE_SUMMARY',
         title: copy.title,
-        body: copy.body,
+        body: goal ? `${copy.body} ${goalLine(goal, count.locale)}` : copy.body,
         campaignKey: campaign.key,
         data: { ...count, screen: 'PROVIDER_ANALYTICS' },
         eventKey: `engagement:${campaign.key}:${userId}:${now.toISOString().slice(0, 10)}`,

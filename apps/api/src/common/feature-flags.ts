@@ -8,7 +8,7 @@ const DEFAULTS: Record<FeatureFlagName, boolean> = {
   GLOBAL_REGISTRATION: false,
   NEARBY_DISCOVERY: false,
   GLOBAL_LANDING: false,
-  REFERRALS: false,
+  REFERRALS: true,
 };
 
 export function isFeatureEnabled(name: FeatureFlagName): boolean {

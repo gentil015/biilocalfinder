@@ -73,6 +73,12 @@ export function notificationLink(
   }
   if (requestId && type === 'OFFER_WAITING') return { href: `${base}/requests/${requestId}`, label: 'See the price' };
   if (providerId && type === 'BOOK_AGAIN') return { href: `${base}/requests/new?providerId=${providerId}`, label: 'Ask again' };
+  if (type === 'PROVIDER_NEW_WORK' && providerId) return { href: `${base}/providers/${providerId}`, label: 'See the work' };
+  if (type === 'HOME_REMINDER') {
+    return providerId
+      ? { href: `${base}/requests/new?providerId=${providerId}`, label: 'Ask again' }
+      : { href: `${base}/find`, label: 'Find someone' };
+  }
   if (type === 'FIRST_REQUEST_TIP') return { href: `${base}/find`, label: 'Find someone' };
   if (type === 'PROVIDER_DEMAND') return { href: `${base}/provider/requests`, label: 'See requests' };
   if (type === 'PROVIDER_TIP') return { href: `${base}${tipPath(str(data, 'step'))}`, label: 'Do it now' };

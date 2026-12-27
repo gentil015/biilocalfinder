@@ -16,6 +16,8 @@ import { SearchBar } from '@/src/components/ui/SearchBar';
 import { Text } from '@/src/components/ui/Typography';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { readDraft } from '@/src/features/find/connect';
+import { PLANS } from '@/src/features/plans/use-plans';
+import { plansApi } from '@/src/services/api/endpoints/plans';
 import { queryKeys, useProvider, useServices } from '@/src/hooks/queries';
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { filesApi } from '@/src/services/api/endpoints/files';
@@ -50,6 +52,8 @@ type Params = Partial<
     | 'locationLabel'
     | 'attributeValues'
     | 'prepared'
+    /** The part of an event this request is for. */
+    | 'planItemId'
     | 'draft',
     string
   >
@@ -183,6 +187,11 @@ export default function NewRequestScreen() {
         images: photos.length ? photos.map((photo) => photo.url ?? photo.key) : undefined,
       }),
     onSuccess: async (request) => {
+      if (params.planItemId) {
+        // The request is sent; an event that misses its link must not look like a failure.
+        await plansApi.updateItem(params.planItemId, { requestId: request.id }).catch(() => undefined);
+        void queryClient.invalidateQueries({ queryKey: PLANS });
+      }
       await queryClient.invalidateQueries({ queryKey: queryKeys.myRequests });
       router.replace({ pathname: '/request/[id]', params: { id: request.id } });
     },

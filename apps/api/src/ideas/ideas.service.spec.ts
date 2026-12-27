@@ -44,7 +44,7 @@ describe('IdeasService', () => {
     expect(where).toMatchObject({
       mediaType: 'IMAGE',
       OR: [{ beforeAfterRole: null }, { beforeAfterRole: 'AFTER' }],
-      portfolio: { provider: { onboardingStep: 'COMPLETED', services: { some: { isActive: true } }, user: { status: { notIn: ['SUSPENDED', 'DEACTIVATED'] } } } },
+      portfolio: { provider: { onboardingStep: 'COMPLETED', services: { some: { isActive: true, service: { isActive: true, category: { isActive: true } } } }, user: { status: { notIn: ['SUSPENDED', 'DEACTIVATED'] } } } },
     });
   });
 

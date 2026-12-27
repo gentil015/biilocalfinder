@@ -1,4 +1,5 @@
 import { apiRequest } from '@/src/services/api/client';
+import type { PortfolioMedia, PortfolioProject, PortfolioStyles } from '@/src/utils/portfolio';
 
 export type ParityProviderType = 'INDIVIDUAL' | 'TEAM' | 'BUSINESS' | 'AGENCY';
 
@@ -42,42 +43,6 @@ export interface AddServiceAreaDto {
   latitude: number;
   longitude: number;
   radiusKm: number;
-}
-
-export interface PortfolioImage {
-  id: string;
-  url: string;
-  storageKey: string;
-  mediaType: 'IMAGE' | 'VIDEO';
-  beforeAfterRole: 'BEFORE' | 'AFTER' | null;
-  beforeAfterGroup: string | null;
-  position: number;
-}
-
-export interface PortfolioItem {
-  id: string;
-  title: string;
-  description: string | null;
-  projectDate: string | null;
-  service: { id: string; name: string } | null;
-  images: PortfolioImage[];
-}
-
-export interface CreatePortfolioDto {
-  title: string;
-  description?: string;
-  serviceId?: string;
-  projectDate?: string;
-}
-
-export type UpdatePortfolioDto = Partial<CreatePortfolioDto>;
-
-export interface AddPortfolioImageDto {
-  url: string;
-  storageKey: string;
-  mediaType?: 'IMAGE' | 'VIDEO';
-  beforeAfterRole?: 'BEFORE' | 'AFTER';
-  beforeAfterGroup?: string;
 }
 
 export interface ExperienceItem {
@@ -179,23 +144,29 @@ export const parityProviderApi = {
   deleteServiceArea: (id: string) =>
     apiRequest<{ success: boolean }>(`/providers/me/service-areas/${segment(id)}`, { method: 'DELETE' }),
 
-  portfolios: () => apiRequest<PortfolioItem[]>('/providers/me/portfolios'),
-  createPortfolio: (dto: CreatePortfolioDto) =>
-    apiRequest<PortfolioItem>('/providers/me/portfolios', {
+  portfolios: () => apiRequest<PortfolioProject[]>('/providers/me/portfolios'),
+  portfolioStyles: () => apiRequest<PortfolioStyles>('/providers/me/portfolios/styles'),
+  createPortfolio: (dto: Record<string, unknown>) =>
+    apiRequest<PortfolioProject>('/providers/me/portfolios', {
       method: 'POST',
       body: JSON.stringify(dto),
     }),
-  updatePortfolio: (id: string, dto: UpdatePortfolioDto) =>
-    apiRequest<PortfolioItem>(`/providers/me/portfolios/${segment(id)}`, {
+  updatePortfolio: (id: string, dto: Record<string, unknown>) =>
+    apiRequest<PortfolioProject>(`/providers/me/portfolios/${segment(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(dto),
     }),
   deletePortfolio: (id: string) =>
     apiRequest<{ success: boolean }>(`/providers/me/portfolios/${segment(id)}`, { method: 'DELETE' }),
-  addPortfolioImage: (portfolioId: string, dto: AddPortfolioImageDto) =>
-    apiRequest<PortfolioImage>(`/providers/me/portfolios/${segment(portfolioId)}/images`, {
+  addPortfolioImage: (portfolioId: string, dto: Record<string, unknown>) =>
+    apiRequest<PortfolioMedia>(`/providers/me/portfolios/${segment(portfolioId)}/images`, {
       method: 'POST',
       body: JSON.stringify(dto),
+    }),
+  namePortfolioImage: (imageId: string, caption: string) =>
+    apiRequest<PortfolioMedia>(`/providers/me/portfolios/images/${segment(imageId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ caption }),
     }),
   deletePortfolioImage: (imageId: string) =>
     apiRequest<{ success: boolean }>(`/providers/me/portfolios/images/${segment(imageId)}`, { method: 'DELETE' }),

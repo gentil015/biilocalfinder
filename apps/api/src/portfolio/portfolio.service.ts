@@ -6,7 +6,8 @@ import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { STORAGE_SERVICE, StorageService, userUploadPrefix } from '../files/storage.interface';
 import { CreatePortfolioDto } from './dto/create-portfolio.dto';
 import { UpdatePortfolioDto } from './dto/update-portfolio.dto';
-import { AddPortfolioImageDto } from './dto/add-portfolio-image.dto';
+import { AddPortfolioImageDto, UpdatePortfolioImageDto } from './dto/add-portfolio-image.dto';
+import { checkDetails, checkLink, fittingDetails, guideFor, withStyle } from './portfolio-styles';
 
 const PORTFOLIO_INCLUDE = {
   service: { include: { category: true } },
@@ -22,45 +23,82 @@ export class PortfolioService {
     @Inject(STORAGE_SERVICE) private storage: StorageService,
   ) {}
 
+  /** Each service with its own way to show work, and one for work without a service. */
+  async styles(userId: string) {
+    const provider = await this.getProvider(userId);
+    const offerings = await this.prisma.serviceOffering.findMany({
+      where: { providerId: provider.id },
+      select: { service: { select: { id: true, name: true, category: { select: { name: true, slug: true } } } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return {
+      services: offerings.map(({ service }) => ({
+        serviceId: service.id,
+        name: service.name,
+        category: service.category.name,
+        ...guideFor(service.category.slug),
+      })),
+      other: guideFor(null),
+    };
+  }
+
   async create(userId: string, dto: CreatePortfolioDto) {
     const provider = await this.getProvider(userId);
-    if (dto.serviceId) await this.assertOwnService(provider.id, dto.serviceId);
-    return this.prisma.portfolio.create({
+    const guide = guideFor(dto.serviceId ? await this.ownCategory(provider.id, dto.serviceId) : null);
+    const project = await this.prisma.portfolio.create({
       data: {
         providerId: provider.id,
         title: dto.title,
         description: dto.description,
-        serviceId: dto.serviceId,
+        serviceId: dto.serviceId || undefined,
         projectDate: dto.projectDate ? new Date(dto.projectDate) : undefined,
+        details: dto.details ? checkDetails(guide, dto.details) : undefined,
+        link: dto.link?.trim() ? checkLink(guide, dto.link) : undefined,
       },
       include: PORTFOLIO_INCLUDE,
     });
+    return withStyle(project);
   }
 
   async findMine(userId: string) {
     const provider = await this.getProvider(userId);
-    return this.prisma.portfolio.findMany({
+    const projects = await this.prisma.portfolio.findMany({
       where: { providerId: provider.id },
       include: PORTFOLIO_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
+    return projects.map(withStyle);
   }
 
+  /** A missing field stays as it is; null or an empty text clears it. */
   async update(userId: string, portfolioId: string, dto: UpdatePortfolioDto) {
     const provider = await this.getProvider(userId);
-    const portfolio = await this.prisma.portfolio.findUnique({ where: { id: portfolioId } });
+    const portfolio = await this.prisma.portfolio.findUnique({ where: { id: portfolioId }, include: PORTFOLIO_INCLUDE });
     if (!portfolio || portfolio.providerId !== provider.id) throw new NotFoundException('Portfolio not found');
-    if (dto.serviceId) await this.assertOwnService(provider.id, dto.serviceId);
-    return this.prisma.portfolio.update({
+
+    const serviceId = dto.serviceId === undefined ? undefined : dto.serviceId || null;
+    const moved = serviceId !== undefined && serviceId !== portfolio.serviceId;
+    const guide = guideFor(
+      moved ? serviceId && (await this.ownCategory(provider.id, serviceId)) : portfolio.service?.category?.slug,
+    );
+    const link = dto.link === undefined ? undefined : dto.link?.trim() ? checkLink(guide, dto.link) : null;
+    const updated = await this.prisma.portfolio.update({
       where: { id: portfolioId },
       data: {
-        title: dto.title,
+        title: dto.title ?? undefined,
         description: dto.description,
-        serviceId: dto.serviceId,
-        projectDate: dto.projectDate ? new Date(dto.projectDate) : undefined,
+        serviceId,
+        projectDate: dto.projectDate === undefined ? undefined : dto.projectDate ? new Date(dto.projectDate) : null,
+        details: dto.details
+          ? checkDetails(guide, dto.details)
+          : moved
+            ? fittingDetails(guide, portfolio.details)
+            : undefined,
+        link: link === undefined && moved && !guide.link ? null : link,
       },
       include: PORTFOLIO_INCLUDE,
     });
+    return withStyle(updated);
   }
 
   async remove(userId: string, portfolioId: string) {
@@ -93,14 +131,21 @@ export class PortfolioService {
     }
 
     const mediaType = dto.mediaType ?? 'IMAGE';
-    // A BEFORE upload starts a two-photo pair, so reserve both slots now
-    // rather than accepting the first photo and rejecting its AFTER.
-    const slots = dto.beforeAfterGroup && dto.beforeAfterRole === 'BEFORE' ? 2 : 1;
-
-    return this.prisma.$transaction(
+    const save = () => this.prisma.$transaction(
       async (tx) => {
-        await this.subscriptions.assertCanAddPortfolioMedia(provider.id, mediaType, slots, tx);
-        const position = await tx.portfolioImage.count({ where: { portfolioId } });
+        // Sent again because the first answer was lost on the way.
+        const saved = await tx.portfolioImage.findFirst({ where: { portfolioId, storageKey: dto.storageKey } });
+        if (saved) return saved;
+        // A BEFORE upload starts a two-photo pair, so reserve both slots now
+        // rather than accepting the first photo and rejecting its AFTER. When
+        // the AFTER is already there, this BEFORE replaces an older one.
+        const startsPair =
+          dto.beforeAfterRole === 'BEFORE' &&
+          !(await tx.portfolioImage.count({
+            where: { portfolioId, beforeAfterGroup: dto.beforeAfterGroup, beforeAfterRole: 'AFTER' },
+          }));
+        await this.subscriptions.assertCanAddPortfolioMedia(provider.id, mediaType, startsPair ? 2 : 1, tx);
+        const last = await tx.portfolioImage.aggregate({ where: { portfolioId }, _max: { position: true } });
         return tx.portfolioImage.create({
           data: {
             portfolioId,
@@ -109,30 +154,53 @@ export class PortfolioService {
             mediaType,
             beforeAfterRole: dto.beforeAfterRole,
             beforeAfterGroup: dto.beforeAfterGroup,
-            position,
+            caption: dto.caption?.trim() || undefined,
+            position: (last._max.position ?? -1) + 1,
           },
         });
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+    // The database refuses one of two photos saved at the same moment, even
+    // from different providers. The second try then goes through.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await save();
+      } catch (error) {
+        if ((error as { code?: string }).code !== 'P2034' || attempt === 4) throw error;
+        await new Promise((resolve) => setTimeout(resolve, attempt * 40 + Math.random() * 60));
+      }
+    }
+  }
+
+  async updateImage(userId: string, imageId: string, dto: UpdatePortfolioImageDto) {
+    await this.ownImage(userId, imageId);
+    return this.prisma.portfolioImage.update({ where: { id: imageId }, data: { caption: dto.caption.trim() || null } });
   }
 
   async removeImage(userId: string, imageId: string) {
+    await this.ownImage(userId, imageId);
+    await this.prisma.portfolioImage.delete({ where: { id: imageId } });
+    return { success: true };
+  }
+
+  private async ownImage(userId: string, imageId: string) {
     const provider = await this.getProvider(userId);
     const image = await this.prisma.portfolioImage.findUnique({
       where: { id: imageId },
       include: { portfolio: true },
     });
     if (!image || image.portfolio.providerId !== provider.id) throw new NotFoundException('Image not found');
-    await this.prisma.portfolioImage.delete({ where: { id: imageId } });
-    return { success: true };
   }
 
-  private async assertOwnService(providerId: string, serviceId: string) {
+  /** The category of a service this provider offers. */
+  private async ownCategory(providerId: string, serviceId: string) {
     const offering = await this.prisma.serviceOffering.findUnique({
       where: { providerId_serviceId: { providerId, serviceId } },
+      select: { service: { select: { category: { select: { slug: true } } } } },
     });
     if (!offering) throw new BadRequestException('You can only tag a portfolio project to a service you offer');
+    return offering.service.category.slug;
   }
 
   private async getProvider(userId: string) {

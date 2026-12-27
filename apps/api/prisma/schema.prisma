@@ -1281,6 +1281,8 @@ model Portfolio {
   description String?
   projectDate DateTime? // "Date" (spec §6) — when the work was done, distinct
   // from createdAt (when the portfolio entry was added to the platform)
+  details     Json? // answers for the trade, see portfolio-styles.ts
+  link        String? // a mix or video on a known site
   createdAt   DateTime  @default(now())
 
   provider Provider         @relation(fields: [providerId], references: [id], onDelete: Cascade)
@@ -1312,6 +1314,7 @@ model PortfolioImage {
   // before/after set (spec §6). Both null on an ordinary photo/video.
   beforeAfterRole  BeforeAfterRole?
   beforeAfterGroup String? // shared key linking one BEFORE to its AFTER
+  caption          String? // such as the name of a dish
   position         Int                @default(0)
   createdAt        DateTime           @default(now())
 

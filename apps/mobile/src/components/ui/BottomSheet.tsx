@@ -43,7 +43,7 @@ export function BottomSheet({ visible, title, onClose, children, footer }: Botto
               <Text accessibilityRole="header" style={[typography.h2, { color: colors.text }]}>{title}</Text>
               <IconButton icon={<X size={18} />} label={t("ui.close-sheet")} variant="ghost" size={hit.min} onPress={onClose} />
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+            <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
               {children}
             </ScrollView>
             {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -57,9 +57,9 @@ export function BottomSheet({ visible, title, onClose, children, footer }: Botto
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end' },
   dismiss: { position: 'absolute', inset: 0 },
-  keyboard: { maxHeight: '86%' },
+  keyboard: { maxHeight: '90%' },
   sheet: {
-    maxHeight: '86%',
+    flexShrink: 1,
     borderTopLeftRadius: 34,
     borderTopRightRadius: 34,
     paddingBottom: spacing.xl,
@@ -74,6 +74,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     gap: spacing.md,
   },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
 });

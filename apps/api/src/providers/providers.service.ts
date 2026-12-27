@@ -15,6 +15,7 @@ import { InteractionService } from '../personalization/interactions/interaction.
 import { coversPoint, haversineKm } from '../common/utils/geo';
 import { Prisma, Provider, ProviderOnboardingStep, ProviderType } from '@prisma/client';
 import { BOOKING_CONTACT_VISIBLE_STATUSES } from '../bookings/booking-contact';
+import { withStyle } from '../portfolio/portfolio-styles';
 
 // Only TEAM and AGENCY profiles keep a roster (spec: TEAM "allow team
 // members to be added later", AGENCY "manage or invite multiple providers
@@ -41,7 +42,7 @@ const PUBLIC_PROVIDER_INCLUDE = {
   experiences: { orderBy: [{ position: 'asc' }, { startDate: 'desc' }] },
   educations: { orderBy: [{ position: 'asc' }, { startDate: 'desc' }] },
   portfolios: {
-    include: { images: { orderBy: { position: 'asc' } }, service: true },
+    include: { images: { orderBy: { position: 'asc' } }, service: { include: { category: true } } },
     orderBy: { createdAt: 'desc' },
   },
   reviews: {
@@ -158,6 +159,7 @@ export class ProvidersService {
       provider.adminBadge?.status === 'ACTIVE' || provider.user.adminBadge?.status === 'ACTIVE';
     return {
       ...publicFields,
+      portfolios: provider.portfolios.map(withStyle),
       // Explicitly separate from verificationStatus. An admin-granted badge
       // can be present while the normal document verification is not, and
       // vice versa.

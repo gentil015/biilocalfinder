@@ -61,6 +61,27 @@ providers may stand on the hills; with none, the scene stands alone.
 
 Icons: `lucide-react` only, 16px in text and 20px in buttons. No emoji.
 
+## Portfolios
+
+A portfolio looks like its trade. `apps/api/src/portfolio/portfolio-styles.ts` decides the style and the
+questions for each category; the website (`components/portfolio-gallery.tsx`) and the app draw it.
+
+| Style | Trades | Clients see |
+| --- | --- | --- |
+| `BEFORE_AFTER` | cleaning, painting, new home services | a slider over the same place |
+| `REPAIR` | plumbing, electrical | the problem, then the result |
+| `ALBUM` | photography | photos in their own shape |
+| `EVENT` | event planning, decoration, new event services | a cover with the facts of the day |
+| `MENU` | catering | dishes with their names |
+| `SHOW` | DJ | music styles and a button to listen |
+| `PHOTOS` | everything else | a large photo and a strip |
+
+- The provider gives photos first, then taps answers. Only a photo is required (or a link for the styles
+  that take one), so it works with the 3 photos of the Free plan.
+- A new category follows its group. To give it its own questions, add a line in `portfolio-styles.ts` and
+  the texts in `apps/web/lib/portfolio.ts` and the mobile `work.*` messages.
+- Links are accepted only from the music and video sites listed in `portfolio-styles.ts`.
+
 ## Rules
 
 - Touch targets are 44px. `btn-sm` (36px) is for dense tables on a computer.

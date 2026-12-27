@@ -9,6 +9,7 @@ import { FavoriteButton } from '@/components/favorite-button';
 import { useI18n } from '@/components/locale-provider';
 import { MessageProviderButton } from '@/components/message-provider-button';
 import { PortfolioGallery } from '@/components/portfolio-gallery';
+import { hasWork } from '@/lib/portfolio';
 import { OfferingPriceLabel } from '@/components/pricing';
 import { ProviderContactDetails } from '@/components/provider-contact';
 import { ProviderLocationMap } from '@/components/provider-location-map';
@@ -37,7 +38,7 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
   const services: any[] = provider.services ?? [];
   const reviews: any[] = provider.reviews ?? [];
   const reviewCount = reviewSummary?.count ?? 0;
-  const photos = (provider.portfolios ?? []).filter((project: any) => project.images?.length > 0);
+  const photos = (provider.portfolios ?? []).filter(hasWork);
   const city = formatAddress(provider.location?.city) || formatAddress(provider.location?.label);
   const availability = provider.availability;
   const askHref = `/requests/new?providerId=${provider.id}`;

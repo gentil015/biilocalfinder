@@ -107,18 +107,66 @@ describe('working hours', () => {
 });
 
 describe('photos of my work', () => {
-  it('goes from the job name straight to choosing photos', async () => {
+  const painting = {
+    serviceId: 's1', name: 'Interior painting', category: 'Painting', style: 'BEFORE_AFTER', link: false,
+    fields: [{ key: 'place', max: 1, options: ['house', 'office'] }, { key: 'new_question', max: 1, options: ['x'] }],
+  };
+  const catering = { serviceId: 's2', name: 'Buffet', category: 'Catering', style: 'MENU', link: false, fields: [] };
+  const other = { style: 'PHOTOS', link: true, fields: [] };
+  const photo = (name: string) => picker.mockResolvedValueOnce({ canceled: false, assets: [{ uri: `file://${name}.jpg`, type: 'image' }] });
+  const setUp = (services: object[]) => {
+    mockData.usage = { remainingPortfolioImageSlots: 3, remainingPortfolioVideoSlots: 0 };
     mockApi.portfolios = jest.fn().mockResolvedValue([]);
-    mockApi.createPortfolio = jest.fn().mockResolvedValue({ id: 'j1', images: [] });
-    mockApi.uploadImage = jest.fn().mockResolvedValue({ url: 'u', key: 'k' });
-    mockApi.addPortfolioImage = jest.fn().mockResolvedValue({});
-    picker.mockResolvedValue({ canceled: false, assets: [{ uri: 'file://a.jpg' }] });
+    mockApi.portfolioStyles = jest.fn().mockResolvedValue({ services, other });
+    mockApi.createPortfolio = jest.fn().mockResolvedValue({ id: 'j1' });
+    mockApi.updatePortfolio = jest.fn().mockResolvedValue({ id: 'j1' });
+    mockApi.uploadImage = jest.fn(async (file: { uri: string }) => ({ url: file.uri, key: file.uri }));
+    mockApi.addPortfolioImage = jest.fn(async (_: string, { url }: { url: string }) => ({ id: url }));
+  };
+
+  it('asks a painter for before and after, and goes on after a lost connection', async () => {
+    setUp([painting]);
     await open(Portfolio);
-    await press('Add a job you did');
-    await type(/What was the job/, 'New kitchen');
-    await press('Next: choose photos');
-    await waitFor(() => expect(mockApi.addPortfolioImage).toHaveBeenCalledWith('j1', expect.objectContaining({ url: 'u', mediaType: 'IMAGE' })));
-    expect(mockApi.createPortfolio).toHaveBeenCalledWith(expect.objectContaining({ title: 'New kitchen' }));
+    await press('Painting');
+    await press('Show it to clients');
+    expect(screen.getByText('Add at least one photo.')).toBeTruthy();
+
+    photo('before');
+    await press('Before');
+    await screen.findByLabelText('Remove photo: Before');
+    await press('Show it to clients');
+    expect(screen.getByText(/Both photos are needed/)).toBeTruthy();
+    expect(mockApi.createPortfolio).not.toHaveBeenCalled();
+
+    photo('after');
+    await press('After');
+    await screen.findByLabelText('Remove photo: After');
+    await press('House');
+    mockApi.addPortfolioImage.mockImplementationOnce(async () => ({ id: 'i1' })).mockRejectedValueOnce(new TypeError('Network request failed'));
+    await press('Show it to clients');
+    await screen.findByText('The connection stopped. Press the button to continue.');
+    await press('Show it to clients');
+
+    await waitFor(() => expect(mockApi.addPortfolioImage).toHaveBeenCalledTimes(3));
+    expect(mockApi.createPortfolio).toHaveBeenCalledTimes(1);
+    expect(mockApi.createPortfolio).toHaveBeenCalledWith(expect.objectContaining({ title: 'Interior painting', serviceId: 's1', details: { place: ['house'] } }));
+    expect(mockApi.uploadImage).toHaveBeenCalledTimes(2);
+    const [[, before], , [, after]] = mockApi.addPortfolioImage.mock.calls;
+    expect(before).toMatchObject({ url: 'file://before.jpg', beforeAfterRole: 'BEFORE' });
+    expect(after).toMatchObject({ url: 'file://after.jpg', beforeAfterRole: 'AFTER', beforeAfterGroup: before.beforeAfterGroup });
+  });
+
+  it('asks a caterer for the name of each dish', async () => {
+    setUp([painting, catering]);
+    await open(Portfolio);
+    await press('Catering');
+    expect(screen.queryByLabelText('Before')).toBeNull();
+    photo('dish');
+    await press('Add photos');
+    await screen.findByLabelText('Remove photo: Photo 1');
+    await type(/Name of the dish/, 'Brochettes');
+    await press('Show it to clients');
+    await waitFor(() => expect(mockApi.addPortfolioImage).toHaveBeenCalledWith('j1', expect.objectContaining({ caption: 'Brochettes', mediaType: 'IMAGE' })));
   });
 });
 

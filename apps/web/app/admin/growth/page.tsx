@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { AdvertResults } from '@/components/advert-results';
 import { API_URL } from '@/lib/api';
 import { ErrorState, LoadingBlock, PageHeader, Panel, StatCard } from '@/components/ui/page';
 
@@ -46,6 +47,7 @@ export default function AdminGrowthPage() {
   return (
     <main className="page-workspace py-6 md:py-8">
       <PageHeader title="Growth" description="What visitors did in the last 30 days, and where they came from." />
+      <AdvertResults />
       {error && <ErrorState title="We could not load the numbers" onRetry={() => void load()} />}
       {!data && !error && <LoadingBlock label="Loading growth numbers…" />}
       {data && (

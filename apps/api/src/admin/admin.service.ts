@@ -42,6 +42,7 @@ export class AdminService {
       openDisputes,
       pendingProviderApplications,
       pendingVerifications,
+      peopleToFind,
     ] = await this.prisma.$transaction([
       this.prisma.user.count(),
       this.prisma.provider.count(),
@@ -55,9 +56,11 @@ export class AdminService {
       this.prisma.dispute.count({ where: { status: { in: ['OPEN', 'RESPONDED', 'UNDER_REVIEW'] } } }),
       this.prisma.providerApplication.count({ where: { status: 'PENDING' } }),
       this.prisma.verificationRecord.count({ where: { status: 'PENDING' } }),
+      this.prisma.findSomeoneRequest.count({ where: { status: { in: ['NEW', 'LOOKING'] } } }),
     ]);
 
     return {
+      peopleToFind,
       totalUsers,
       totalProviders,
       verifiedProviders,

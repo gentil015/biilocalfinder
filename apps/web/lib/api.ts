@@ -447,6 +447,7 @@ export const offeringsApi = {
 };
 
 export interface AdminDashboardStats {
+  peopleToFind: number;
   totalUsers: number;
   totalProviders: number;
   verifiedProviders: number;
@@ -2439,7 +2440,32 @@ export const ideasApi = {
     request<IdeaList>(`/ideas?${new URLSearchParams({ limit: '24', page: String(page), ...(category ? { category } : {}) })}`),
 };
 
+export interface FindSomeoneRequest {
+  id: string;
+  need: string;
+  place: string;
+  name: string | null;
+  phone: string;
+  status: 'NEW' | 'LOOKING' | 'FOUND' | 'CLOSED';
+  note: string | null;
+  createdAt: string;
+}
+
+type AdvertStep = 'visitors' | 'searched' | 'foundNobody' | 'askedUs' | 'clients' | 'providers' | 'requests' | 'priced' | 'booked';
+export interface AdvertResults {
+  since: string;
+  rows: ({ source: string | null; campaign: string | null } & Record<AdvertStep, number>)[];
+  missing: { words: string; people: number }[];
+}
+
 export const growthApi = {
+  findSomeone: (data: { need: string; place: string; phone: string; website?: string; sessionId?: string }) =>
+    request<{ ok: boolean }>('/find-someone', { method: 'POST', body: JSON.stringify(data) }),
+  peopleToFind: (done: boolean) => authRequest<FindSomeoneRequest[]>(`/admin/find-someone${done ? '?done=1' : ''}`),
+  changePersonToFind: (id: string, data: { status?: FindSomeoneRequest['status']; note?: string }) =>
+    authRequest<any>(`/admin/find-someone/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  removePersonToFind: (id: string) => authRequest<any>(`/admin/find-someone/${id}`, { method: 'DELETE' }),
+  advertResults: (days: number) => authRequest<AdvertResults>(`/admin/advert-results?days=${days}`),
   launchRegions: () => request<any>('/launch-regions'),
   joinWaitlist: (data: { email?: string; countryCode: string; city: string; role: 'customer' | 'provider' }) =>
     request<any>('/waitlist', { method: 'POST', body: JSON.stringify(data) }),

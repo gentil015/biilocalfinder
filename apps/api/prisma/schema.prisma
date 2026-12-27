@@ -221,6 +221,8 @@ enum NotificationType {
   PROVIDER_NEW_WORK
   // A reminder the person set for their own home.
   HOME_REMINDER
+  // To admins: a visitor found nobody and asked us to look.
+  FIND_SOMEONE_ASKED
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -517,6 +519,7 @@ model User {
   notifications                Notification[]
   favorites                    Favorite[]
   savedIdeas                   SavedIdea[]
+  findSomeoneRequests          FindSomeoneRequest[]
   sentMessages                 Message[]                 @relation("MessageSender")
   messageReactions             MessageReaction[]         @relation("MessageReactionsByUser")
   reportsFiled                 Report[]                  @relation("ReportsFiledByUser")
@@ -2768,9 +2771,40 @@ model AnalyticsEvent {
   meta        Json?
   createdAt   DateTime @default(now())
 
+  @@index([createdAt])
   @@index([name, createdAt])
   @@index([countryCode, createdAt])
   @@map("analytics_events")
+}
+
+enum FindSomeoneStatus {
+  NEW
+  LOOKING
+  FOUND
+  CLOSED
+}
+
+/// A visitor found nobody and left a number, so we look for a person by hand.
+model FindSomeoneRequest {
+  id        String            @id @default(uuid())
+  need      String
+  place     String
+  name      String?
+  phone     String
+  status    FindSomeoneStatus @default(NEW)
+  /// Only admins see it.
+  note      String?
+  /// The visit it came from, to know which advert brought it.
+  sessionId String?
+  userId    String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([phone])
+  @@map("find_someone_requests")
 }
 
 // ---------- AI platform (additive) ----------

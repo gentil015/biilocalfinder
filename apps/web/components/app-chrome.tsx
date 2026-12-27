@@ -13,6 +13,7 @@ import { useI18n } from '@/components/locale-provider';
 import { ProviderShell } from '@/components/provider-shell';
 import { plainPath } from '@/lib/page-language';
 import { LoadingBlock } from '@/components/ui/page';
+import { trackVisit } from '@/lib/visit';
 
 // Not needed to read or use a page, so it loads after it.
 const PwaInstallPrompt = dynamic(
@@ -31,13 +32,15 @@ const SHARED = ['/messages', '/bookings', '/notifications', '/disputes'];
 /** Personal pages: a signed-out visitor logs in first, then comes back here. */
 const MEMBERS_ONLY = ['/requests', '/bookings', '/messages', '/notifications', '/disputes', '/account', '/saved', '/saved-searches'];
 /** Public pages, where a visitor may need company and legal links. */
-const WITH_FOOTER = ['/search', '/categories', '/providers', '/service-offerings', '/become-a-provider', '/global', '/terms'];
+const WITH_FOOTER = ['/search', '/categories', '/providers', '/service-offerings', '/become-a-provider', '/join', '/ideas', '/global', '/terms'];
 
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = plainPath(usePathname());
   const router = useRouter();
   const { user, isProvider, loading } = useSession();
   const { translateMessage: tr } = useI18n();
+
+  useEffect(() => trackVisit(), []);
 
   // Every new page starts at the top; Next otherwise keeps the scroll position.
   useEffect(() => {

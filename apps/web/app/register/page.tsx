@@ -1,10 +1,11 @@
 'use client';
 
+import { track } from '@/lib/visit';
 import { keepFriendCode } from '@/lib/friend-code';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { authApi, ApiError, growthApi } from '@/lib/api';
+import { authApi, ApiError } from '@/lib/api';
 import { AuthShell } from '@/components/auth-shell';
 import { FormError, PasswordField, RoleChoice, SubmitButton } from '@/components/auth-fields';
 import { useAuth, homeForRole } from '@/components/auth-provider';
@@ -68,7 +69,6 @@ function RegisterForm() {
 
     setLoading(true);
     try {
-      const ref = new URLSearchParams(window.location.search).get('ref');
       const dial = countryByCodeSafe(form.countryCode || DEFAULT_COUNTRY);
       const phone = toE164(dial, form.phone);
       if (phone && !/^\+[1-9]\d{7,14}$/.test(phone)) { setError('Enter a valid phone number for the selected country.'); return; }
@@ -87,11 +87,7 @@ function RegisterForm() {
       });
       justRegistered.current = true;
       const me = await adoptSession(tokens);
-      void growthApi.track({
-        name: role === 'PROVIDER' ? 'provider_registered' : 'customer_registered',
-        countryCode: form.countryCode || DEFAULT_COUNTRY,
-        refCode: ref || undefined,
-      });
+      track(role === 'PROVIDER' ? 'provider_registered' : 'customer_registered');
       const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       const destination = next ?? (role === 'PROVIDER' ? '/provider/onboarding' : '/');
       if (!me.emailVerified) {

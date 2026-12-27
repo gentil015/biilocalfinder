@@ -646,6 +646,7 @@ export default function ExploreScreen() {
               );
             })
           ) : (
+            <>
             <EmptyState
               title={serviceTotal ? t("ui.no-professionals-match-yet") : t("ui.no-professionals-found")}
               message={
@@ -653,9 +654,11 @@ export default function ExploreScreen() {
                   ? t("ui.the-services-above-are-available-open-one-to")
                   : t("ui.try-a-broader-search-a-larger-radius-or-clea")
               }
-              actionLabel={t("ui.clear-filters")}
-              onAction={clearAll}
+              actionLabel={t('someone.send')}
+              onAction={() => router.push({ pathname: '/find-someone', params: { ...(debouncedQuery ? { need: debouncedQuery } : {}), ...(selectedLocation?.label ? { place: selectedLocation.label } : {}) } })}
             />
+            <Button label={t("ui.clear-filters")} variant="secondary" onPress={clearAll} />
+            </>
           )}
         </View>
       )}

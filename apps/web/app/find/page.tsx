@@ -1,5 +1,7 @@
 'use client';
 
+import { FindSomeone } from '@/components/find-someone';
+import { trackSearch } from '@/lib/visit';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -159,6 +161,8 @@ function FindForMe() {
         { role: 'assistant', text: response.reply },
       ]);
       setResult(response);
+      // Never the sentence itself: people write private things to a chat.
+      trackSearch(response.serviceLabel ?? '', response.exact ? response.total : 0);
       window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     } catch (err) {
       setError(
@@ -466,6 +470,9 @@ function FindForMe() {
                   </Link>
                 </div>
               </div>
+            )}
+            {!result.exact && (
+              <FindSomeone key={turns.length} need={turns.filter((turn) => turn.role === 'user').at(-1)?.text.slice(0, 300)} className="mt-5" />
             )}
 
             {result.exact && (

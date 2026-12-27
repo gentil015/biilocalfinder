@@ -68,6 +68,7 @@ export const NOTIFICATION_TYPE_CATEGORY: Record<NotificationType, NotificationCa
   PROVIDER_NEW_WORK: 'DISCOVERY',
   // The person asked for it, so it is not one of our ideas.
   HOME_REMINDER: 'BOOKINGS',
+  FIND_SOMEONE_ASKED: 'ACCOUNT',
   SERVICE_INFORMATION_REMINDER: 'ACCOUNT',
   ACCOUNT_WELCOME: 'ACCOUNT',
   ACCOUNT_VERIFIED: 'ACCOUNT',

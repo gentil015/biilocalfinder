@@ -181,6 +181,11 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Igihe kirageze: {reminderTitle}', body: 'Wadusabye kukwibutsa. Shaka umuntu ubikora.' },
     fr: { title: 'C’est le moment : {reminderTitle}', body: 'Vous nous avez demandé de vous le rappeler. Trouvez quelqu’un pour le faire.' },
   },
+  FIND_SOMEONE_ASKED: {
+    en: { title: 'Someone needs help: {need}', body: 'They are in {place} and found nobody. Find a person and call them.' },
+    rw: { title: 'Hari ukeneye ubufasha: {need}', body: 'Ari {place} kandi nta muntu yabonye. Shaka umuntu, hanyuma umuhamagare.' },
+    fr: { title: 'Quelqu’un a besoin d’aide : {need}', body: 'Cette personne est à {place} et n’a trouvé personne. Trouvez quelqu’un et appelez-la.' },
+  },
   PASSWORD_CHANGED: {
     en: { title: 'Password changed', body: 'Your password was changed. Contact support if this was not you.' },
     rw: { title: 'Ijambobanga ryahinduwe', body: 'Ijambobanga ryawe ryahinduwe. Hamagara ubufasha niba atari wowe.' },
@@ -339,6 +344,10 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
   HOME_REMINDER: {
     sw: { title: 'Wakati umefika: {reminderTitle}', body: 'Ulituomba tukukumbushe. Tafuta mtu wa kuifanya.' },
     es: { title: 'Es hora de: {reminderTitle}', body: 'Nos pediste que te lo recordáramos. Busca a alguien que lo haga.' },
+  },
+  FIND_SOMEONE_ASKED: {
+    sw: { title: 'Mtu anahitaji msaada: {need}', body: 'Yuko {place} na hakupata mtu. Tafuta mtu kisha umpigie simu.' },
+    es: { title: 'Alguien necesita ayuda: {need}', body: 'Está en {place} y no encontró a nadie. Busca a alguien y llámale.' },
   },
   PASSWORD_CHANGED: {
     sw: { title: "Nenosiri limebadilishwa", body: "Nenosiri lako lilibadilishwa. Wasiliana na usaidizi kama huyu si wewe." },

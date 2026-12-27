@@ -29,6 +29,8 @@ export interface Invites {
 }
 
 export const growthApi = {
+  findSomeone: (data: { need: string; place: string; phone: string }) =>
+    apiRequest('/find-someone', { method: 'POST', body: JSON.stringify(data) }),
   reminders: () => apiRequest<HomeReminder[]>('/home-reminders'),
   addReminder: (reminder: { title: string; everyMonths: EveryMonths; bookingId?: string }) =>
     apiRequest<{ id: string }>('/home-reminders', { method: 'POST', body: JSON.stringify(reminder) }),

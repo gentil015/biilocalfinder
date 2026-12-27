@@ -99,33 +99,28 @@ export default function AccountScreen() {
         <>
           <Card style={styles.menuGroup}>
             <MenuRow
-              tone="blue"
               icon={<LockKeyhole size={18} color={iconColor} />}
               label={t('core.security')}
               value={user.googleLinked ? t('account.googleLinked') : undefined}
               onPress={() => router.push('/settings/security')}
             />
             <MenuRow
-              tone="teal"
               icon={<Languages size={18} color={iconColor} />}
               label={t('core.language')}
               value={localeName}
               onPress={() => router.push('/settings/language')}
             />
             <MenuRow
-              tone="orange"
               icon={<Bell size={18} color={iconColor} />}
               label={t('core.notifications')}
               onPress={() => router.push('/notifications?tab=preferences')}
             />
             <MenuRow
-              tone="violet"
               icon={<Sparkles size={18} color={iconColor} />}
               label={t('core.recommendations')}
               onPress={() => router.push('/settings/personalization')}
             />
             <MenuRow
-              tone="pink"
               icon={<Flag size={18} color={iconColor} />}
               label={t('core.reports')}
               onPress={() => router.push('/reports')}

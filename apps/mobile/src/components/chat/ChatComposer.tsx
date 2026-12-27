@@ -106,7 +106,7 @@ export function ChatComposer({
   const icon = (Icon: typeof Plus) => <Icon size={22} color={colors.primary} />;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface, borderTopColor: colors.border, borderTopWidth: borderWidth.thin }]}>
+    <View style={[styles.root, { backgroundColor: colors.background, borderTopColor: colors.border, borderTopWidth: borderWidth.thin }]}>
       {context ? (
         <View style={[styles.context, { borderLeftColor: colors.primary, backgroundColor: colors.surfaceAlt }]}>
           <View style={styles.contextText}>

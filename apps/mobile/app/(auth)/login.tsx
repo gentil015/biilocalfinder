@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight } from '@/src/components/icons';
@@ -8,7 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { GoogleAuthButton } from '@/src/components/auth/GoogleAuthButton';
-import { SkyHero } from '@/src/components/layout/SkyHero';
+import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
@@ -76,8 +77,8 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen sky padded={false}>
-      <SkyHero back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.welcome-back")} subtitle={t("ui.sign-in-to-manage-your")} />
+    <Screen padded={false}>
+      <PageHero picture={<Image source={require('../../assets/rooms/home.webp')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" accessible={false} />} back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.welcome-back")} subtitle={t("ui.sign-in-to-manage-your")} />
 
       <View style={styles.body}>
       <Card variant="elevated" style={styles.formCard}>
@@ -124,7 +125,7 @@ export default function LoginScreen() {
           loading={isSubmitting}
           disabled={isSubmitting}
           fullWidth
-          icon={<ArrowRight size={17} color={colors.textOnPrimary} />}
+          iconAfter icon={<ArrowRight size={17} />}
         />
         <GoogleAuthButton mode="login" messageProviderId={params.messageProviderId} onError={setFormError} />
       </View>
@@ -172,7 +173,7 @@ function PasswordField<T extends FieldValues>({
 
 const styles = StyleSheet.create({
   // The form stands on the front hill.
-  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, marginTop: -34 },
+  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, paddingTop: spacing.lg },
   formCard: { gap: spacing.md },
   formHeader: { gap: 2, marginBottom: spacing.xs },
   forgotLink: { alignSelf: 'flex-end', marginTop: -spacing.xs },

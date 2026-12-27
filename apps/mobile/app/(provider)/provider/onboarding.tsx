@@ -217,7 +217,7 @@ export default function ProviderOnboardingScreen() {
           {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} height={44} />)}
         </Card>
       ) : (
-        <Card variant="elevated" style={[cardStyle, elevation.subtle]}>
+        <Card variant="elevated" style={cardStyle}>
           <View style={{ gap: spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
               <View style={{ gap: 2 }}>

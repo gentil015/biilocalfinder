@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
-import { SkyHero } from '@/src/components/layout/SkyHero';
+import { PageHero } from '@/src/components/layout/PageHero';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
@@ -97,13 +97,13 @@ export default function CustomerProfileScreen() {
   const iconColor = colors.primaryDark;
 
   return (
-    <Screen sky padded={false}>
-      <SkyHero
+    <Screen padded={false}>
+      <PageHero
         leading={<Avatar uri={user?.avatarUrl} name={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`} size={76} />}
         title={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim()}
         subtitle={user?.email}
         badges={
-          !editing && profile.data ? <Button label={t('core.edit')} variant="sun" size="sm" onPress={() => setEditing(true)} /> : undefined
+          !editing && profile.data ? <Button label={t('core.edit')} size="sm" onPress={() => setEditing(true)} /> : undefined
         }
       />
 
@@ -137,12 +137,12 @@ export default function CustomerProfileScreen() {
       ) : null}
 
       <Card style={styles.menuGroup}>
-        <MenuRow icon={<Heart size={18} color={iconColor} />} label={t('core.savedProviders')} tone="pink" onPress={() => router.push('/favorites')} />
-        <MenuRow icon={<Bookmark size={18} color={iconColor} />} label={t('core.searchAlerts')} tone="orange" onPress={() => router.push('/saved-searches')} />
-        <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.myArea')} tone="teal" onPress={() => router.push('/location')} />
-        <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} tone="violet" onPress={() => router.push('/disputes')} />
-        <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} tone="blue" onPress={() => router.push('/assistant')} />
-        <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} tone="slate" onPress={() => router.push('/account')} />
+        <MenuRow icon={<Heart size={18} color={iconColor} />} label={t('core.savedProviders')} onPress={() => router.push('/favorites')} />
+        <MenuRow icon={<Bookmark size={18} color={iconColor} />} label={t('core.searchAlerts')} onPress={() => router.push('/saved-searches')} />
+        <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.myArea')} onPress={() => router.push('/location')} />
+        <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} onPress={() => router.push('/disputes')} />
+        <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} onPress={() => router.push('/assistant')} />
+        <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} onPress={() => router.push('/account')} />
       </Card>
 
       <Card style={styles.menuGroup}>

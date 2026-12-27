@@ -2,13 +2,13 @@ import { ArrowRight, BadgeCheck, Heart, MapPin, Shield } from '@/src/components/
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AvailabilityBadge, AvailabilityDetails, Avatar, RatingRow, VerificationBadge } from '@/src/components/ui/Badges';
+import { TradePicture } from '@/src/components/domain/TradeTile';
 import { Card } from '@/src/components/ui/Card';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { useI18n } from '@/src/i18n';
 import { formatAddress, formatBusinessName, truncate } from '@/src/utils/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { tradeFor } from '@/src/theme/trades';
 import type { ProviderDetail } from '@/src/types/api';
 
 export function ProviderCard({
@@ -32,14 +32,18 @@ export function ProviderCard({
   const displayName = formatBusinessName(provider.businessName);
   const doing = provider.serviceNames?.join(' · ');
 
-  const trade = tradeFor(...(provider.serviceNames ?? []), provider.description, displayName);
   const rated = typeof provider.rating === 'number' && Number.isFinite(provider.rating) && provider.rating > 0;
 
   return (
-    <Card onPress={onPress} variant="elevated" style={styles.card}>
-      <View style={[styles.band, { backgroundColor: trade.color }]}>
-        <View style={styles.bigIcon}>
-          <trade.icon size={104} color={trade.ink} strokeWidth={1.4} opacity={0.26} />
+    <Card onPress={onPress} style={styles.card}>
+      <View style={styles.top}>
+        <TradePicture of={[...(provider.serviceNames ?? []), provider.description, displayName]} size={176} />
+        <View style={[styles.rating, { backgroundColor: colors.surfaceElevated }]}>
+          {rated ? (
+            <RatingRow rating={provider.rating!} count={typeof provider.reviewCount === 'number' ? provider.reviewCount : undefined} />
+          ) : (
+            <Text style={[typography.caption, { color: colors.text, fontWeight: '700' }]}>{t('core.new')}</Text>
+          )}
         </View>
         {onFavorite ? (
           <Pressable
@@ -48,35 +52,25 @@ export function ProviderCard({
             accessibilityState={{ selected: isFavorite }}
             onPress={onFavorite}
             hitSlop={8}
-            style={[styles.favorite, { backgroundColor: colors.surface }]}
+            style={[styles.favorite, { backgroundColor: colors.surfaceElevated }]}
           >
-            <Heart size={18} color={isFavorite ? colors.danger : colors.textMuted} fill={isFavorite ? colors.danger : 'transparent'} />
+            <Heart size={18} color={isFavorite ? colors.danger : colors.text} fill={isFavorite ? colors.danger : 'transparent'} />
           </Pressable>
         ) : null}
       </View>
 
       <View style={styles.body}>
         <View style={styles.faceRow}>
-          <View style={[styles.face, { backgroundColor: colors.surface }]}>
-            <Avatar uri={imageUri} name={displayName} size={64} />
+          <Avatar uri={imageUri} name={displayName} size={52} />
+          <View style={styles.identity}>
+            <View style={styles.nameRow}>
+              <Text style={[typography.h3, { color: colors.text }]} numberOfLines={1}>{displayName}</Text>
+              {provider.businessVerified ? <BadgeCheck size={18} color={colors.success} /> : null}
+            </View>
+            {doing ? (
+              <Text style={[typography.small, { color: colors.textSecondary, fontWeight: '600' }]} numberOfLines={2}>{doing}</Text>
+            ) : null}
           </View>
-          <View style={[styles.rating, { backgroundColor: rated ? colors.goldSoft : colors.surfaceAlt }]}>
-            {rated ? (
-              <RatingRow rating={provider.rating!} count={typeof provider.reviewCount === 'number' ? provider.reviewCount : undefined} />
-            ) : (
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>{t('core.new')}</Text>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.identity}>
-          <View style={styles.nameRow}>
-            <Text style={[typography.h3, { color: colors.text }]} numberOfLines={1}>{displayName}</Text>
-            {provider.businessVerified ? <BadgeCheck size={18} color={colors.primary} /> : null}
-          </View>
-          {doing ? (
-            <Text style={[typography.small, { color: colors.textSecondary, fontWeight: '600' }]} numberOfLines={2}>{doing}</Text>
-          ) : null}
         </View>
 
         <View style={styles.badges}>
@@ -111,7 +105,7 @@ export function ProviderCard({
             ) : null}
           </View>
           <View style={[styles.go, { backgroundColor: colors.night }]}>
-            <ArrowRight size={20} color={colors.gold} />
+            <ArrowRight size={20} color={colors.white} />
           </View>
         </View>
       </View>
@@ -121,9 +115,7 @@ export function ProviderCard({
 
 const styles = StyleSheet.create({
   card: { padding: 0, gap: 0 },
-  // Clipped here, not on the card: clipping the card would cut off its shadow on iPhones.
-  band: { height: 76, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, overflow: 'hidden' },
-  bigIcon: { position: 'absolute', right: 18, top: -8 },
+  top: { height: 176, alignItems: 'center', justifyContent: 'center' },
   favorite: {
     position: 'absolute',
     top: spacing.md,
@@ -135,10 +127,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { padding: spacing.lg, paddingTop: 0, gap: spacing.md },
-  faceRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -38 },
-  face: { padding: 4, borderRadius: 26 },
-  rating: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
-  identity: { gap: 2 },
+  faceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  rating: { position: 'absolute', top: spacing.md, left: spacing.md, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
+  identity: { flex: 1, minWidth: 0, gap: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: 1, paddingTop: spacing.md },

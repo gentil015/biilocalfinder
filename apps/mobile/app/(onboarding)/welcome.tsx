@@ -1,9 +1,9 @@
 import { ArrowRight, BadgeCheck, Languages, MessageCircle, Search, ShieldCheck, Wallet } from '@/src/components/icons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HeroTag } from '@/src/components/layout/SkyHero';
-import { SkyScene } from '@/src/components/layout/SkyScene';
+import { HeroTag } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { Press } from '@/src/components/ui/Press';
 import { Rise } from '@/src/components/ui/Rise';
@@ -55,36 +55,40 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <Screen sky padded={false}>
+    <Screen padded={false}>
       <View style={[styles.hero, { minHeight: height - insets.top }]}>
-        <SkyScene hills={height * 0.42} sun={124} homes={false} />
-        <View style={styles.top}>
-          <Text style={[typography.bodyStrong, styles.fill, { color: colors.white }]}>{t('welcome.brand')}</Text>
-          <Press
-            accessibilityRole="button"
-            accessibilityLabel={`${t('language.title')}: ${localeName}`}
-            onPress={() => router.push('/settings/language')}
-            style={styles.language}
-          >
-            <Languages size={18} color={colors.white} />
-            <Text style={[typography.small, { color: colors.white, fontWeight: '600' }]}>{localeName}</Text>
-          </Press>
+        <View style={[styles.photo, { minHeight: Math.max(220, height * 0.4), backgroundColor: colors.surface }]}>
+          <Image source={require('../../assets/rooms/welcome.webp')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="bottom" accessible={false} />
+          <View style={styles.top}>
+            <View style={styles.glass}>
+              <Text style={[typography.bodyStrong, styles.white]}>{t('welcome.brand')}</Text>
+            </View>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel={`${t('language.title')}: ${localeName}`}
+              onPress={() => router.push('/settings/language')}
+              style={styles.glass}
+            >
+              <Languages size={18} color={colors.white} />
+              <Text style={[typography.small, styles.white, { fontWeight: '600' }]}>{localeName}</Text>
+            </Press>
+          </View>
         </View>
 
         <Rise style={styles.copy}>
-          <Text accessibilityRole="header" style={[typography.hero, styles.title]}>{t('welcome.heroTitle')}</Text>
-          <Text style={[typography.body, styles.soft]}>{t('welcome.heroBody')}</Text>
+          <Text accessibilityRole="header" style={[typography.hero, { color: colors.text }]}>{t('welcome.heroTitle')}</Text>
+          <Text style={[typography.body, { color: colors.textMuted }]}>{t('welcome.heroBody')}</Text>
         </Rise>
 
-        <Rise order={3} style={styles.actions}>
+        <Rise order={2} style={styles.actions}>
           <View style={styles.trust}>
             {trustPoints.map((point) => (
-              <HeroTag key={point.labelKey} icon={<point.icon size={14} color={colors.gold} />} label={t(point.labelKey)} />
+              <HeroTag key={point.labelKey} icon={<point.icon size={14} color={colors.text} />} label={t(point.labelKey)} />
             ))}
           </View>
-          <Button label={t('welcome.createAccount')} variant="sun" icon={<ArrowRight size={18} />} onPress={() => goTo('/register')} fullWidth />
-          <Button label={t('welcome.signIn')} variant="glass" onPress={() => goTo('/login')} fullWidth />
-          <Text style={[typography.caption, styles.soft, styles.center]}>{t('welcome.termsNote')}</Text>
+          <Button label={t('welcome.createAccount')} iconAfter icon={<ArrowRight size={18} />} onPress={() => goTo('/register')} fullWidth />
+          <Button label={t('welcome.signIn')} variant="secondary" onPress={() => goTo('/login')} fullWidth />
+          <Text style={[typography.caption, styles.center, { color: colors.textMuted }]}>{t('welcome.termsNote')}</Text>
         </Rise>
       </View>
 
@@ -95,14 +99,14 @@ export default function WelcomeScreen() {
         </View>
         {steps.map((step, index) => {
           const [background, ink] = [
-            [colors.primary, colors.white],
+            [colors.surface, colors.text],
             [colors.gold, colors.onSun],
             [colors.night, colors.white],
           ][index];
           return (
             <View key={step.titleKey} style={[styles.step, { backgroundColor: background }]}>
               <View style={styles.bigIcon}>
-                <step.icon size={150} color={ink} strokeWidth={1.2} opacity={0.18} />
+                <step.icon size={150} color={ink} strokeWidth={1.2} opacity={0.12} />
               </View>
               <Text style={[typography.display, { color: ink }]}>{index + 1}</Text>
               <Text style={[typography.h2, { color: ink }]}>{t(step.titleKey)}</Text>
@@ -111,7 +115,7 @@ export default function WelcomeScreen() {
           );
         })}
         <View style={styles.promise}>
-          <ShieldCheck size={20} color={colors.primary} />
+          <ShieldCheck size={20} color={colors.success} />
           <Text style={[typography.small, styles.fill, { color: colors.textSecondary }]}>{t('welcome.promise')}</Text>
         </View>
       </View>
@@ -121,23 +125,23 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  hero: { padding: spacing.xl, paddingTop: spacing.md, gap: spacing.xl, overflow: 'hidden' },
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  language: {
+  hero: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.xl },
+  photo: { flexGrow: 1, borderRadius: radius.xl, overflow: 'hidden' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, padding: spacing.md },
+  glass: {
     minHeight: hit.min,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: 'rgba(20,14,10,0.55)',
   },
-  copy: { gap: spacing.md, marginTop: spacing.md },
-  title: { color: '#FFFFFF', fontSize: 46, lineHeight: 47 },
-  soft: { color: 'rgba(255,255,255,0.9)' },
+  white: { color: '#FFFFFF' },
+  copy: { gap: spacing.sm, paddingHorizontal: spacing.xs },
   center: { textAlign: 'center' },
   trust: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
-  actions: { marginTop: 'auto', gap: spacing.md },
+  actions: { gap: spacing.md, paddingHorizontal: spacing.xs },
   body: { padding: spacing.lg, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl, gap: spacing.md },
   intro: { gap: spacing.xs, marginBottom: spacing.sm },
   step: { borderRadius: radius.xl, padding: spacing.xl, gap: spacing.xs, overflow: 'hidden' },

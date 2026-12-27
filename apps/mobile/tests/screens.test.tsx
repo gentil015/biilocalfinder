@@ -18,7 +18,7 @@ jest.mock('@/src/hooks/queries', () => ({
     subscriptions: ['subs'], subscriptionPayments: ['subs', 'payments'],
   },
   ...Object.fromEntries(
-    ['useCategories', 'useMyRequests', 'useProviderSearch', 'useIncomingRequests', 'useConversations', 'useBookings', 'useOfferings', 'useLicences', 'useProviderProfile', 'useServices', 'useProvider', 'useProviderReviews', 'useReviewSummary', 'useFavorites', 'useServiceSearch', 'useMySubscription', 'useSubscriptionUsage', 'useSubscriptionPayments'].map(
+    ['useCategories', 'useMyRequests', 'useProviderSearch', 'useIncomingRequests', 'useConversations', 'useBookings', 'useOfferings', 'useLicences', 'useProviderProfile', 'useServices', 'useProvider', 'useProviderReviews', 'useReviewSummary', 'useNotifications', 'useFavorites', 'useServiceSearch', 'useMySubscription', 'useSubscriptionUsage', 'useSubscriptionPayments'].map(
       (name) => [name, () => mockQuery(mockData[name])],
     ),
   ),
@@ -103,20 +103,19 @@ beforeEach(() => {
 });
 
 describe('client home', () => {
-  it('starts with Ask AI: own words or an example go to Find for me', async () => {
+  it('hands own words or an example to the AI', async () => {
     await open(CustomerHome);
     await fireEvent.press(screen.getByLabelText('Find for me'));
-    expect(mockRouter.push).not.toHaveBeenCalled();
-    await fireEvent.changeText(screen.getByLabelText('Describe what you need'), ' plumber & painter ');
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/find');
+    await fireEvent.changeText(screen.getByLabelText(/plumber/), ' plumber & painter ');
     await fireEvent.press(screen.getByLabelText('Find for me'));
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/find', params: { q: 'plumber & painter' } });
     await fireEvent.press(screen.getByLabelText('I need someone to edit my video'));
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/find', params: { q: 'I need someone to edit my video' } });
   });
 
-  it('sends a few words to search and a sentence to Find for me', async () => {
+  it('sends a few words to search and a sentence to the AI', async () => {
     await open(CustomerHome);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Search' }));
     const box = screen.getByLabelText(/plumber/);
     await fireEvent.changeText(box, 'plumber');
     await fireEvent(box, 'submitEditing');

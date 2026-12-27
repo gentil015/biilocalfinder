@@ -224,7 +224,7 @@ export default function NotificationsScreen() {
                       key={item.id}
                       variant={item.readAt ? 'default' : 'elevated'}
                       onPress={route ? () => open(item, route) : undefined}
-                      style={[styles.notification, { borderWidth: borderWidth.thin, borderColor: item.readAt ? colors.border : colors.primary }]}
+                      style={[styles.notification, { borderWidth: borderWidth.thin, borderColor: item.readAt ? colors.border : colors.gold }]}
                     >
                       <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
                         <Bell size={16} color={colors.primaryDark} />
@@ -272,7 +272,7 @@ export default function NotificationsScreen() {
             <SectionHeader title={t('notifications.phoneSetupTitle')} subtitle={t('notifications.phoneSetupBody')} />
             <Button
               label={t('notifications.phoneSetupAction')}
-              icon={<Smartphone size={16} color={colors.white} />}
+              icon={<Smartphone size={16} />}
               loading={phoneSetup.isPending}
               onPress={() => phoneSetup.mutate()}
             />

@@ -15,11 +15,12 @@ import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
-import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
+import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
 import { FieldLabel } from '@/src/components/ui/FieldLabel';
 import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
+import { IconButton } from '@/src/components/ui/IconButton';
 import { Screen } from '@/src/components/ui/Screen';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
@@ -393,14 +394,14 @@ export default function ProviderServicesScreen() {
   };
 
   return (
-    <Screen sky padded={false} contentStyle={{ paddingBottom: spacing.xl }}>
-      <SkyHero
+    <Screen padded={false} contentStyle={{ paddingBottom: spacing.xl }}>
+      <PageHero
         eyebrow={t('provider.services.eyebrow')}
         title={t('provider.services.title')}
         subtitle={t('provider.services.subtitle')}
         action={
-          <HeroIconButton
-            icon={showForm ? <X size={20} color={colors.white} /> : <Plus size={20} color={colors.white} />}
+          <IconButton
+            icon={showForm ? <X size={20} /> : <Plus size={20} />}
             label={showForm ? t('provider.services.closeForm') : t('provider.services.addService')}
             onPress={() => (showForm ? closeForm() : openCreate())}
           />
@@ -410,7 +411,7 @@ export default function ProviderServicesScreen() {
           <HeroStat value={offerings.data?.length ?? 0} label={t('provider.services.eyebrow')} />
           <HeroStat value={offerings.data?.filter((offering) => offering.isActive).length ?? 0} label={t('provider.services.active')} />
         </HeroStats>
-      </SkyHero>
+      </PageHero>
 
       <View style={styles.body}>
         {notice ? <Notice message={notice.message} tone={notice.tone} /> : null}
@@ -432,7 +433,7 @@ export default function ProviderServicesScreen() {
               const deleting = remove.isPending && remove.variables === offering.id;
               const updating = update.isPending && update.variables?.id === offering.id;
               return (
-                <Card key={offering.id} variant="elevated" style={[cardStyle, elevation.subtle]}>
+                <Card key={offering.id} variant="elevated" style={cardStyle}>
                   <View style={styles.offeringTop}>
                     <TradeTile of={[offering.service?.category?.name, offering.service?.name, offering.title]} size={60} />
                     <View style={styles.offeringHeading}>
@@ -561,7 +562,7 @@ export default function ProviderServicesScreen() {
               </View>
             ) : (
               <View style={{ gap: spacing.sm }}>
-                <SearchBar filled
+                <SearchBar outlined
                   value={serviceQuery}
                   onChangeText={setServiceQuery}
                   placeholder={t('provider.services.searchPlaceholder')}

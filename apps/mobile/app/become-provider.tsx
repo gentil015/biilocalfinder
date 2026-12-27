@@ -421,7 +421,7 @@ export default function BecomeProviderScreen() {
               <View style={{ gap: theme.spacing.md }}>
                 <Text style={[typography.h3, { color: colors.text }]}>{t("ui.services-you-want-to-offer")}</Text>
                 <Text style={[typography.caption, { color: colors.textMuted }]}>{t("ui.pick-up-to-12-you")}</Text>
-                <SearchBar filled
+                <SearchBar outlined
                   value={categoryQuery}
                   onChangeText={setCategoryQuery}
                   placeholder={t("provider.services.searchPlaceholder")}

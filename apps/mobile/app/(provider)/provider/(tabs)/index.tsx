@@ -15,12 +15,13 @@ import {
   ShieldCheck,
   Wrench,
 } from '@/src/components/icons';
-import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
+import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
 import { PlanNudge } from '@/src/components/domain/PlanReasons';
 import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { MenuRow } from '@/src/components/ui/MenuRow';
 import { Notice } from '@/src/components/ui/Notice';
+import { IconButton } from '@/src/components/ui/IconButton';
 import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { Text } from '@/src/components/ui/Typography';
@@ -111,29 +112,28 @@ export default function ProviderHomeScreen() {
 
   return (
     <Screen
-      sky
       padded={false}
       contentStyle={styles.screen}
       refreshControl={
         <RefreshControl
           refreshing={lists.some((list) => list.isRefetching)}
           onRefresh={() => void Promise.all([...lists, offerings, profile, licences].map((list) => list.refetch()))}
-          tintColor={colors.gold}
+          tintColor={colors.text}
         />
       }
     >
-      <SkyHero
+      <PageHero
         title={user?.firstName ? `${t('core.hello')}, ${user.firstName}` : t('core.hello')}
         subtitle={waiting > 0 ? t('core.waiting') : undefined}
         eyebrow={profile.data?.businessName ? formatBusinessName(profile.data.businessName) : undefined}
-        action={<HeroIconButton icon={<Bell size={20} color={colors.white} />} label={t('core.notifications')} onPress={() => router.push('/notifications')} />}
+        action={<IconButton icon={<Bell size={20} />} label={t('core.notifications')} onPress={() => router.push('/notifications')} />}
       >
         <HeroStats>
           <HeroStat value={newRequests.length} label={t('core.newRequests')} />
           <HeroStat value={unread.length} label={t('core.unread')} />
           <HeroStat value={jobs.length} label={t('core.yourJobs')} />
         </HeroStats>
-      </SkyHero>
+      </PageHero>
 
       <View style={styles.body}>
       {failed ? <Notice message={t('core.loadError')} tone="error" /> : null}
@@ -161,10 +161,10 @@ export default function ProviderHomeScreen() {
       ) : null}
 
       <Card style={styles.list}>
-        <MenuRow icon={<Clock3 size={20} color={colors.textMuted} />} label={t('core.workingHours')} tone="blue" onPress={() => router.push('/availability')} />
-        <MenuRow icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.whereIWork')} tone="teal" onPress={() => router.push('/provider/service-areas')} />
-        <MenuRow icon={<BarChart3 size={20} color={colors.textMuted} />} label={t('core.results')} tone="violet" onPress={() => router.push('/provider/insights')} />
-        <MenuRow icon={<CreditCard size={20} color={colors.textMuted} />} label={t('core.planBilling')} tone="orange" onPress={() => router.push('/provider/subscription')} />
+        <MenuRow icon={<Clock3 size={20} color={colors.textMuted} />} label={t('core.workingHours')} onPress={() => router.push('/availability')} />
+        <MenuRow icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.whereIWork')} onPress={() => router.push('/provider/service-areas')} />
+        <MenuRow icon={<BarChart3 size={20} color={colors.textMuted} />} label={t('core.results')} onPress={() => router.push('/provider/insights')} />
+        <MenuRow icon={<CreditCard size={20} color={colors.textMuted} />} label={t('core.planBilling')} onPress={() => router.push('/provider/subscription')} />
       </Card>
 
       <PlanNudge />

@@ -9,7 +9,6 @@ import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { queryKeys } from '@/src/hooks/queries';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { clearQueryCache, setActiveQueryClient, setUnauthorizedHandler } from '@/src/services/api/client';
-import { startsWithSky } from '@/src/navigation/sky-routes';
 import { routeForNotification } from '@/src/navigation/notification-routes';
 import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import {
@@ -175,10 +174,9 @@ function useSafeNotificationResponse() {
 function ThemedStack() {
   const { colors, mode } = useTheme();
   const reducedMotion = useReducedMotion();
-  const pathname = usePathname();
   return (
     <>
-      <StatusBar style={mode === 'dark' || startsWithSky(pathname) ? 'light' : 'dark'} />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,

@@ -1,0 +1,97 @@
+from lib import *
+P=math.pi
+def M():
+    g=globals()
+    g.update(must=mat('must','#E9A51B',.42,coat=.5),red=mat('red','#E2452F',.42,coat=.5),teal=mat('teal','#0E7467',.42,coat=.5),blue=mat('blue','#2F6BE0',.42,coat=.5),white=mat('white','#F4F2EE',.4,coat=.3),cream=mat('cream','#EFE3CF',.5),black=mat('black','#1B1C1F',.42,coat=.3),dark=mat('dark','#33363B',.5),
+     chrome=mat('chrome','#E3E6EA',.09,1),steel=mat('steel','#B9BEC5',.24,1),brass=mat('brass','#D9A441',.2,1),glass=mat('glass','#FFFFFF',.0,0,1),bglass=mat('bglass','#3FA9E0',.05,0,.75),wood=mat('wood','#B9783F',.5),lens=mat('lens','#10182C',.03,0,0,1),warm=mat('warm','#FFC25A',.4,emit=9),pink=mat('pink','#F0899C',.42,coat=.5),choc=mat('choc','#6B3B22',.35,coat=.6),green=mat('green','#3E8E4B',.5),plastic=mat('plastic','#DDE1E6',.35))
+def cleaning():
+    a=[lathe([(0,.02),(.5,.02),(.54,.05),(.68,.98),(.74,1.0),(.75,1.05),(.7,1.07),(.65,1.03),(.5,.1),(0,.1)],must),torus(.71,.028,must,(0,0,1.03)),
+       tube([(-.71,0,1.02),(-.66,-.3,1.3),(0,-.52,1.5),(.66,-.3,1.3),(.71,0,1.02)],.022,steel),tube([(-.18,-.5,1.49),(0,-.52,1.5),(.18,-.5,1.49)],.05,white)]
+    # spray bottle
+    a+=[lathe([(0,0),(.27,0),(.3,.04),(.3,.55),(.27,.72),(.11,.9),(.1,1.0),(0,1.0)],teal,smooth=5,loc=(.98,-.25,0)),cyl(.125,.13,white,(.98,-.25,1.05)),box(.2,.2,.2,white,(.98,-.25,1.2),bevel=.05),box(.5,.15,.15,white,(.86,-.25,1.33),bevel=.05),cyl(.06,.1,black,(.58,-.25,1.33),(0,P/2,0)),tube([(.82,-.25,1.27),(.74,-.25,1.12),(.76,-.25,1.0)],.032,black),
+       lathe([(.302,.16),(.306,.16),(.306,.46),(.302,.46)],white,loc=(.98,-.25,0))]
+    # sponge
+    a+=[box(.52,.34,.13,must,(-.35,-.95,.2),(0,0,.25),.04),box(.52,.34,.07,green,(-.35,-.95,.1),(0,0,.25),.02)]
+    return a,(.18,0,.72),3.0
+def electrical():
+    gl=lathe([(.24,.62),(.26,.72),(.36,.95),(.56,1.22),(.64,1.5),(.58,1.8),(.36,2.03),(0,2.12)],glass,smooth=8)
+    s=gl.modifiers.new('s','SOLIDIFY'); s.thickness=.012
+    a=[gl]
+    for i in range(6): a.append(torus(.245-.004*i,.034,brass,(0,0,.56-i*.075),(.06,0,0)))
+    a+=[cyl(.225,.5,brass,(0,0,.38)),lathe([(0,0),(.09,0),(.12,.03),(.2,.13),(0,.14)],black),cyl(.08,.5,glass,(0,0,.85)),
+        tube([(-.05,0,.8),(-.13,0,1.15),(-.26,0,1.5)],.011,steel),tube([(.05,0,.8),(.13,0,1.15),(.26,0,1.5)],.011,steel),
+        tube([(-.26+.52*i/60,.055*math.cos(i*P/4),1.5+.06*math.sin(i*P/4)+.12*math.sin(P*i/60)) for i in range(61)],.02,warm)]
+    e=group(a,(-.12,0,.0),(0,.13,.4))
+    b=[lathe([(0,0),(.36,0),(.42,.03),(.42,.12),(.36,.16),(.3,.17),(0,.17)],black),torus(.3,.03,brass,(0,0,.17))]
+    e.location=(-.02,0,.1)
+    c=[tube([(.4,0,.06),(.8,-.1,.04),(1.0,-.5,.04),(.7,-.85,.04),(.25,-.8,.04)],.03,must),cyl(.09,.2,black,(.17,-.79,.09),(0,P/2,.12),.03)]+[cyl(.017,.14,brass,(.03,-.8+d,.09),(0,P/2,.12),.004) for d in(-.04,.04)]
+    return [e]+b+c,(.1,-.05,1.05),2.8
+def painting():
+    a=[lathe([(0,0),(.6,0),(.63,.03),(.63,.95),(.67,.99),(.67,1.05),(.6,1.06),(.59,.98),(.59,.9),(0,.9)],steel),lathe([(0,.93),(.585,.93),(.585,.9)],red),lathe([(.634,.2),(.64,.2),(.64,.8),(.634,.8)],white),lathe([(.641,.42),(.645,.42),(.645,.58),(.641,.58)],red),
+       tube([(-.66,0,.86),(-.6,-.45,.55),(0,-.72,.4),(.6,-.45,.55),(.66,0,.86)],.017,chrome)]
+    drip=[(-.12,.62),(.08,.7),(.24,.55)]
+    for x,z in drip: a.append(tube([(x,-math.sqrt(.67**2-x*x)+.02,1.055),(x,-math.sqrt(.67**2-x*x)-.0,1.0),(x,-math.sqrt(.645**2-x*x),z)],.045,red,taper=lambda t:.8+.45*t))
+    e=group(a,(-.45,.1,0))
+    b=[cyl(.2,.95,red,(0,0,0),(0,P/2,0),.06),cyl(.07,1.02,steel,(0,0,0),(0,P/2,0)),tube([(.5,0,0),(.62,0,0),(.62,0,0),(.62,0,-.32),(.62,0,-.32),(0,0,-.45),(0,0,-.45),(0,0,-.75)],.026,chrome,smooth=1),lathe([(0,-1.5),(.075,-1.48),(.095,-1.3),(.08,-1.05),(.1,-.85),(.075,-.72),(0,-.71)],must,smooth=5)]
+    r=group(b,(.78,-.35,1.22),(-.28,.12,-.35))
+    return [e,r],(.12,0,.72),2.9
+def plumbing():
+    a=[cyl(.36,.09,chrome,(0,0,.045),bevel=.03),lathe([(.24,.05),(.22,.12),(.19,.3),(.19,.95),(.22,1.0),(.22,1.12),(.17,1.17),(0,1.18)],chrome),
+       tube([(0,0,.92),(0,-.0,1.25),(0,-.22,1.62),(0,-.62,1.72),(0,-.95,1.5),(0,-1.0,1.18)],.105,chrome,smooth=12),cyl(.135,.14,chrome,(0,-1.0,1.14),bevel=.03),
+       cyl(.075,.5,chrome,(.3,0,.72),(0,P/2,0)),cyl(.12,.1,brass,(.5,0,.72),(0,P/2,0)),tube([(.58,0,.5),(.58,0,.72),(.58,0,1.12)],.05,must,smooth=3),ball(.06,must,(.58,0,1.12))]
+    a+=[lathe([(0,0),(.09,.03),(.13,.12),(.1,.24),(.04,.36),(0,.44)],bglass,smooth=6,loc=(0,-1.0,.5))]
+    pud=lathe([(0,.03),(.3,.03),(.38,.012),(.4,0)],bglass,smooth=4,loc=(0,-1.0,0)); pud.scale=(1.1,.8,1); a.append(pud)
+    e=group(a,(.35,.35,0),(0,0,-.95))
+    return [e],(.0,0,.84),2.75
+def photography():
+    a=[box(1.7,.62,1.02,black,(0,0,.56),bevel=.11),box(1.72,.64,.5,mat('lea','#6A4528',.7),(0,0,.52),bevel=.1),box(.62,.5,.26,black,(0,0,1.15),bevel=.09),box(.36,.05,.14,lens,(0,-.25,1.16),bevel=.02),
+       cyl(.44,.2,black,(0,-.4,.56),(P/2,0,0),.03),cyl(.41,.26,dark,(0,-.55,.56),(P/2,0,0),.03),cyl(.38,.18,black,(0,-.72,.56),(P/2,0,0),.03),torus(.36,.022,must,(0,-.81,.56),(P/2,0,0)),torus(.29,.03,black,(0,-.8,.56),(P/2,0,0)),
+       ball(.3,lens,(0,-.72,.56),(1,.42,1)),cyl(.1,.1,steel,(.6,0,1.11),bevel=.025),cyl(.15,.12,steel,(-.58,0,1.11),bevel=.025),cyl(.05,.07,red,(.38,-.1,1.09)),cyl(.05,.03,red,(.66,-.32,.9),(P/2,0,0))]
+    e=group(a,(0,.1,0),(0,0,-.42)); return [e],(0,-.05,.6),2.7
+def catering():
+    a=[lathe([(0,.05),(.8,.05),(1.02,.12),(1.05,.15),(1.02,.165),(.8,.1),(0,.1)],white,smooth=3),lathe([(1.0,.158),(1.03,.166),(1.045,.158)],brass),
+       lathe([(.86,.14),(.86,.2),(.84,.2),(.83,.4),(.72,.7),(.48,.93),(.2,1.02),(0,1.03)],chrome,smooth=6),torus(.855,.025,brass,(0,0,.17)),cyl(.06,.1,brass,(0,0,1.06)),ball(.1,brass,(0,0,1.17))]
+    f=[tube([(0,0,0),(0,0,.7)],.028,brass,smooth=1),box(.17,.03,.2,brass,(0,0,.78),bevel=.014)]+[tube([((i-1)*.06,0,.85),((i-1)*.06,0,1.08)],.014,brass,smooth=1) for i in range(3)]
+    e=group(f,(-1.12,-.62,.03),(P/2,0,P-.1))
+    k=[tube([(0,0,0),(0,0,.62)],.028,brass,smooth=1),box(.11,.022,.52,brass,(.01,0,.88),bevel=.01)]
+    e2=group(k,(1.12,-.62,.03),(P/2,0,P+.1))
+    return [group(a),e,e2],(0,-.05,.5),3.0
+def dj():
+    a=[tube([(math.cos(t)*.78,0,math.sin(t)*.86+.1) for t in [P*i/40 for i in range(41)]],.075,teal,smooth=0),tube([(math.cos(t)*.72,0,math.sin(t)*.8+.1) for t in [P*(.2+.6*i/30) for i in range(31)]],.085,black,smooth=0)]
+    for s in(-1,1):
+        a+=[tube([(s*.78,0,.1),(s*.84,0,-.05),(s*.84,0,-.3)],.045,brass),cyl(.36,.2,teal,(s*.86,0,-.3),(0,P/2,0),.07),cyl(.33,.2,black,(s*.7,0,-.3),(0,P/2,0),.09),cyl(.2,.04,brass,(s*.97,0,-.3),(0,P/2,0),.015)]
+    e=group(a,(0,.1,.69),(-.12,0,.55)); return [e],(0,0,.82),2.7
+def decoration():
+    a=[];pos=[(-.5,0,1.35,red,.46),(.42,.1,1.5,must,.48),(-.02,-.3,1.95,teal,.44),(.02,-.35,1.12,pink,.36)]
+    for x,y,z,m,r in pos:
+        a.append(lathe([(0,-1.18*r),(.12*r,-1.1*r),(.5*r,-.85*r),(.92*r,-.3*r),(1.0*r,.2*r),(.8*r,.68*r),(.42*r,.93*r),(0,1.0*r)],m,smooth=6,loc=(x,y,z)));a.append(lathe([(.02,0),(.05,-.05),(.0,-.05)],m,loc=(x,y,z-1.16*r)))
+        a.append(tube([(x,y,z-1.18*r),(x*.6,y*.6,z*.5),(0,0,.3)],.007,dark))
+    a+=[box(.42,.42,.36,white,(0,0,.18),(0,0,.4),.03),box(.44,.09,.37,must,(0,0,.18),(0,0,.4),.01),box(.09,.44,.37,must,(0,0,.18),(0,0,.4),.01)]
+    a+=[torus(.1,.025,must,(-.09,0,.44),(P/2,.5,.3)),torus(.1,.025,must,(.09,0,.44),(P/2,-.5,.3))]
+    return a,(0,0,1.16),3.05
+def planning():
+    a=[lathe([(0,.22),(.72,.22),(.8,.25),(.8,.27),(0,.28)],white),lathe([(.3,0),(.26,.04),(.08,.1),(.08,.18),(.14,.22),(0,.22)],white),cyl(.62,.42,pink,(0,0,.49),bevel=.06),cyl(.42,.36,cream,(0,0,.87),bevel=.05)]
+    for i in range(14):
+        t=2*P*i/14;l=.1+.09*((i*5)%3); a.append(tube([(.6*math.cos(t),.6*math.sin(t),.69),(.628*math.cos(t),.628*math.sin(t),.64),(.63*math.cos(t),.63*math.sin(t),.62-l)],.045,white,taper=lambda k:.9+.3*k))
+    a.append(cyl(.615,.05,white,(0,0,.7),bevel=.02))
+    for i in range(9): t=2*P*i/9; a.append(ball(.055,red,(.32*math.cos(t),.32*math.sin(t),1.08)))
+    for i,(x,y) in enumerate([(-.13,0),(.13,.03),(0,-.12)]): a+=[cyl(.025,.34,[teal,must,blue][i],(x,y,1.2),bevel=.005),lathe([(0,0),(.03,.03),(.024,.08),(0,.15)],warm,smooth=4,loc=(x,y,1.4))]
+    return a,(0,0,.76),2.6
+def other():
+    a=[box(1.6,.78,.6,must,(0,0,.33),bevel=.06),box(1.64,.82,.12,black,(0,0,.66),bevel=.04),box(1.56,.74,.22,must,(0,0,.8),bevel=.07),tube([(-.42,0,.9),(-.4,0,1.14),(-.3,0,1.2),(.3,0,1.2),(.4,0,1.14),(.42,0,.9)],.055,black),box(.2,.06,.26,steel,(-.45,-.42,.64),bevel=.02),box(.2,.06,.26,steel,(.45,-.42,.64),bevel=.02),box(.5,.03,.22,white,(0,-.4,.34),bevel=.015)]
+    e=group(a,(0,.15,0),(0,0,-.38))
+    h=[tube([(0,0,0),(0,0,1.0)],.045,wood,smooth=1,taper=lambda t:1.25-.3*t),box(.44,.14,.15,steel,(.02,0,1.05),bevel=.035)]
+    e2=group(h,(-.62,-1.0,.09),(P/2,0,1.75)); return [e,e2],(0,-.05,.55),3.0
+ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,other=other)
+def place(name,loc,rz=0,scale=1):
+    before=set(bpy.context.scene.collection.all_objects); ALL[name](); new=[o for o in bpy.context.scene.collection.all_objects if o not in before]
+    return group(new,loc,(0,0,rz),scale)
+if __name__=='__main__':
+    import os
+    size=int(sys.argv[1]);names=sys.argv[2:] or list(ALL)
+    for n in names:
+        reset();M();_,c,w=ALL[n]()
+        g=obj('floor',[(-20,-20,0),(20,-20,0),(20,20,0),(-20,20,0)],[(0,1,2,3)]);g.is_shadow_catcher=True
+        world(1.0);light((-3,-2.6,6),4.5,330,c);light((4,-2.5,3),2.5,120,c);light((0,4,4),3,170,c)
+        d=Vector((.0,-1,.36)).normalized()*9; camera(Vector(c)+d,c,36/(w)*9*.98)
+        render(f'out/{n}.png',size,size,int(os.environ.get('SP','40')))

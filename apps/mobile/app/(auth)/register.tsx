@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, UserRound } from '@/src/components/icons';
@@ -13,7 +14,7 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
-import { SkyHero } from '@/src/components/layout/SkyHero';
+import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
@@ -90,8 +91,8 @@ export default function RegisterScreen() {
   const isProvider = roleField.field.value === 'PROVIDER';
 
   return (
-    <Screen sky padded={false}>
-      <SkyHero back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.create-your-account")} subtitle={t("ui.join-a-trusted-marketplace-where")} />
+    <Screen padded={false}>
+      <PageHero picture={<Image source={require('../../assets/rooms/home.webp')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" accessible={false} />} back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.create-your-account")} subtitle={t("ui.join-a-trusted-marketplace-where")} />
 
       <View style={styles.body}>
       <Card variant="elevated" style={styles.formCard}>
@@ -203,7 +204,7 @@ export default function RegisterScreen() {
           loading={isSubmitting}
           disabled={isSubmitting}
           fullWidth
-          icon={<ArrowRight size={17} color={colors.textOnPrimary} />}
+          iconAfter icon={<ArrowRight size={17} />}
         />
         <GoogleAuthButton
           mode="register"
@@ -261,7 +262,6 @@ function PasswordField<T extends FieldValues>({
         placeholder={placeholder}
         hint={hint}
         secureTextEntry={!visible}
-        containerStyle={styles.passwordInput}
       />
       <View style={styles.toggle}>
         <IconButton
@@ -278,7 +278,7 @@ function PasswordField<T extends FieldValues>({
 
 const styles = StyleSheet.create({
   // The form stands on the front hill.
-  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, marginTop: -34 },
+  body: { gap: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, paddingTop: spacing.lg },
   formCard: { gap: spacing.md },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing.xs },
   sectionIcon: { width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
@@ -307,6 +307,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   passwordField: { position: 'relative' },
-  passwordInput: { paddingRight: spacing.xxl },
-  toggle: { position: 'absolute', right: spacing.xs, top: 30 },
+  toggle: { position: 'absolute', right: spacing.sm, top: 40 },
 });

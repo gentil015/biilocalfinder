@@ -53,18 +53,18 @@ export function withFace(style: StyleProp<TextStyle>): TextStyle {
 }
 
 export const typography = {
-  hero: { ...face('display', 800), fontSize: 40, lineHeight: 42, letterSpacing: -1.4 },
-  display: { ...face('display', 800), fontSize: 34, lineHeight: 37, letterSpacing: -1 },
-  h1: { ...face('display', 800), fontSize: 30, lineHeight: 34, letterSpacing: -0.8 },
-  h2: { ...face('display', 700), fontSize: 23, lineHeight: 28, letterSpacing: -0.5 },
-  h3: { ...face('display', 700), fontSize: 19, lineHeight: 24, letterSpacing: -0.3 },
+  hero: { ...face('display', 700), fontSize: 38, lineHeight: 41, letterSpacing: -1.2 },
+  display: { ...face('display', 700), fontSize: 32, lineHeight: 36, letterSpacing: -0.9 },
+  h1: { ...face('display', 700), fontSize: 28, lineHeight: 33, letterSpacing: -0.7 },
+  h2: { ...face('display', 700), fontSize: 22, lineHeight: 27, letterSpacing: -0.5 },
+  h3: { ...face('display', 700), fontSize: 18, lineHeight: 23, letterSpacing: -0.3 },
   body: { ...face('body', 400), fontSize: 16, lineHeight: 23 },
   bodyStrong: { ...face('body', 600), fontSize: 16, lineHeight: 22 },
   small: { ...face('body', 400), fontSize: 14, lineHeight: 19 },
   caption: { ...face('body', 500), fontSize: 12.5, lineHeight: 17 },
   eyebrow: { ...face('body', 700), fontSize: 12, lineHeight: 16, letterSpacing: 0.2 },
   button: { ...face('body', 700), fontSize: 16, lineHeight: 20 },
-  metric: { ...face('display', 800), fontSize: 30, lineHeight: 34, letterSpacing: -0.8 },
+  metric: { ...face('display', 700), fontSize: 30, lineHeight: 34, letterSpacing: -0.8 },
 } satisfies Record<string, TextStyle>;
 
 export const borderWidth = {

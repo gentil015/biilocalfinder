@@ -47,8 +47,8 @@ export function MarketplaceOfferingCard({
         {imageUri ? (
           <Image source={{ uri: imageUri }} style={styles.image} contentFit="cover" cachePolicy="memory-disk" transition={150} />
         ) : (
-          <View style={[styles.image, styles.iconFallback, { backgroundColor: trade.color }]}>
-            <trade.icon size={64} color={trade.ink} strokeWidth={1.6} />
+          <View style={[styles.image, styles.iconFallback, { backgroundColor: colors.surfaceAlt }]}>
+            <trade.icon size={64} color={colors.text} strokeWidth={1.6} />
           </View>
         )}
         <View style={[styles.imageBadge, { backgroundColor: colors.surface }]}>

@@ -16,8 +16,8 @@ import { factsOf, pairNames, splitMedia, type PortfolioMedia, type PortfolioProj
 
 type Open = (image: PortfolioMedia) => void;
 
-const NIGHT = '#0B1B30';
-const SUN = '#FFB627';
+const NIGHT = '#17181A';
+const SUN = '#F0A81C';
 const FIRST = 4;
 const GAP = 6;
 
@@ -151,7 +151,7 @@ function Repair({ before, after, title, onOpen }: { before: PortfolioMedia; afte
         <Tag label={t(problem)} color="#B3261E" style={{ left: 10, bottom: 10 }} />
       </Tile>
       <Tile image={after} label={`${t(result)}, ${title}`} onOpen={onOpen} style={styles.tall}>
-        <Tag label={t(result)} color="#0B6B57" style={{ left: 10, bottom: 10 }} />
+        <Tag label={t(result)} color="#1B7448" style={{ left: 10, bottom: 10 }} />
       </Tile>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}>
         <View style={styles.knobStill}><ArrowRight size={20} color={NIGHT} /></View>
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   small: { flex: 1, aspectRatio: 1, borderRadius: radius.md },
   square: { aspectRatio: 1 },
   poster: { aspectRatio: 0.95 },
-  rest: { backgroundColor: 'rgba(11,27,48,0.62)' },
+  rest: { backgroundColor: 'rgba(23,24,26,0.62)' },
   menu: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.lg },
   dish: { width: '48.5%', gap: spacing.sm },
   tag: { position: 'absolute', borderRadius: radius.pill, paddingHorizontal: 11, paddingVertical: 5 },
@@ -437,12 +437,12 @@ const styles = StyleSheet.create({
   line: { position: 'absolute', top: 0, bottom: 0, width: 3, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   knob: { width: 46, height: 46, marginHorizontal: -22, borderRadius: 23, backgroundColor: SUN, alignItems: 'center', justifyContent: 'center' },
   knobStill: { width: 42, height: 42, borderRadius: 21, backgroundColor: SUN, alignItems: 'center', justifyContent: 'center' },
-  expand: { position: 'absolute', right: 10, top: 10, width: hit.min, height: hit.min, borderRadius: hit.min / 2, backgroundColor: 'rgba(11,27,48,0.72)', alignItems: 'center', justifyContent: 'center' },
+  expand: { position: 'absolute', right: 10, top: 10, width: hit.min, height: hit.min, borderRadius: hit.min / 2, backgroundColor: 'rgba(23,24,26,0.72)', alignItems: 'center', justifyContent: 'center' },
   overlay: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.xs },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 38 },
   bar: { width: 5, borderRadius: 3, backgroundColor: SUN },
   listen: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.xl, marginTop: spacing.sm, borderRadius: radius.pill, backgroundColor: SUN },
-  viewer: { flex: 1, backgroundColor: 'rgba(4,12,22,0.97)', justifyContent: 'space-between' },
+  viewer: { flex: 1, backgroundColor: 'rgba(15,16,18,0.97)', justifyContent: 'space-between' },
   viewerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
   viewerClose: { width: hit.min, height: hit.min, borderRadius: hit.min / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
   viewerWords: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.xs, minHeight: 84 },

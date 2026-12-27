@@ -1,6 +1,6 @@
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CalendarDays, ChevronRight, FileText, Sparkles, Tag, Users } from '@/src/components/icons';
+import { CalendarDays, ChevronRight, FileText, Tag, Users } from '@/src/components/icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -13,6 +13,7 @@ import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
+import { TradePicture } from '@/src/components/domain/TradeTile';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useProviderSearch, useService, useServices } from '@/src/hooks/queries';
@@ -92,11 +93,11 @@ export default function ServiceDetailScreen() {
         <ListSkeleton rows={4} />
       ) : (
         <>
-          <Card variant="elevated" style={styles.hero}>
+          <View style={styles.hero}>
+            <View style={[styles.picture, { backgroundColor: colors.surface }]}>
+              <TradePicture of={[service.data.category?.name, service.data.name]} size={204} />
+            </View>
             <View style={styles.heroTop}>
-              <View style={[styles.heroIcon, { backgroundColor: colors.primarySoft }]}>
-                <Sparkles size={22} color={colors.primaryDark} />
-              </View>
               <Badge label={service.data.category?.name ?? t("catalog.service")} tone="accent" />
             </View>
             <View style={styles.heroText}>
@@ -122,22 +123,22 @@ export default function ServiceDetailScreen() {
             </View>
             <Button
               label={t("pricing.requestService")}
-              icon={<FileText size={16} color={colors.white} />}
+              icon={<FileText size={16} />}
               onPress={requestService}
               fullWidth
             />
-          </Card>
+          </View>
 
           <View style={styles.section}>
             <SectionHeader
               title={t("ui.how-it-works")}
               subtitle={t("ui.a-clear-path-from-your")}
             />
-            <Card variant="muted" style={styles.steps}>
+            <Card style={styles.steps}>
               {STEPS.map((step, index) => (
                 <View key={step.titleKey} style={styles.step}>
-                  <View style={[styles.stepNumber, { backgroundColor: colors.primarySoft }]}>
-                    <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>
+                  <View style={[styles.stepNumber, { backgroundColor: colors.night }]}>
+                    <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>
                       {index + 1}
                     </Text>
                   </View>
@@ -251,7 +252,7 @@ const styles = StyleSheet.create({
   root: { gap: spacing.lg },
   hero: { gap: spacing.md },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  picture: { height: 204, borderRadius: radius.xl, overflow: 'hidden', alignItems: 'center' },
   heroText: { gap: spacing.sm },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   stat: {

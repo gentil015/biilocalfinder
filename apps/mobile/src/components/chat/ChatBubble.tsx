@@ -38,7 +38,7 @@ export function ChatBubble({
 }) {
   const { t, date } = useI18n();
   const { colors, typography } = useTheme();
-  const ink = mine && !message.deletedAt ? colors.white : colors.text;
+  const ink = mine && !message.deletedAt ? colors.textOnPrimary : colors.text;
   const files = message.attachments ?? [];
   const located = message.latitude != null && message.longitude != null;
   const tick = status ? TICKS[status] : null;

@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
   middle: { textAlign: 'center' },
   center: { alignItems: 'center', justifyContent: 'center' },
   white: { color: '#FFFFFF' },
-  tag: { position: 'absolute', left: 10, bottom: 10, borderRadius: radius.pill, backgroundColor: '#0B1B30', paddingHorizontal: 11, paddingVertical: 5 },
+  tag: { position: 'absolute', left: 10, bottom: 10, borderRadius: radius.pill, backgroundColor: '#17181A', paddingHorizontal: 11, paddingVertical: 5 },
   remove: { position: 'absolute', right: 0, top: 0, width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
-  cross: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(11,27,48,0.85)', alignItems: 'center', justifyContent: 'center' },
+  cross: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(23,24,26,0.85)', alignItems: 'center', justifyContent: 'center' },
 });

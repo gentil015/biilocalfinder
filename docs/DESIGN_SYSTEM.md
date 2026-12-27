@@ -95,26 +95,35 @@ questions for each category; the website (`components/portfolio-gallery.tsx`) an
 
 ## Mobile app (`apps/mobile`)
 
-Same colours and letters as the web, made for a phone.
+The app has its own newer look: a clean shop window. (The web still has the
+green look above until it is redesigned too.)
 
-- **The sky is the signature.** `SkyScene` draws the hills of Rwanda under the
-  sky as it is now: sunrise, day, sunset, or night with a moon and stars
-  (`src/theme/sky.ts`). `SkyHero` puts a page title on it. Use it inside
-  `<Screen sky padded={false}>`, and add the page to
-  `src/navigation/sky-routes.ts` so the clock and battery turn white.
-  Words must end above the sun.
-- **Every trade has one colour and one icon.** Always take them from
-  `tradeFor()` in `src/theme/trades.ts`, or show a `TradeTile`. Do not choose a
-  colour on the page.
+- **Colours.** White page, light grey cards (`surface`), near-black for actions
+  and chosen things (`primary`, `night`), mustard (`gold`) as a small accent.
+  Green, red and blue only carry a meaning: success, danger, information.
+- **Pictures are the signature.** Every trade has its own 3D picture in
+  `assets/trades`, and there are four room scenes in `assets/rooms` for banners
+  and the first pages. We made them ourselves, so there is no licence to
+  respect. Always take a trade's picture from `tradeFor()` in
+  `src/theme/trades.ts`, or show a `TradeTile` or `TradePicture`. A trade
+  without a picture shows its icon. A new picture is a transparent WebP of
+  420 × 420, under 25 KB, with the object in the middle and a soft shadow.
+- **Page top.** `PageHero` carries round buttons, a big title and numbers. With
+  `picture` it opens with a rounded tile, as on a provider's page. Pages opened
+  from a menu use `AppScreenHeader`.
+- **Banners.** `PhotoBanners` slide sideways with dots. White words stand on
+  the dark left side of the photo.
 - **Letters.** Bricolage Grotesque for titles, Instrument Sans for the rest.
   Use the `Text` and `TextInput` from `components/ui/Typography`. On phones the
   font file carries the weight: with `fontWeight` 700 beside a font file,
   Android shows its own system letters instead. Those wrappers prevent it, but
   other components (such as `Link`) must use a `typography` style unchanged.
-- **Shapes.** Cards are white with a soft shadow and no border. Buttons and
-  chips are pills. The chosen option is dark (`night`) with white words. `sun`
-  buttons are for dark backgrounds only.
+- **Shapes.** Cards are grey without a shadow; `elevated` cards are white with a
+  thin line, for forms. Buttons, chips and the search bar are pills. Icon
+  buttons are white circles with a thin line, or black for the main one. `white`
+  buttons are for photos only.
 - **Movement.** `Press` for touch and `Rise` for entering. Both stay still when
   the phone asks for less movement.
-- **Tabs.** `TabDock` floats over the page. `Screen` leaves room under the last
-  item by itself.
+- **Tabs.** `TabDock` floats over the page as a white bar with a black pill on
+  the open tab. Search stands beside it as its own round button. `Screen` leaves
+  room under the last item by itself.

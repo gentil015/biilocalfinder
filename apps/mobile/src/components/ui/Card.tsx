@@ -3,8 +3,7 @@ import { StyleSheet, View, type AccessibilityProps, type StyleProp, type ViewSty
 import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { radius, spacing, typography } from '@/src/theme/metrics';
-import { elevation } from '@/src/theme/elevation';
+import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 
 export function Card({
   children,
@@ -29,7 +28,7 @@ export function Card({
   const cardStyle = [
     styles.card,
     { backgroundColor: background, borderColor: colors.border },
-    (variant === 'default' || variant === 'elevated') && elevation.subtle,
+    variant === 'elevated' && { borderWidth: borderWidth.thin },
     style,
   ];
   if (onPress) {

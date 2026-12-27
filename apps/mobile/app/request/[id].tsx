@@ -10,7 +10,7 @@ import { QuoteCard } from '@/src/components/domain/QuoteCard';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
-import { HeroStat, HeroStats, HeroTag, SkyHero } from '@/src/components/layout/SkyHero';
+import { HeroStat, HeroStats, HeroTag, PageHero } from '@/src/components/layout/PageHero';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { Input } from '@/src/components/ui/Input';
@@ -122,16 +122,16 @@ export default function RequestDetailScreen() {
   const locationLabel = data.location?.label ?? data.location?.city ?? data.locationNote;
   const requestDate = `${formatDate(data.preferredDate, t('request.noDate'))}${data.preferredTime ? ` · ${data.preferredTime}` : ''}`;
   return (
-    <Screen sky padded={false} contentStyle={styles.scrollContent}>
-      <SkyHero
+    <Screen padded={false} contentStyle={styles.scrollContent}>
+      <PageHero
         back
         eyebrow={data.service?.name ?? data.serviceOffering?.title ?? t('provider.requestDetail.eyebrow')}
         action={<Badge label={statusLabels.request(data.status)} tone={data.status === 'CANCELLED' ? 'danger' : data.status === 'BOOKED' ? 'success' : 'accent'} />}
         title={data.title}
         badges={
           <>
-            <HeroTag icon={<CalendarDays size={14} color={colors.white} />} label={requestDate} />
-            {locationLabel ? <HeroTag icon={<MapPin size={14} color={colors.white} />} label={locationLabel} /> : null}
+            <HeroTag icon={<CalendarDays size={14} color={colors.textMuted} />} label={requestDate} />
+            {locationLabel ? <HeroTag icon={<MapPin size={14} color={colors.textMuted} />} label={locationLabel} /> : null}
           </>
         }
       >
@@ -140,7 +140,7 @@ export default function RequestDetailScreen() {
           <HeroStat label={t('ui.quotes')} value={quoteCount} />
           <HeroStat label={t('ui.visibility')} value={data.isPublic ? t('ui.public') : t('ui.private')} />
         </HeroStats>
-      </SkyHero>
+      </PageHero>
 
       <View style={styles.body}>
         <Notice message={notice?.message ?? null} tone={notice?.tone} />

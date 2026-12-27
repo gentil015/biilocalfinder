@@ -20,7 +20,6 @@ export function GlobalView({ showCountries }: { showCountries: boolean }) {
             <Link href="/search" className="btn-primary">{tr('Find a service in Rwanda')}</Link>
             <Link href="/register?role=provider" className="btn-secondary">{tr('Offer your services')}</Link>
           </div>
-          <span className="imigongo-band mt-10 hidden max-w-xs text-brand-700 lg:block" aria-hidden="true" />
           {showCountries && (
             <section className="mt-10" aria-labelledby="countries-heading">
               <h2 id="countries-heading" className="section-title">{tr('Where you can join the list')}</h2>

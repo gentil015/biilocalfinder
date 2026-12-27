@@ -69,7 +69,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-ink-200 bg-surface">
+      <header className="sticky top-0 z-40 border-b border-ink-200 bg-canvas">
         <div className="page-shell flex h-14 items-center gap-2 sm:h-16 sm:gap-3">
           {canGoBack && pathname !== '/' && (
             <BackButton variant="icon" label={tr('Go back')} className="-ml-3 md:hidden" />
@@ -82,10 +82,8 @@ export function SiteHeader() {
                 key={link.href}
                 href={link.href}
                 aria-current={isCurrent(link) ? 'page' : undefined}
-                className={`${link.hide ?? ''} flex h-16 items-center whitespace-nowrap border-b-2 px-2 lg:px-3 text-md font-medium transition-colors ${
-                  isCurrent(link)
-                    ? 'border-brand-700 text-ink-950'
-                    : 'border-transparent text-ink-600 hover:text-ink-950'
+                className={`${link.hide ?? ''} flex h-10 items-center whitespace-nowrap rounded-full px-3 text-md font-medium transition-colors lg:px-4 ${
+                  isCurrent(link) ? 'bg-ink-100 text-ink-950' : 'text-ink-600 hover:text-ink-950'
                 }`}
               >
                 {link.icon && <link.icon className="mr-1.5 h-4 w-4 text-brand-700 max-lg:hidden" aria-hidden="true" />}
@@ -125,7 +123,7 @@ export function SiteHeader() {
                 >
                   {tr('Log in')}
                 </Link>
-                <Link href="/register" className="btn-primary btn-sm">
+                <Link href="/register" className="btn-primary btn-sm max-[359px]:px-3">
                   {tr('Sign up')}
                 </Link>
               </>

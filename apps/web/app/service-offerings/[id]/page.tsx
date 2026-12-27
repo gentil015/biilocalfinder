@@ -6,6 +6,7 @@ import { ChevronRight, Clock, MapPin, Star } from 'lucide-react';
 import { offeringsApi } from '@/lib/api';
 import { BookingPath } from '@/components/booking-path';
 import { FreeNote, RequestServiceLink, ServicePhotos, ServicePricePanel } from '@/components/pricing';
+import { TradePicture } from '@/components/trade-picture';
 import { Avatar } from '@/components/ui/avatar';
 import { VerificationLabel } from '@/components/verification-badge';
 import {
@@ -189,6 +190,9 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
       <main className="page-shell py-6 pb-32 md:py-10">
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
           <div className="min-w-0">
+            {!offering.images?.length && (
+              <TradePicture words={[serviceName, categoryName]} className="mb-6 h-52 w-full rounded-3xl sm:h-72" />
+            )}
             {categoryName && <p className="text-md font-medium text-ink-600">{categoryName}</p>}
             <h1 className="page-title mt-1">{serviceName}</h1>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-md text-ink-700">
@@ -251,7 +255,7 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
         </div>
 
         {/* The main action stays in reach of a thumb. */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 border-t border-ink-200 bg-surface px-4 py-2 md:hidden">
           <RequestServiceLink href={requestHref} className="btn-primary btn-lg w-full" />
         </div>
       </main>

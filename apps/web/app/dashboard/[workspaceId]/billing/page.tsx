@@ -185,7 +185,7 @@ export default function BillingPage() {
               </ul>
           );
           return (
-            <li key={plan.id} className={`surface-card p-5 ${isCurrent || isStep ? 'ring-2 ring-brand-700' : ''}`}>
+            <li key={plan.id} className={`surface-card p-5 ${isCurrent ? 'ring-2 ring-brand-700' : isStep ? 'ring-2 ring-sun' : ''}`}>
               {isStep && <p className="badge badge-success mb-3">{say('next')}</p>}
               <h2 className="font-semibold text-ink-950">{tr(planName(plan.name))}</h2>
               {forWhom && <p className="text-sm text-ink-700">{say(forWhom)}</p>}

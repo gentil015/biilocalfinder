@@ -584,7 +584,7 @@ function SearchResults() {
               </div>
 
               {loading ? (
-                <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {[0, 1, 2, 3].map((i) => (
                     <ProviderCardSkeleton key={i} />
                   ))}
@@ -605,7 +605,7 @@ function SearchResults() {
                 />
               ) : (
                 <>
-                  <ul className="space-y-4">
+                  <ul className="grid gap-4 sm:grid-cols-2">
                     {items.map((provider) => (
                       <li key={provider.id}>
                         <ProviderCard provider={provider} compare={compare} />
@@ -629,7 +629,7 @@ function SearchResults() {
             </div>
             {pinnedProvider && (
               <div className="absolute inset-x-3 bottom-3 z-10">
-                <ProviderCard provider={pinnedProvider} />
+                <ProviderCard provider={pinnedProvider} shape="row" />
                 <button type="button" onClick={() => setPinned(null)} aria-label={tr('Close')} className="icon-btn absolute right-0.5 top-0.5 z-10">
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -767,7 +767,7 @@ function SearchPageFallback() {
     <main className="page-shell py-5">
       <h1 className="page-title">{tr('Find a provider')}</h1>
       <div className="skeleton mt-6 h-11 w-full" />
-      <div className="mt-8 space-y-4 lg:max-w-2xl">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:max-w-2xl">
         {[0, 1, 2].map((i) => (
           <ProviderCardSkeleton key={i} />
         ))}

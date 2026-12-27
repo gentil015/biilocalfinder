@@ -166,7 +166,7 @@ export const viewport: Viewport = {
   // client code — they are React-owned hoistables.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#101F34' },
+    { media: '(prefers-color-scheme: dark)', color: '#18191B' },
   ],
   width: 'device-width',
   initialScale: 1,

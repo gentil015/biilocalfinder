@@ -11,7 +11,7 @@ export function VerificationBadge({ status, businessVerified, adminVerified, siz
   if (status !== 'VERIFIED' && !adminVerified) return null;
   const box = size === 'md' ? 'h-5 w-5' : 'h-4 w-4';
   return (
-    <span className="inline-flex shrink-0 items-center gap-0.5 align-middle text-brand-700">
+    <span className="inline-flex shrink-0 items-center gap-0.5 align-middle text-success-700">
       {status === 'VERIFIED' && <BadgeCheck className={box} role="img" aria-label={t('verification.verifiedProvider')} />}
       {businessVerified && <Building2 className={box} role="img" aria-label={t('verification.businessVerified')} />}
       {/* Given by an admin, not earned with documents, so it looks different. */}
@@ -25,8 +25,8 @@ export function VerificationLabel({ status, businessVerified, adminVerified, sho
   const { t } = useI18n();
   const marks = [
     status === 'SUSPENDED' && { key: 'suspended', icon: ShieldAlert, tone: 'text-danger-700', text: t('verification.suspended') },
-    status === 'VERIFIED' && { key: 'verified', icon: BadgeCheck, tone: 'text-brand-700', text: t(short ? 'aiSearch.chipVerified' : 'verification.verifiedProvider') },
-    status === 'VERIFIED' && businessVerified && { key: 'business', icon: Building2, tone: 'text-brand-700', text: t('verification.businessVerified') },
+    status === 'VERIFIED' && { key: 'verified', icon: BadgeCheck, tone: 'text-success-700', text: t(short ? 'aiSearch.chipVerified' : 'verification.verifiedProvider') },
+    status === 'VERIFIED' && businessVerified && { key: 'business', icon: Building2, tone: 'text-success-700', text: t('verification.businessVerified') },
     adminVerified && { key: 'admin', icon: ShieldCheck, tone: 'text-ink-700', text: t('verification.adminVerified') },
   ].filter((mark) => !!mark);
   if (marks.length === 0) return null;

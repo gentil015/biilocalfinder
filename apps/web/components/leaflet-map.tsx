@@ -8,7 +8,7 @@ import { useTheme } from '@/components/theme-provider';
 // Our own pin as inline SVG: no extra downloads, and it matches the logo.
 const PIN = L.divIcon({
   className: '',
-  html: '<svg viewBox="0 0 28 32" width="32" height="37" aria-hidden="true"><path fill="#0F5C4D" stroke="#fff" stroke-width="1.5" d="M14 1c7.200 0 13 5.600 13 12.600C27 22.500 14 31 14 31S1 22.500 1 13.600C1 6.600 6.800 1 14 1Z"/><path fill="#F2A922" d="m14 7.500 6 6-6 6-6-6 6-6Z"/></svg>',
+  html: '<svg viewBox="0 0 28 32" width="32" height="37" aria-hidden="true"><path fill="#17181A" stroke="#fff" stroke-width="1.5" d="M14 1c7.200 0 13 5.600 13 12.600C27 22.500 14 31 14 31S1 22.500 1 13.600C1 6.600 6.800 1 14 1Z"/><path fill="#F0A81C" d="m14 7.500 6 6-6 6-6-6 6-6Z"/></svg>',
   iconSize: [32, 37],
   iconAnchor: [16, 36],
   tooltipAnchor: [0, -34],
@@ -98,7 +98,7 @@ export function LeafletMap({
     if (!map || !group) return;
     group.clearLayers();
 
-    const stroke = resolvedTheme === 'dark' ? '#80D4C1' : '#0F5C4D';
+    const stroke = resolvedTheme === 'dark' ? '#F5F5F6' : '#17181A';
     const dot = resolvedTheme === 'dark' ? '#A8CDF1' : '#1F5E9B';
 
     for (const c of circles) {

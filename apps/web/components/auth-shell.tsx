@@ -52,14 +52,15 @@ export function AuthShell({
         </div>
       </div>
 
-      <aside className="relative hidden overflow-hidden bg-home-night text-white lg:flex lg:flex-col lg:justify-end">
-        <div className="imigongo absolute inset-x-0 top-0 h-2/5 text-white/10" aria-hidden="true" />
-        <div className="imigongo-band absolute inset-x-0 top-[40%] text-sun" aria-hidden="true" />
-        <ul className="relative space-y-7 p-12 xl:p-16">
+      <aside className="sticky top-0 m-3 hidden h-[calc(100dvh-1.5rem)] overflow-hidden rounded-3xl bg-home-night text-white lg:flex lg:flex-col lg:justify-end">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/rooms/welcome.webp" alt="" className="absolute inset-x-0 top-0 h-[62%] w-full object-cover object-bottom" />
+        <div className="absolute inset-0 bg-gradient-to-t from-home-night from-[38%] to-transparent to-[56%]" aria-hidden="true" />
+        <ul className="relative space-y-6 p-10 xl:p-12">
           {POINTS[audience].map(([heading, body]) => (
             <li key={heading}>
               <p className="font-display text-xl font-semibold">{tr(heading)}</p>
-              <p className="mt-1 text-md text-white/75">{tr(body)}</p>
+              <p className="mt-1 text-md text-white/85">{tr(body)}</p>
             </li>
           ))}
         </ul>

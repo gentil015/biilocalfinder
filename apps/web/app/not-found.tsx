@@ -3,8 +3,10 @@ import Link from 'next/link';
 export default function NotFound() {
   return (
     <main className="page-shell py-12 md:py-20">
-      <div className="surface-dark relative overflow-hidden rounded-lg px-6 py-12 sm:px-12 sm:py-16">
-        <div className="imigongo absolute inset-y-0 right-0 hidden w-2/5 text-white/10 md:block" aria-hidden="true" />
+      <div className="surface-dark relative isolate overflow-hidden rounded-3xl px-6 py-12 sm:px-12 sm:py-20">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/rooms/home.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="photo-shade absolute inset-0 -z-10" aria-hidden="true" />
         <div className="relative max-w-lg">
           <h1 className="font-display text-display text-white">This page is not here</h1>
           <p className="mt-4 text-lg text-white/80">
@@ -14,7 +16,7 @@ export default function NotFound() {
             <Link href="/search" className="btn-on-dark">
               Find a provider
             </Link>
-            <Link href="/" className="btn-on-dark-ghost">
+            <Link href="/" className="btn-on-dark-ghost bg-home-night/50">
               Go to the home page
             </Link>
           </div>

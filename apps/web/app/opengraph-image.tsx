@@ -16,7 +16,7 @@ export default function OpengraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '72px',
-          background: '#10243E',
+          background: '#17181A',
           color: '#FFFFFF',
           fontFamily: 'sans-serif',
           position: 'relative',
@@ -28,13 +28,13 @@ export default function OpengraphImage() {
               width: 64,
               height: 64,
               borderRadius: 12,
-              background: '#0F5C4D',
+              background: '#F0A81C',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: 34,
               fontWeight: 800,
-              color: '#fff',
+              color: '#17181A',
             }}
           >
             B
@@ -58,13 +58,13 @@ export default function OpengraphImage() {
             }}
           >
             <span>Find the right professional.</span>
-            <span style={{ color: '#F2A922' }}>Right around you.</span>
+            <span style={{ color: '#F0A81C' }}>Right around you.</span>
           </div>
           <div style={{ display: 'flex', gap: 14, fontSize: 24, color: 'rgba(247,250,248,0.72)' }}>
             <span>Checked providers</span>
-            <span style={{ color: '#F2A922' }}>·</span>
+            <span style={{ color: '#F0A81C' }}>·</span>
             <span>Prices in RWF</span>
-            <span style={{ color: '#F2A922' }}>·</span>
+            <span style={{ color: '#F0A81C' }}>·</span>
             <span>Reviews from real jobs</span>
           </div>
         </div>

@@ -74,16 +74,16 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
   }
 
   const tab = (active: boolean) =>
-    `inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 sm:gap-2 sm:px-4 text-md font-semibold transition-colors ${
-      active ? 'bg-surface text-ink-950 shadow-sm' : 'text-ink-600 hover:text-ink-950'
+    `inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 sm:gap-2 sm:px-4 text-md font-semibold transition-colors ${
+      active ? 'bg-brand-700 text-white dark:text-home-night' : 'text-ink-600 hover:text-ink-950'
     }`;
 
   return (
     <div>
-      <div className="hero-box rounded-3xl bg-surface p-3 text-left text-ink-900 shadow-2xl ring-1 ring-white/40 transition-shadow focus-within:ring-4 focus-within:ring-sun/70 sm:p-4">
-        <div role="group" aria-label={tr('How do you want to look?')} className="flex gap-1 rounded-lg bg-ink-100 p-1 sm:w-fit">
+      <div className="rounded-3xl border border-ink-200 bg-surface p-3 text-left text-ink-900 shadow-xl transition-colors focus-within:border-brand-700 sm:p-4">
+        <div role="group" aria-label={tr('How do you want to look?')} className="flex gap-1 rounded-full bg-ink-100 p-1 sm:w-fit">
           <button type="button" aria-pressed={mode === 'ai'} onClick={() => setMode('ai')} className={tab(mode === 'ai')}>
-            <Sparkles className="h-5 w-5 text-brand-700 max-[359px]:hidden" aria-hidden="true" />
+            <Sparkles className="h-5 w-5 max-[359px]:hidden" aria-hidden="true" />
             {tr('Ask AI')}
           </button>
           <button type="button" aria-pressed={mode === 'search'} onClick={() => setMode('search')} className={tab(mode === 'search')}>
@@ -124,7 +124,7 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
               className="mt-1 !min-h-[4.5rem] w-full resize-none !border-0 !bg-transparent !px-0 !py-1 font-display !text-xl font-semibold !leading-snug placeholder:font-normal placeholder:text-ink-500 !shadow-none !outline-none !ring-0 sm:!text-2xl"
             />
             {error && <p className="error-text mb-2" role="alert">{tr(error)}</p>}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               {supported ? (
                 <button
                   type="button"
@@ -133,7 +133,7 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
                     toggle();
                   }}
                   aria-pressed={listening}
-                  className={`btn-secondary ${listening ? 'border-danger-500 text-danger-700' : ''}`}
+                  className={`btn-secondary max-[359px]:px-3.5 ${listening ? 'border-danger-500 text-danger-700' : ''}`}
                 >
                   {listening ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
                   {tr(listening ? 'Stop listening' : 'Speak')}
@@ -141,7 +141,7 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
               ) : (
                 <span />
               )}
-              <button type="submit" className="btn-primary btn-lg">
+              <button type="submit" className="btn-primary btn-lg max-[359px]:px-4">
                 {tr('Find for me')}
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -153,7 +153,7 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
       {mode === 'ai' && (
         <>
           <div
-            className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0"
+            className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
             role="group"
             aria-label={tr('Try an example')}
           >
@@ -166,13 +166,13 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
                 onPointerLeave={() => setPointed(null)}
                 onFocus={() => setPointed(index)}
                 onBlur={() => setPointed(null)}
-                className="min-h-11 shrink-0 rounded-lg border border-white/30 bg-home-forest/60 px-3 py-2 text-left text-sm font-medium text-white transition-colors hover:border-sun-300 hover:bg-home-forest"
+                className="min-h-11 shrink-0 rounded-full bg-ink-100 px-4 py-2 text-left text-sm font-medium text-ink-800 transition-colors hover:bg-ink-200 hover:text-ink-950"
               >
                 {example}
               </button>
             ))}
           </div>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-white">
+          <p className="mt-3 max-w-2xl text-xs text-ink-500">
             {tr('You choose who to contact. The AI never books by itself. An outside AI service reads your words, so do not write passwords or ID numbers.')}
           </p>
         </>

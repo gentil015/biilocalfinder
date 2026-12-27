@@ -1,14 +1,14 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Design tokens for "Trusted local craft". The rules behind them are in
+ * Design tokens for "The clean shop window". The rules behind them are in
  * docs/DESIGN_SYSTEM.md; the values live in app/globals.css as RGB triplets so
  * the same class works in light and dark.
  *
- *   ink     navy. Text, borders and dark areas.
- *   brand   deep green. The one main action, links and "selected".
- *   sun     marigold. A rare accent, always with ink text on it.
- *   canvas  cool off-white page; `surface` is anything raised on it.
+ *   ink     neutral, near-black. Text, borders and dark areas.
+ *   brand   near-black. The one main action, links and "selected".
+ *   sun     mustard. A rare accent, always with ink text on it.
+ *   canvas  white page; `surface` is anything raised on it.
  */
 const ramp = (name: string, steps: (number | string)[]) =>
   Object.fromEntries(steps.map((step) => [step, `rgb(var(--${name}-${step}) / <alpha-value>)`]));
@@ -26,12 +26,11 @@ const config: Config = {
         brand: ramp('brand', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
         // Static in both themes: dark bands, and what sits on them.
         home: {
-          night: '#10243E',
-          forest: '#0B1A2E',
-          mint: '#9AD9C8',
+          night: '#17181A',
+          forest: '#0E0F10',
           mist: 'rgb(var(--home-mist) / <alpha-value>)',
         },
-        sun: { DEFAULT: '#F2A922', 300: '#F8CB78', 600: '#D98F0C' },
+        sun: { DEFAULT: '#F0A81C', 300: '#F7C766', 600: '#D68F0A' },
         success: status('success'),
         warning: status('warning'),
         danger: status('danger'),
@@ -56,24 +55,24 @@ const config: Config = {
         display: ['clamp(2.25rem, 1.55rem + 3vw, 4rem)', { lineHeight: '1', letterSpacing: '-0.035em', fontWeight: '750' }],
       },
 
-      // Four corners: 6 for tags, 8 for controls, 12 for surfaces, 16 for sheets.
+      // Soft corners: 12 for fields, 20 for cards, 28 for pictures and sheets. Buttons are pills.
       borderRadius: {
-        md: '0.375rem',
-        lg: '0.5rem',
-        xl: '0.5rem',
-        '2xl': '0.75rem',
-        '3xl': '1rem',
+        md: '0.5rem',
+        lg: '0.75rem',
+        xl: '1rem',
+        '2xl': '1.25rem',
+        '3xl': '1.75rem',
       },
 
       // Borders do the separating. A shadow means "this floats above the page".
       boxShadow: {
-        xs: '0 1px 1px 0 rgb(16 36 62 / 0.04)',
-        sm: '0 1px 2px 0 rgb(16 36 62 / 0.06)',
-        card: '0 1px 2px 0 rgb(16 36 62 / 0.03)',
-        md: '0 2px 8px -2px rgb(16 36 62 / 0.10)',
-        lg: '0 8px 24px -8px rgb(16 36 62 / 0.18)',
-        xl: '0 16px 40px -12px rgb(16 36 62 / 0.24)',
-        '2xl': '0 20px 56px -16px rgb(16 36 62 / 0.32)',
+        xs: '0 1px 1px 0 rgb(20 20 22 / 0.04)',
+        sm: '0 1px 2px 0 rgb(20 20 22 / 0.06)',
+        card: '0 1px 2px 0 rgb(20 20 22 / 0.03)',
+        md: '0 2px 8px -2px rgb(20 20 22 / 0.10)',
+        lg: '0 8px 24px -8px rgb(20 20 22 / 0.18)',
+        xl: '0 16px 40px -12px rgb(20 20 22 / 0.24)',
+        '2xl': '0 20px 56px -16px rgb(20 20 22 / 0.32)',
       },
 
       ringColor: { DEFAULT: 'rgb(var(--ring) / 0.35)' },

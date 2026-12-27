@@ -121,7 +121,7 @@ export default function CategoryPage() {
           ))}
         </div>
         <label className="flex shrink-0 items-center gap-2 text-md text-ink-700">
-          {tr('Sort')}
+          <span className="whitespace-nowrap">{tr('Sort')}</span>
           <select value={sort} onChange={(event) => setSort(event.target.value as SortValue)} className="sm:!w-auto">
             {SORTS.map((option) => (
               <option key={option.value} value={option.value}>{tr(option.label)}</option>

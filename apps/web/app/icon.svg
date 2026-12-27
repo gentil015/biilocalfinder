@@ -1,17 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Bii Localfinder">
-  <style>
-    .tile { fill: #0F3D2E; }
-    .pin { fill: #FFFFFF; }
-    .hole { fill: #0F3D2E; }
-    @media (prefers-color-scheme: dark) {
-      .tile { fill: #86EFAC; }
-      .pin { fill: #0B1712; }
-      .hole { fill: #86EFAC; }
-    }
-  </style>
-  <rect class="tile" width="24" height="24" rx="7.5" />
-  <g transform="translate(12 12) scale(0.82) translate(-12 -12)">
-    <path class="pin" d="M12 21s7-5.372 7-11a7 7 0 1 0-14 0c0 5.628 7 11 7 11Z" />
-    <circle class="hole" cx="12" cy="10" r="2.6" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" role="img" aria-label="BII LocalFinder">
+  <rect width="42" height="42" rx="9.5" fill="#17181A" />
+  <g transform="translate(7 5)" fill="#F0A81C">
+    <path fill-rule="evenodd" d="M14 0c7.7 0 14 6 14 13.6C28 23.500 14 32 14 32S0 23.500 0 13.600C0 6 6.300 0 14 0Zm0 4.600L4.800 13.800 14 23l9.200-9.200L14 4.600Z" />
+    <path d="m14 9 4.800 4.800L14 18.600l-4.800-4.800L14 9Z" />
   </g>
 </svg>

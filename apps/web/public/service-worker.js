@@ -2,7 +2,7 @@
 // Preserves the existing push handlers and adds conservative offline support:
 // navigations are network-first with an offline page fallback, static assets
 // are stale-while-revalidate. API/auth/AI responses are never cached.
-const CACHE = 'bii-pwa-v1';
+const CACHE = 'bii-pwa-v2';
 const OFFLINE_URL = '/offline';
 const PRECACHE = [OFFLINE_URL, '/icon.svg', '/icon-192.png', '/icon-512.png'];
 

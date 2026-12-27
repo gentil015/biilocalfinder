@@ -33,11 +33,11 @@ const TRADES: [RegExp, Trade][] = [
   [/\bdj\b|music|sound|band/i, { icon: Music, image: require('../../assets/trades/dj.webp') }],
   [/decor|balloon|flower/i, { icon: Cake, image: require('../../assets/trades/decoration.webp') }],
   [/event|wedding|party|conference|birthday/i, { icon: CalendarHeart, image: require('../../assets/trades/planning.webp') }],
-  [/hair|beauty|barber|salon|make-?up/i, { icon: Scissors }],
-  [/garden|landscap/i, { icon: Leaf }],
-  [/\bcar\b|mechanic|vehicle|driv/i, { icon: Car }],
-  [/computer|software|website|\bapp\b|\bit\b|phone/i, { icon: Laptop }],
-  [/teach|tutor|lesson|school/i, { icon: GraduationCap }],
+  [/hair|beauty|barber|salon|make-?up/i, { icon: Scissors, image: require('../../assets/trades/hair.webp') }],
+  [/garden|landscap/i, { icon: Leaf, image: require('../../assets/trades/garden.webp') }],
+  [/\bcar\b|mechanic|vehicle|driv/i, { icon: Car, image: require('../../assets/trades/car.webp') }],
+  [/computer|software|website|\bweb\b|hosting|\bapi\b|\bapp\b|\bit\b|phone/i, { icon: Laptop, image: require('../../assets/trades/computer.webp') }],
+  [/teach|tutor|lesson|school/i, { icon: GraduationCap, image: require('../../assets/trades/teaching.webp') }],
 ];
 const OTHER: Trade = { icon: Wrench, image: require('../../assets/trades/other.webp') };
 

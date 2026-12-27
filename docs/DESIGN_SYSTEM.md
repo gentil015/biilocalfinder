@@ -36,11 +36,17 @@ The smallest size is 12px (`text-2xs`); inputs are 16px so phones do not zoom. P
 ## Pictures
 
 - `TradePicture` shows a trade on a grey tile. It asks `tradeFor()` in `lib/trades.ts`, which must stay the
-  same as the app's list. A trade without a picture shows an icon.
+  same as the app's list. A trade we have no picture for shows the toolbox.
 - The files in `public/images/trades` and `public/images/rooms` are copies of the app's. We made them
   ourselves (`tools/trade-pictures`), so there is no licence to respect. Change them in both places.
 - White words on a room photo need `photo-shade` under them.
 - They show the trade, not the provider's own work, so never use them inside a portfolio.
+
+## App icon
+
+The logo pin in mustard on near-black. From 180px up it is the 3D pin; below that, and in one colour, the flat
+logo. The app opens with the 3D pin on white. All sizes come from `tools/trade-pictures/icons.py`; do not edit
+them by hand.
 
 ## The landing page
 
@@ -110,7 +116,7 @@ The same clean shop window, made for a phone.
   and the first pages. We made them ourselves, so there is no licence to
   respect. Always take a trade's picture from `tradeFor()` in
   `src/theme/trades.ts`, or show a `TradeTile` or `TradePicture`. A trade
-  without a picture shows its icon. A new picture is a transparent WebP of
+  we have no picture for shows the toolbox. A new picture is a transparent WebP of
   420 × 420, under 25 KB, with the object in the middle and a soft shadow.
 - **Page top.** `PageHero` carries round buttons, a big title and numbers. With
   `picture` it opens with a rounded tile, as on a provider's page. Pages opened

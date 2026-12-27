@@ -82,7 +82,57 @@ def other():
     e=group(a,(0,.15,0),(0,0,-.38))
     h=[tube([(0,0,0),(0,0,1.0)],.045,wood,smooth=1,taper=lambda t:1.25-.3*t),box(.44,.14,.15,steel,(.02,0,1.05),bevel=.035)]
     e2=group(h,(-.62,-1.0,.09),(P/2,0,1.75)); return [e,e2],(0,-.05,.55),3.0
-ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,other=other)
+def hair():
+    # dryer: a barrel lying along x, standing on its handle
+    a=[lathe([(0,-.62),(.3,-.6),(.42,-.5),(.46,-.25),(.45,.1),(.36,.42),(.31,.5),(.31,.56),(.27,.56),(.27,.45),(0,.4)],red,smooth=5,rot=(0,P/2,0),loc=(0,0,1.42)),
+       cyl(.33,.09,brass,(.52,0,1.42),(0,P/2,0)),lathe([(.3,0),(.34,.02),(.3,.3),(.24,.42),(.21,.42),(.26,.28),(.26,0)],black,rot=(0,P/2,0),loc=(.55,0,1.42)),
+       cyl(.33,.06,black,(-.6,0,1.42),(0,P/2,0),.02)]+[torus(.1+.075*i,.012,steel,(-.635,0,1.42),(0,P/2,0)) for i in range(3)]
+    a+=[tube([(-.12,0,1.1),(-.14,0,.8),(-.2,0,.42),(-.25,0,.16)],.17,red,taper=lambda t:1-.12*t),cyl(.15,.1,black,(-.262,0,.1),(0,.2,0)),box(.1,.08,.24,white,(-.13,-.165,.86),(0,.1,0),.03)]
+    e=group(a,(-.12,.15,0),(0,0,.42))
+    c=[box(1.15,.12,.09,must,(0,0,0),bevel=.03)]+[box(.03,.34,.05,must,(-.52+i*.065,-.2,0),bevel=.01) for i in range(17)]
+    return [e,group(c,(.55,-.55,.06),(0,0,.28))],(.12,0,.86),3.0
+def garden():
+    a=[lathe([(0,.02),(.52,.02),(.56,.05),(.5,.86),(.47,.9),(.43,.9),(.45,.84),(.5,.1),(0,.1)],teal),torus(.475,.03,brass,(0,0,.9)),torus(.55,.028,brass,(0,0,.08)),
+       tube([(.44,0,.26),(.78,0,.5),(1.12,0,1.12)],.07,teal,smooth=8,taper=lambda t:1.25-.45*t),lathe([(.05,0),(.09,.05),(.19,.2),(.19,.23),(0,.25)],brass,loc=(1.1,0,1.08),rot=(0,.62,0)),
+       tube([(-.46,0,.78),(-.86,0,.86),(-.96,0,.55),(-.52,0,.2)],.05,must,smooth=10),tube([(-.36,0,.88),(-.26,0,1.28),(.26,0,1.28),(.36,0,.88)],.045,must,smooth=10)]
+    e=group(a,(-.28,.2,0),(0,0,.3))
+    pot=mat('clay','#C9683C',.6); soil=mat('soil','#4A2F20',.9)
+    b=[lathe([(0,0),(.2,0),(.27,.34),(.31,.34),(.31,.44),(.26,.44),(.25,.38),(0,.38)],pot),lathe([(0,.385),(.25,.385)],soil),tube([(0,0,.38),(.02,0,.6),(0,0,.8)],.022,green)]
+    for s,z,k in((1,.72,1),(-1,.8,1.1),(1,.92,.75),(-1,.97,.6)):
+        l=ball(.17*k,green,(s*.15*k,-.02,z),(1.25,.65,.22)); l.rotation_euler=(.35,-s*.6,0); b.append(l)
+    return [e,group(b,(.86,-.62,0),scale=1.12)],(.06,0,.68),3.05
+def car():
+    win=mat('win','#1B2733',.3); tyre=mat('tyre','#1F2023',.75); lampw=mat('lampw','#FFF3D2',.2,emit=1.6)
+    side=[(-1.05,.3),(-1.08,.62),(-.98,.72),(-.72,.76),(-.5,1.14),(-.38,1.2),(.24,1.2),(.36,1.14),(.62,.78),(.98,.7),(1.07,.58),(1.06,.3)]
+    def slab(pts,w,m,b):
+        n=len(pts); o=obj('s',[(x,-w,z) for x,z in pts]+[(x,w,z) for x,z in pts],[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]); return fin(o,m,bevel=b)
+    a=[slab(side,.5,must,.09),box(2.16,1.02,.16,dark,(0,0,.3),bevel=.05)]
+    for s in(-1,1):
+        a+=[slab([(-.56,.8),(-.41,1.08),(-.1,1.08),(-.1,.8)],.012,win,.0),slab([(.0,.8),(.0,1.08),(.24,1.08),(.44,.8)],.012,win,.0)]
+        for o in a[-2:]: o.location=(0,s*.502,0)
+        a+=[box(.11,.03,.03,steel,(.12,s*.51,.68),bevel=.01)]
+        for x in(-.64,.64): a+=[cyl(.27,.2,tyre,(x,s*.46,.27),(P/2,0,0),.05),cyl(.16,.03,chrome,(x,s*.565,.27),(P/2,0,0),.012),cyl(.05,.04,dark,(x,s*.58,.27),(P/2,0,0),.01),torus(.29,.03,dark,(x,s*.5,.27),(P/2,0,0))]
+        a+=[ball(.1,lampw,(1.045,s*.33,.58),(.4,1,.8)),box(.04,.2,.09,red,(-1.07,s*.33,.6),bevel=.015)]
+    ws=box(.02,.78,.36,win,(.5,0,.965),(0,-.63,0),.01); a+=[ws,box(.02,.78,.36,win,(-.62,0,.96),(0,.53,0),.01),box(.03,.46,.12,black,(1.075,0,.44),bevel=.01),box(.05,1.0,.08,steel,(1.08,0,.3),bevel=.02)]
+    return [group(a,(0,0,0),(0,0,-.62),1.12)],(0,-.02,.62),3.35
+def computer():
+    scr=mat('scr','#16324A',.25,emit=.25); a=[box(1.9,1.25,.09,steel,(0,0,.06),bevel=.035),box(1.62,.55,.012,dark,(0,.17,.108),bevel=.005),box(.55,.34,.01,mat('pad','#8F959D',.35),(0,-.38,.107),bevel=.004)]
+    for r in range(4): a+=[box(.12,.1,.02,black,(-.73+i*.146,.36-r*.125,.118),bevel=.008) for i in range(11)]
+    u=[box(1.9,.07,1.22,steel,(0,0,.61),bevel=.035),box(1.74,.012,1.05,scr,(0,-.036,.62),bevel=.004)]
+    def flat(w,h,c,x,z,e=.5): u.append(box(w,.012,h,mat('f'+c,c,.4,emit=e),(x,-.046,z),bevel=.004))
+    flat(1.5,.12,'#F4F2EE',0,1.0); flat(.62,.5,'#E9A51B',-.44,.62); flat(.76,.12,'#F4F2EE',.37,.81); flat(.76,.12,'#0E8A78',.37,.62); flat(.5,.12,'#E2452F',.24,.43)
+    l=group(u,(0,.6,.1),(-.3,0,0)); e=group(a+[l],(-.1,.1,0),(0,0,.36))
+    m=[ball(.2,must,(0,0,.03),(.78,1.25,.7)),box(.03,.12,.05,black,(0,-.12,.165),(.25,0,0),.014)]
+    return [e,group(m,(1.08,-.72,.04),(0,0,.2),1.05)],(.06,0,.68),2.95
+def teaching():
+    pg=mat('pg','#F3EBDB',.8); a=[]
+    def book(w,d,h,m,x,z,r):
+        b=[box(w,d,.045,m,(0,0,.022),bevel=.015),box(w,d,.045,m,(0,0,h-.022),bevel=.015),box(.05,d,h,m,(-w/2+.02,0,h/2),bevel=.02),box(w-.09,d-.08,h-.08,pg,(0,0,h/2),bevel=.01)]; return group(b,(x,0,z),(0,0,r))
+    a+=[book(1.55,1.1,.27,teal,0,0,.32),book(1.4,1.0,.23,red,.03,.27,.12),book(1.3,.94,.21,must,-.02,.5,.44)]
+    z=.71; c=[lathe([(0,0),(.42,0),(.45,.03),(.41,.27),(0,.3)],black),box(1.16,1.16,.05,black,(0,0,.32),(0,0,P/4),.018),cyl(.05,.04,must,(0,0,.36)),tube([(0,0,.37),(.4,-.3,.36),(.62,-.46,.33),(.64,-.48,.1)],.018,must,smooth=6),cyl(.045,.07,brass,(.64,-.48,.08)),lathe([(0,0),(.07,0),(.045,.2),(0,.21)],must,loc=(.64,-.48,-.14))]
+    a.append(group(c,(0,-.02,z),(.1,.06,.1)))
+    return a,(0,0,.62),2.75
+ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,hair=hair,garden=garden,car=car,computer=computer,teaching=teaching,other=other)
 def place(name,loc,rz=0,scale=1):
     before=set(bpy.context.scene.collection.all_objects); ALL[name](); new=[o for o in bpy.context.scene.collection.all_objects if o not in before]
     return group(new,loc,(0,0,rz),scale)

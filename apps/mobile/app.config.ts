@@ -30,8 +30,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...config.android,
       package: 'com.biitechnologies.localfinder',
       adaptiveIcon: {
-        foregroundImage: './assets/icon.png',
-        backgroundColor: '#174D38',
+        foregroundImage: './assets/adaptive-icon.png',
+        monochromeImage: './assets/monochrome-icon.png',
+        backgroundColor: '#17181A',
       },
       permissions: [
         'ACCESS_COARSE_LOCATION',
@@ -73,7 +74,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-notifications',
         {
           icon: './assets/notification-icon.png',
-          color: '#174D38',
+          color: '#17181A',
         },
       ],
       [
@@ -81,7 +82,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           image: './assets/splash.png',
           resizeMode: 'contain',
-          backgroundColor: '#174D38',
+          backgroundColor: '#FFFFFF',
           imageWidth: 200,
         },
       ],

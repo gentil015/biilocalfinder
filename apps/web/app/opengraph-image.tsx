@@ -23,22 +23,10 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, position: 'relative' }}>
-          <div
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 12,
-              background: '#F0A81C',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 34,
-              fontWeight: 800,
-              color: '#17181A',
-            }}
-          >
-            B
-          </div>
+          <svg width="56" height="64" viewBox="0 0 28 32">
+            <path fill="#F0A81C" fillRule="evenodd" d="M14 0c7.7 0 14 6 14 13.6C28 23.500 14 32 14 32S0 23.500 0 13.600C0 6 6.300 0 14 0Zm0 4.600L4.800 13.800 14 23l9.200-9.200L14 4.600Z" />
+            <path fill="#F0A81C" d="m14 9 4.800 4.800L14 18.600l-4.800-4.800L14 9Z" />
+          </svg>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 30, fontWeight: 800, letterSpacing: -0.5 }}>BII LocalFinder</span>
             <span style={{ fontSize: 19, color: 'rgba(247,250,248,0.62)' }}>Rwanda&apos;s local services marketplace</span>

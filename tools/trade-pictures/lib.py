@@ -1,6 +1,7 @@
 import bpy, math, sys
 from mathutils import Vector, Matrix
 EXP=.05
+VIEW=('AgX','AgX - Punchy')
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(name,color,rough=.45,metal=0,trans=0,coat=0,emit=0,sss=0):
@@ -77,6 +78,6 @@ def world(v=.9,color=(1,1,1)):
 def render(path,w,h,samples=64,clear=True):
     s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.device='CPU'; s.cycles.samples=samples; s.cycles.use_denoising=True; s.render.resolution_x=w; s.render.resolution_y=h; s.render.resolution_percentage=100
     s.render.film_transparent=clear; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA' if clear else 'RGB'; s.render.filepath=path
-    s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Punchy'; s.view_settings.exposure=EXP
+    s.view_settings.view_transform,s.view_settings.look=VIEW; s.view_settings.exposure=EXP
     s.render.threads_mode='FIXED'; s.render.threads=int(__import__('os').environ.get('T','4'))
     bpy.ops.render.render(write_still=True)

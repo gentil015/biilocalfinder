@@ -13,6 +13,7 @@ import { LICENSED_CATEGORIES, ProviderReviewService } from '../providers/provide
 import { resolvePricing } from './pricing-mode';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { visibleProvider } from '../common/visible-provider';
 
 const OFFERING_INCLUDE = {
   service: { include: { category: true } },
@@ -29,31 +30,6 @@ interface NormalizedValueEntry {
     numberValue: number | null;
     booleanValue: boolean | null;
     jsonValue: string[] | null;
-  };
-}
-
-// Mirrors ProvidersService.getPublicProfile and provider search: a provider an
-// admin has suspended or hidden must not stay reachable through their listings.
-function visibleProviderFilter() {
-  return {
-    // Setup finished and, where our rule asks for it, approved.
-    onboardingStep: 'COMPLETED' as const,
-    verificationStatus: { not: 'SUSPENDED' as const },
-    user: {
-      accountRestrictions: {
-        none: {
-          status: 'ACTIVE' as const,
-          restrictionType: {
-            in: [
-              'PROVIDER_VISIBILITY_RESTRICTED' as const,
-              'TEMPORARY_SUSPENSION' as const,
-              'PERMANENT_SUSPENSION' as const,
-            ],
-          },
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-        },
-      },
-    },
   };
 }
 
@@ -197,7 +173,7 @@ export class ServiceOfferingsService {
 
   async findPublic(id: string, viewerUserId?: string) {
     const offering = await this.prisma.serviceOffering.findFirst({
-      where: { id, isActive: true, provider: visibleProviderFilter() },
+      where: { id, isActive: true, provider: visibleProvider() },
       include: {
         ...OFFERING_INCLUDE,
         provider: {
@@ -257,7 +233,7 @@ export class ServiceOfferingsService {
     const items = await this.prisma.serviceOffering.findMany({
       where: {
         isActive: true,
-        provider: visibleProviderFilter(),
+        provider: visibleProvider(),
         ...(query.providerId ? { providerId: query.providerId } : {}),
         ...(query.serviceId ? { serviceId: query.serviceId } : {}),
         service: {
@@ -315,7 +291,7 @@ export class ServiceOfferingsService {
 
   async listPublicSitemapEntries() {
     return this.prisma.serviceOffering.findMany({
-      where: { isActive: true, provider: visibleProviderFilter(), service: { isActive: true, category: { isActive: true, slug: { in: [...ALLOWED_LEAF_CATEGORY_SLUGS] } } } },
+      where: { isActive: true, provider: visibleProvider(), service: { isActive: true, category: { isActive: true, slug: { in: [...ALLOWED_LEAF_CATEGORY_SLUGS] } } } },
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
     });

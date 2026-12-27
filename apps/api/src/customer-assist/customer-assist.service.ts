@@ -37,6 +37,7 @@ import {
   MAX_CUSTOMER_ASSIST_SERVICES,
   isCustomerAssistLanguage,
 } from './customer-assist.interface';
+import { visibleProvider } from '../common/visible-provider';
 
 const REPLY_MAX = 1200;
 const CATALOG_TTL_MS = Number(process.env.AI_CATALOG_CACHE_MS || 60_000);
@@ -907,7 +908,7 @@ export class CustomerAssistService {
 
     const serviceIds = entries.map((e) => e.serviceId);
     const offerings = await this.prisma.serviceOffering.findMany({
-      where: { serviceId: { in: serviceIds }, isActive: true, provider: { onboardingStep: 'COMPLETED' } },
+      where: { serviceId: { in: serviceIds }, isActive: true, provider: visibleProvider() },
       include: {
         provider: {
           include: {

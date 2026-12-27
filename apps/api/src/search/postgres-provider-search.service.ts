@@ -12,6 +12,7 @@ import {
 import { RuleBasedRankingService } from './rule-based-ranking.service';
 import { EMBEDDING_PROVIDER, EmbeddingProvider } from './embedding/embedding-provider.interface';
 import { toVectorLiteral } from './embedding/embedding-index.service';
+import { VISIBLE_OWNER_SQL } from '../common/visible-provider';
 
 // Below this many characters a query is almost never worth an embeddings
 // call (single letters, stray whitespace) — skip straight to keyword-only.
@@ -324,14 +325,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
     const conditions: Prisma.Sql[] = [
       Prisma.sql`p."verificationStatus" != 'SUSPENDED'`,
       Prisma.sql`p."countryCode" = ${countryCode}`,
-      Prisma.sql`NOT EXISTS (
-        SELECT 1
-        FROM account_restrictions ar
-        WHERE ar."userId" = p."userId"
-          AND ar.status = 'ACTIVE'
-          AND ar."restrictionType" IN ('PROVIDER_VISIBILITY_RESTRICTED', 'TEMPORARY_SUSPENSION', 'PERMANENT_SUSPENSION')
-          AND (ar."expiresAt" IS NULL OR ar."expiresAt" > NOW())
-      )`,
+      VISIBLE_OWNER_SQL,
       // Never surface a profile still mid-onboarding (spec: "Prevent
       // incomplete provider profiles from being published publicly").
       // Pre-existing providers were backfilled to COMPLETED by

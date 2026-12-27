@@ -324,7 +324,8 @@ export class SearchAssistService {
     // search. The chip is always shown so the client sees the criterion.
     const urgency = output.urgency === 'urgent' || output.urgency === 'asap' ? 'urgent' : 'normal';
     if (urgency === 'urgent') filters.availableNow = true;
-    chips.push({ key: 'urgency', value: urgency });
+    // "Normal" tells the client nothing they did not say.
+    if (urgency === 'urgent') chips.push({ key: 'urgency', value: urgency });
 
     // --- budget ----------------------------------------------------------
     // `!= null` rather than `!== undefined`: a model that echoes back

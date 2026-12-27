@@ -6,7 +6,7 @@ import { Clock, Star } from '@/src/components/icons';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { colorForName } from '@/src/theme/trades';
 import { radius, spacing } from '@/src/theme/metrics';
-import type { AvailabilityStatus, VerificationStatus } from '@/src/types/api';
+import type { AvailabilityStatus, AvailabilitySummary, VerificationStatus } from '@/src/types/api';
 
 export function Avatar({
   uri,
@@ -110,35 +110,44 @@ export function VerificationBadge({
   );
 }
 
-export function AvailabilityBadge({ status }: { status: AvailabilityStatus }) {
+/** Paused, or no free day soon. A provider who shared no hours is not closed: the client can ask. */
+const isClosed = (availability?: AvailabilitySummary | null) =>
+  Boolean(availability && (availability.paused || (availability.hoursShared && !availability.nextAvailableDate)));
+
+/** When the provider is free, in the reader's language; null when there is nothing to say. */
+export function useAvailabilityText() {
+  const { t, date } = useI18n();
+  return (availability?: AvailabilitySummary | null): string | null => {
+    if (!availability || isClosed(availability)) return null;
+    if (!availability.nextAvailableDate) return t('availability.ask');
+    if (availability.availableToday) return t('core.availableToday');
+    if (availability.availableTomorrow) return t('core.availableTomorrow');
+    return `${t('core.nextAvailable')}: ${date(availability.nextAvailableDate, { day: 'numeric', month: 'short' })}`;
+  };
+}
+
+/** One answer from both the provider's own switch and their hours, so a card never says two things. */
+export function AvailabilityBadge({ status, availability }: { status: AvailabilityStatus; availability?: AvailabilitySummary | null }) {
   const { t } = useI18n();
+  const shown = isClosed(availability) ? 'UNAVAILABLE' : status;
   const label: Record<AvailabilityStatus, string> = {
     AVAILABLE: t('ui.available'),
     BUSY: t('ui.busy'),
     UNAVAILABLE: t('ui.unavailable'),
   };
-  const tone = status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral';
-  return <Badge label={label[status] ?? label.AVAILABLE} tone={tone} />;
+  const tone = shown === 'AVAILABLE' ? 'success' : shown === 'BUSY' ? 'warning' : 'neutral';
+  return <Badge label={label[shown] ?? label.AVAILABLE} tone={tone} />;
 }
 
-export function AvailabilityDetails({
-  nextAvailableLabel,
-  todayHours,
-}: {
-  nextAvailableLabel?: string | null;
-  todayHours?: string | null;
-}) {
-  const { t } = useI18n();
+export function AvailabilityDetails({ availability }: { availability?: AvailabilitySummary | null }) {
   const { colors, typography } = useTheme();
-  const lines = [nextAvailableLabel, todayHours ? t('availability.today', { hours: todayHours }) : null].filter(Boolean);
-  if (!lines.length) {
-    return <Text style={[typography.caption, { color: colors.textMuted }]}>{t('availability.notShared')}</Text>;
-  }
+  const text = useAvailabilityText()(availability);
+  if (!text) return null;
   return (
     <View style={styles.row}>
       <Clock size={13} color={colors.textMuted} />
       <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]} numberOfLines={2}>
-        {lines.join(' · ')}
+        {availability?.todayHours ? `${text} · ${availability.todayHours}` : text}
       </Text>
     </View>
   );

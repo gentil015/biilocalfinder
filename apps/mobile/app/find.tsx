@@ -439,7 +439,7 @@ export default function FindForMeScreen() {
                       >
                         {chip.key === 'location' ? <MapPin size={12} color={colors.textMuted} /> : null}
                         <Text style={[typography.caption, { color: colors.text }]}>
-                          {chip.name ? `${chip.name}: ${chip.value}` : chip.value}
+                          {chip.name ? `${chip.name}: ${chip.value}` : chip.key === 'urgency' ? t('find.urgent') : chip.value}
                         </Text>
                       </View>
                     ))}

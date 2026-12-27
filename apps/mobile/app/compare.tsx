@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { AvailabilityDetails, Avatar, Badge } from '@/src/components/ui/Badges';
+import { AvailabilityBadge, AvailabilityDetails, Avatar, Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { Card } from '@/src/components/ui/Card';
@@ -14,13 +14,12 @@ import { Screen } from '@/src/components/ui/Screen';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { parityCustomerApi, type CompareProvider } from '@/src/services/api/endpoints/parity-customer';
+import { normalizeAvailability } from '@/src/services/api/normalizers';
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import { formatMoney } from '@/src/utils/format';
 import { DEFAULT_CURRENCY } from '@/src/constants/config';
-
-type CompareAvailability = NonNullable<CompareProvider['availability']> & { todayHours?: string | null };
 
 const VERIFICATION_LABEL_KEY: Record<string, TranslationKey> = {
   UNVERIFIED: 'status.verification.unverified',
@@ -29,12 +28,6 @@ const VERIFICATION_LABEL_KEY: Record<string, TranslationKey> = {
   REJECTED: 'status.verification.rejected',
   SUSPENDED: 'status.verification.suspended',
   EXPIRED: 'status.verification.expired',
-};
-
-const AVAILABILITY_LABEL_KEY: Record<string, TranslationKey> = {
-  AVAILABLE: 'ui.available',
-  BUSY: 'ui.busy',
-  UNAVAILABLE: 'ui.unavailable',
 };
 
 type CompareRow = {
@@ -112,21 +105,12 @@ const ROWS: CompareRow[] = [
   {
     key: 'availability',
     labelKey: 'compare.availability',
-    render: (provider, t) => {
-      const availability = provider.availability as CompareAvailability | null | undefined;
-      const status = provider.availabilityStatus;
+    render: (provider) => {
+      const availability = normalizeAvailability(provider.availability);
       return (
         <View style={styles.availabilityCell}>
-          {status ? (
-            <Badge
-              label={t(AVAILABILITY_LABEL_KEY[status] ?? 'ui.unavailable')}
-              tone={status === 'AVAILABLE' ? 'success' : status === 'BUSY' ? 'warning' : 'neutral'}
-            />
-          ) : null}
-          <AvailabilityDetails
-            nextAvailableLabel={availability?.nextAvailableLabel}
-            todayHours={availability?.todayHours}
-          />
+          <AvailabilityBadge status={provider.availabilityStatus ?? 'AVAILABLE'} availability={availability} />
+          <AvailabilityDetails availability={availability} />
         </View>
       );
     },

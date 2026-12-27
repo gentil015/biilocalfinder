@@ -38,7 +38,7 @@ function CriteriaPills({ result }: { result: FindForMeResult }) {
           className="chip"
         >
           {chip.key === 'location' && <MapPin className="h-3 w-3" aria-hidden="true" />}
-          {chip.name ? `${chip.name}: ${chip.value}` : chip.key === 'verified' ? tr('Verified only') : chip.value}
+          {chip.name ? `${chip.name}: ${chip.value}` : chip.key === 'verified' ? tr('Verified only') : chip.key === 'urgency' ? tr('Urgent') : chip.value}
         </li>
       ))}
     </ul>

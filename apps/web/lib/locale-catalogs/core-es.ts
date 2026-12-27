@@ -1545,6 +1545,8 @@ export const CORE_COPY: Record<string, string> = {
   "What the {plan} plan gives you": "Lo que le da el plan {plan}",
   "Services": "Servicios",
   // Service pages
+  "Urgent": "Urgente",
+  "Ask when they are free": "Pregunta cuándo puede",
   "Events": "Eventos",
   "Home Services": "Servicios para el hogar",
   "Cleaners in Rwanda": "Servicio de limpieza en Ruanda",

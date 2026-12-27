@@ -61,8 +61,17 @@ describe('computeAvailabilitySummary', () => {
     expect(summary.availableToday).toBe(true);
   });
 
+  it('says to ask when the provider never shared any hours', () => {
+    const summary = computeAvailabilitySummary([], [], { paused: false, now: MONDAY });
+    expect(summary.hoursShared).toBe(false);
+    expect(summary.nextAvailableDate).toBeNull();
+    expect(summary.nextAvailableLabel).toBe('Ask when they are free');
+  });
+
   it('reports no next-available date when nothing is open within the horizon', () => {
-    const summary = computeAvailabilitySummary([], [], { paused: false, now: MONDAY, horizonDays: 5 });
+    const away = [0, 1, 2, 3, 4].map((day) => ({ date: new Date(MONDAY.getTime() + day * 86400000), isAvailable: false }));
+    const summary = computeAvailabilitySummary(weekdaysNineToFive, away, { paused: false, now: MONDAY, horizonDays: 5 });
+    expect(summary.hoursShared).toBe(true);
     expect(summary.nextAvailableDate).toBeNull();
     expect(summary.nextAvailableLabel).toBe('Not currently available');
   });

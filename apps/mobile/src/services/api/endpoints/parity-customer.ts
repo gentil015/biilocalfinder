@@ -63,7 +63,8 @@ export interface CompareProvider {
   startingPrice?: number | null;
   currency?: string;
   availabilityStatus?: 'AVAILABLE' | 'BUSY' | 'UNAVAILABLE';
-  availability?: { availableToday?: boolean; nextAvailableLabel?: string | null; paused?: boolean } | null;
+  /** As the API sends it; read it through `normalizeAvailability`. */
+  availability?: unknown;
 }
 
 export interface ParsedSearch {

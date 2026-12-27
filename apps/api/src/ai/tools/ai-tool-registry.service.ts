@@ -279,12 +279,17 @@ export class AiToolRegistryService {
       availableTomorrow: summary.availableTomorrow,
       nextAvailableDate: summary.nextAvailableDate,
       nextAvailableLabel: summary.nextAvailableLabel,
+      hoursShared: summary.hoursShared,
       todayHours: summary.todayHours,
     };
     return {
       ok: true,
       tool: 'check_availability',
-      summary: summary.paused ? 'This provider has paused their availability.' : `Next available: ${summary.nextAvailableLabel}.`,
+      summary: summary.paused
+        ? 'This provider has paused their availability.'
+        : summary.hoursShared
+          ? `Next available: ${summary.nextAvailableLabel}.`
+          : 'This provider takes work but has not shared working hours. The client should ask them.',
       data,
       blocks: [{ type: 'availability', providerId: parsed.value.providerId, ...data }],
     };

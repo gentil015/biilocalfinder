@@ -6,6 +6,7 @@ import { PreferenceService } from './preferences/preference.service';
 import { ProviderAnalyticsService } from './analytics/provider-analytics.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { RECENTLY_VIEWED_LIMIT } from './recommendation/recommendation.constants';
+import { visibleProvider } from '../common/visible-provider';
 
 interface HomeParams {
   userId: string;
@@ -193,7 +194,7 @@ export class PersonalizationService {
     const providers = await this.prisma.provider.findMany({
       // Same publishing gate as search/compare/public profile — a
       // recently-viewed card is still a public surface.
-      where: { id: { in: orderedIds }, onboardingStep: 'COMPLETED' },
+      where: { id: { in: orderedIds }, ...visibleProvider() },
       include: {
         adminBadge: { select: { status: true } },
         user: { select: { avatarUrl: true, adminBadge: { select: { status: true } } } },

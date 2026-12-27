@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Building2, ChevronRight, Info, IdCard, MessageSquareQuote } from 'lucide-react';
 import { useSession } from '@/components/auth-provider';
-import { useI18n } from '@/components/locale-provider';
+import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { HomeHero } from '@/components/home/hero';
 import { TradePicture } from '@/components/trade-picture';
 import { ProviderCard } from '@/components/provider-card';
@@ -46,6 +46,7 @@ export function MarketplaceHome({
 }) {
   const { user, isClient, isProvider, isAdmin } = useSession();
   const { translateMessage: tr } = useI18n();
+  const to = useLocalPath();
   const [categories, setCategories] = useState(initialCategories);
   const [providers, setProviders] = useState(initialProviders);
   const [failed, setFailed] = useState(false);
@@ -99,7 +100,7 @@ export function MarketplaceHome({
                       <ul className="scroll-x -mx-4 flex gap-4 px-4 sm:mx-0 sm:flex-wrap sm:gap-6 sm:px-0">
                         {group.options.map((category) => (
                           <li key={category.id} className="w-24 shrink-0 sm:w-32">
-                            <Link href={servicePath(category.slug) ?? `/search?categoryId=${category.id}`} className="group flex flex-col items-center gap-2.5 rounded-2xl text-center">
+                            <Link href={to(servicePath(category.slug) ?? '') || `/search?categoryId=${category.id}`} className="group flex flex-col items-center gap-2.5 rounded-2xl text-center">
                               <TradePicture words={[category.name]} className="aspect-square w-full max-w-28 rounded-full transition-colors group-hover:bg-ink-200" />
                               <span className="text-xs font-semibold text-ink-950 sm:text-md">{tr(category.name)}</span>
                             </Link>

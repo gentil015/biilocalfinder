@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { useCurrency } from '@/components/currency-provider';
-import { useI18n } from '@/components/locale-provider';
+import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/page';
 import { searchApi, type ProviderSearchItem } from '@/lib/api';
 import { ServiceLinks } from '@/components/service-list';
@@ -40,6 +40,7 @@ export function CategoryView({
   initialProviders: ProviderSearchItem[] | null;
 }) {
   const { translateMessage: tr } = useI18n();
+  const to = useLocalPath();
   const { formatMoney } = useCurrency();
   const [providers, setProviders] = useState(initialProviders);
   const [failed, setFailed] = useState(false);
@@ -106,7 +107,7 @@ export function CategoryView({
 
   return (
     <main className="page-shell py-6 md:py-10">
-      <PageHeader title={page.title} description={page.intro} back={{ href: '/categories', label: 'All services' }} />
+      <PageHeader title={page.title} description={page.intro} back={{ href: to('/categories'), label: 'All services' }} />
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="scroll-x flex gap-2" role="group" aria-label={tr('Filter')}>

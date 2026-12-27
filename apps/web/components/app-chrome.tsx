@@ -10,6 +10,7 @@ import { NavigationHistoryTracker } from '@/components/back-button';
 import { useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProviderShell } from '@/components/provider-shell';
+import { plainPath } from '@/lib/page-language';
 import { LoadingBlock } from '@/components/ui/page';
 
 // Not needed to read or use a page, so it loads after it.
@@ -32,7 +33,7 @@ const MEMBERS_ONLY = ['/requests', '/bookings', '/messages', '/notifications', '
 const WITH_FOOTER = ['/search', '/categories', '/providers', '/service-offerings', '/become-a-provider', '/global', '/terms'];
 
 export function AppChrome({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = plainPath(usePathname());
   const router = useRouter();
   const { user, isProvider, loading } = useSession();
   const { translateMessage: tr } = useI18n();

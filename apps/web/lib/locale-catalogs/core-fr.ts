@@ -1767,6 +1767,8 @@ export const CORE_COPY: Record<string, string> = {
   "We take nothing from what clients pay you.": "Nous ne prenons rien sur ce que les clients vous paient.",
   "What the {plan} plan gives you": "Ce que la formule {plan} vous apporte",
   // Service pages
+  "Events": "Événements",
+  "Home Services": "Services à domicile",
   "Cleaners in Rwanda": "Agents de nettoyage au Rwanda",
   "Find someone to clean your home, office or shop, once or every week. Say how many rooms there are and get a price first.": "Trouvez quelqu’un pour nettoyer votre maison, bureau ou boutique, une fois ou chaque semaine. Indiquez le nombre de pièces et recevez d’abord un prix.",
   "Do you bring your own products and tools?": "Apportez-vous vos produits et votre matériel ?",

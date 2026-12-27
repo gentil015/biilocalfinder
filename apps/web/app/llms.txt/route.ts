@@ -23,6 +23,7 @@ export function GET() {
 - [Find a provider](${SITE_URL}/search): search and filter public provider profiles by service, location and availability.
 - [All services](${SITE_URL}/categories): one page per service.
 ${SERVICE_PAGES.map((page) => `  - [${page.title}](${SITE_URL}/categories/${page.slug})`).join('\n')}
+- [Kinyarwanda](${SITE_URL}/rw): the home page and service pages in Kinyarwanda.
 - [Post a request](${SITE_URL}/requests/new): describe a job and receive structured quotes.
 - [Become a provider](${SITE_URL}/become-a-provider): apply to offer services on the marketplace.
 - [Terms and Conditions](${SITE_URL}/terms): booking, payment, refund, privacy and dispute terms.

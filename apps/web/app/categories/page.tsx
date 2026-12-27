@@ -6,6 +6,7 @@ export const metadata = pageMetadata({
   description:
     'Cleaners, plumbers, electricians, painters, photographers, caterers, DJs, decorators and event planners in Rwanda. Choose a service to see who does it and what they charge.',
   path: '/categories',
+  language: 'en',
 });
 
 export default function CategoriesPage() {

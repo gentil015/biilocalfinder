@@ -1545,6 +1545,8 @@ export const CORE_COPY: Record<string, string> = {
   "What the {plan} plan gives you": "Mpango wa {plan} unakupa nini",
   "Services": "Huduma",
   // Service pages
+  "Events": "Matukio",
+  "Home Services": "Huduma za nyumbani",
   "Cleaners in Rwanda": "Wasafishaji nchini Rwanda",
   "Find someone to clean your home, office or shop, once or every week. Say how many rooms there are and get a price first.": "Tafuta mtu wa kusafisha nyumba, ofisi au duka lako, mara moja au kila wiki. Sema idadi ya vyumba upate bei kwanza.",
   "Do you bring your own products and tools?": "Je, unakuja na dawa na vifaa vyako?",

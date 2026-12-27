@@ -7,7 +7,7 @@ import { SERVICE_PAGES } from '@/lib/service-pages';
 export const revalidate = 3600;
 
 // No made-up dates: a search engine stops trusting them when they are always "now".
-const STATIC_ROUTES: MetadataRoute.Sitemap = ['/', '/search', '/categories', '/find', '/become-a-provider', '/assistant', '/global', '/terms'].map(
+const STATIC_ROUTES: MetadataRoute.Sitemap = ['/', '/rw', '/search', '/categories', '/rw/categories', '/find', '/become-a-provider', '/assistant', '/global', '/terms'].map(
   (path) => ({ url: absoluteUrl(path) }),
 );
 
@@ -67,7 +67,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const services = await Promise.all(SERVICE_PAGES.map(async (page) => ({ page, ...(await serviceData(page)) })));
   const serviceRoutes = services
     .filter(({ providers }) => providers?.length)
-    .map(({ page }) => ({ url: absoluteUrl(`/categories/${page.slug}`) }));
+    .flatMap(({ page }) => ['', '/rw'].map((language) => ({ url: absoluteUrl(`${language}/categories/${page.slug}`) })));
 
   return [...STATIC_ROUTES, ...serviceRoutes, ...providerRoutes, ...offeringRoutes];
 }

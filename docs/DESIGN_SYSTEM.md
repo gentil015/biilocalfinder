@@ -58,6 +58,8 @@ them by hand.
 - Each service has a page at `/categories/<slug>`, written in `lib/service-pages.ts`. A service nobody offers
   yet says "noindex" and stays out of the sitemap until the first provider joins. Link to these pages, not to a
   search with an id.
+- The home and service pages also exist in Kinyarwanda under `/rw` (`lib/page-language.ts`); there the address
+  decides the language, on the server too. Pass links between these pages through `useLocalPath()`.
 - Private pages go in `PRIVATE_ROUTES` in `next.config.mjs`.
 
 ## The landing page

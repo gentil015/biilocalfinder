@@ -1,12 +1,14 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/auth-provider';
 import { usersApi } from '@/lib/api';
 import {
   DEFAULT_LOCALE,
   createFormatters,
   interpolate,
+  isLoaded,
   loadLocale,
   localeMeta,
   messagesFor,
@@ -15,6 +17,7 @@ import {
   type LocaleCode,
   type MessageKey,
 } from '@/lib/locales';
+import { kinyarwandaPath, pageLanguage } from '@/lib/page-language';
 import { detectClientCountryCode, resolveDisplayCurrency } from '@/lib/format';
 
 /**
@@ -90,11 +93,35 @@ function persistLocale(code: LocaleCode, chosen: boolean) {
   }
 }
 
+// One promise for each language, as `use` needs the same one on every try.
+const waiting = new Map<LocaleCode, Promise<void>>();
+function catalogFor(code: LocaleCode) {
+  let promise = waiting.get(code);
+  if (!promise) {
+    // Without the catalog the page still opens, in English.
+    promise = loadLocale(code).catch(() => undefined);
+    waiting.set(code, promise);
+  }
+  return promise;
+}
+
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+/**
+ * A page under /rw is in Kinyarwanda for everyone, already on the server, so it
+ * waits for the words. Waiting happens here, apart from the state below: React
+ * cannot safely pause a component halfway through its hooks.
+ */
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
+  const pinned = pageLanguage(usePathname());
+  if (pinned && !isLoaded(pinned)) use(catalogFor(pinned));
+  return <LocaleState pinned={pinned}>{children}</LocaleState>;
+}
+
+function LocaleState({ pinned, children }: { pinned: LocaleCode | null; children: React.ReactNode }) {
   const { user, refresh } = useAuth();
-  const [locale, setLocaleState] = useState<LocaleCode>(DEFAULT_LOCALE);
+  const [ownLocale, setLocaleState] = useState<LocaleCode>(DEFAULT_LOCALE);
+  const locale = pinned ?? ownLocale;
   const [detectedCountryCode, setDetectedCountryCode] = useState<string | null>(null);
   const chosenRef = useRef(false);
   const requestedRef = useRef<LocaleCode>(DEFAULT_LOCALE);
@@ -112,13 +139,14 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     if (requestedRef.current === code) setLocaleState(code);
   }, []);
 
-  // On first load: saved preference, then the browser's own languages, then
-  // English. The detected language is saved so it stays stable across reloads.
+  // On first load: a choice made before, then the language of a /rw page, then
+  // what this device used last, then the browser's own languages, then English. The detected language is saved so it stays stable across reloads.
   useEffect(() => {
     const stored = readStoredLocale();
     const chosen = readStoredChoice();
     chosenRef.current = chosen;
-    const initial = stored ?? detectBrowserLocale() ?? DEFAULT_LOCALE;
+    const initial =
+      (chosen ? stored : null) ?? pageLanguage(window.location.pathname) ?? stored ?? detectBrowserLocale() ?? DEFAULT_LOCALE;
     void applyLocale(initial);
     persistLocale(initial, chosen);
     setDetectedCountryCode(detectClientCountryCode());
@@ -201,6 +229,12 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   }, [locale, setLocale, user, detectedCountryCode]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
+}
+
+/** Keeps links between /rw pages on /rw, so nobody (and no search engine) falls out of Kinyarwanda. */
+export function useLocalPath() {
+  const pinned = pageLanguage(usePathname());
+  return (href: string) => (pinned && kinyarwandaPath(href)) || href;
 }
 
 export function useI18n(): LocaleContextValue {

@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { Facebook, Instagram, Linkedin } from 'lucide-react';
 import { BrandMark } from '@/components/brand-mark';
 import { useSession } from '@/components/auth-provider';
-import { useI18n } from '@/components/locale-provider';
+import { LanguageLink } from '@/components/language-link';
+import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { COMPANY_LOCATION, COMPANY_NAME, SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/seo';
 
 // Shown only once the organisation has actually configured the account.
@@ -17,6 +18,7 @@ const SOCIAL = [
 export function SiteFooter() {
   const { isProvider } = useSession();
   const { translateMessage: tr } = useI18n();
+  const to = useLocalPath();
 
   const groups = [
     {
@@ -72,7 +74,7 @@ export function SiteFooter() {
                   {group.links.map((link) => (
                     <li key={link.href}>
                       <Link
-                        href={link.href}
+                        href={to(link.href)}
                         className="flex min-h-11 items-center text-md text-white/75 hover:text-white md:min-h-9"
                       >
                         {tr(link.label)}
@@ -88,6 +90,7 @@ export function SiteFooter() {
           <p>
             © {new Date().getFullYear()} {COMPANY_NAME} · {COMPANY_LOCATION}
           </p>
+          <LanguageLink className="inline-flex min-h-11 items-center text-md font-semibold text-white underline underline-offset-4" />
           {SOCIAL.length > 0 && (
             <div className="flex">
               {SOCIAL.map(({ href, label, icon: Icon }) => (

@@ -7,7 +7,8 @@ import { ChevronRight, LayoutDashboard, LogOut, Menu, Plus, ShieldCheck, Sparkle
 import { BrandMark } from '@/components/brand-mark';
 import { BackButton, useCanGoBack } from '@/components/back-button';
 import { useAuth, useSession } from '@/components/auth-provider';
-import { useI18n } from '@/components/locale-provider';
+import { useI18n, useLocalPath } from '@/components/locale-provider';
+import { plainPath } from '@/lib/page-language';
 import { NotificationBell } from '@/components/notification-bell';
 import { Sheet } from '@/components/ui/sheet';
 import { ThemeSegmentedControl, ThemeToggle } from '@/components/theme-toggle';
@@ -47,7 +48,8 @@ const MENU_EXTRA: NavLink[] = [
 ];
 
 export function SiteHeader() {
-  const pathname = usePathname();
+  const pathname = plainPath(usePathname());
+  const to = useLocalPath();
   const { user, loading, logout } = useAuth();
   const { isProvider, isAdmin } = useSession();
   const { translateMessage: tr } = useI18n();
@@ -80,7 +82,7 @@ export function SiteHeader() {
             {(user ? MEMBER_LINKS : GUEST_LINKS).map((link) => (
               <Link
                 key={link.href}
-                href={link.href}
+                href={to(link.href)}
                 aria-current={isCurrent(link) ? 'page' : undefined}
                 className={`${link.hide ?? ''} flex h-10 items-center whitespace-nowrap rounded-full px-3 text-md font-medium transition-colors lg:px-4 ${
                   isCurrent(link) ? 'bg-ink-100 text-ink-950' : 'text-ink-600 hover:text-ink-950'
@@ -150,7 +152,7 @@ export function SiteHeader() {
             {MENU_EXTRA.filter((link) => !(home && link.href === '/become-a-provider')).map((link) => (
               <Link
                 key={link.href}
-                href={link.href}
+                href={to(link.href)}
                 onClick={close}
                 className="flex min-h-12 items-center justify-between rounded-lg px-2 text-base font-medium text-ink-900 active:bg-ink-100"
               >

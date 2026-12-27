@@ -1,4 +1,5 @@
 import { API_URL, type ProviderSearchItem } from '@/lib/api';
+import type { IdeaList } from '@/components/idea-photos';
 import type { CategoryNode } from '@/lib/categories';
 
 /**
@@ -16,9 +17,10 @@ export async function readPublic<T>(path: string): Promise<T | null> {
 }
 
 export async function homeData() {
-  const [categories, providers] = await Promise.all([
+  const [categories, providers, ideas] = await Promise.all([
     readPublic<CategoryNode[]>('/categories'),
     readPublic<{ items: ProviderSearchItem[] }>('/search/providers?limit=8&countryCode=RW'),
+    readPublic<IdeaList>('/ideas?limit=12'),
   ]);
-  return { categories, providers: providers?.items ?? null };
+  return { categories, providers: providers?.items ?? null, ideas };
 }

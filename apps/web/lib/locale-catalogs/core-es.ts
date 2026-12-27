@@ -1622,4 +1622,13 @@ export const CORE_COPY: Record<string, string> = {
   "People you follow": "Personas que sigues",
   "You follow nobody yet": "Aún no sigues a nadie",
   "Open a provider and tap Follow.": "Abre un proveedor y toca Seguir.",
+  "I want this": "Quiero esto",
+  "I want something like this photo: {title}.": "Quiero algo como esta foto: {title}.",
+  "Ideas": "Ideas",
+  "Ideas from real work": "Ideas de trabajos reales",
+  "Photos of finished jobs. Choose one to ask for the same.": "Fotos de trabajos terminados. Elige una para pedir lo mismo.",
+  "No photos here yet": "Aún no hay fotos",
+  "New work comes soon. You can already tell us what you need.": "Pronto habrá trabajos nuevos. Ya puedes decirnos qué necesitas.",
+  "Show more": "Mostrar más",
+  "Could not load. Try again.": "No se pudo cargar. Inténtalo de nuevo.",
 };

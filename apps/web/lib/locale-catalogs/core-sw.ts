@@ -1622,4 +1622,13 @@ export const CORE_COPY: Record<string, string> = {
   "People you follow": "Watu unaofuata",
   "You follow nobody yet": "Bado hufuati mtu",
   "Open a provider and tap Follow.": "Fungua mtoa huduma uguse Fuata.",
+  "I want this": "Nataka kama hii",
+  "I want something like this photo: {title}.": "Nataka kitu kama picha hii: {title}.",
+  "Ideas": "Mawazo",
+  "Ideas from real work": "Mawazo ya kazi halisi",
+  "Photos of finished jobs. Choose one to ask for the same.": "Picha za kazi zilizokamilika. Chagua moja kuomba kama hiyo.",
+  "No photos here yet": "Bado hakuna picha",
+  "New work comes soon. You can already tell us what you need.": "Kazi mpya zinakuja hivi karibuni. Unaweza kutuambia unachohitaji sasa.",
+  "Show more": "Onyesha zaidi",
+  "Could not load. Try again.": "Imeshindwa kupakia. Jaribu tena.",
 };

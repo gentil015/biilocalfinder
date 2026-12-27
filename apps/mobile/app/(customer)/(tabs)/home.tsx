@@ -129,6 +129,20 @@ export default function CustomerHomeScreen() {
         <AskExamples />
       </Rise>
 
+      {(ideas.data?.total ?? 0) >= ENOUGH_IDEAS ? (
+        <View>
+          <View style={styles.side}>
+            <SectionHeader
+              title={t('ideas.title')}
+              action={<Button label={t('core.seeAll')} variant="ghost" size="sm" onPress={() => router.push('/ideas')} />}
+            />
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.circles}>
+            {ideas.data?.items.map((idea) => <IdeaTile key={idea.id} idea={idea} width={156} ratio={0.8} />)}
+          </ScrollView>
+        </View>
+      ) : null}
+
       <View style={[styles.side, styles.now]}>
         {jobs.length > 0 ? (
           <View>
@@ -157,20 +171,6 @@ export default function CustomerHomeScreen() {
                 <TradePicture of={[category.name, category.slug]} size={CIRCLE} />
               </Circle>
             ))}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      {(ideas.data?.total ?? 0) >= ENOUGH_IDEAS ? (
-        <View>
-          <View style={styles.side}>
-            <SectionHeader
-              title={t('ideas.title')}
-              action={<Button label={t('core.seeAll')} variant="ghost" size="sm" onPress={() => router.push('/ideas')} />}
-            />
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.circles}>
-            {ideas.data?.items.map((idea) => <IdeaTile key={idea.id} idea={idea} width={156} ratio={0.8} />)}
           </ScrollView>
         </View>
       ) : null}

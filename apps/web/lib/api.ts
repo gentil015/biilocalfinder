@@ -1,3 +1,4 @@
+import type { IdeaList } from '@/components/idea-photos';
 import { prepareImageForUpload } from './image-compression';
 import type { PortfolioMedia, PortfolioProject, PortfolioStyles } from './portfolio';
 
@@ -2430,6 +2431,12 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ email, token, newPassword }),
     }),
+};
+
+/** Photos of finished work. */
+export const ideasApi = {
+  list: (category: string, page: number) =>
+    request<IdeaList>(`/ideas?${new URLSearchParams({ limit: '24', page: String(page), ...(category ? { category } : {}) })}`),
 };
 
 export const growthApi = {

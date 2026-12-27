@@ -4,7 +4,7 @@ import { loadSavedAddresses, savedAddressText, type SavedAddress } from '@/lib/s
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Send } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { ApiError, offeringsApi, providersApi, requestsApi, servicesApi } from '@/lib/api';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { FieldLabel } from '@/components/ui/field-label';
@@ -25,6 +25,8 @@ interface RequestForm {
   additionalNotes: string;
   budgetMin: string;
   budgetMax: string;
+  /** A photo from the Ideas page, so the provider sees what is wanted. */
+  photoUrl: string;
 }
 
 type RequiredField = 'serviceId' | 'description' | 'locationNote' | 'preferredDate' | 'budgetMax';
@@ -83,6 +85,7 @@ function NewServiceRequestForm() {
     additionalNotes: searchParams.get('additionalNotes') ?? '',
     budgetMin: amountParam(searchParams.get('budgetMin')),
     budgetMax: amountParam(searchParams.get('budgetMax')),
+    photoUrl: /^https?:\/\//.test(searchParams.get('photoUrl') ?? '') ? searchParams.get('photoUrl')! : '',
   }));
   const [errors, setErrors] = useState<Partial<Record<RequiredField, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -243,6 +246,7 @@ function NewServiceRequestForm() {
         budgetMin: form.budgetMin ? Number(form.budgetMin) : undefined,
         budgetMax: form.budgetMax ? Number(form.budgetMax) : undefined,
         additionalNotes: form.additionalNotes || undefined,
+        images: form.photoUrl ? [form.photoUrl] : undefined,
       });
       try {
         window.sessionStorage.removeItem(DRAFT_KEY);
@@ -333,6 +337,20 @@ function NewServiceRequestForm() {
             aria-describedby={errors.description ? 'description-error' : undefined}
           />
           {errorFor('description')}
+          {form.photoUrl && (
+            <div className="relative mt-3 w-fit">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={form.photoUrl} alt="" className="h-28 w-28 rounded-2xl bg-ink-100 object-cover" />
+              <button
+                type="button"
+                aria-label={tr('Remove photo')}
+                onClick={() => update({ photoUrl: '' })}
+                className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-surface text-ink-950"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
 
         <div>

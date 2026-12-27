@@ -1630,4 +1630,13 @@ export const CORE_COPY: Record<string, string> = {
   "People you follow": "Abo ukurikira",
   "You follow nobody yet": "Nta muntu ukurikira",
   "Open a provider and tap Follow.": "Fungura utanga serivisi ukande Kurikira.",
+  "I want this": "Ndashaka nk’ibi",
+  "I want something like this photo: {title}.": "Ndashaka ikintu kimeze nk’iyi foto: {title}.",
+  "Ideas": "Ibitekerezo",
+  "Ideas from real work": "Ibitekerezo by’akazi kakozwe",
+  "Photos of finished jobs. Choose one to ask for the same.": "Amafoto y’akazi karangiye. Hitamo ifoto usabe nk’ibyo.",
+  "No photos here yet": "Nta mafoto arahari",
+  "New work comes soon. You can already tell us what you need.": "Akazi gashya karaza vuba. Ushobora kutubwira icyo ukeneye ubu.",
+  "Show more": "Erekana ibindi",
+  "Could not load. Try again.": "Ntibyafunguye. Ongera ugerageze.",
 };

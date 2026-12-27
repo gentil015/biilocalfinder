@@ -6,6 +6,7 @@ import { ArrowRight, Building2, ChevronRight, Info, IdCard, MessageSquareQuote }
 import { useSession } from '@/components/auth-provider';
 import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { HomeHero } from '@/components/home/hero';
+import { IdeaCard, type IdeaList } from '@/components/idea-photos';
 import { TradePicture } from '@/components/trade-picture';
 import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
@@ -30,6 +31,9 @@ const CHECKS = [
   { icon: Info, title: 'What a badge does not mean', body: 'We do not test how well someone works. Read the reviews and agree the price before work starts.' },
 ];
 
+/** With fewer photos the row would look empty. The app uses the same number. */
+const ENOUGH_IDEAS = 6;
+
 /** A photo for a group of services. */
 const roomFor = (group: string) => `/images/rooms/${/home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : 'work'}.webp`;
 
@@ -40,9 +44,11 @@ const everydayFirst = (tree: CategoryNode[]) =>
 export function MarketplaceHome({
   categories: initialCategories,
   providers: initialProviders,
+  ideas,
 }: {
   categories: CategoryNode[] | null;
   providers: ProviderSearchItem[] | null;
+  ideas: IdeaList | null;
 }) {
   const { user, isClient, isProvider, isAdmin } = useSession();
   const { translateMessage: tr } = useI18n();
@@ -82,6 +88,19 @@ export function MarketplaceHome({
 
       <div className="page-shell space-y-14 py-10 md:space-y-24 md:py-16">
         {isClient && <ActiveJobs />}
+
+        {ideas && ideas.total >= ENOUGH_IDEAS && (
+          <section aria-labelledby="ideas-heading">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="ideas-heading" className="font-display text-h1 text-ink-950">{tr('Ideas from real work')}</h2>
+              <Link href="/ideas" className="text-link shrink-0">{tr('See all')}</Link>
+            </div>
+            <p className="body-text mt-2">{tr('Photos of finished jobs. Choose one to ask for the same.')}</p>
+            <ul className="scroll-x -mx-4 mt-6 flex gap-4 px-4 sm:mx-0 sm:px-0">
+              {ideas.items.map((idea) => <IdeaCard key={idea.id} idea={idea} className="w-44 shrink-0 sm:w-56" imageClassName="aspect-[4/5]" />)}
+            </ul>
+          </section>
+        )}
 
         {categories?.length !== 0 && (
           <section aria-labelledby="services-heading">

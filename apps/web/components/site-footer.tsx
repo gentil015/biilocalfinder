@@ -48,8 +48,7 @@ export function SiteFooter() {
 
   return (
     <footer id="help" className="scroll-mt-24 bg-home-night text-white">
-      <div className="imigongo-band text-canvas" aria-hidden="true" />
-      <div className="page-shell pb-8 pt-10">
+      <div className="page-shell pb-8 pt-12">
         <div className="grid gap-10 md:grid-cols-[1.4fr_2fr]">
           <div>
             <BrandMark inverted />

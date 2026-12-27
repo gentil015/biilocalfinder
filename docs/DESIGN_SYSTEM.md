@@ -1,7 +1,7 @@
-# BII LocalFinder web design system
+# BII LocalFinder design system
 
-"Trusted local craft": calm, precise, and clearly from Rwanda. This replaces `docs/design-system.md`,
-which describes the retired green-and-ivory style. It covers `apps/web`; the mobile app has its own section at the end.
+"The clean shop window": white pages, black actions, a little mustard, and a 3D picture for every trade.
+This part covers `apps/web`; the mobile app has the same look and its own section at the end.
 
 Source of truth: `apps/web/tailwind.config.ts`, `apps/web/app/globals.css`, `apps/web/components/ui`.
 
@@ -9,12 +9,13 @@ Source of truth: `apps/web/tailwind.config.ts`, `apps/web/app/globals.css`, `app
 
 | Token | Light | Use |
 | --- | --- | --- |
-| `ink-*` | #10243E at 950 | Text and lines. Body text is `ink-700`, help text `ink-600`, never lighter than `ink-500` |
-| `brand-*` | #0F5C4D at 700 | The main action, links, "verified", selected |
-| `sun` | #F2A922 | Rare accent: the main action on dark, and "you are here" in a timeline. Always with ink text |
-| `canvas` / `surface` | #F6F8F7 / white | Page / anything on it |
-| `home-night` / `home-forest` | dark ink | Dark areas; stay dark in dark mode |
-| `success` `warning` `danger` `info` | | State only, never decoration, never without words |
+| `ink-*` | #17181A at 950 | Neutral text and lines. Body text is `ink-700`, help text `ink-600`, never lighter than `ink-400` |
+| `ink-100` | #F5F5F5 | Grey tiles: pictures, empty states, quiet panels |
+| `brand-*` | #17181A at 700 | The main action, links, selected |
+| `sun` | #F0A81C | Rare accent: the main action on a photo, and "you are here". Always with dark text |
+| `canvas` / `surface` | white | Page / anything on it; they differ in dark mode only |
+| `home-night` / `home-forest` | near-black | Dark areas; stay dark in dark mode |
+| `success` `warning` `danger` `info` | | Meaning only ("Verified" is `success`), never decoration, never without words |
 
 Solid `brand-700` turns light in dark mode, so pair `text-white` with `dark:text-home-night` or use `btn-primary`.
 
@@ -22,27 +23,30 @@ Solid `brand-700` turns light in dark mode, so pair `text-white` with `dark:text
 
 Bricolage Grotesque for headings (`font-display`), Instrument Sans for the rest. Both are self-hosted.
 
-`text-display` hero only · `page-title` one per page · `section-title` · `card-title` · `body-text` · `meta-text`.
+`text-display` for a page with one message · `page-title` one per page · `section-title` · `card-title` · `body-text` · `meta-text`.
 The smallest size is 12px (`text-2xs`); inputs are 16px so phones do not zoom. Prices, counts and dates use `tabular`.
 
 ## Shape
 
-- Corners: 6px tags, 8px controls, 12px surfaces, 16px sheets. No pills.
+- Buttons, chips, badges and tabs are pills. Fields 12px, cards 20px, pictures and sheets 28px.
 - A line separates; a shadow only means "floating above the page".
 - Lists that belong together share one `surface-card` with `divide-y divide-ink-200`, not a grid of boxes.
 - Widths: `page-shell` (public), `page-narrow` (reading and forms), `page-workspace` (provider and admin).
 
-## The imigongo pattern
+## Pictures
 
-`.imigongo` (field) and `.imigongo-band` (strip) are original SVG masks coloured by `text-*`.
-Allowed places: landing hero, login side panel, page-not-found, empty states, verified-provider details, footer strip. Nowhere else.
+- `TradePicture` shows a trade on a grey tile. It asks `tradeFor()` in `lib/trades.ts`, which must stay the
+  same as the app's list. A trade without a picture shows an icon.
+- The files in `public/images/trades` and `public/images/rooms` are copies of the app's. We made them
+  ourselves (`tools/trade-pictures`), so there is no licence to respect. Change them in both places.
+- White words on a room photo need `photo-shade` under them.
+- They show the trade, not the provider's own work, so never use them inside a portfolio.
 
-## The landing hero
+## The landing page
 
-The one place with a drawn scene: sunrise over the hills (`components/home/hills.tsx`), the Ask AI box in the
-middle, and real providers as map pins (`components/home/hero.tsx`). The pins that do the job in the box turn
-`sun`. It stays dark in both themes. Pins and the sun move once when the page opens, then rest. Only real
-providers may stand on the hills; with none, the scene stands alone.
+The question and the Ask AI box on the left, a room with real providers on the right (`components/home/hero.tsx`).
+The providers who do the job in the box turn `sun`. Only real providers may stand there; with none, the room
+stands alone.
 
 ## Components
 
@@ -55,7 +59,8 @@ providers may stand on the hills; with none, the scene stands alone.
 | Records in rows | `DataTable`: compact rows on a computer, labelled blocks on a phone; includes loading, empty and failed |
 | Person or business | `Avatar` |
 | State of a record | `StatusBadge` |
-| Provider in a list | `ProviderCard` |
+| Provider in a list | `ProviderCard`: picture on top; at the side on phones. `shape="tall"` for two in a row on phones, `shape="row"` beside a map or in the AI answers |
+| What a trade looks like | `TradePicture` |
 | Where a job stands | `RequestJourney`: what is happening, what to do next, then the steps |
 | Login forms | `AuthShell`, `PasswordField`, `FormError`, `SubmitButton`, `RoleChoice` |
 
@@ -95,8 +100,7 @@ questions for each category; the website (`components/portfolio-gallery.tsx`) an
 
 ## Mobile app (`apps/mobile`)
 
-The app has its own newer look: a clean shop window. (The web still has the
-green look above until it is redesigned too.)
+The same clean shop window, made for a phone.
 
 - **Colours.** White page, light grey cards (`surface`), near-black for actions
   and chosen things (`primary`, `night`), mustard (`gold`) as a small accent.

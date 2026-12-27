@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 /**
- * A map pin whose centre is an imigongo diamond: the place, and the craft.
+ * A map pin whose centre is a diamond: the place, and the craft.
  * `inverted` is for dark bands.
  */
 export function BrandMark({ inverted = false, compact = false }: { inverted?: boolean; compact?: boolean }) {
@@ -22,7 +22,7 @@ export function BrandMark({ inverted = false, compact = false }: { inverted?: bo
         <path fill="currentColor" d="m14 9 4.800 4.800L14 18.600l-4.800-4.800L14 9Z" />
       </svg>
       {!compact && (
-        <span className="font-display text-lg leading-none tracking-tight">
+        <span className="font-display text-lg leading-none max-[359px]:text-base tracking-tight">
           <span className="font-bold">BII</span> <span className="font-medium">LocalFinder</span>
         </span>
       )}

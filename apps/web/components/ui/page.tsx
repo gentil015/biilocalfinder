@@ -93,8 +93,7 @@ export function Panel({
 }
 
 /**
- * Nothing here yet: say so, say why, offer the next step. One of the few places
- * the imigongo pattern appears.
+ * Nothing here yet: say so, say why, offer the next step.
  */
 export function EmptyState({
   title,
@@ -111,10 +110,12 @@ export function EmptyState({
   const { translateMessage: tr } = useI18n();
   return (
     <div className={`empty-state relative overflow-hidden ${className}`}>
-      <span className="imigongo absolute inset-y-0 right-0 hidden w-32 text-brand-700/15 sm:block" aria-hidden="true" />
-      <span className="imigongo-band mb-5 max-w-24 text-sun sm:hidden" aria-hidden="true" />
+      <span className="mb-3 block h-24 w-24 sm:absolute sm:right-6 sm:top-1/2 sm:mb-0 sm:h-32 sm:w-32 sm:-translate-y-1/2" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/trades/other.webp" alt="" width={420} height={420} loading="lazy" className="h-full w-full object-contain" />
+      </span>
       <p className="card-title sm:pr-36">{tr(title)}</p>
-      {body && <p className="body-text mt-1.5 max-w-md sm:pr-10">{tr(body)}</p>}
+      {body && <p className="body-text mt-1.5 max-w-md sm:pr-24">{tr(body)}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

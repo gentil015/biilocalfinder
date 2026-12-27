@@ -51,7 +51,7 @@ export default function SavedProvidersPage() {
           action={<Link href="/search" className="btn-primary">{tr('Find a provider')}</Link>}
         />
       )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {providers?.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}
       </div>
     </main>

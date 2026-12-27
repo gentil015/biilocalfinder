@@ -20,7 +20,7 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body style={{ margin: 0, background: '#F6F8F7', color: '#10243E', fontFamily: 'system-ui, sans-serif' }}>
+      <body style={{ margin: 0, background: '#FFFFFF', color: '#17181A', fontFamily: 'system-ui, sans-serif' }}>
         <main
           style={{
             minHeight: '100vh',
@@ -35,7 +35,7 @@ export default function GlobalError({
               maxWidth: '480px',
               width: '100%',
               background: '#FFFFFF',
-              border: '1px solid #D9E0E3',
+              border: '1px solid #E6E6E8',
               borderRadius: '16px',
               padding: '32px',
               textAlign: 'center',
@@ -45,7 +45,7 @@ export default function GlobalError({
               <AlertTriangle style={{ margin: '0 auto', color: '#9C5C04' }} />
             </div>
             <h1 style={{ marginTop: '16px', fontSize: '22px' }}>Something went wrong</h1>
-            <p style={{ marginTop: '8px', fontSize: '14px', lineHeight: 1.6, color: '#3D4D5F' }}>
+            <p style={{ marginTop: '8px', fontSize: '14px', lineHeight: 1.6, color: '#4A4C51' }}>
               The page could not load. Try again, or open BII LocalFinder from the start.
             </p>
             <div style={{ marginTop: '24px', display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -56,7 +56,7 @@ export default function GlobalError({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  background: '#0F5C4D',
+                  background: '#17181A',
                   color: '#FFFFFF',
                   border: 0,
                   borderRadius: '8px',
@@ -75,11 +75,11 @@ export default function GlobalError({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  border: '1px solid #D9E0E3',
+                  border: '1px solid #E6E6E8',
                   borderRadius: '8px',
                   padding: '13px 18px',
                   fontWeight: 700,
-                  color: '#0F5C4D',
+                  color: '#17181A',
                   textDecoration: 'none',
                 }}
               >

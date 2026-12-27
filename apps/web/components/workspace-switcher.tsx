@@ -264,7 +264,10 @@ export function WorkspaceShell({
   }, [pathname]);
 
   const rowClass =
-    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-md font-medium transition-colors lg:min-h-9 lg:text-sm';
+    'flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-md font-medium transition-colors lg:min-h-9 lg:text-sm';
+
+  // The open page is one of those behind the Menu tab.
+  const inMenu = !!activeHref && !tabs?.some((tab) => tab.href === activeHref);
 
   const navList = (
     <nav aria-label={navLabel} className="space-y-4">
@@ -281,12 +284,12 @@ export function WorkspaceShell({
                     aria-current={active ? 'page' : undefined}
                     className={`${rowClass} ${
                       active
-                        ? 'bg-brand-50 font-semibold text-brand-900 shadow-[inset_3px_0_0_rgb(var(--brand-700))]'
+                        ? 'bg-brand-700 font-semibold text-white dark:text-home-night'
                         : 'text-ink-700 hover:bg-ink-100 hover:text-ink-950'
                     }`}
                   >
                     <item.icon
-                      className={`h-4 w-4 shrink-0 ${active ? 'text-brand-700' : 'text-ink-400'}`}
+                      className={`h-4 w-4 shrink-0 ${active ? '' : 'text-ink-400'}`}
                       aria-hidden="true"
                     />
                     <span className="truncate">{item.label}</span>
@@ -369,10 +372,10 @@ export function WorkspaceShell({
             type="button"
             onClick={() => setNavOpen(true)}
             aria-expanded={navOpen}
-            className={tabClass(!!activeHref && !tabs.some((tab) => tab.href === activeHref))}
+            className={tabClass(inMenu)}
           >
-            <span className="flex h-7 items-center justify-center">
-              <Menu className="h-[22px] w-[22px]" strokeWidth={1.75} aria-hidden="true" />
+            <span className={tabIconClass(inMenu)}>
+              <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </span>
             {tr('Menu')}
           </button>
@@ -393,9 +396,12 @@ export function WorkspaceShell({
 
 export function tabClass(active: boolean) {
   return `relative flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-2xs font-medium transition-colors ${
-    active ? 'text-brand-800' : 'text-ink-600'
+    active ? 'font-semibold text-ink-950' : 'text-ink-600'
   }`;
 }
+
+const tabIconClass = (active: boolean) =>
+  `flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-brand-700 text-white dark:text-home-night' : ''}`;
 
 export function TabLink({
   href,
@@ -410,9 +416,8 @@ export function TabLink({
 }) {
   return (
     <Link href={href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
-      {active && <span className="absolute inset-x-3 top-0 h-[3px] rounded-b bg-brand-700" aria-hidden="true" />}
-      <span className="flex h-7 items-center justify-center">
-        <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
+      <span className={tabIconClass(active)}>
+        <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
       </span>
       <span className="max-w-full truncate">{label}</span>
     </Link>

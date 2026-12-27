@@ -6,6 +6,7 @@ import { ArrowRight, Building2, ChevronRight, Info, IdCard, MessageSquareQuote }
 import { useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { HomeHero } from '@/components/home/hero';
+import { TradePicture } from '@/components/trade-picture';
 import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { requestJourney } from '@/components/request-journey';
@@ -27,6 +28,9 @@ const CHECKS = [
   { icon: MessageSquareQuote, title: 'Their reviews', body: 'Only a client who finished a job with the provider can write a review.' },
   { icon: Info, title: 'What a badge does not mean', body: 'We do not test how well someone works. Read the reviews and agree the price before work starts.' },
 ];
+
+/** A photo for a group of services. */
+const roomFor = (group: string) => `/images/rooms/${/home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : 'work'}.webp`;
 
 /** Home repairs are looked for far more often than events, so they lead. */
 const everydayFirst = (tree: CategoryNode[]) =>
@@ -74,36 +78,36 @@ export function MarketplaceHome({
     <main>
       <HomeHero firstName={firstName} providers={providers ?? []} />
 
-      <div className="page-shell space-y-14 py-10 md:space-y-24 md:py-20">
+      <div className="page-shell space-y-14 py-10 md:space-y-24 md:py-16">
         {isClient && <ActiveJobs />}
 
         {categories?.length !== 0 && (
-          <section aria-labelledby="services-heading" className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-12">
-            <div>
-              <h2 id="services-heading" className="font-display text-h1 text-ink-950">{tr('Browse by service')}</h2>
-              <p className="body-text mt-2">{tr('Choose one to see who does it and what they charge.')}</p>
-            </div>
-            <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
+          <section aria-labelledby="services-heading">
+            <h2 id="services-heading" className="font-display text-h1 text-ink-950">{tr('Browse by service')}</h2>
+            <p className="body-text mt-2">{tr('Choose one to see who does it and what they charge.')}</p>
+            <div className="mt-6 space-y-8">
               {categories
                 ? groups.map((group) => (
-                    <div key={group.group}>
-                      {groups.length > 1 && <h3 className="text-sm font-semibold text-ink-600">{tr(group.group)}</h3>}
-                      <ul className="mt-1 grid grid-cols-2 gap-x-6 md:grid-cols-3 lg:grid-cols-1">
+                    <div key={group.group} className="grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-center lg:gap-10">
+                      <div className="relative isolate flex h-32 items-end overflow-hidden rounded-3xl bg-home-night p-5 sm:h-44">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={roomFor(group.group)} alt="" width={1200} height={640} loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover object-right" />
+                        <div className="photo-shade absolute inset-0 -z-10" aria-hidden="true" />
+                        <h3 className="max-w-[60%] font-display text-h2 !text-white">{tr(group.group)}</h3>
+                      </div>
+                      <ul className="scroll-x -mx-4 flex gap-4 px-4 sm:mx-0 sm:flex-wrap sm:gap-6 sm:px-0">
                         {group.options.map((category) => (
-                          <li key={category.id} className="border-b border-ink-200">
-                            <Link
-                              href={`/search?categoryId=${category.id}`}
-                              className="group flex min-h-14 items-center justify-between gap-2 font-display text-md font-semibold text-ink-950 sm:text-lg hover:text-brand-700"
-                            >
-                              {tr(category.name)}
-                              <ChevronRight className="h-4 w-4 shrink-0 text-ink-400 group-hover:text-brand-700" aria-hidden="true" />
+                          <li key={category.id} className="w-24 shrink-0 sm:w-32">
+                            <Link href={`/search?categoryId=${category.id}`} className="group flex flex-col items-center gap-2.5 rounded-2xl text-center">
+                              <TradePicture words={[category.name]} className="aspect-square w-full max-w-28 rounded-full transition-colors group-hover:bg-ink-200" />
+                              <span className="text-xs font-semibold text-ink-950 sm:text-md">{tr(category.name)}</span>
                             </Link>
                           </li>
                         ))}
                       </ul>
                     </div>
                   ))
-                : Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton h-10" />)}
+                : Array.from({ length: 2 }, (_, i) => <div key={i} className="skeleton h-44 !rounded-3xl" />)}
             </div>
           </section>
         )}
@@ -123,62 +127,64 @@ export function MarketplaceHome({
               action={<Link href="/requests/new" className="btn-primary">{tr('Post your job')}</Link>}
             />
           ) : (
-            <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {providers
-                ? providers.slice(0, 4).map((provider) => <ProviderCard key={provider.id} provider={provider} />)
-                : [0, 1, 2, 3].map((i) => <ProviderCardSkeleton key={i} />)}
+                ? providers.slice(0, 4).map((provider) => <ProviderCard key={provider.id} provider={provider} shape="tall" />)
+                : [0, 1, 2, 3].map((i) => <ProviderCardSkeleton key={i} tall />)}
             </div>
           )}
         </section>
 
-        <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-20 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-12">
+        <section id="how-it-works" aria-labelledby="how-heading" className="scroll-mt-20">
           <h2 id="how-heading" className="font-display text-h1 text-ink-950">{tr('How it works')}</h2>
-          <ol className="mt-6 lg:mt-1">
+          <ol className="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {STEPS.map((step, index) => (
-              <li key={step.title} className="relative flex gap-5 pb-8 last:pb-0">
-                {index < STEPS.length - 1 && <span className="absolute bottom-0 left-[17px] top-9 w-px bg-ink-300" aria-hidden="true" />}
-                <span className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-ink-300 bg-surface font-display font-semibold text-ink-950" aria-hidden="true">
+              <li key={step.title} className="flex gap-4 rounded-3xl bg-ink-100 p-5 sm:flex-col sm:gap-8 sm:p-6">
+                <span className="tabular flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-700 font-display text-lg font-bold text-white dark:text-home-night" aria-hidden="true">
                   {index + 1}
                 </span>
-                <div className="max-w-xl pt-1">
+                <div>
                   <h3 className="card-title">{tr(step.title)}</h3>
-                  <p className="body-text mt-1">{tr(step.body)}</p>
+                  <p className="body-text mt-1.5">{tr(step.body)}</p>
                 </div>
               </li>
             ))}
           </ol>
         </section>
-      </div>
 
-      <section id="verification" aria-labelledby="verification-heading" className="scroll-mt-16 border-y border-ink-200 bg-surface">
-        <div className="page-shell py-12 md:py-20">
+        <section id="verification" aria-labelledby="verification-heading" className="scroll-mt-20 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14">
           <h2 id="verification-heading" className="font-display text-h1 text-ink-950 max-w-xl">{tr('What we check, and what we do not')}</h2>
-          <dl className="mt-7 grid gap-x-12 gap-y-7 md:grid-cols-2">
+          <dl className="mt-6 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:mt-0">
             {CHECKS.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="border-t border-ink-950 pt-4">
-                <dt className="card-title flex items-center gap-2.5">
-                  <Icon className="h-5 w-5 text-brand-700" aria-hidden="true" />
-                  {tr(title)}
-                </dt>
-                <dd className="body-text mt-2 max-w-md">{tr(body)}</dd>
+              <div key={title} className="flex gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-ink-200" aria-hidden="true">
+                  <Icon className="h-5 w-5 text-ink-950" />
+                </span>
+                <div>
+                  <dt className="card-title">{tr(title)}</dt>
+                  <dd className="body-text mt-1 max-w-md">{tr(body)}</dd>
+                </div>
               </div>
             ))}
           </dl>
-        </div>
-      </section>
-
-      {!isProvider && !isAdmin && (
-        <section id="about" aria-labelledby="provider-heading" className="page-shell flex flex-col gap-6 py-12 md:flex-row md:items-end md:justify-between md:py-20">
-          <div className="max-w-2xl">
-            <h2 id="provider-heading" className="font-display text-h1 text-ink-950">{tr('Good at what you do? Get requests near you.')}</h2>
-            <p className="body-text mt-3">{tr('Show your work, set your own prices and answer the jobs you want. Free for up to 3 services.')}</p>
-          </div>
-          <Link href="/become-a-provider" className="btn-primary btn-lg shrink-0">
-            {tr('Offer your services')}
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
         </section>
-      )}
+
+        {!isProvider && !isAdmin && (
+          <section id="about" aria-labelledby="provider-heading" className="relative isolate overflow-hidden rounded-3xl bg-home-night px-6 py-10 sm:px-12 sm:py-20">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/rooms/work.webp" alt="" width={1200} height={640} loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover object-right" />
+            <div className="photo-shade absolute inset-0 -z-10" aria-hidden="true" />
+            <div className="max-w-md">
+              <h2 id="provider-heading" className="font-display text-h1 !text-white">{tr('Good at what you do? Get requests near you.')}</h2>
+              <p className="mt-3 text-md text-white/90">{tr('Show your work, set your own prices and answer the jobs you want. Free for up to 3 services.')}</p>
+              <Link href="/become-a-provider" className="btn-on-dark btn-lg mt-6">
+                {tr('Offer your services')}
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

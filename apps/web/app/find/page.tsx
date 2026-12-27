@@ -73,7 +73,7 @@ function ProviderMatch({
   const reasons = REASONS.filter((reason) => provider.matchReasons?.includes(reason)).slice(0, 3);
   return (
     <li>
-      <ProviderCard provider={provider} />
+      <ProviderCard provider={provider} shape="row" />
       {reasons.length > 0 && (
         <p className="mt-2 pl-1 text-sm text-ink-600">
           {tr('Why:')} {reasons.map((reason) => tr(reason)).join(' · ')}

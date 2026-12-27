@@ -6,33 +6,33 @@
 :root {
   color-scheme: light;
 
-  --canvas: 246 248 247;
+  --canvas: 255 255 255;
   --surface: 255 255 255;
-  --home-mist: 232 240 238;
+  --home-mist: 245 245 245;
 
-  --ink-25: 251 252 252;
-  --ink-50: 243 246 246;
-  --ink-100: 233 238 239;
-  --ink-200: 217 224 227; /* borders */
-  --ink-300: 184 195 202;
-  --ink-400: 91 106 122; /* quiet text, 5.3:1 on canvas */
-  --ink-500: 80 95 112;
-  --ink-600: 61 77 95; /* body */
-  --ink-700: 43 60 80;
-  --ink-800: 28 47 70;
-  --ink-900: 20 40 66;
-  --ink-950: 16 36 62; /* #10243E headings */
+  --ink-25: 252 252 252;
+  --ink-50: 250 250 250;
+  --ink-100: 245 245 245;
+  --ink-200: 230 230 232; /* borders */
+  --ink-300: 202 203 206;
+  --ink-400: 106 108 113; /* quiet text */
+  --ink-500: 92 94 99;
+  --ink-600: 74 76 81; /* body */
+  --ink-700: 56 58 62;
+  --ink-800: 42 43 47;
+  --ink-900: 32 33 36;
+  --ink-950: 23 24 26; /* #17181A headings */
 
-  --brand-50: 231 242 239;
-  --brand-100: 208 229 223;
-  --brand-200: 167 205 195;
-  --brand-300: 114 169 155;
-  --brand-400: 60 131 114;
-  --brand-500: 25 110 93;
-  --brand-600: 20 102 86;
-  --brand-700: 15 92 77; /* #0F5C4D main action */
-  --brand-800: 11 74 62;
-  --brand-900: 8 56 47;
+  --brand-50: 244 244 245;
+  --brand-100: 234 234 236;
+  --brand-200: 214 215 218;
+  --brand-300: 160 162 167;
+  --brand-400: 112 114 119;
+  --brand-500: 75 77 82;
+  --brand-600: 46 47 51;
+  --brand-700: 23 24 26; /* #17181A main action */
+  --brand-800: 44 46 50;
+  --brand-900: 62 64 69;
 
   --success-50: 231 244 234;
   --success-100: 207 233 213;
@@ -66,54 +66,50 @@
   --info-700: 25 78 131;
   --info-800: 20 61 104;
 
-  --rating-400: 242 169 34; /* #F2A922 marigold */
+  --rating-400: 240 168 28; /* #F0A81C mustard */
   --rating-500: 217 143 12;
   --rating-600: 138 82 3;
 
-  --ring: 15 92 77;
-  --mark-hole: #0f5c4d;
-  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%235b6a7a'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3e%3c/svg%3e");
+  --ring: 23 24 26;
+  --mark-hole: #17181a;
+  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%235c5e63'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3e%3c/svg%3e");
 
-  /* Imigongo: interlocking diamonds and zigzags, drawn for this product. Used
-     as masks, so the pattern takes whatever text colour it sits in. */
-  --imigongo: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3e%3cpath fill-rule='evenodd' d='M32 3 61 32 32 61 3 32zM32 13 51 32 32 51 13 32z'/%3e%3cpath d='M32 22 42 32 32 42 22 32zM0 0h9L0 9zM64 0v9l-9-9zM0 64v-9l9 9zM64 64h-9l9-9zM15 0h8L0 23v-8zM49 0h-8l23 23v-8zM15 64h8L0 41v8zM49 64h-8l23-23v8z'/%3e%3c/svg%3e");
-  --imigongo-band: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16'%3e%3cpath d='M0 16 16 0l16 16h-7L16 7l-9 9zM11 16l5-5 5 5z'/%3e%3cpath d='M0 0h8L0 8zM32 0v8l-8-8z'/%3e%3c/svg%3e");
 }
 
 .dark {
   color-scheme: dark;
 
-  --canvas: 9 19 34;
-  --surface: 16 31 52;
-  --home-mist: 20 42 58;
+  --canvas: 14 15 16;
+  --surface: 24 25 27;
+  --home-mist: 32 33 36;
 
-  --ink-25: 13 26 45;
-  --ink-50: 21 38 62;
-  --ink-100: 29 48 75;
-  --ink-200: 45 66 95;
-  --ink-300: 76 99 130;
-  --ink-400: 152 168 187;
-  --ink-500: 170 184 201;
-  --ink-600: 194 206 219;
-  --ink-700: 211 221 231;
-  --ink-800: 226 233 240;
-  --ink-900: 236 241 246;
-  --ink-950: 245 248 250;
+  --ink-25: 20 21 23;
+  --ink-50: 30 31 34;
+  --ink-100: 36 37 40;
+  --ink-200: 54 56 60;
+  --ink-300: 88 90 96;
+  --ink-400: 160 162 168;
+  --ink-500: 176 178 183;
+  --ink-600: 196 198 202;
+  --ink-700: 212 213 217;
+  --ink-800: 226 227 230;
+  --ink-900: 236 237 239;
+  --ink-950: 247 247 248;
 
-  --brand-50: 17 50 58;
-  --brand-100: 22 65 70;
-  --brand-200: 32 90 90;
-  --brand-300: 50 127 117;
-  --brand-400: 79 166 149;
-  --brand-500: 108 196 177;
-  --brand-600: 125 209 190;
-  --brand-700: 128 212 193;
-  --brand-800: 163 227 212;
-  --brand-900: 199 240 230;
+  --brand-50: 40 41 45;
+  --brand-100: 52 54 58;
+  --brand-200: 72 74 80;
+  --brand-300: 112 115 121;
+  --brand-400: 150 152 158;
+  --brand-500: 186 188 193;
+  --brand-600: 214 215 219;
+  --brand-700: 245 245 246;
+  --brand-800: 226 227 230;
+  --brand-900: 236 237 239;
 
-  --success-50: 18 48 44;
-  --success-100: 24 62 52;
-  --success-200: 36 88 68;
+  --success-50: 20 46 32;
+  --success-100: 26 60 41;
+  --success-200: 38 86 58;
   --success-500: 92 194 124;
   --success-600: 122 211 149;
   --success-700: 148 222 170;
@@ -135,21 +131,21 @@
   --danger-700: 247 172 164;
   --danger-800: 250 203 198;
 
-  --info-50: 21 45 74;
-  --info-100: 28 58 94;
+  --info-50: 25 42 62;
+  --info-100: 31 55 84;
   --info-200: 40 80 124;
   --info-500: 107 166 224;
   --info-600: 138 187 234;
   --info-700: 168 205 241;
   --info-800: 200 223 247;
 
-  --rating-400: 242 169 34;
-  --rating-500: 242 169 34;
+  --rating-400: 240 168 28;
+  --rating-500: 240 168 28;
   --rating-600: 248 203 120;
 
-  --ring: 128 212 193;
-  --mark-hole: #80d4c1;
-  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%2398a8bb'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3e%3c/svg%3e");
+  --ring: 245 245 246;
+  --mark-hole: #f5f5f6;
+  --select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%23a0a2a8'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3e%3c/svg%3e");
 }
 
 @layer base {
@@ -285,7 +281,7 @@
   }
 
   .surface-panel {
-    @apply rounded-2xl bg-ink-100/70;
+    @apply rounded-2xl bg-ink-100;
   }
 
   .surface-dark {
@@ -296,48 +292,26 @@
     @apply h-px w-full bg-ink-200;
   }
 
-  /* The signature pattern. Set the colour with text-*, keep it quiet, and only
-     use it in the places listed in the design system. */
-  .imigongo {
-    @apply pointer-events-none bg-current;
-    -webkit-mask: var(--imigongo) 0 0 / 64px 64px repeat;
-    mask: var(--imigongo) 0 0 / 64px 64px repeat;
+  /* A trade's 3D picture stands on this. */
+  .picture-tile {
+    @apply flex items-center justify-center overflow-hidden bg-ink-100;
   }
 
-  .imigongo-band {
-    @apply pointer-events-none h-3 w-full bg-current;
-    -webkit-mask: var(--imigongo-band) 0 0 / 24px 12px repeat-x;
-    mask: var(--imigongo-band) 0 0 / 24px 12px repeat-x;
+  /* White words on the dark left side of a photo. */
+  .photo-shade {
+    background: linear-gradient(90deg, rgb(14 15 16 / 0.86), rgb(14 15 16 / 0.6) 45%, rgb(14 15 16 / 0.05) 85%);
   }
 
-  /* Landing hero: first light behind the hills. */
-  .hero-glow {
-    background:
-      radial-gradient(min(26rem, 62vw) min(20rem, 56vw) at 73% 58%, rgb(248 190 120 / 0.6), rgb(222 118 84 / 0.38) 45%, transparent),
-      radial-gradient(80% 62% at 50% 74%, rgb(74 104 142 / 0.8), transparent);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-sun {
-      animation: hero-rise 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* On a phone the words cross the whole photo. */
+  @media (max-width: 639px) {
+    .photo-shade {
+      background: linear-gradient(90deg, rgb(14 15 16 / 0.82), rgb(14 15 16 / 0.68) 60%, rgb(14 15 16 / 0.4));
     }
-
-    .hero-pin {
-      animation: hero-land 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-  }
-
-  @keyframes hero-rise {
-    from { transform: translateY(5rem); }
-  }
-
-  @keyframes hero-land {
-    from { opacity: 0; margin-top: -1rem; }
   }
 
   /* Buttons ---------------------------------------------------------------- */
   .btn {
-    @apply inline-flex h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4
+    @apply inline-flex h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-5
       text-md font-semibold leading-none transition-colors duration-150
       disabled:pointer-events-none disabled:opacity-50;
   }
@@ -358,7 +332,7 @@
     @apply btn bg-danger-600 text-white hover:bg-danger-700 dark:text-home-night;
   }
 
-  /* Marigold. At most one on a page, for the single thing we most want done. */
+  /* Mustard. At most one on a page, for the single thing we most want done. */
   .btn-accent,
   .btn-on-dark {
     @apply btn bg-sun text-home-night hover:bg-sun-300 active:bg-sun-600 focus-visible:ring-sun focus-visible:ring-offset-home-night;
@@ -371,24 +345,24 @@
   /* Sizes come after the variants so they win. Small is for a mouse only: on
      phones every button stays 44px tall. */
   .btn-sm {
-    @apply px-3.5 text-sm md:h-9 md:px-3;
+    @apply px-4 text-sm md:h-9 md:px-3.5;
   }
 
   .btn-lg {
-    @apply h-12 px-6 text-base;
+    @apply h-12 px-7 text-base;
   }
 
   .btn-link {
-    @apply inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline md:min-h-0;
+    @apply inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-700 underline decoration-ink-300 underline-offset-4 hover:decoration-current md:min-h-0;
   }
 
   .icon-btn {
-    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-600 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950;
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-700 transition-colors duration-150 hover:bg-ink-100 hover:text-ink-950;
   }
 
   /* Chips are things you press; badges are things you read. ----------------- */
   .chip {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-ink-300 bg-surface px-3 py-1 text-xs font-medium text-ink-700;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink-200 bg-surface px-3 py-1 text-xs font-medium text-ink-700;
   }
 
   .chip-interactive {
@@ -396,7 +370,7 @@
   }
 
   .chip-active {
-    @apply chip-interactive border-brand-700 bg-brand-50 text-brand-800 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-800;
+    @apply chip-interactive border-brand-700 bg-brand-700 text-white hover:border-brand-700 hover:bg-brand-800 hover:text-white dark:text-home-night dark:hover:text-home-night;
   }
 
   /* One underlined row for switching between parts of a page. */
@@ -425,7 +399,7 @@
   }
 
   .badge {
-    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-2xs font-semibold;
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-semibold;
   }
 
   .badge-neutral {
@@ -515,7 +489,7 @@
   }
 
   .text-link {
-    @apply inline-flex min-h-11 items-center font-semibold text-brand-700 underline-offset-4 hover:underline md:min-h-0;
+    @apply inline-flex min-h-11 items-center font-semibold text-brand-700 underline decoration-ink-300 underline-offset-4 hover:decoration-current md:min-h-0;
   }
 
   .back-link {
@@ -660,27 +634,27 @@
 
   /* States ----------------------------------------------------------------- */
   .alert {
-    @apply flex items-start gap-3 rounded-lg border-l-4 px-4 py-3 text-md;
+    @apply flex items-start gap-3 rounded-2xl px-4 py-3 text-md;
   }
 
   .alert-error {
-    @apply border-danger-500 bg-danger-50 text-danger-800;
+    @apply bg-danger-50 text-danger-800;
   }
 
   .alert-success {
-    @apply border-success-500 bg-success-50 text-success-800;
+    @apply bg-success-50 text-success-800;
   }
 
   .alert-warning {
-    @apply border-warning-500 bg-warning-50 text-warning-800;
+    @apply bg-warning-50 text-warning-800;
   }
 
   .alert-info {
-    @apply border-info-500 bg-info-50 text-info-800;
+    @apply bg-info-50 text-info-800;
   }
 
   .empty-state {
-    @apply flex flex-col items-start rounded-2xl border border-ink-200 bg-surface px-5 py-8 sm:px-8 sm:py-10;
+    @apply flex flex-col items-start rounded-3xl bg-ink-100 px-5 py-8 sm:px-8 sm:py-10;
   }
 
   /* Inside a card an empty state is a sentence, not a second card. */

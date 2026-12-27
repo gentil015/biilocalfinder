@@ -14,6 +14,7 @@ import { OfferingPriceLabel } from '@/components/pricing';
 import { ProviderContactDetails } from '@/components/provider-contact';
 import { ProviderLocationMap } from '@/components/provider-location-map';
 import { ReportButton } from '@/components/report-button';
+import { TradePicture } from '@/components/trade-picture';
 import { ServesYourAreaCheck } from '@/components/serves-your-area-check';
 import { Avatar } from '@/components/ui/avatar';
 import { VerificationLabel } from '@/components/verification-badge';
@@ -57,9 +58,11 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
   const price = cheapest && formatMoney(cheapest.basePrice, cheapest.currency, { maximumFractionDigits: 0 });
 
   return (
-    <main className="page-shell pb-28 pt-5 md:pb-16 md:pt-10">
-      <header className="flex items-start gap-4 sm:gap-6">
-        <Avatar src={avatarUrl} name={name} className="h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-4xl" />
+    <main className="page-shell pb-28 pt-4 md:pb-16 md:pt-6">
+      <header className="flex flex-col overflow-hidden rounded-3xl bg-ink-100 sm:flex-row-reverse sm:items-center">
+        <TradePicture words={[...services.map((s) => s.title || s.service?.name), provider.description]} className="h-44 shrink-0 sm:h-64 sm:w-72 lg:w-96" />
+        <div className="flex min-w-0 flex-1 items-start gap-4 p-5 sm:items-center sm:gap-6 sm:p-8">
+        <Avatar src={avatarUrl} name={name} className="h-16 w-16 text-xl ring-4 ring-surface sm:h-24 sm:w-24 sm:text-3xl" />
         <div className="min-w-0 flex-1">
           <h1 className="page-title">{name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -82,6 +85,7 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
           <div className="mt-1.5 lg:hidden">
             <AvailabilityBadge availability={availability} />
           </div>
+        </div>
         </div>
       </header>
 
@@ -284,7 +288,6 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
 
           {verified && (
             <div className="surface-dark overflow-hidden rounded-2xl">
-              <div className="imigongo-band text-sun" aria-hidden="true" />
               <div className="p-5">
               <h2 className="card-title !text-white">{tr('What was checked')}</h2>
               <ul className="mt-3 space-y-2 text-md text-white/90">

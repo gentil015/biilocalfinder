@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { formatBusinessName } from '@/lib/format';
+import { kinyarwandaPath, languagePair } from '@/lib/page-language';
 
 export const PRODUCTION_SITE_URL = 'https://biilocalfinder.com';
 
@@ -58,13 +59,26 @@ export function truncateText(value: string | null | undefined, maxLength = 160) 
 export const SHARE_IMAGE = { url: '/opengraph-image', width: 1200, height: 630, alt: SITE_NAME };
 
 /** Title, description, address and sharing card of a public page, from one place. */
-export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }): Metadata {
+export function pageMetadata({
+  title,
+  description,
+  path,
+  language,
+}: {
+  title: string;
+  description: string;
+  /** Without the language. */
+  path: string;
+  /** Only for a page that exists in both languages. */
+  language?: 'en' | 'rw';
+}): Metadata {
+  const url = language === 'rw' ? kinyarwandaPath(path)! : path;
   const short = truncateText(description);
   return {
     title,
     description: short,
-    alternates: { canonical: path },
-    openGraph: { type: 'website', siteName: SITE_NAME, title, description: short, url: path, images: [SHARE_IMAGE] },
+    alternates: { canonical: url, ...(language ? { languages: languagePair(path) } : {}) },
+    openGraph: { type: 'website', siteName: SITE_NAME, title, description: short, url, locale: language === 'rw' ? 'rw_RW' : 'en_RW', images: [SHARE_IMAGE] },
     twitter: { card: 'summary_large_image', title, description: short, images: [SHARE_IMAGE.url] },
   };
 }

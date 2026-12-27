@@ -134,7 +134,7 @@ const websiteStructuredData = {
       name: SITE_NAME,
       description: DEFAULT_DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#organization` },
-      inLanguage: 'en',
+      inLanguage: ['en', 'rw'],
       potentialAction: {
         '@type': 'SearchAction',
         target: {

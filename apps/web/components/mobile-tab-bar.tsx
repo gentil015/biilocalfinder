@@ -3,7 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { ClipboardList, Home, MessageCircle, Plus, Search, UserRound, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { useI18n } from '@/components/locale-provider';
+import { useI18n, useLocalPath } from '@/components/locale-provider';
+import { plainPath } from '@/lib/page-language';
 import { TabLink } from '@/components/workspace-switcher';
 
 type Tab = { href: string; label: string; icon: LucideIcon; match?: string[] };
@@ -32,7 +33,8 @@ const MEMBER_TABS: Tab[] = [
 ];
 
 export function MobileTabBar() {
-  const pathname = usePathname();
+  const pathname = plainPath(usePathname());
+  const to = useLocalPath();
   const { user } = useAuth();
   const { translateMessage: tr } = useI18n();
 
@@ -44,7 +46,7 @@ export function MobileTabBar() {
       {(user ? MEMBER_TABS : GUEST_TABS).map((tab) => (
         <TabLink
           key={tab.href}
-          href={tab.href}
+          href={to(tab.href)}
           label={tr(tab.label)}
           icon={tab.icon}
           active={

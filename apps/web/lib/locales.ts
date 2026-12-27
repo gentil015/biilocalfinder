@@ -991,6 +991,8 @@ export async function loadLocale(code: LocaleCode): Promise<void> {
   loaded[code] = { ...catalog, all: { ...EN, ...byPhrase, ...catalog.messages } };
 }
 
+export const isLoaded = (code: LocaleCode) => Boolean(loaded[code]);
+
 /** Messages for a language; English until loadLocale(code) has resolved. */
 export function messagesFor(code: LocaleCode): Record<MessageKey, string> {
   return loaded[code]?.all ?? EN;

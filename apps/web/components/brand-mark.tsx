@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useLocalPath } from '@/components/locale-provider';
 
 /**
  * A map pin whose centre is a diamond: the place, and the craft.
@@ -7,7 +10,7 @@ import Link from 'next/link';
 export function BrandMark({ inverted = false, compact = false }: { inverted?: boolean; compact?: boolean }) {
   return (
     <Link
-      href="/"
+      href={useLocalPath()('/')}
       aria-label="BII LocalFinder home"
       className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg ${
         inverted ? 'text-white focus-visible:ring-white focus-visible:ring-offset-home-night' : 'text-ink-950'

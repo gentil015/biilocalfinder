@@ -6,30 +6,12 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/search', '/global', '/providers', '/service-offerings', '/become-a-provider'],
-        disallow: [
-          '/account',
-          '/admin',
-          '/api',
-          '/bookings',
-          '/compare',
-          '/dashboard',
-          '/disputes',
-          '/forgot-password',
-          '/invite',
-          '/login',
-          '/messages',
-          '/provider',
-          '/register',
-          '/requests',
-          '/reset-password',
-          '/saved-searches',
-          '/settings',
-          '/verify-email',
-        ],
+        allow: '/',
+        // The other private pages send "noindex" (see next.config.mjs), which a
+        // search engine can only read when it may open them.
+        disallow: ['/admin', '/dashboard', '/provider/'],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

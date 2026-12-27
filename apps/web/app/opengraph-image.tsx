@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'BII LocalFinder — trusted local service providers worldwide';
+export const alt = 'BII LocalFinder — find local services in Rwanda';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 

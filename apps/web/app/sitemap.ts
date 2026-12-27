@@ -1,43 +1,15 @@
 import type { MetadataRoute } from 'next';
 import { API_URL } from '@/lib/api';
 import { absoluteUrl } from '@/lib/seo';
+import { serviceData } from '@/lib/service-data';
+import { SERVICE_PAGES } from '@/lib/service-pages';
 
 export const revalidate = 3600;
 
-const LAST_MODIFIED = new Date();
-
-const STATIC_ROUTES: MetadataRoute.Sitemap = [
-  {
-    url: absoluteUrl('/'),
-    lastModified: LAST_MODIFIED,
-    changeFrequency: 'daily',
-    priority: 1,
-  },
-  {
-    url: absoluteUrl('/search'),
-    lastModified: LAST_MODIFIED,
-    changeFrequency: 'daily',
-    priority: 0.9,
-  },
-  {
-    url: absoluteUrl('/global'),
-    lastModified: LAST_MODIFIED,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  },
-  {
-    url: absoluteUrl('/become-a-provider'),
-    lastModified: LAST_MODIFIED,
-    changeFrequency: 'weekly',
-    priority: 0.7,
-  },
-  {
-    url: absoluteUrl('/terms'),
-    lastModified: LAST_MODIFIED,
-    changeFrequency: 'yearly',
-    priority: 0.3,
-  },
-];
+// No made-up dates: a search engine stops trusting them when they are always "now".
+const STATIC_ROUTES: MetadataRoute.Sitemap = ['/', '/search', '/categories', '/find', '/become-a-provider', '/assistant', '/global', '/terms'].map(
+  (path) => ({ url: absoluteUrl(path) }),
+);
 
 async function loadProviderIds() {
   const ids = new Set<string>();
@@ -76,12 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const ids = await loadProviderIds();
-    providerRoutes = ids.map((id) => ({
-      url: absoluteUrl(`/providers/${id}`),
-      lastModified: LAST_MODIFIED,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    }));
+    providerRoutes = ids.map((id) => ({ url: absoluteUrl(`/providers/${id}`) }));
   } catch {
     providerRoutes = [];
   }
@@ -90,13 +57,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const entries = await loadServiceOfferingEntries();
     offeringRoutes = entries.map((entry) => ({
       url: absoluteUrl(`/service-offerings/${entry.id}`),
-      lastModified: entry.updatedAt ? new Date(entry.updatedAt) : LAST_MODIFIED,
-      changeFrequency: 'weekly',
-      priority: 0.7,
+      ...(entry.updatedAt ? { lastModified: new Date(entry.updatedAt) } : {}),
     }));
   } catch {
     offeringRoutes = [];
   }
 
-  return [...STATIC_ROUTES, ...providerRoutes, ...offeringRoutes];
+  // Only services someone offers; the empty pages say "noindex".
+  const services = await Promise.all(SERVICE_PAGES.map(async (page) => ({ page, ...(await serviceData(page)) })));
+  const serviceRoutes = services
+    .filter(({ providers }) => providers?.length)
+    .map(({ page }) => ({ url: absoluteUrl(`/categories/${page.slug}`) }));
+
+  return [...STATIC_ROUTES, ...serviceRoutes, ...providerRoutes, ...offeringRoutes];
 }

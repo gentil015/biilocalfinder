@@ -1,3 +1,6 @@
+import type { Metadata } from 'next';
+import { formatBusinessName } from '@/lib/format';
+
 export const PRODUCTION_SITE_URL = 'https://biilocalfinder.com';
 
 const PROJECT_PRODUCTION_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -18,9 +21,9 @@ export const SITE_URL = (
   'http://localhost:3000'
 ).replace(/\/+$/, '');
 
-export const DEFAULT_TITLE = 'BII LocalFinder — Trusted Local Services Marketplace';
+export const DEFAULT_TITLE = 'BII LocalFinder: find local services in Rwanda';
 export const DEFAULT_DESCRIPTION =
-  'Discover and book verified local service professionals worldwide. Compare trusted providers, request clear quotes, and get work done with confidence.';
+  'Find photographers, plumbers, electricians, cleaners and event services in Rwanda. See prices and reviews, ask for a price for free, and pay the provider directly.';
 
 // Public company and contact details. The phone and email are shown in the
 // landing-page About section, the site footer and the organization JSON-LD.
@@ -33,19 +36,6 @@ export const SUPPORT_EMAIL =
 export const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || '+250 795 946 213';
 export const SERVICE_AREAS = ['Kigali', 'Rubavu', 'Musanze', 'Huye'];
 export const COMPANY_LOCATION = 'Kigali, Rwanda · Serving clients worldwide';
-
-export const DEFAULT_KEYWORDS = [
-  'local service providers',
-  'find a plumber near me',
-  'electricians near me',
-  'mechanics near me',
-  'verified service providers',
-  'home services',
-  'professional services',
-  'get a quote',
-  'hire local professionals',
-  'BII LocalFinder',
-];
 
 export function absoluteUrl(path = '/') {
   return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
@@ -64,27 +54,39 @@ export function truncateText(value: string | null | undefined, maxLength = 160) 
   return `${text.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
+/** The picture of a shared link when a page has none of its own (app/opengraph-image.tsx). */
+export const SHARE_IMAGE = { url: '/opengraph-image', width: 1200, height: 630, alt: SITE_NAME };
+
+/** Title, description, address and sharing card of a public page, from one place. */
+export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }): Metadata {
+  const short = truncateText(description);
+  return {
+    title,
+    description: short,
+    alternates: { canonical: path },
+    openGraph: { type: 'website', siteName: SITE_NAME, title, description: short, url: path, images: [SHARE_IMAGE] },
+    twitter: { card: 'summary_large_image', title, description: short, images: [SHARE_IMAGE.url] },
+  };
+}
+
+/** Where a provider works, as far as they told us. */
+const placeOf = (provider: any): string => provider.location?.city || provider.location?.country || 'Rwanda';
+
+/** The kind of work first: a provider's own title for a service is often a whole sentence. */
+const servicesOf = (provider: any): string[] => [
+  ...new Set<string>((provider.services ?? []).map((offering: any) => offering.service?.name ?? offering.title).filter(Boolean)),
+];
+
 export function providerTitle(provider: any) {
-  const service = provider.services?.[0]?.service?.name ?? provider.services?.[0]?.title;
-  const city = provider.location?.city;
-  if (service && city) return `${provider.businessName} — ${service} in ${city}`;
-  if (service) return `${provider.businessName} — ${service}`;
-  if (city) return `${provider.businessName} — Local provider in ${city}`;
-  return provider.businessName ?? 'Local service provider';
+  const name = formatBusinessName(provider.businessName);
+  return `${name}: ${servicesOf(provider)[0] ?? 'local provider'} in ${placeOf(provider)}`;
 }
 
 export function providerDescription(provider: any) {
-  const explicit = provider.description || provider.bio;
+  const explicit = provider.description?.trim() || provider.bio?.trim();
   if (explicit) return truncateText(explicit);
-
-  const services = (provider.services ?? [])
-    .map((offering: any) => offering.title || offering.service?.name)
-    .filter(Boolean)
-    .slice(0, 4);
-  const city = provider.location?.city;
-  const place = city ? ` in ${city}` : ' near you';
-  const offering = services.length ? services.join(', ') : 'local services';
+  const does = servicesOf(provider).slice(0, 4).join(', ') || 'local services';
   return truncateText(
-    `${provider.businessName} offers ${offering}${place}. View their profile, compare quotes and book directly on BII LocalFinder.`,
+    `${formatBusinessName(provider.businessName)} offers ${does} in ${placeOf(provider)}. See their work, prices and reviews, and ask for a price for free on ${SITE_NAME}.`,
   );
 }

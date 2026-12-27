@@ -1,11 +1,4 @@
 import { formatCurrency } from './format';
-export type MarketplaceCategory = {
-  slug: string;
-  name: string;
-  hint: string;
-  image: string;
-  query: string;
-};
 
 const CLOUDINARY_BASE = 'https://res.cloudinary.com/hwm4as8a/image/upload/f_auto,q_auto';
 
@@ -23,44 +16,6 @@ export const MARKETPLACE_HERO_IMAGE = `${CLOUDINARY_BASE}/v1796915656/file_00000
 export const MARKETPLACE_NOT_FOUND_IMAGE = `${CLOUDINARY_BASE}/v1796915658/file_00000000199882119582dd79f21bcd96.png`;
 /** Generic service artwork used when no provider/category-specific image is available. */
 export const MARKETPLACE_SERVICE_DEFAULT_IMAGE = `${CLOUDINARY_BASE}/v1796915661/file_0000000087e8821187538c3a3640490b.png`;
-
-export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
-  {
-    slug: 'cleaning',
-    name: 'Cleaning',
-    hint: 'Homes and offices',
-    image: MARKETPLACE_CATEGORY_IMAGES.cleaning,
-    query: 'cleaning',
-  },
-  {
-    slug: 'plumbing',
-    name: 'Plumbing',
-    hint: 'Leaks and fittings',
-    image: MARKETPLACE_CATEGORY_IMAGES.plumbing,
-    query: 'plumbing',
-  },
-  {
-    slug: 'electrical',
-    name: 'Electrical',
-    hint: 'Wiring and repairs',
-    image: MARKETPLACE_CATEGORY_IMAGES.electrical,
-    query: 'electrical',
-  },
-  {
-    slug: 'painting',
-    name: 'Painting',
-    hint: 'Interior and exterior',
-    image: MARKETPLACE_CATEGORY_IMAGES.painting,
-    query: 'painting',
-  },
-  {
-    slug: 'events',
-    name: 'Events',
-    hint: 'Planning and decor',
-    image: MARKETPLACE_CATEGORY_IMAGES.events,
-    query: 'events',
-  },
-];
 
 const IMAGE_KEYWORDS: Array<{ match: string[]; image: string }> = [
   { match: ['clean'], image: MARKETPLACE_CATEGORY_IMAGES.cleaning },

@@ -1,25 +1,11 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 
-const title = 'Terms and Conditions';
-const description =
-  'Terms for using BII LocalFinder to find local services and work with independent providers.';
-
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: '/terms' },
-  openGraph: {
-    title,
-    description,
-    url: '/terms',
-  },
-  twitter: {
-    card: 'summary',
-    title,
-    description,
-  },
-  robots: { index: true, follow: true },
-};
+export const metadata = pageMetadata({
+  title: 'Terms and Conditions',
+  description:
+    'Terms for using BII LocalFinder to find local services and work with independent providers.',
+  path: '/terms',
+});
 
 export default function TermsLayout({ children }: { children: React.ReactNode }) {
   return children;

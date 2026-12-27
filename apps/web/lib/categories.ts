@@ -10,12 +10,13 @@
 export type CategoryNode = {
   id: string;
   name: string;
+  slug?: string;
   children?: CategoryNode[] | null;
 };
 
 export type CategoryGroup = {
   group: string;
-  options: { id: string; name: string }[];
+  options: { id: string; name: string; slug?: string }[];
 };
 
 function leavesOf(node: CategoryNode, trail: string[], out: CategoryNode[]) {
@@ -40,12 +41,12 @@ export function categoryGroups(tree: CategoryNode[] | null | undefined): Categor
     leavesOf(root, [root.name], leaves);
 
     if (leaves.length === 1 && leaves[0].id === root.id) {
-      groups.push({ group: root.name, options: [{ id: root.id, name: root.name }] });
+      groups.push({ group: root.name, options: [{ id: root.id, name: root.name, slug: root.slug }] });
       continue;
     }
     groups.push({
       group: root.name,
-      options: leaves.map((leaf) => ({ id: leaf.id, name: leaf.name })),
+      options: leaves.map((leaf) => ({ id: leaf.id, name: leaf.name, slug: leaf.slug })),
     });
   }
 

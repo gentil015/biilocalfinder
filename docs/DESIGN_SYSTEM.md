@@ -51,6 +51,15 @@ The logo pin in mustard on near-black. From 180px up it is the 3D pin; below tha
 logo. The app opens with the 3D pin on white. All sizes come from `tools/trade-pictures/icons.py`; do not edit
 them by hand.
 
+## Search engines
+
+- Every public page takes its title, description and address from `pageMetadata()` in `lib/seo.ts`. Never put a
+  canonical address in the root layout: pages without their own would claim to be the home page.
+- Each service has a page at `/categories/<slug>`, written in `lib/service-pages.ts`. A service nobody offers
+  yet says "noindex" and stays out of the sitemap until the first provider joins. Link to these pages, not to a
+  search with an id.
+- Private pages go in `PRIVATE_ROUTES` in `next.config.mjs`.
+
 ## The landing page
 
 The question and the Ask AI box on the left, a room with real providers on the right (`components/home/hero.tsx`).

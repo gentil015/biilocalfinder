@@ -1,0 +1,13 @@
+import { ServiceList } from '@/components/service-list';
+import { pageMetadata } from '@/lib/seo';
+
+export const metadata = pageMetadata({
+  title: 'All services in Rwanda: home repairs and events',
+  description:
+    'Cleaners, plumbers, electricians, painters, photographers, caterers, DJs, decorators and event planners in Rwanda. Choose a service to see who does it and what they charge.',
+  path: '/categories',
+});
+
+export default function CategoriesPage() {
+  return <ServiceList />;
+}

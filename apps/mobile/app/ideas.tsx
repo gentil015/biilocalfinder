@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Heart } from '@/src/components/icons';
+import { BoardRow } from '@/src/components/domain/BoardRow';
 import { IdeaBoard } from '@/src/components/domain/IdeaTile';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
@@ -72,6 +73,8 @@ export default function IdeasScreen() {
             ) : null}
           </ScrollView>
         ) : null}
+
+        {onlySaved && signedIn ? <BoardRow /> : null}
 
         <View style={styles.body}>
           {source.isError && !shown.length ? (

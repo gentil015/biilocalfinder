@@ -118,3 +118,8 @@ export { default as BellRing } from 'lucide-react-native/icons/bell-ring';
 export { default as Lightbulb } from 'lucide-react-native/icons/lightbulb';
 export { default as Lock } from 'lucide-react-native/icons/lock';
 export { default as ReceiptText } from 'lucide-react-native/icons/receipt-text';
+export { default as Shirt } from 'lucide-react-native/icons/shirt';
+export { default as Gift } from 'lucide-react-native/icons/gift';
+export { default as Repeat } from 'lucide-react-native/icons/repeat';
+export { default as House } from 'lucide-react-native/icons/house';
+export { default as UserCheck } from 'lucide-react-native/icons/user-check';

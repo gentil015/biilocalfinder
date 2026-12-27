@@ -55,6 +55,8 @@ const ACTIONS: Partial<Record<NotificationType, ActionId[]>> = {
   ENGAGEMENT_REENGAGEMENT: ['look', 'fewer'],
   BOOK_AGAIN: ['again', 'profile'],
   FIRST_REQUEST_TIP: ['find', 'fewer'],
+  PROVIDER_NEW_WORK: ['look', 'fewer'],
+  HOME_REMINDER: ['find', 'fewer'],
   PROVIDER_TIP: ['todo', 'fewer'],
   PROVIDER_DEMAND: ['request', 'fewer'],
   PROVIDER_PERFORMANCE_SUMMARY: ['results', 'fewer'],

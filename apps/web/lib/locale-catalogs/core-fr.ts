@@ -1834,4 +1834,13 @@ export const CORE_COPY: Record<string, string> = {
   "Get an alert the moment a client asks for your price, also when this page is closed.": "Recevez une alerte dès qu’un client demande votre prix, même si cette page est fermée.",
   "Ideas and tips": "Idées et conseils",
   "New people for you, saved searches, and tips for your profile": "De nouvelles personnes pour vous, vos recherches enregistrées et des conseils pour votre profil",
+  "Album": "Album",
+  "Photos of work by people on BII LocalFinder. Tap a photo to see who did it.": "Photos de travaux de personnes sur BII LocalFinder. Touchez une photo pour voir qui l’a fait.",
+  "This album has no photos right now.": "Cet album n’a pas de photos pour le moment.",
+  "Follow": "Suivre",
+  "Following": "Suivi",
+  "You get a message when they show new work.": "Vous recevez un message quand ils montrent un nouveau travail.",
+  "People you follow": "Personnes que vous suivez",
+  "You follow nobody yet": "Vous ne suivez encore personne",
+  "Open a provider and tap Follow.": "Ouvrez un prestataire et touchez Suivre.",
 };

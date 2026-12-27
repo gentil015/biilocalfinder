@@ -1,5 +1,6 @@
 'use client';
 
+import { keepFriendCode } from '@/lib/friend-code';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -46,6 +47,7 @@ function RegisterForm() {
   const [showPhone, setShowPhone] = useState(false);
   const justRegistered = useRef(false);
 
+  useEffect(() => keepFriendCode(new URLSearchParams(window.location.search).get('ref')), []);
   useEffect(() => {
     if (sessionLoading || !user) return;
     if (justRegistered.current) {
@@ -85,7 +87,6 @@ function RegisterForm() {
       });
       justRegistered.current = true;
       const me = await adoptSession(tokens);
-      if (ref && me?.id) void growthApi.trackReferral(ref);
       void growthApi.track({
         name: role === 'PROVIDER' ? 'provider_registered' : 'customer_registered',
         countryCode: form.countryCode || DEFAULT_COUNTRY,

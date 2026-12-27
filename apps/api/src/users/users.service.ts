@@ -183,6 +183,10 @@ export class UsersService {
         workspaceMemberships: true,
         favorites: true,
         savedIdeas: true,
+        ideaBoards: { include: { items: true } },
+        eventPlans: { include: { items: true } },
+        homeReminders: true,
+        referralCode: true,
         savedSearches: true,
         notifications: true,
         sentMessages: { include: { attachments: true } },
@@ -341,7 +345,11 @@ export class UsersService {
       await tx.clientProfile.updateMany({ where: { userId: id }, data: { bio: null } });
 
       await tx.favorite.deleteMany({ where: { userId: id } });
+      await tx.ideaBoard.deleteMany({ where: { userId: id } });
       await tx.savedIdea.deleteMany({ where: { userId: id } });
+      await tx.eventPlan.deleteMany({ where: { userId: id } });
+      await tx.homeReminder.deleteMany({ where: { userId: id } });
+      await tx.referralCode.deleteMany({ where: { userId: id } });
       await tx.savedSearch.deleteMany({ where: { userId: id } });
       await tx.notificationPreference.deleteMany({ where: { userId: id } });
       await tx.pushSubscription.deleteMany({ where: { userId: id } });

@@ -171,6 +171,16 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Serivisi nshya ya {providerName}', body: '{providerName} yongeyeho {serviceName}. Reba amakuru yayo mashya.' },
     fr: { title: 'Un nouveau service de {providerName}', body: '{providerName} propose {serviceName}. Découvrez cette nouvelle offre.' },
   },
+  PROVIDER_NEW_WORK: {
+    en: { title: '{providerName} showed new work', body: '{workTitle}. Have a look at the photos.' },
+    rw: { title: '{providerName} yerekanye akazi gashya', body: '{workTitle}. Reba amafoto.' },
+    fr: { title: '{providerName} montre un nouveau travail', body: '{workTitle}. Regardez les photos.' },
+  },
+  HOME_REMINDER: {
+    en: { title: 'Time for: {reminderTitle}', body: 'You asked us to remind you. Find someone to do it.' },
+    rw: { title: 'Igihe kirageze: {reminderTitle}', body: 'Wadusabye kukwibutsa. Shaka umuntu ubikora.' },
+    fr: { title: 'C’est le moment : {reminderTitle}', body: 'Vous nous avez demandé de vous le rappeler. Trouvez quelqu’un pour le faire.' },
+  },
   PASSWORD_CHANGED: {
     en: { title: 'Password changed', body: 'Your password was changed. Contact support if this was not you.' },
     rw: { title: 'Ijambobanga ryahinduwe', body: 'Ijambobanga ryawe ryahinduwe. Hamagara ubufasha niba atari wowe.' },
@@ -321,6 +331,14 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
   FAVORITE_PROVIDER_UPDATE: {
     sw: { title: "Huduma mpya kutoka {providerName}", body: "{providerName} imeongezwa {serviceName}. Tazama toleo jipya na maelezo." },
     es: { title: "Un nuevo servicio de {providerName}", body: "{providerName} agregó {serviceName}. Vea la nueva oferta y los detalles." },
+  },
+  PROVIDER_NEW_WORK: {
+    sw: { title: '{providerName} ameonyesha kazi mpya', body: '{workTitle}. Tazama picha.' },
+    es: { title: '{providerName} muestra un trabajo nuevo', body: '{workTitle}. Mira las fotos.' },
+  },
+  HOME_REMINDER: {
+    sw: { title: 'Wakati umefika: {reminderTitle}', body: 'Ulituomba tukukumbushe. Tafuta mtu wa kuifanya.' },
+    es: { title: 'Es hora de: {reminderTitle}', body: 'Nos pediste que te lo recordáramos. Busca a alguien que lo haga.' },
   },
   PASSWORD_CHANGED: {
     sw: { title: "Nenosiri limebadilishwa", body: "Nenosiri lako lilibadilishwa. Wasiliana na usaidizi kama huyu si wewe." },

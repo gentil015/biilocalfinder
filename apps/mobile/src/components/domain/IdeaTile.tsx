@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { Heart } from '@/src/components/icons';
+import { Heart, X } from '@/src/components/icons';
 import { Press } from '@/src/components/ui/Press';
 import { Text } from '@/src/components/ui/Typography';
 import { useSaveIdea } from '@/src/features/ideas/use-ideas';
@@ -28,10 +28,11 @@ export function IdeaHeart({ idea, onPress }: { idea: Pick<Idea, 'saved' | 'title
   );
 }
 
-/** A photo to tap, and who did the work. */
-export function IdeaTile({ idea, ratio = 1, width }: { idea: Idea; ratio?: number; width?: number }) {
+/** A photo to tap, and who did the work. In an album, a cross takes it out in place of the heart. */
+export function IdeaTile({ idea, ratio = 1, width, onTake }: { idea: Idea; ratio?: number; width?: number; onTake?: (idea: Idea) => void }) {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useI18n();
   const toggle = useSaveIdea();
   const name = formatBusinessName(idea.provider.businessName);
   return (
@@ -47,7 +48,13 @@ export function IdeaTile({ idea, ratio = 1, width }: { idea: Idea; ratio?: numbe
         </View>
         <Text style={[typography.small, styles.name, { color: colors.text }]} numberOfLines={1}>{name}</Text>
       </Press>
-      <IdeaHeart idea={idea} onPress={() => toggle(idea)} />
+      {onTake ? (
+        <Press accessibilityRole="button" accessibilityLabel={`${t('boards.take')}: ${idea.title}`} onPress={() => onTake(idea)} style={styles.heart}>
+          <X size={19} color="#17181A" />
+        </Press>
+      ) : (
+        <IdeaHeart idea={idea} onPress={() => toggle(idea)} />
+      )}
     </View>
   );
 }
@@ -55,7 +62,7 @@ export function IdeaTile({ idea, ratio = 1, width }: { idea: Idea; ratio?: numbe
 const RATIOS = [0.75, 1, 0.9, 0.7, 1, 0.8];
 
 /** Two columns; the photos have different heights, so it reads like a pin board. */
-export function IdeaBoard({ ideas }: { ideas: Idea[] }) {
+export function IdeaBoard({ ideas, onTake }: { ideas: Idea[]; onTake?: (idea: Idea) => void }) {
   const columns: { idea: Idea; ratio: number }[][] = [[], []];
   const heights = [0, 0];
   ideas.forEach((idea, index) => {
@@ -68,7 +75,7 @@ export function IdeaBoard({ ideas }: { ideas: Idea[] }) {
     <View style={styles.board}>
       {columns.map((column, index) => (
         <View key={index} style={styles.column}>
-          {column.map(({ idea, ratio }) => <IdeaTile key={idea.id} idea={idea} ratio={ratio} />)}
+          {column.map(({ idea, ratio }) => <IdeaTile key={idea.id} idea={idea} ratio={ratio} onTake={onTake} />)}
         </View>
       ))}
     </View>

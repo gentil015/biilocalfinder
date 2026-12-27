@@ -6,6 +6,9 @@ import { randomBytes } from 'crypto';
 import { Throttle } from '@nestjs/throttler';
 import { TrackReferralDto } from './dto/growth.dto';
 
+/** How long after signing up a friend's code still counts. */
+const NEW_FOR = 7 * 24 * 60 * 60 * 1000;
+
 function makeCode() { return randomBytes(4).toString('hex').toUpperCase(); }
 
 @Controller('referrals')
@@ -31,8 +34,14 @@ export class ReferralsController {
     if (!isFeatureEnabled('REFERRALS')) return { disabled: true };
     const userId = req.user.id;
     const code = await this.prisma.referralCode.findUnique({ where: { userId } as any });
-    const total = await this.prisma.referral.count({ where: { referrerUserId: userId } as any });
-    return { code: code?.code ?? null, total, link: code ? `https://biilocalfinder.com/register?ref=${code.code}` : null };
+    const [total, booked] = await Promise.all([
+      this.prisma.referral.count({ where: { referrerUserId: userId } }),
+      // Friends who had a job done, as a client.
+      this.prisma.referral.count({
+        where: { referrerUserId: userId, referee: { clientProfile: { is: { bookings: { some: { status: 'COMPLETED' } } } } } },
+      }),
+    ]);
+    return { code: code?.code ?? null, total, booked, link: code ? `https://biilocalfinder.com/register?ref=${code.code}` : null };
   }
 
   // The referee is whoever is signed in. Taking the id from the body let
@@ -47,6 +56,9 @@ export class ReferralsController {
     if (!code) return { ok: false };
     const ref = await this.prisma.referralCode.findUnique({ where: { code } as any });
     if (!ref || ref.userId === refereeUserId) return { ok: false };
+    // Only someone who just joined was invited; an old account was already here.
+    const joined = await this.prisma.user.count({ where: { id: refereeUserId, createdAt: { gte: new Date(Date.now() - NEW_FOR) } } });
+    if (!joined) return { ok: false };
     try {
       await this.prisma.referral.create({ data: { referrerUserId: ref.userId, refereeUserId, referralCodeId: ref.id, status: 'SIGNED_UP' } as any });
       return { ok: true };

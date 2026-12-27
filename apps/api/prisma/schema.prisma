@@ -217,6 +217,10 @@ enum NotificationType {
   FIRST_REQUEST_TIP
   PROVIDER_TIP
   PROVIDER_DEMAND
+  // Someone this person follows showed a new job.
+  PROVIDER_NEW_WORK
+  // A reminder the person set for their own home.
+  HOME_REMINDER
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -557,6 +561,9 @@ model User {
 
   aiConversations AiConversation[]
   aiBookingDrafts AiBookingDraft[]
+  ideaBoards      IdeaBoard[]
+  eventPlans      EventPlan[]
+  homeReminders   HomeReminder[]
 
   @@index([email])
   @@index([phone])
@@ -825,6 +832,7 @@ model Provider {
   customerNotes            CustomerNote[]
   jobsPassedOn             JobDelegation[]               @relation("DelegationAgency")
   jobsReceived             JobDelegation[]               @relation("DelegationProvider")
+  homeReminders            HomeReminder[]
 
   @@index([verificationStatus])
   @@index([subscriptionStatus])
@@ -1118,6 +1126,7 @@ model Service {
   serviceRequests  ServiceRequest[]
   portfolios       Portfolio[]
   savedSearches    SavedSearch[]
+  homeReminders    HomeReminder[]
 
   @@unique([categoryId, slug])
   @@index([categoryId])
@@ -1278,19 +1287,21 @@ model RequestAttributeSnapshot {
 // that groups media together, optionally tagged to one of the provider's
 // own services so clients can filter the gallery by service.
 model Portfolio {
-  id          String    @id @default(uuid())
-  providerId  String
-  serviceId   String? // optional "Category" tag (spec §6) — must be one of
+  id              String    @id @default(uuid())
+  providerId      String
+  serviceId       String? // optional "Category" tag (spec §6) — must be one of
   // the provider's own offered services; validated in PortfolioService,
   // not enforced at the DB level since a provider may later remove the
   // offering without invalidating the historical project.
-  title       String
-  description String?
-  projectDate DateTime? // "Date" (spec §6) — when the work was done, distinct
+  title           String
+  description     String?
+  projectDate     DateTime? // "Date" (spec §6) — when the work was done, distinct
   // from createdAt (when the portfolio entry was added to the platform)
-  details     Json? // answers for the trade, see portfolio-styles.ts
-  link        String? // a mix or video on a known site
-  createdAt   DateTime  @default(now())
+  details         Json? // answers for the trade, see portfolio-styles.ts
+  link            String? // a mix or video on a known site
+  createdAt       DateTime  @default(now())
+  // One message per job to the people who follow this provider.
+  followersToldAt DateTime?
 
   provider Provider         @relation(fields: [providerId], references: [id], onDelete: Cascade)
   service  Service?         @relation(fields: [serviceId], references: [id])
@@ -1411,6 +1422,7 @@ model ServiceRequest {
   agreement          PriceAgreement?
   conversation       Conversation?
   providerMatches    ServiceRequestProviderMatch[]
+  planItems          EventPlanItem[]
 
   @@index([clientId])
   @@index([providerId])
@@ -1827,12 +1839,99 @@ model SavedIdea {
   imageId   String
   createdAt DateTime @default(now())
 
-  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  image PortfolioImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  image  PortfolioImage  @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  boards IdeaBoardItem[]
 
   @@unique([userId, imageId])
   @@index([imageId])
   @@map("saved_ideas")
+}
+
+/// Saved photos put together under a name, such as "My wedding".
+model IdeaBoard {
+  id         String   @id @default(uuid())
+  userId     String
+  name       String
+  // Whoever has the link may look. Null: only the owner.
+  shareToken String?  @unique
+  createdAt  DateTime @default(now())
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items IdeaBoardItem[]
+
+  @@index([userId])
+  @@map("idea_boards")
+}
+
+model IdeaBoardItem {
+  boardId     String
+  // A photo that is no longer saved also leaves the boards.
+  savedIdeaId String
+  createdAt   DateTime @default(now())
+
+  board     IdeaBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  savedIdea SavedIdea @relation(fields: [savedIdeaId], references: [id], onDelete: Cascade)
+
+  @@id([boardId, savedIdeaId])
+  @@index([savedIdeaId])
+  @@map("idea_board_items")
+}
+
+/// A wedding, party or meeting with everything that must be arranged.
+model EventPlan {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String // see plans/event-kinds.ts
+  date      DateTime? @db.Date
+  guests    Int?
+  place     String?
+  createdAt DateTime  @default(now())
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items EventPlanItem[]
+
+  @@index([userId])
+  @@map("event_plans")
+}
+
+model EventPlanItem {
+  id               String  @id @default(uuid())
+  planId           String
+  key              String? // see plans/event-kinds.ts; null: the client's own words
+  name             String?
+  // Arranged in another way, or not needed any more.
+  done             Boolean @default(false)
+  serviceRequestId String?
+  position         Int     @default(0)
+
+  plan           EventPlan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+  serviceRequest ServiceRequest? @relation(fields: [serviceRequestId], references: [id], onDelete: SetNull)
+
+  @@index([planId])
+  @@index([serviceRequestId])
+  @@map("event_plan_items")
+}
+
+/// "Clean the water tank every 6 months".
+model HomeReminder {
+  id          String   @id @default(uuid())
+  userId      String
+  title       String
+  everyMonths Int
+  nextAt      DateTime @db.Date
+  // Who did it last time, to ask again.
+  providerId  String?
+  serviceId   String?
+  createdAt   DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  service  Service?  @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([nextAt])
+  @@map("home_reminders")
 }
 
 // ---------- Notifications ----------

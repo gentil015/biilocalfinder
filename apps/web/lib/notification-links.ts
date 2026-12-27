@@ -37,6 +37,10 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
       return '/provider/analytics';
     case 'SERVICE_INFORMATION_REMINDER':
       return '/provider/offerings';
+    case 'PROVIDER_NEW_WORK':
+      return providerId ? `/providers/${providerId}` : fallback;
+    case 'HOME_REMINDER':
+      return providerId ? `/requests/new?providerId=${providerId}` : '/find';
     case 'FAVORITE_PROVIDER_UPDATE': {
       const offeringId = stringData(item, 'offeringId');
       return offeringId ? `/service-offerings/${offeringId}` : providerId ? `/providers/${providerId}` : fallback;

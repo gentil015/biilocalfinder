@@ -439,7 +439,16 @@ export interface BookingItem {
   assignedMembership?: { id: string; user?: { id: string; firstName?: string; lastName?: string } | null } | null;
   createdAt: string;
   request?: { id: string; title: string } | null;
-  serviceRequest?: { id: string; title: string; preferredDate?: string | null; preferredTime?: string | null; locationNote?: string | null } | null;
+  serviceRequest?: {
+    id: string;
+    title: string;
+    description?: string | null;
+    serviceId?: string | null;
+    serviceOfferingId?: string | null;
+    preferredDate?: string | null;
+    preferredTime?: string | null;
+    locationNote?: string | null;
+  } | null;
   provider?: { id: string; businessName?: string; avatarUrl?: string | null } | null;
   client?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null } | null;
   viewerRole?: 'CLIENT' | 'PROVIDER';

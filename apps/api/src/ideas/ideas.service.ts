@@ -10,19 +10,23 @@ const POOL = 1000;
 const PAGE = 20;
 const MORE = 12;
 
+/** Offered now, in a category that takes requests. */
+const OPEN_SERVICE = { isActive: true, service: { isActive: true, category: { isActive: true } } } satisfies Prisma.ServiceOfferingWhereInput;
+
 /**
  * A photo a client can want: of finished work, by someone clients may see and
- * who still offers something. "Before" photos and videos are left out.
+ * who still offers something we take requests for. "Before" photos and videos
+ * are left out.
  */
-const isIdea = () =>
+export const isIdea = () =>
   ({
     mediaType: 'IMAGE',
     OR: [{ beforeAfterRole: null }, { beforeAfterRole: 'AFTER' }],
-    portfolio: { provider: { ...visibleProvider(), services: { some: { isActive: true } } } },
+    portfolio: { provider: { ...visibleProvider(), services: { some: OPEN_SERVICE } } },
   }) satisfies Prisma.PortfolioImageWhereInput;
 
 const CATEGORY = { select: { slug: true, name: true } } as const;
-const IDEA = {
+export const IDEA = {
   id: true,
   url: true,
   caption: true,
@@ -43,7 +47,7 @@ const IDEA = {
           verificationStatus: true,
           user: { select: { avatarUrl: true } },
           location: { select: { city: true } },
-          services: { where: { isActive: true }, select: { serviceId: true, service: { select: { category: CATEGORY } } } },
+          services: { where: OPEN_SERVICE, select: { serviceId: true, service: { select: { category: CATEGORY } } } },
         },
       },
     },
@@ -59,7 +63,7 @@ function categoryOf({ portfolio }: Row) {
   return onlyCategory(services) ? services[0].service.category : null;
 }
 
-function toIdea(row: Row, saved: boolean) {
+export function toIdea(row: Row, saved: boolean) {
   const { portfolio } = row;
   const { provider } = portfolio;
   return {

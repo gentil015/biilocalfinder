@@ -31,6 +31,10 @@ import { ProfessionalProfileModule } from './professional-profile/professional-p
 import { ReviewsModule } from './reviews/reviews.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { IdeasModule } from './ideas/ideas.module';
+import { BoardsModule } from './boards/boards.module';
+import { PlansModule } from './plans/plans.module';
+import { HomeRemindersModule } from './home-reminders/home-reminders.module';
+import { WeeklyGoalModule } from './weekly-goal/weekly-goal.module';
 import { FilesModule } from './files/files.module';
 import { ReportsModule } from './reports/reports.module';
 import { VerificationModule } from './verification/verification.module';
@@ -100,6 +104,10 @@ function parseRedisUrl(url: string) {
     ReviewsModule,
     FavoritesModule,
     IdeasModule,
+    BoardsModule,
+    PlansModule,
+    HomeRemindersModule,
+    WeeklyGoalModule,
     FilesModule,
     // Phase 7
     // Phase 8 (reports/disputes ship with admin's moderation tools)

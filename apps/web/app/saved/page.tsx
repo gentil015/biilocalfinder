@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Heart } from 'lucide-react';
+import { UserCheck } from 'lucide-react';
 import { favoritesApi, type ProviderSearchItem } from '@/lib/api';
 import { ProviderCard } from '@/components/provider-card';
 import { useI18n } from '@/components/locale-provider';
@@ -40,14 +40,14 @@ export default function SavedProvidersPage() {
 
   return (
     <main className="page-narrow py-6 md:py-10">
-      <PageHeader title={tr('Saved providers')} />
+      <PageHeader title={tr('People you follow')} description={tr('You get a message when they show new work.')} />
       {failed && <ErrorState title="We could not load your saved providers." onRetry={load} />}
       {!providers && !failed && <LoadingBlock label={tr('Loading…')} />}
       {providers?.length === 0 && (
         <EmptyState
-          icon={Heart}
-          title={tr('Nothing saved yet')}
-          body={tr('Tap the heart on a provider to find them here later.')}
+          icon={UserCheck}
+          title={tr('You follow nobody yet')}
+          body={tr('Open a provider and tap Follow.')}
           action={<Link href="/search" className="btn-primary">{tr('Find a provider')}</Link>}
         />
       )}

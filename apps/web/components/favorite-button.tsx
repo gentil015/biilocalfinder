@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Heart } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { favoritesApi, isLoggedIn } from '@/lib/api';
 import { useI18n } from '@/components/locale-provider';
 import { useAuth } from '@/components/auth-provider';
 
+/** Following is the same as saving a provider; it also brings a message when they show new work. */
 export function FavoriteButton({ providerId, className }: { providerId: string; className?: string }) {
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -54,11 +55,11 @@ export function FavoriteButton({ providerId, className }: { providerId: string; 
       onClick={toggle}
       disabled={busy}
       aria-pressed={favorited}
-      aria-label={favorited ? tr('Remove from saved providers') : tr('Save provider')}
+      title={tr('You get a message when they show new work.')}
       className={className ?? 'btn-secondary w-full'}
     >
-      <Heart className={`h-4 w-4 ${favorited ? 'fill-brand-700 text-brand-700' : ''}`} aria-hidden="true" />
-      {favorited ? tr('Saved') : tr('Save provider')}
+      {favorited ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+      {favorited ? tr('Following') : tr('Follow')}
     </button>
   );
 }

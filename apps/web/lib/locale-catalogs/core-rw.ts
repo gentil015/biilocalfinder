@@ -1621,4 +1621,13 @@ export const CORE_COPY: Record<string, string> = {
   "Ideas and tips": "Ibitekerezo n’inama",
   "New people for you, saved searches, and tips for your profile": "Abantu bashya bagukwiye, ibyo wabitse gushaka, n’inama ku mwirondoro wawe",
   "Yesterday": "Ejo hashize",
+  "Album": "Alubumu",
+  "Photos of work by people on BII LocalFinder. Tap a photo to see who did it.": "Amafoto y’akazi k’abantu bo kuri BII LocalFinder. Kanda ku ifoto urebe uwagakoze.",
+  "This album has no photos right now.": "Iyi alubumu nta mafoto irimo ubu.",
+  "Follow": "Kurikira",
+  "Following": "Uramukurikira",
+  "You get a message when they show new work.": "Ubona ubutumwa iyo berekanye akazi gashya.",
+  "People you follow": "Abo ukurikira",
+  "You follow nobody yet": "Nta muntu ukurikira",
+  "Open a provider and tap Follow.": "Fungura utanga serivisi ukande Kurikira.",
 };

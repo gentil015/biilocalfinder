@@ -273,7 +273,7 @@ describe('search', () => {
 describe('account tabs', () => {
   it('opens the pages behind each row', async () => {
     await open(ClientAccount);
-    await fireEvent.press(screen.getByLabelText('Saved providers'));
+    await fireEvent.press(screen.getByLabelText('People you follow'));
     expect(mockRouter.push).toHaveBeenLastCalledWith('/favorites');
     expect(screen.getByLabelText('Sign out')).toBeTruthy();
   });

@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { ArrowLeft, CalendarDays, ImagePlus, MapPin, MessageCircle, Phone, Star, Wallet, X } from '@/src/components/icons';
+import { AgainCard } from '@/src/components/domain/AgainCard';
 import { JobJourney, useJobWords } from '@/src/components/domain/JobJourney';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { Button } from '@/src/components/ui/Button';
@@ -143,6 +144,21 @@ export default function BookingScreen() {
       </JobJourney>
       {failure ? <Notice message={toApiError(failure).message} tone="error" /> : null}
       {canReview ? <ReviewForm bookingId={id} onSent={() => void review.refetch()} /> : null}
+
+      {!isProvider && data.status === 'COMPLETED' && data.providerId ? (
+        <AgainCard
+          bookingId={id}
+          provider={otherSide}
+          title={formatServiceTitle(data.request?.title ?? t('booking.fallbackTitle'))}
+          ask={{
+            providerId: data.providerId,
+            ...(data.serviceRequest?.serviceId ? { serviceId: data.serviceRequest.serviceId } : {}),
+            ...(data.serviceRequest?.serviceOfferingId ? { serviceOfferingId: data.serviceRequest.serviceOfferingId } : {}),
+            ...(data.serviceRequest?.description ? { description: data.serviceRequest.description } : {}),
+            ...(data.serviceRequest?.locationNote ? { locationLabel: data.serviceRequest.locationNote } : {}),
+          }}
+        />
+      ) : null}
 
       <View style={styles.contact}>
         {data.contact?.phone ? (

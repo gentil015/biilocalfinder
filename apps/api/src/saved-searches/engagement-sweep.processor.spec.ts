@@ -52,7 +52,8 @@ describe('EngagementSweepProcessor targeting', () => {
     };
     const savedSearches: any = { findNewMatches: jest.fn().mockResolvedValue([]) };
     const tasks: any = { register: jest.fn() };
-    const processor = new EngagementSweepProcessor(prisma, notifications, campaigns, savedSearches, tasks);
+    const goals: any = { goal: jest.fn().mockResolvedValue({ step: 'photos', left: 2, total: 3 }) };
+    const processor = new EngagementSweepProcessor(prisma, notifications, campaigns, savedSearches, tasks, goals);
     return { processor, prisma, notifications, campaigns };
   }
 

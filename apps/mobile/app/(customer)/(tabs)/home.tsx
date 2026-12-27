@@ -69,8 +69,16 @@ export default function CustomerHomeScreen() {
       onPress: () => router.push('/find'),
     },
     {
-      key: 'job',
+      key: 'event',
       image: require('../../../assets/rooms/party.webp'),
+      title: t('plans.banner'),
+      body: t('plans.bannerBody'),
+      action: t('plans.start'),
+      onPress: () => router.push('/plans'),
+    },
+    {
+      key: 'job',
+      image: require('../../../assets/rooms/welcome.webp'),
       title: t('core.preferContact'),
       body: t('core.helpFree'),
       action: t('core.postJob'),

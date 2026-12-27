@@ -25,6 +25,7 @@ const SHOWS_WORK: ReadonlySet<NotificationType> = new Set<NotificationType>([
   'FAVORITE_PROVIDER_UPDATE',
   'FAVORITE_PROVIDER_AVAILABLE',
   'BOOK_AGAIN',
+  'PROVIDER_NEW_WORK',
 ]);
 
 /**

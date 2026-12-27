@@ -603,6 +603,18 @@ export const enCore = {
   "goal.why": "This helps more clients choose you.",
   "goal.do": "Do it now",
   "goal.done": "Well done. Your goal for this week is finished.",
+  "someone.title": "We will look for someone for you",
+  "someone.body": "Leave your number. We look for a person who can do it and call you. It is free.",
+  "someone.need": "What do you need?",
+  "someone.needHint": "e.g. A plumber for a leaking tap",
+  "someone.place": "Where is the job?",
+  "someone.phone": "Your phone number",
+  "someone.send": "Find someone for me",
+  "someone.why": "We use your number only for this job. A person who can do it may also call you.",
+  "someone.done": "We got it",
+  "someone.doneBody": "We look for someone and call you on {phone}.",
+  "someone.failed": "Could not send. Check your number and try again.",
+  "someone.back": "Back to search",
 } as const;
 
 export const rwCore = {
@@ -1206,6 +1218,18 @@ export const rwCore = {
   "goal.why": "Bifasha abakiriya benshi kuguhitamo.",
   "goal.do": "Bikore ubu",
   "goal.done": "Wakoze neza. Intego y’iki cyumweru yagezweho.",
+  "someone.title": "Tugiye kugushakira umuntu",
+  "someone.body": "Siga nimero yawe. Turashaka umuntu wabikora, tuguhamagare. Ni ubuntu.",
+  "someone.need": "Ukeneye iki?",
+  "someone.needHint": "Urugero: Umuntu ukora amazi",
+  "someone.place": "Umurimo uri he?",
+  "someone.phone": "Nimero yawe ya telefoni",
+  "someone.send": "Nshakira umuntu",
+  "someone.why": "Nimero yawe tuyikoresha kuri aka kazi gusa. Umuntu wabikora na we ashobora kuguhamagara.",
+  "someone.done": "Twabyakiriye",
+  "someone.doneBody": "Turashaka umuntu, tuguhamagare kuri {phone}.",
+  "someone.failed": "Ntibyoherejwe. Reba nimero yawe, wongere ugerageze.",
+  "someone.back": "Subira gushakisha",
 } as const;
 
 export const frCore = {
@@ -1809,6 +1833,18 @@ export const frCore = {
   "goal.why": "Cela aide plus de clients à vous choisir.",
   "goal.do": "Le faire maintenant",
   "goal.done": "Bravo. Votre objectif de la semaine est atteint.",
+  "someone.title": "Nous cherchons quelqu’un pour vous",
+  "someone.body": "Laissez votre numéro. Nous cherchons une personne qui peut le faire et nous vous appelons. C’est gratuit.",
+  "someone.need": "De quoi avez-vous besoin ?",
+  "someone.needHint": "ex. Un plombier pour un robinet qui fuit",
+  "someone.place": "Où se trouve le travail ?",
+  "someone.phone": "Votre numéro de téléphone",
+  "someone.send": "Trouvez quelqu’un pour moi",
+  "someone.why": "Votre numéro sert seulement pour ce travail. Une personne qui peut le faire peut aussi vous appeler.",
+  "someone.done": "C’est bien reçu",
+  "someone.doneBody": "Nous cherchons quelqu’un et vous appelons au {phone}.",
+  "someone.failed": "Envoi impossible. Vérifiez votre numéro et réessayez.",
+  "someone.back": "Retour à la recherche",
 } as const;
 
 export const swCore = {
@@ -2412,6 +2448,18 @@ export const swCore = {
   "goal.why": "Hii husaidia wateja zaidi kukuchagua.",
   "goal.do": "Fanya sasa",
   "goal.done": "Hongera. Lengo lako la wiki hii limekamilika.",
+  "someone.title": "Tutakutafutia mtu",
+  "someone.body": "Acha namba yako. Tunatafuta mtu anayeweza kuifanya na kukupigia. Ni bure.",
+  "someone.need": "Unahitaji nini?",
+  "someone.needHint": "mf. Fundi bomba kwa bomba linalovuja",
+  "someone.place": "Kazi iko wapi?",
+  "someone.phone": "Namba yako ya simu",
+  "someone.send": "Nitafutie mtu",
+  "someone.why": "Tunatumia namba yako kwa kazi hii tu. Mtu anayeweza kuifanya anaweza pia kukupigia.",
+  "someone.done": "Tumepokea",
+  "someone.doneBody": "Tunatafuta mtu na kukupigia kwa {phone}.",
+  "someone.failed": "Imeshindwa kutuma. Angalia namba yako na ujaribu tena.",
+  "someone.back": "Rudi kwenye utafutaji",
 } as const;
 
 export const esCore = {
@@ -3015,4 +3063,16 @@ export const esCore = {
   "goal.why": "Esto ayuda a que más clientes te elijan.",
   "goal.do": "Hacerlo ahora",
   "goal.done": "Muy bien. Tu objetivo de esta semana está cumplido.",
+  "someone.title": "Buscamos a alguien por ti",
+  "someone.body": "Deja tu número. Buscamos a una persona que pueda hacerlo y te llamamos. Es gratis.",
+  "someone.need": "¿Qué necesitas?",
+  "someone.needHint": "p. ej. Un fontanero para un grifo que gotea",
+  "someone.place": "¿Dónde es el trabajo?",
+  "someone.phone": "Tu número de teléfono",
+  "someone.send": "Buscadme a alguien",
+  "someone.why": "Usamos tu número solo para este trabajo. Una persona que pueda hacerlo también puede llamarte.",
+  "someone.done": "Lo recibimos",
+  "someone.doneBody": "Buscamos a alguien y te llamamos al {phone}.",
+  "someone.failed": "No se pudo enviar. Revisa tu número e inténtalo de nuevo.",
+  "someone.back": "Volver a la búsqueda",
 } as const;

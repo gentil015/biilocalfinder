@@ -76,8 +76,8 @@ export default function ApplyToBecomeProviderPage() {
   useEffect(() => {
     if (sessionLoading) return;
     if (!user) {
-      // New here: create the provider account directly instead of applying later.
-      router.replace('/register?role=provider');
+      // New here: one page makes the account and puts their work online.
+      router.replace('/join');
       return;
     }
     // Already trading — send them to their dashboard rather than letting them

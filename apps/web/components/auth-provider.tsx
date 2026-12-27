@@ -14,6 +14,7 @@ import { disconnectSocket } from '@/lib/socket';
 import { clearOutboxes } from '@/lib/chat';
 import { sendFriendCode } from '@/lib/friend-code';
 import { forgetAlerts } from '@/lib/push';
+import { track } from '@/lib/visit';
 
 export interface SessionUser {
   id: string;
@@ -89,6 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const me = await usersApi.me();
         setUser(me);
         sendFriendCode();
+        track('signed_in');
         return me;
       } catch (err) {
         clearTokens();

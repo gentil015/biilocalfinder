@@ -79,6 +79,7 @@ export function notificationLink(
       ? { href: `${base}/requests/new?providerId=${providerId}`, label: 'Ask again' }
       : { href: `${base}/find`, label: 'Find someone' };
   }
+  if (type === 'FIND_SOMEONE_ASKED') return { href: `${base}/admin/find-someone`, label: 'Open the list' };
   if (type === 'FIRST_REQUEST_TIP') return { href: `${base}/find`, label: 'Find someone' };
   if (type === 'PROVIDER_DEMAND') return { href: `${base}/provider/requests`, label: 'See requests' };
   if (type === 'PROVIDER_TIP') return { href: `${base}${tipPath(str(data, 'step'))}`, label: 'Do it now' };

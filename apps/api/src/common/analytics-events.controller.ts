@@ -10,7 +10,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AnalyticsEventDto } from './dto/growth.dto';
 
 const MAX_META_BYTES = 2_000;
-const ALLOWED = new Set(['campaign_page_view','registration_started','registration_completed','customer_registered','provider_registered','provider_profile_completed','referral_link_created','referral_link_shared','referral_registration_completed','service_search','service_category_view','provider_contact_initiated','waitlist_joined']);
+const ALLOWED = new Set(['campaign_page_view','registration_started','registration_completed','customer_registered','provider_registered','provider_profile_completed','referral_link_created','referral_link_shared','referral_registration_completed','service_search','service_category_view','provider_contact_initiated','waitlist_joined','signed_in']);
 
 @Controller('analytics-events')
 export class AnalyticsEventsController {

@@ -20,7 +20,9 @@ import { SaveSearchButton } from '@/components/save-search-button';
 import { CompareTray, useCompareSelection } from '@/components/compare-tray';
 import { SearchResultsMap } from '@/components/search-results-map';
 import { PlaceInput, ServiceInput } from '@/components/service-input';
+import { FindSomeone } from '@/components/find-someone';
 import { EmptyState, ErrorState } from '@/components/ui/page';
+import { trackSearch } from '@/lib/visit';
 import { Sheet } from '@/components/ui/sheet';
 import { useI18n } from '@/components/locale-provider';
 import { useCurrency } from '@/components/currency-provider';
@@ -317,6 +319,8 @@ function SearchResults() {
           if (cancelled) return;
           setItems(res.items);
           setTotal(res.total);
+          // With a strict filter an empty list says nothing about who we have.
+          if (!minRating && !maxPrice && !verifiedOnly && !availableNow) trackSearch([query || urlQuery, locationText.trim()].filter(Boolean).join(' – '), res.total);
         })
         .catch(() => !cancelled && setError('Unable to load providers'))
         .finally(() => !cancelled && setLoading(false));
@@ -590,6 +594,7 @@ function SearchResults() {
                   ))}
                 </div>
               ) : items.length === 0 ? (
+                <>
                 <EmptyState
                   title={tr('No provider matches this search')}
                   body={tr('Remove a filter or search a wider area. You can also post the job and let providers write to you.')}
@@ -603,6 +608,8 @@ function SearchResults() {
                     </div>
                   }
                 />
+                <FindSomeone key={query || urlQuery} need={query || urlQuery} place={locationText} className="mt-5" />
+                </>
               ) : (
                 <>
                   <ul className="grid gap-4 sm:grid-cols-2">
@@ -639,7 +646,7 @@ function SearchResults() {
         )}
       </div>
 
-      {compare.ids.length === 0 && !(view === 'map' && pinnedProvider) && (
+      {compare.ids.length === 0 && (items.length > 0 || view === 'map') && !(view === 'map' && pinnedProvider) && (
         <button
           type="button"
           onClick={() => {

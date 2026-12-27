@@ -11,6 +11,7 @@ import {
   Globe,
   History,
   Home,
+  PhoneCall,
   Scale,
   ShieldAlert,
   ShieldCheck,
@@ -38,6 +39,7 @@ const ADMIN_NAV: ShellNavGroup[] = [
   {
     title: 'People',
     items: [
+      { label: 'People to find', href: '/admin/find-someone', icon: PhoneCall },
       { label: 'Users & providers', href: '/admin/users', icon: Users },
       { label: 'Badges', href: '/admin/verification-badges', icon: BadgeCheck },
       { label: 'Send notification', href: '/admin/notifications', icon: BellRing },

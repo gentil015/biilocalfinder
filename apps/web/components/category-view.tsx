@@ -7,9 +7,11 @@ import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { useCurrency } from '@/components/currency-provider';
 import { useI18n, useLocalPath } from '@/components/locale-provider';
+import { FindSomeone } from '@/components/find-someone';
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/page';
 import { searchApi, type ProviderSearchItem } from '@/lib/api';
 import { ServiceLinks } from '@/components/service-list';
+import { trackSearch } from '@/lib/visit';
 import type { ServicePage } from '@/lib/service-pages';
 
 type FilterValue = 'all' | 'top' | 'under30' | 'nearby';
@@ -100,6 +102,11 @@ export function CategoryView({
     );
   }, [coords, wantsNear]);
 
+  const everyone = filter === 'all' && !coords ? providers?.length : undefined;
+  useEffect(() => {
+    if (everyone !== undefined) trackSearch(page.name, everyone);
+  }, [everyone, page.name]);
+
   const shown = useMemo(() => {
     if (!providers || sort !== 'most_popular') return providers;
     return [...providers].sort((a, b) => b.reviewCount - a.reviewCount || b.rating - a.rating);
@@ -149,6 +156,7 @@ export function CategoryView({
           {[0, 1, 2, 3].map((item) => <ProviderCardSkeleton key={item} />)}
         </div>
       ) : shown.length === 0 ? (
+        <>
         <EmptyState
           title="No provider matches yet"
           body="Remove the filter, or describe the job and let providers come to you."
@@ -161,6 +169,8 @@ export function CategoryView({
             </div>
           }
         />
+        {filter === 'all' && <FindSomeone need={tr(page.name)} className="mt-5" />}
+        </>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((provider) => (

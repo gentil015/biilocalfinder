@@ -17,6 +17,7 @@ jest.mock('@/src/services/api/client', () => ({
 }));
 
 import BoardScreen from '@/app/board/[id]';
+import FindSomeone from '@/app/find-someone';
 import Invite from '@/app/invite';
 import PlanScreen from '@/app/plan/[id]';
 import PlanItemScreen from '@/app/plan/item';
@@ -116,6 +117,17 @@ it('shares an album and takes a photo out', async () => {
   expect(url).toContain('https://biilocalfinder.com/boards/tok');
   await fireEvent.press(screen.getByLabelText('Take out of the album: Tent'));
   await waitFor(() => expect(mockApi).toHaveBeenCalledWith('DELETE /boards/b/photos/x', undefined));
+});
+
+it('asks us to find someone, once there is a number', async () => {
+  mockParams = { need: 'plumber', place: 'Huye' };
+  answers({ 'POST /find-someone': { ok: true } });
+  await open(<FindSomeone />);
+  expect(await screen.findByRole('button', { name: 'Find someone for me' })).toBeDisabled();
+  await fireEvent.changeText(screen.getByPlaceholderText('0788 123 456'), '0788 123 456');
+  await fireEvent.press(screen.getByRole('button', { name: 'Find someone for me' }));
+  expect(await screen.findByText('We got it')).toBeTruthy();
+  expect(mockApi).toHaveBeenCalledWith('POST /find-someone', { need: 'plumber', place: 'Huye', phone: '0788 123 456' });
 });
 
 it('makes a home reminder from an idea', async () => {

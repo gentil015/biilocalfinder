@@ -25,7 +25,7 @@ export function GET() {
 ${SERVICE_PAGES.map((page) => `  - [${page.title}](${SITE_URL}/categories/${page.slug})`).join('\n')}
 - [Kinyarwanda](${SITE_URL}/rw): the home page and service pages in Kinyarwanda.
 - [Post a request](${SITE_URL}/requests/new): describe a job and receive structured quotes.
-- [Become a provider](${SITE_URL}/become-a-provider): apply to offer services on the marketplace.
+- [Become a provider](${SITE_URL}/join): sign up to offer services on the marketplace.
 - [Terms and Conditions](${SITE_URL}/terms): booking, payment, refund, privacy and dispute terms.
 - [Sitemap](${SITE_URL}/sitemap.xml): canonical list of public pages and provider profiles.
 

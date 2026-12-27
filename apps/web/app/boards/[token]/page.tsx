@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
-import { SharedAlbum, type SharedPhoto } from '@/components/shared-album';
+import type { Idea } from '@/components/idea-photos';
+import { SharedAlbum } from '@/components/shared-album';
 import { API_URL } from '@/lib/api';
 import { SHARE_IMAGE, absoluteImageUrl } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
 /** Never kept in a cache: when the owner stops sharing, the link must stop at once. */
-const getAlbum = cache(async (token: string): Promise<{ name: string; items: SharedPhoto[] } | null> => {
+const getAlbum = cache(async (token: string): Promise<{ name: string; items: Idea[] } | null> => {
   const response = await fetch(`${API_URL}/api/boards/shared/${encodeURIComponent(token)}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
   if (response.ok) return response.json();
   if (response.status < 500) return null;

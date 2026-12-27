@@ -27,6 +27,7 @@ const ASK_AI: NavLink = { href: '/find', label: 'Ask AI', icon: Sparkles };
 const GUEST_LINKS: NavLink[] = [
   ASK_AI,
   { href: '/search', label: 'Find a provider' },
+  { href: '/ideas', label: 'Ideas' },
   { href: '/#how-it-works', label: 'How it works', hide: 'max-xl:hidden' },
   { href: '/become-a-provider', label: 'Offer your services', hide: 'max-lg:hidden' },
 ];
@@ -34,6 +35,7 @@ const GUEST_LINKS: NavLink[] = [
 const MEMBER_LINKS: NavLink[] = [
   { ...ASK_AI, hide: 'max-lg:hidden' },
   { href: '/search', label: 'Find a provider' },
+  { href: '/ideas', label: 'Ideas', hide: 'max-lg:hidden' },
   { href: '/requests', label: 'My jobs', match: ['/bookings', '/disputes'] },
   { href: '/messages', label: 'Messages' },
 ];
@@ -41,6 +43,7 @@ const MEMBER_LINKS: NavLink[] = [
 /** Only what the phone tab bar does not already offer. */
 const MENU_EXTRA: NavLink[] = [
   ASK_AI,
+  { href: '/ideas', label: 'Ideas' },
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/become-a-provider', label: 'Offer your services' },
   { href: '/settings/languages', label: 'Language' },

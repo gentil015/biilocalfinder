@@ -26,6 +26,7 @@ export function SiteFooter() {
       links: [
         { href: '/search', label: 'Find a provider' },
         { href: '/categories', label: 'All services' },
+        { href: '/ideas', label: 'Ideas' },
         { href: '/requests/new', label: 'Post a job' },
         { href: '/#verification', label: 'How we check providers' },
       ],

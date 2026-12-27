@@ -78,6 +78,7 @@ questions for each category; the website (`components/portfolio-gallery.tsx`) an
 
 - The provider gives photos first, then taps answers. Only a photo is required (or a link for the styles
   that take one), so it works with the 3 photos of the Free plan.
+- Older work without a service takes the style of the provider's trade when they work in one category only.
 - A new category follows its group. To give it its own questions, add a line in `portfolio-styles.ts` and
   the texts in `apps/web/lib/portfolio.ts` and the mobile `work.*` messages.
 - Links are accepted only from the music and video sites listed in `portfolio-styles.ts`.

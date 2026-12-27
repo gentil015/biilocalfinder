@@ -11,6 +11,7 @@ import { formatServiceTitle } from '@/lib/format';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProfileStrength, type ProfileChecklistItem } from '@/components/provider-getting-started';
+import { PlanNudge } from '@/components/plan-reasons';
 import { ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 
 interface HomeData {
@@ -197,6 +198,8 @@ export default function ProviderHomePage() {
               </dl>
             </section>
           )}
+
+          <PlanNudge />
         </div>
 
         {profile && <ProfileStrength {...profile} />}

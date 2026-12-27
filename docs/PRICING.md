@@ -35,6 +35,17 @@ Standard in the first two or three months, then adjust.
 See [BUSINESS_TOOLS.md](BUSINESS_TOOLS.md). Prices and what each plan allows are both edited in
 Admin → Plans and prices.
 
+## The reasons we show
+
+The plan page and the provider home (website and app) say why a plan is worth its price. The reasons come
+from the plan's own limits and tools, compared with the plan below it, so a change in Admin changes them
+and nothing is promised that a plan does not add. The order for each provider type and the texts are in
+`apps/web/lib/plan-reasons.ts` and `apps/mobile/src/utils/plan-reasons.ts`; change both.
+
+"Be seen sooner in search" appears for plans with a higher `search_visibility_multiplier` than the plan
+below: 1.2 for Standard and 1.5 for Pro, the same for every provider type. It multiplies the search score,
+so rating, distance and availability still count. The `visibility` words on plans have no effect.
+
 ## How a change behaves
 
 - A new price applies to the next payment. Time already paid for does not change.

@@ -16,6 +16,7 @@ import {
   Wrench,
 } from '@/src/components/icons';
 import { HeroIconButton, HeroStat, HeroStats, SkyHero } from '@/src/components/layout/SkyHero';
+import { PlanNudge } from '@/src/components/domain/PlanReasons';
 import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { MenuRow } from '@/src/components/ui/MenuRow';
@@ -165,6 +166,8 @@ export default function ProviderHomeScreen() {
         <MenuRow icon={<BarChart3 size={20} color={colors.textMuted} />} label={t('core.results')} tone="violet" onPress={() => router.push('/provider/insights')} />
         <MenuRow icon={<CreditCard size={20} color={colors.textMuted} />} label={t('core.planBilling')} tone="orange" onPress={() => router.push('/provider/subscription')} />
       </Card>
+
+      <PlanNudge />
       </View>
     </Screen>
   );

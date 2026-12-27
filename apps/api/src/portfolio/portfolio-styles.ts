@@ -150,11 +150,24 @@ export function checkLink(guide: PortfolioGuide, link: string): string {
   return url.toString();
 }
 
-/** What clients and the provider receive: the project and how to draw it. */
+/** The provider's category when all their services are in the same one. */
+export function onlyCategory(services: { service: { category: { slug: string } } }[]): string | undefined {
+  const slugs = new Set(services.map(({ service }) => service.category.slug));
+  return slugs.size === 1 ? [...slugs][0] : undefined;
+}
+
+/**
+ * What clients and the provider receive: the project and how to draw it.
+ * Older projects name no service. When the provider works in one category only,
+ * such a project is drawn like that trade, unless it already holds answers or a
+ * link of its own, which another trade could hide.
+ */
 export function withStyle<T extends { details?: unknown; link?: string | null; service?: { category?: { slug: string } | null } | null }>(
   project: T,
+  category?: string,
 ) {
-  const guide = guideFor(project.service?.category?.slug);
+  const plain = !project.service && !project.link && Object.keys(project.details ?? {}).length === 0;
+  const guide = guideFor(project.service?.category?.slug ?? (plain ? category : null));
   return {
     ...project,
     style: guide.style,

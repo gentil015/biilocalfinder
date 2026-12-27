@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useI18n } from '@/components/locale-provider';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet } from '@/components/ui/sheet';
-import { ApiError, portfolioApi } from '@/lib/api';
+import { ApiError, getActiveWorkspaceId, portfolioApi } from '@/lib/api';
 import {
   draftPhotos,
   draftProblem,
@@ -231,7 +231,7 @@ export function PortfolioEditor({ project, serviceId, styles, room, onClose }: {
               {error && (
                 <p role="alert" className="alert alert-error mb-3">
                   {tr(error)}
-                  {error === fullText && <> <Link href="/subscription" className="font-semibold underline">{tr('See plans')}</Link></>}
+                  {error === fullText && <> <Link href={`/dashboard/${getActiveWorkspaceId()}/billing`} className="font-semibold underline">{tr('See plans')}</Link></>}
                 </p>
               )}
               <button type="button" onClick={() => void save()} disabled={Boolean(saving)} className="btn-primary btn-lg w-full">

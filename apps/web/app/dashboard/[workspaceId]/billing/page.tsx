@@ -1,9 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { Check, Minus } from 'lucide-react';
 import { subscriptionsApi, type PlanRule } from '@/lib/api';
+import { businessApi } from '@/lib/business-api';
+import { madeFor, nextStep, pricePerDay, reasonsFor } from '@/lib/plan-reasons';
 import { ruleLabel } from '@/lib/plan-rules';
+import { planName, ReasonList, usePlanText } from '@/components/plan-reasons';
 import { LoadingBlock, PageHeader, Panel, ErrorState } from '@/components/ui/page';
 import { useI18n } from '@/components/locale-provider';
 import { formatCurrency } from '@/lib/format';
@@ -21,10 +25,16 @@ function planFeature(key: string, value: number, tr: (text: string) => string) {
   return value === 0 ? tr(`No ${words[1]}`) : `${tr('Up to')} ${value} ${tr(value === 1 ? words[0] : words[1])}`;
 }
 
+/** The reasons shown at once; everything else is one press away. */
+const SHOWN = 5;
+
 const PAYMENT_LABEL: Record<string, string> = { PENDING: 'Waiting', SUCCEEDED: 'Paid', FAILED: 'Not paid' };
 
 export default function BillingPage() {
   const { translateMessage: tr, formats } = useI18n();
+  const say = usePlanText();
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  const [full, setFull] = useState<{ key: string; label: string }[]>([]);
   const [subscription, setSubscription] = useState<any>(null);
   const [usage, setUsage] = useState<any>(null);
   const [plans, setPlans] = useState<any[]>([]);
@@ -52,12 +62,23 @@ export default function BillingPage() {
       setPayments(history);
       setCanPayOnline(availability.enabled);
       setPlans([...offered].sort((a, b) => Number(a.price) - Number(b.price)));
+      // What is used up only adds a hint, so the page does not depend on it.
+      const limits = await businessApi.rules(workspaceId).catch(() => null);
+      const usedUp = [
+        { key: 'max_active_services', label: 'Services', used: used.publishedServices, limit: used.maxActiveServices },
+        { key: 'max_portfolio_images', label: 'Photos', used: used.portfolioImages, limit: used.maxPortfolioImages },
+        ...(limits?.rules ?? [])
+          // Branches and logins start at one for everybody: that is not "full" yet.
+          .filter((rule) => rule.kind === 'limit' && (rule.limit ?? 0) > 1)
+          .map((rule) => ({ key: rule.key as string, label: ruleLabel(rule.key, used.plan.workspaceType), used: rule.used ?? 0, limit: rule.limit })),
+      ];
+      setFull(usedUp.filter((item) => item.limit != null && item.limit > 0 && item.used >= item.limit));
     } catch {
       setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [workspaceId]);
   useEffect(() => void load(), [load]);
 
   async function pay(planId: string) {
@@ -85,9 +106,14 @@ export default function BillingPage() {
   const current = subscription?.plan ?? usage?.plan;
   const paid = Number(current?.price ?? 0) > 0;
   const limit = usage?.maxActiveServices;
+  // The list carries what each plan allows; the plan on the account may not.
+  const currentInList = plans.find((plan) => plan.id === current?.id) ?? plans[0];
+  const step = currentInList ? nextStep(plans, currentInList, full.map((item) => item.key)) : undefined;
+  const askFor = (plan: any) =>
+    `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${tr('Ask for this plan')}: ${tr(planName(plan.name))} (${plan.workspaceType})`)}`;
 
   return (
-    <main className="page-narrow space-y-6 py-6 md:py-8">
+    <main className="page-workspace space-y-6 py-6 md:py-8">
       <PageHeader
         title={tr('Plan & billing')}
         description={tr('Your plan sets what you can use here. You always receive every request, and clients pay you directly.')}
@@ -100,6 +126,8 @@ export default function BillingPage() {
         <p className="mt-1 text-sm">
           {limit == null ? usage?.publishedServices : `${usage.publishedServices} / ${limit}`} {tr('services used on your plan')}
         </p>
+        {full.length > 0 && <p className="mt-1 text-sm font-medium">{say('fullNow', { things: full.map((item) => tr(item.label)).join(', ') })}</p>}
+        <p className="mt-1 text-sm">{say('noCut')}</p>
         {paid && subscription?.endDate && (
           <p className="mt-1 text-sm">
             {tr('Paid until')} {formats.date(subscription.endDate)}. {tr('After that you return to the Free plan unless you renew.')}
@@ -120,18 +148,15 @@ export default function BillingPage() {
         </div>
       )}
 
-      <ul className="grid gap-4 md:grid-cols-3">
-        {plans.map((plan) => {
+      <ul className="grid items-start gap-4 lg:grid-cols-3">
+        {plans.map((plan, index) => {
           const isCurrent = plan.id === current?.id;
           const isFree = Number(plan.price) === 0;
-          return (
-            <li key={plan.id} className={`surface-card flex flex-col p-5 ${isCurrent ? 'ring-2 ring-brand-700' : ''}`}>
-              <h2 className="font-semibold text-ink-950">{tr(planName(plan.name))}</h2>
-              <p className="mt-1 font-display text-2xl font-bold text-ink-950">
-                {isFree ? formatCurrency(0, plan.currency) : formatCurrency(plan.price, plan.currency)}
-                {!isFree && <span className="ml-1 whitespace-nowrap font-sans text-sm font-medium text-ink-600">{`/ ${tr('month')}`}</span>}
-              </p>
-              <ul className="mt-4 flex-1 space-y-2 text-sm text-ink-700">
+          const isStep = plan.id === step?.id;
+          const reasons = index > 0 ? reasonsFor(plan, plans[index - 1]) : [];
+          const forWhom = madeFor(plan);
+          const everything = (
+            <ul className="space-y-2 text-sm text-ink-700">
                 {(plan.entitlements as any[])
                   ?.filter((item) => item.numericValue != null && !(plan.rules as PlanRule[] | undefined)?.some((rule) => rule.key === item.featureKey))
                   .map((item) => (
@@ -158,17 +183,46 @@ export default function BillingPage() {
                   );
                 })}
               </ul>
+          );
+          return (
+            <li key={plan.id} className={`surface-card p-5 ${isCurrent || isStep ? 'ring-2 ring-brand-700' : ''}`}>
+              {isStep && <p className="badge badge-success mb-3">{say('next')}</p>}
+              <h2 className="font-semibold text-ink-950">{tr(planName(plan.name))}</h2>
+              {forWhom && <p className="text-sm text-ink-700">{say(forWhom)}</p>}
+              <p className="mt-2 font-display text-2xl font-bold text-ink-950">
+                {isFree ? formatCurrency(0, plan.currency) : formatCurrency(plan.price, plan.currency)}
+                {!isFree && <span className="ml-1 whitespace-nowrap font-sans text-sm font-medium text-ink-600">{`/ ${tr('month')}`}</span>}
+              </p>
+              {!isFree && plan.billingInterval === 'MONTHLY' && (
+                <p className="text-sm text-ink-600">{say('day', { price: formatCurrency(pricePerDay(plan.price), plan.currency) })}</p>
+              )}
               {isCurrent && !isFree && canPayOnline ? (
-                <button type="button" disabled={!!startingPlan} onClick={() => void pay(plan.id)} className="btn-secondary mt-5">
+                <button type="button" disabled={!!startingPlan} onClick={() => void pay(plan.id)} className="btn-secondary mt-5 w-full">
                   {tr('Renew for a month')}
                 </button>
               ) : isCurrent ? (
                 <p className="mt-5 text-sm font-semibold text-brand-700">{tr('This is your plan')}</p>
               ) : !isFree && canPayOnline ? (
-                <button type="button" disabled={!!startingPlan} onClick={() => void pay(plan.id)} className="btn-primary mt-5">
+                <button type="button" disabled={!!startingPlan} onClick={() => void pay(plan.id)} className="btn-primary mt-5 w-full">
                   {startingPlan === plan.id ? tr('Opening payment…') : tr('Choose this plan')}
                 </button>
+              ) : !isFree ? (
+                <a href={askFor(plan)} className="btn-primary mt-5 w-full">{say('ask')}</a>
               ) : null}
+              {reasons.length > 0 ? (
+                <>
+                  <p className="mb-3.5 mt-5 border-t border-ink-200 pt-4 text-sm font-medium text-ink-700">
+                    {say('plus', { plan: tr(planName(plans[index - 1].name)) })}
+                  </p>
+                  <ReasonList reasons={reasons.slice(0, SHOWN)} />
+                  <details className="mt-5 border-t border-ink-200 pt-3">
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-700">{say('all')}</summary>
+                    <div className="pt-2">{everything}</div>
+                  </details>
+                </>
+              ) : (
+                <div className="mt-5 border-t border-ink-200 pt-4">{everything}</div>
+              )}
             </li>
           );
         })}
@@ -194,9 +248,4 @@ export default function BillingPage() {
       )}
     </main>
   );
-}
-
-/** Plans are stored in capitals ("STANDARD"). */
-function planName(name?: string) {
-  return name ? name.charAt(0) + name.slice(1).toLowerCase() : 'Free';
 }

@@ -1,5 +1,5 @@
 import { CATEGORY_TREE } from '../../prisma/taxonomy';
-import { checkDetails, checkLink, fittingDetails, guideFor, withStyle } from './portfolio-styles';
+import { checkDetails, checkLink, fittingDetails, guideFor, onlyCategory, withStyle } from './portfolio-styles';
 
 const dj = guideFor('events-dj');
 const painting = guideFor('home-services-painting');
@@ -67,5 +67,20 @@ describe('portfolio styles', () => {
     expect(withStyle({ link, service: { category: { slug: 'events-dj' } } })).toMatchObject({ style: 'SHOW', link });
     expect(withStyle({ link, service: null, details: { time: ['one_day'] } })).toMatchObject({ style: 'PHOTOS', link, details: { time: ['one_day'] } });
     expect(withStyle({ link, service: { category: { slug: 'home-services-plumbing' } } }).link).toBeNull();
+  });
+
+  it('draws an old project like the only trade of the provider', () => {
+    const offers = (...slugs: string[]) => slugs.map((slug) => ({ service: { category: { slug } } }));
+    const dj = onlyCategory(offers('events-dj', 'events-dj'));
+    expect(withStyle({ service: null, details: null }, dj).style).toBe('SHOW');
+    expect(withStyle({ service: null }, onlyCategory(offers('events-dj', 'home-services-plumbing'))).style).toBe('PHOTOS');
+    expect(withStyle({ service: null }, onlyCategory([])).style).toBe('PHOTOS');
+    expect(withStyle({ service: { category: { slug: 'home-services-plumbing' } } }, dj).style).toBe('REPAIR');
+  });
+
+  it('leaves work with its own answers or link as it is', () => {
+    const link = 'https://youtu.be/abc';
+    expect(withStyle({ service: null, link }, 'home-services-plumbing')).toMatchObject({ style: 'PHOTOS', link });
+    expect(withStyle({ service: null, details: { time: ['one_day'] } }, 'events-dj').style).toBe('PHOTOS');
   });
 });

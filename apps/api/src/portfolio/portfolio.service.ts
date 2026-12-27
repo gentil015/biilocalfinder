@@ -7,7 +7,7 @@ import { STORAGE_SERVICE, StorageService, userUploadPrefix } from '../files/stor
 import { CreatePortfolioDto } from './dto/create-portfolio.dto';
 import { UpdatePortfolioDto } from './dto/update-portfolio.dto';
 import { AddPortfolioImageDto, UpdatePortfolioImageDto } from './dto/add-portfolio-image.dto';
-import { checkDetails, checkLink, fittingDetails, guideFor, withStyle } from './portfolio-styles';
+import { checkDetails, checkLink, fittingDetails, guideFor, onlyCategory, withStyle } from './portfolio-styles';
 
 const PORTFOLIO_INCLUDE = {
   service: { include: { category: true } },
@@ -57,7 +57,7 @@ export class PortfolioService {
       },
       include: PORTFOLIO_INCLUDE,
     });
-    return withStyle(project);
+    return withStyle(project, await this.mainCategory(provider.id));
   }
 
   async findMine(userId: string) {
@@ -67,7 +67,18 @@ export class PortfolioService {
       include: PORTFOLIO_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
-    return projects.map(withStyle);
+    const category = await this.mainCategory(provider.id);
+    return projects.map((project) => withStyle(project, category));
+  }
+
+  private async mainCategory(providerId: string) {
+    return onlyCategory(
+      await this.prisma.serviceOffering.findMany({
+        // The same services clients see, so both see the same design.
+        where: { providerId, isActive: true },
+        select: { service: { select: { category: { select: { slug: true } } } } },
+      }),
+    );
   }
 
   /** A missing field stays as it is; null or an empty text clears it. */
@@ -98,7 +109,7 @@ export class PortfolioService {
       },
       include: PORTFOLIO_INCLUDE,
     });
-    return withStyle(updated);
+    return withStyle(updated, await this.mainCategory(provider.id));
   }
 
   async remove(userId: string, portfolioId: string) {

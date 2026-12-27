@@ -182,6 +182,7 @@ export class UsersService {
         ownedWorkspaces: { include: { memberships: true } },
         workspaceMemberships: true,
         favorites: true,
+        savedIdeas: true,
         savedSearches: true,
         notifications: true,
         sentMessages: { include: { attachments: true } },
@@ -340,6 +341,7 @@ export class UsersService {
       await tx.clientProfile.updateMany({ where: { userId: id }, data: { bio: null } });
 
       await tx.favorite.deleteMany({ where: { userId: id } });
+      await tx.savedIdea.deleteMany({ where: { userId: id } });
       await tx.savedSearch.deleteMany({ where: { userId: id } });
       await tx.notificationPreference.deleteMany({ where: { userId: id } });
       await tx.pushSubscription.deleteMany({ where: { userId: id } });

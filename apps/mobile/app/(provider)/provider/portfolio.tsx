@@ -60,6 +60,8 @@ export default function ProviderPortfolioScreen() {
   const done = new Set(services.filter((service) => shown.has(service.serviceId)).map((service) => service.category));
   const ideas = [...new Map(services.filter((service) => !done.has(service.category)).map((service) => [service.category, service])).values()];
 
+  const saves = projects.reduce((sum, { images }) => images.reduce((count, image) => count + (image._count?.savedBy ?? 0), sum), 0);
+
   const add = (serviceId = services.length === 1 ? services[0].serviceId : '') => setEditing({ project: null, serviceId });
 
   return (
@@ -80,6 +82,9 @@ export default function ProviderPortfolioScreen() {
         <>
           {projects.length > 0 || ideas.length === 0 ? (
             <Button label={t('work.showJob')} icon={<Plus size={18} color={colors.textOnPrimary} />} onPress={() => add()} fullWidth />
+          ) : null}
+          {projects.some((project) => project.images.length > 0) ? (
+            <Notice message={[t('ideas.forProviders'), saves > 0 ? t('ideas.saves', { count: saves }) : ''].filter(Boolean).join(' ')} />
           ) : null}
           {remove.isError ? <Notice message={toApiError(remove.error).message} tone="error" /> : null}
 

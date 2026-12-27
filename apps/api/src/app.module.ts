@@ -30,6 +30,7 @@ import { PortfolioModule } from './portfolio/portfolio.module';
 import { ProfessionalProfileModule } from './professional-profile/professional-profile.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { FavoritesModule } from './favorites/favorites.module';
+import { IdeasModule } from './ideas/ideas.module';
 import { FilesModule } from './files/files.module';
 import { ReportsModule } from './reports/reports.module';
 import { VerificationModule } from './verification/verification.module';
@@ -98,6 +99,7 @@ function parseRedisUrl(url: string) {
     ProfessionalProfileModule,
     ReviewsModule,
     FavoritesModule,
+    IdeasModule,
     FilesModule,
     // Phase 7
     // Phase 8 (reports/disputes ship with admin's moderation tools)

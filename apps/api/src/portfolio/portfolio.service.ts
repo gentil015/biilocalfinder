@@ -64,7 +64,11 @@ export class PortfolioService {
     const provider = await this.getProvider(userId);
     const projects = await this.prisma.portfolio.findMany({
       where: { providerId: provider.id },
-      include: PORTFOLIO_INCLUDE,
+      include: {
+        ...PORTFOLIO_INCLUDE,
+        // How many people kept each photo from the Ideas page.
+        images: { ...PORTFOLIO_INCLUDE.images, include: { _count: { select: { savedBy: true } } } },
+      },
       orderBy: { createdAt: 'desc' },
     });
     const category = await this.mainCategory(provider.id);

@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Bell, LayoutGrid, Sparkles } from '@/src/components/icons';
 import { AlertsCard } from '@/src/components/domain/AlertsCard';
+import { IdeaTile } from '@/src/components/domain/IdeaTile';
 import { JobCard } from '@/src/components/domain/JobCard';
 import { PhotoBanners, type PhotoBanner } from '@/src/components/domain/PhotoBanners';
 import { ProviderTile } from '@/src/components/domain/ProviderTile';
@@ -18,6 +19,7 @@ import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
+import { ENOUGH_IDEAS, useHomeIdeas } from '@/src/features/ideas/use-ideas';
 import { jobHref, useClientJobs } from '@/src/features/jobs/use-client-jobs';
 import { AskBar, AskExamples } from '@/src/features/find/AskAi';
 import { useCategories, useNotifications, useProviderSearch } from '@/src/hooks/queries';
@@ -46,12 +48,13 @@ export default function CustomerHomeScreen() {
   const notifications = useNotifications();
   const providers = useProviderSearch({ ...near, sort: 'recommended', limit: 6 });
 
+  const ideas = useHomeIdeas();
   const clientJobs = useClientJobs();
   const { turn, booked, waiting } = clientJobs.groups;
   const jobs = [...turn, ...booked, ...waiting].slice(0, 3);
 
   const refreshing = categories.isRefetching || clientJobs.isRefetching || providers.isRefetching;
-  const refresh = () => void Promise.all([categories.refetch(), clientJobs.refetch(), providers.refetch()]);
+  const refresh = () => void Promise.all([categories.refetch(), clientJobs.refetch(), providers.refetch(), ideas.refetch()]);
 
   const { width } = useWindowDimensions();
   const tile = Math.floor((Math.min(width, layout.maxContentWidth) - spacing.lg * 2 - spacing.md) / 2);
@@ -146,6 +149,20 @@ export default function CustomerHomeScreen() {
                 <TradePicture of={[category.name, category.slug]} size={CIRCLE} />
               </Circle>
             ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {(ideas.data?.total ?? 0) >= ENOUGH_IDEAS ? (
+        <View>
+          <View style={styles.side}>
+            <SectionHeader
+              title={t('ideas.title')}
+              action={<Button label={t('core.seeAll')} variant="ghost" size="sm" onPress={() => router.push('/ideas')} />}
+            />
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.circles}>
+            {ideas.data?.items.map((idea) => <IdeaTile key={idea.id} idea={idea} width={156} ratio={0.8} />)}
           </ScrollView>
         </View>
       ) : null}

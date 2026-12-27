@@ -34,6 +34,7 @@ const TIMES = Array.from({ length: 14 }, (_, hour) => `${String(7 + hour).padSta
 type Params = Partial<
   Record<
     | 'providerId'
+    | 'photoUrl'
     | 'serviceId'
     | 'serviceOfferingId'
     | 'title'
@@ -115,7 +116,10 @@ export default function NewRequestScreen() {
   const [budgetMax, setBudgetMax] = useState(digits(params.budgetMax));
   // Only asked when it came with the request, so the plain form stays short.
   const showBudget = Boolean(digits(params.budgetMin) || digits(params.budgetMax));
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<Photo[]>(() =>
+    // A photo from the Ideas page goes with the request, so the provider sees what is wanted.
+    params.photoUrl && /^https?:\/\//.test(params.photoUrl) ? [{ key: params.photoUrl, uri: params.photoUrl, url: params.photoUrl }] : [],
+  );
   const [errors, setErrors] = useState<Partial<Record<Field, TranslationKey>>>({});
   const [photoError, setPhotoError] = useState<string | null>(null);
 

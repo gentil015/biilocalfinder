@@ -27,6 +27,8 @@ export interface PortfolioMedia {
   beforeAfterRole?: 'BEFORE' | 'AFTER' | null;
   beforeAfterGroup?: string | null;
   caption?: string | null;
+  /** Only for the owner: how many people kept this photo. */
+  _count?: { savedBy?: number };
 }
 
 export interface PortfolioProject {

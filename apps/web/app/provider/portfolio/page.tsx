@@ -8,7 +8,7 @@ import { PortfolioGrid } from '@/components/portfolio-gallery';
 import { PortfolioEditor } from '@/components/portfolio-editor';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
-import { ApiError, portfolioApi, subscriptionsApi } from '@/lib/api';
+import { ApiError, getActiveWorkspaceId, portfolioApi, subscriptionsApi } from '@/lib/api';
 import { hasWork, STYLE_TEXT, type PortfolioProject, type PortfolioStyle, type PortfolioStyles } from '@/lib/portfolio';
 
 const ICONS: Record<PortfolioStyle, LucideIcon> = {
@@ -146,7 +146,7 @@ export default function ProviderPortfolioPage() {
         <p className="meta-text mt-10 border-t border-ink-200 pt-4">
           {tr('Photos you can still add')}: <strong className="tabular text-ink-900">{room.images}</strong>
           {' · '}
-          <Link href="/subscription" className="text-link">{tr('See plans')}</Link>
+          <Link href={`/dashboard/${getActiveWorkspaceId()}/billing`} className="text-link">{tr('See plans')}</Link>
         </p>
       )}
 

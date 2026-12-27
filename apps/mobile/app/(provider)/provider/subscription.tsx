@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 import { ArrowLeft, Check } from '@/src/components/icons';
+import { planName, ReasonList, usePlans } from '@/src/components/domain/PlanReasons';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { IconButton } from '@/src/components/ui/IconButton';
@@ -14,11 +15,12 @@ import { Text } from '@/src/components/ui/Typography';
 import { SUPPORT_EMAIL } from '@/src/constants/config';
 import { queryKeys, useMySubscription, useSubscriptionPayments, useSubscriptionUsage } from '@/src/hooks/queries';
 import { useI18n, type TranslationKey } from '@/src/i18n';
-import { subscriptionsApi } from '@/src/services/api/endpoints/subscriptions';
+import { subscriptionsApi, type SubscriptionPlan } from '@/src/services/api/endpoints/subscriptions';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, spacing, typography } from '@/src/theme/metrics';
 import { formatMoney, humanize } from '@/src/utils/format';
+import { madeFor, nextStep, pricePerDay, reasonsFor } from '@/src/utils/plan-reasons';
 
 const FEATURE: Record<string, TranslationKey> = {
   max_active_services: 'core.wordServices',
@@ -26,8 +28,8 @@ const FEATURE: Record<string, TranslationKey> = {
   max_portfolio_videos: 'core.wordVideos',
 };
 
-/** Plans are stored in capitals ("STANDARD"). */
-const planName = (name?: string) => (name ? name.charAt(0) + name.slice(1).toLowerCase() : 'Free');
+/** The reasons shown at once; the rest opens with one press. */
+const SHOWN = 5;
 
 export default function PlanScreen() {
   const router = useRouter();
@@ -38,14 +40,10 @@ export default function PlanScreen() {
   const usage = useSubscriptionUsage();
   const payments = useSubscriptionPayments();
   const kind = usage.data?.plan.workspaceType;
-  const plans = useQuery({
-    queryKey: [...queryKeys.subscriptions, 'plans', kind],
-    // Only this kind of business's plans: the API refuses any other.
-    queryFn: () => subscriptionsApi.plans(kind),
-    enabled: usage.isSuccess,
-  });
+  const plans = usePlans(kind, usage.isSuccess);
   const online = useQuery({ queryKey: ['payments', 'availability'], queryFn: subscriptionsApi.paymentAvailability });
   const [opened, setOpened] = useState(false);
+  const [allReasons, setAllReasons] = useState<string | null>(null);
 
   const all = [subscription, usage, payments, plans, online];
   const pay = useMutation({
@@ -90,6 +88,17 @@ export default function PlanScreen() {
   const limit = usage.data.maxActiveServices;
   // Older servers cannot say; let checkout itself report a problem then.
   const canPay = online.data?.enabled !== false;
+  const list = plans.data;
+  const { publishedServices, maxActiveServices, portfolioImages, maxPortfolioImages, portfolioVideos, maxPortfolioVideos } = usage.data;
+  const usedUp = [
+    { key: 'max_active_services', label: t('plan.services'), used: publishedServices, limit: maxActiveServices },
+    { key: 'max_portfolio_images', label: t('plan.photos'), used: portfolioImages, limit: maxPortfolioImages },
+    { key: 'max_portfolio_videos', label: t('plan.videos'), used: portfolioVideos, limit: maxPortfolioVideos },
+  ].filter((item) => item.limit != null && item.limit > 0 && item.used >= item.limit);
+  // The list carries what each plan allows; the plan on the account may not.
+  const step = nextStep(list, list.find((plan) => plan.id === current.id) ?? current, usedUp.map((item) => item.key));
+  const askFor = (plan: SubscriptionPlan) =>
+    void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${t('plan.ask')}: ${planName(plan.name)} (${plan.workspaceType ?? ''})`)}`).catch(() => undefined);
   const small = [typography.small, { color: colors.textSecondary }];
 
   return (
@@ -111,6 +120,10 @@ export default function PlanScreen() {
         {Number(current.price) > 0 && endDate ? (
           <Text style={small}>{t('core.paidUntil')} {date(endDate, { dateStyle: 'medium' })}. {t('core.afterPaid')}</Text>
         ) : null}
+        {usedUp.length > 0 ? (
+          <Text style={[typography.small, { color: colors.text }]}>{t('plan.fullNow', { things: usedUp.map((item) => item.label).join(', ') })}</Text>
+        ) : null}
+        <Text style={small}>{t('plan.noCut')}</Text>
       </Card>
 
       {pay.isError ? <Notice message={toApiError(pay.error).message} tone="error" /> : null}
@@ -123,18 +136,35 @@ export default function PlanScreen() {
         </Card>
       ) : null}
 
-      {[...plans.data]
-        .sort((a, b) => Number(a.price) - Number(b.price))
-        .map((plan) => {
-          const mine = plan.id === current.id;
-          const free = Number(plan.price) === 0;
-          return (
-            <Card key={plan.id} style={mine ? { borderColor: colors.primary, borderWidth: 2 } : undefined}>
-              <Text style={[typography.h3, { color: colors.text }]}>{planName(plan.name)}</Text>
+      {list.map((plan, index) => {
+        const mine = plan.id === current.id;
+        const free = Number(plan.price) === 0;
+        const reasons = index > 0 ? reasonsFor(plan, list[index - 1]) : [];
+        const forWhom = madeFor(plan);
+        const open = allReasons === plan.id;
+        return (
+          <Card key={plan.id} style={[styles.plan, (mine || plan.id === step?.id) && { borderColor: colors.primary, borderWidth: 2 }]}>
+            <View style={styles.tight}>
+              {plan.id === step?.id ? <Text style={[typography.bodyStrong, { color: colors.primary }]}>{t('plan.next')}</Text> : null}
+              <Text accessibilityRole="header" style={[typography.h3, { color: colors.text }]}>{planName(plan.name)}</Text>
+              {forWhom ? <Text style={small}>{t(forWhom)}</Text> : null}
               <Text style={[typography.h2, { color: colors.text }]}>
                 {free ? t('core.free') : `${formatMoney(plan.price, plan.currency)} / ${t('core.month')}`}
               </Text>
-              {plan.entitlements
+              {!free && plan.billingInterval === 'MONTHLY' ? (
+                <Text style={small}>{t('plan.day', { price: formatMoney(pricePerDay(plan.price), plan.currency) })}</Text>
+              ) : null}
+            </View>
+            {reasons.length > 0 ? (
+              <>
+                <Text style={[typography.bodyStrong, { color: colors.textSecondary }]}>{t('plan.plus', { plan: planName(list[index - 1].name) })}</Text>
+                <ReasonList reasons={open ? reasons : reasons.slice(0, SHOWN)} />
+                {!open && reasons.length > SHOWN ? (
+                  <Button label={t('plan.more')} variant="ghost" size="sm" onPress={() => setAllReasons(plan.id)} />
+                ) : null}
+              </>
+            ) : (
+              plan.entitlements
                 .filter((item) => Boolean(item.numericValue))
                 .map((item) => (
                   <View key={item.id} style={styles.row}>
@@ -143,21 +173,25 @@ export default function PlanScreen() {
                       {t('core.upTo', { count: item.numericValue! })} {FEATURE[item.featureKey] ? t(FEATURE[item.featureKey]) : humanize(item.featureKey)}
                     </Text>
                   </View>
-                ))}
-              {mine && (free || !canPay) ? (
-                <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{t('core.thisIsYourPlan')}</Text>
-              ) : !free && canPay ? (
-                <Button
-                  label={t(mine ? 'core.renew' : 'core.choosePlan')}
-                  variant={mine ? 'secondary' : 'primary'}
-                  loading={pay.isPending && pay.variables === plan.id}
-                  disabled={pay.isPending}
-                  onPress={() => pay.mutate(plan.id)}
-                />
-              ) : null}
-            </Card>
-          );
-        })}
+                ))
+            )}
+            {mine && (free || !canPay) ? (
+              <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{t('core.thisIsYourPlan')}</Text>
+            ) : free ? null : canPay ? (
+              <Button
+                label={t(mine ? 'core.renew' : 'core.choosePlan')}
+                variant={mine ? 'secondary' : 'primary'}
+                loading={pay.isPending && pay.variables === plan.id}
+                disabled={pay.isPending}
+                onPress={() => pay.mutate(plan.id)}
+              />
+            ) : (
+              <Button label={t('plan.ask')} onPress={() => askFor(plan)} />
+            )}
+          </Card>
+        );
+      })}
+      <Text style={small}>{t('plan.web')}</Text>
 
       {payments.data?.length ? (
         <View>
@@ -194,6 +228,7 @@ export default function PlanScreen() {
 const styles = StyleSheet.create({
   page: { gap: spacing.lg, paddingBottom: spacing.xxxl },
   tight: { gap: spacing.xs },
+  plan: { gap: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   fill: { flex: 1 },
   end: { alignItems: 'flex-end' },

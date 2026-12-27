@@ -24,6 +24,8 @@ export interface SubscriptionPlan {
   maxPortfolioImages?: number | null;
   maxPortfolioVideos?: number | null;
   entitlements: SubscriptionEntitlement[];
+  features?: Record<string, unknown> | null;
+  rules?: { key: string; kind: 'limit' | 'switch'; allowed: boolean; limit: number | null }[];
 }
 
 export interface ProviderSubscription {

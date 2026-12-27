@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { ApiError, providersApi, reviewsApi } from '@/lib/api';
 import {
+  SHARE_IMAGE,
   SITE_NAME,
   SITE_URL,
   absoluteImageUrl,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/seo';
 import { ProviderProfileView } from '@/components/provider-profile-view';
 import { jsonLd } from '@/lib/json-ld';
+import { servicePath } from '@/lib/service-pages';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,22 +53,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const canonical = `/providers/${provider.id}`;
   const image = absoluteImageUrl(provider.logoUrl ?? provider.user?.avatarUrl);
 
-  const serviceNames = (provider.services ?? [])
-    .map((offering: any) => offering.title || offering.service?.name)
-    .filter(Boolean)
-    .slice(0, 6);
-  const keywords = [
-    provider.businessName,
-    ...serviceNames,
-    provider.location?.city,
-    'local service provider Rwanda',
-    'verified provider',
-  ].filter(Boolean) as string[];
-
   return {
     title,
     description,
-    keywords,
     alternates: { canonical },
     openGraph: {
       type: 'profile',
@@ -74,15 +63,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       description,
       url: absoluteUrl(canonical),
       siteName: SITE_NAME,
-      ...(image ? { images: [{ url: image, alt: `${provider.businessName} on ${SITE_NAME}` }] } : {}),
+      images: [image ? { url: image, alt: `${provider.businessName} on ${SITE_NAME}` } : SHARE_IMAGE],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      ...(image ? { images: [image] } : {}),
+      images: [image ?? SHARE_IMAGE.url],
     },
-    robots: { index: true, follow: true },
   };
 }
 
@@ -100,7 +88,7 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
   const rating = hasSummary ? Number(reviewSummary.overall) : 0;
   const reviewCount = reviewSummary?.count ?? 0;
   const providerUrl = absoluteUrl(`/providers/${provider.id}`);
-  const topCategory = services[0]?.service?.category?.name;
+  const topCategory = services.find((offering) => servicePath(offering.service?.category?.slug))?.service.category;
   const schemaType =
     provider.providerType === 'BUSINESS' || provider.providerType === 'AGENCY'
       ? 'LocalBusiness'
@@ -179,8 +167,8 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
                 {
                   '@type': 'ListItem',
                   position: 2,
-                  name: topCategory,
-                  item: `${SITE_URL}/search?q=${encodeURIComponent(topCategory)}`,
+                  name: topCategory.name,
+                  item: absoluteUrl(servicePath(topCategory.slug)!),
                 },
               ]
             : []),

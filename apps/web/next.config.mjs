@@ -42,6 +42,12 @@ const securityHeaders = [
 // Authenticated and account-specific surfaces should never be indexed, even
 // if a crawler ignores robots.txt. The public marketplace routes are excluded.
 const PRIVATE_ROUTES = [
+  '/auth/:path*',
+  '/favorites',
+  '/notifications',
+  '/offline',
+  '/payment-return',
+  '/saved',
   '/account',
   '/account/:path*',
   '/admin',
@@ -79,6 +85,10 @@ const nextConfig = {
       { protocol: 'http', hostname: 'localhost' },
       { protocol: 'https', hostname: 'res.cloudinary.com' },
     ],
+  },
+  async redirects() {
+    // An old group page; its services have their own pages now.
+    return [{ source: '/categories/events', destination: '/categories', permanent: true }];
   },
   async headers() {
     return [

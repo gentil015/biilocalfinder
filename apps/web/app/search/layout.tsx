@@ -1,25 +1,11 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 
-const title = 'Find verified local service providers near you';
-const description =
-  'Search verified plumbers, electricians, mechanics, cleaners, developers, photographers and more near you in Kigali, Rubavu, Musanze and Huye. Compare profiles and request a free quote.';
-
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: '/search' },
-  openGraph: {
-    title,
-    description,
-    url: '/search',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title,
-    description,
-  },
-  robots: { index: true, follow: true },
-};
+export const metadata = pageMetadata({
+  title: 'Search local service providers in Rwanda',
+  description:
+    'Search photographers, plumbers, electricians, cleaners, painters, DJs and more in Rwanda. Filter by place, price and rating, compare providers and ask for a price for free.',
+  path: '/search',
+});
 
 export default function SearchLayout({ children }: { children: React.ReactNode }) {
   return children;

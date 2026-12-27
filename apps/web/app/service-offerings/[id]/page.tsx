@@ -3,13 +3,14 @@ import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronRight, Clock, MapPin, Star } from 'lucide-react';
-import { offeringsApi } from '@/lib/api';
+import { ApiError, offeringsApi } from '@/lib/api';
 import { BookingPath } from '@/components/booking-path';
 import { FreeNote, RequestServiceLink, ServicePhotos, ServicePricePanel } from '@/components/pricing';
 import { TradePicture } from '@/components/trade-picture';
 import { Avatar } from '@/components/ui/avatar';
 import { VerificationLabel } from '@/components/verification-badge';
 import {
+  SHARE_IMAGE,
   SITE_NAME,
   SITE_URL,
   absoluteImageUrl,
@@ -17,6 +18,7 @@ import {
   truncateText,
 } from '@/lib/seo';
 import { jsonLd } from '@/lib/json-ld';
+import { servicePath } from '@/lib/service-pages';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,19 +42,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     );
     const canonical = `/service-offerings/${offering.id}`;
     const image = absoluteImageUrl(provider?.logoUrl ?? provider?.user?.avatarUrl);
-    const keywords = [
-      serviceName,
-      provider?.businessName,
-      provider?.location?.city,
-      offering.service?.category?.name,
-      'local service Rwanda',
-      'request a quote',
-    ].filter(Boolean) as string[];
 
     return {
       title,
       description,
-      keywords,
       alternates: { canonical },
       openGraph: {
         type: 'website',
@@ -60,15 +53,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         description,
         url: absoluteUrl(canonical),
         siteName: SITE_NAME,
-        ...(image ? { images: [{ url: image, alt: serviceName }] } : {}),
+        images: [image ? { url: image, alt: serviceName } : SHARE_IMAGE],
       },
       twitter: {
         card: 'summary_large_image',
         title,
         description,
-        ...(image ? { images: [image] } : {}),
+        images: [image ?? SHARE_IMAGE.url],
       },
-      robots: { index: true, follow: true },
     };
   } catch {
     return { title: 'Service offering', robots: { index: false, follow: false } };
@@ -87,8 +79,11 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
   let offering: any;
   try {
     offering = await getOffering(id);
-  } catch {
-    notFound();
+  } catch (error) {
+    // Only a missing service is "not found". When the API is away, an error
+    // page keeps search engines from dropping the address.
+    if (error instanceof ApiError && error.status < 500) notFound();
+    throw error;
   }
 
   const provider = offering.provider;
@@ -98,6 +93,7 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
   const serviceUrl = absoluteUrl(`/service-offerings/${offering.id}`);
   const providerUrl = absoluteUrl(`/providers/${provider.id}`);
   const categoryName = offering.service?.category?.name;
+  const categoryPath = servicePath(offering.service?.category?.slug);
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -156,19 +152,19 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
-          ...(categoryName
+          ...(categoryPath
             ? [
                 {
                   '@type': 'ListItem',
                   position: 2,
                   name: categoryName,
-                  item: `${SITE_URL}/search?q=${encodeURIComponent(categoryName)}`,
+                  item: absoluteUrl(categoryPath!),
                 },
               ]
             : []),
           {
             '@type': 'ListItem',
-            position: categoryName ? 3 : 2,
+            position: categoryPath ? 3 : 2,
             name: serviceName,
             item: serviceUrl,
           },
@@ -193,7 +189,11 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
             {!offering.images?.length && (
               <TradePicture words={[serviceName, categoryName]} className="mb-6 h-52 w-full rounded-3xl sm:h-72" />
             )}
-            {categoryName && <p className="text-md font-medium text-ink-600">{categoryName}</p>}
+            {categoryName && (
+              <p className="text-md font-medium text-ink-600">
+                {categoryPath ? <Link href={categoryPath} className="underline-offset-4 hover:underline">{categoryName}</Link> : categoryName}
+              </p>
+            )}
             <h1 className="page-title mt-1">{serviceName}</h1>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-md text-ink-700">
               {offering.duration && (

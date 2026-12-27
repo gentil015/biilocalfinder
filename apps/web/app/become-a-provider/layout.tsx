@@ -1,25 +1,11 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 
-const title = 'Become a service provider';
-const description =
-  'Turn your trade into a steady stream of local work. Create a free provider account, list your services, receive client requests and quote directly on BII LocalFinder.';
-
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: '/become-a-provider' },
-  openGraph: {
-    title,
-    description,
-    url: '/become-a-provider',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title,
-    description,
-  },
-  robots: { index: true, follow: true },
-};
+export const metadata = pageMetadata({
+  title: 'Become a service provider in Rwanda',
+  description:
+    'List your services for free on BII LocalFinder. Clients in Rwanda find you, send you their jobs, and pay you directly.',
+  path: '/become-a-provider',
+});
 
 export default function BecomeAProviderLayout({ children }: { children: React.ReactNode }) {
   return children;

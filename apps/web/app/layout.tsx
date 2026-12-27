@@ -11,7 +11,6 @@ import {
   COMPANY_LEADER_ROLE,
   COMPANY_NAME,
   DEFAULT_DESCRIPTION,
-  DEFAULT_KEYWORDS,
   DEFAULT_TITLE,
   SITE_NAME,
   SITE_URL,
@@ -69,26 +68,17 @@ export const metadata: Metadata = {
     'mobile-web-app-capable': 'yes',
     'business-profile-verification': 'AGIsJ8SWIQ9fDlLzr-TlPqKbj8epXg1d-l0Hu_Vguxs',
   },
-  keywords: DEFAULT_KEYWORDS,
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
   category: 'Local services',
-  alternates: {
-    canonical: '/',
-    languages: {
-      'en': '/',
-      'x-default': '/',
-    },
-  },
+  // No canonical here: every page without its own would claim to be the home page.
   openGraph: {
     type: 'website',
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
     siteName: SITE_NAME,
-    url: SITE_URL,
     locale: 'en_RW',
-    alternateLocale: ['rw_RW'],
   },
   twitter: {
     card: 'summary_large_image',
@@ -96,11 +86,7 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
   },
   robots: {
-    index: true,
-    follow: true,
     googleBot: {
-      index: true,
-      follow: true,
       'max-image-preview': 'large',
       'max-snippet': -1,
       'max-video-preview': -1,
@@ -108,6 +94,12 @@ export const metadata: Metadata = {
   },
   ...(Object.keys(siteVerification).length > 0 ? { verification: siteVerification } : {}),
 };
+
+const SOCIAL_LINKS = [
+  process.env.NEXT_PUBLIC_FACEBOOK_URL,
+  process.env.NEXT_PUBLIC_INSTAGRAM_URL,
+  process.env.NEXT_PUBLIC_LINKEDIN_URL,
+].filter(Boolean);
 
 const websiteStructuredData = {
   '@context': 'https://schema.org',
@@ -118,7 +110,7 @@ const websiteStructuredData = {
       name: SITE_NAME,
       legalName: COMPANY_NAME,
       url: SITE_URL,
-      logo: absoluteUrl('/icon1.png'),
+      logo: absoluteUrl('/icon-512.png'),
       description: DEFAULT_DESCRIPTION,
       email: SUPPORT_EMAIL,
       telephone: SUPPORT_PHONE,
@@ -132,11 +124,8 @@ const websiteStructuredData = {
         addressLocality: 'Kigali',
         addressCountry: 'RW',
       },
-      areaServed: [
-        { '@type': 'Country', name: 'Rwanda' },
-        { '@type': 'Place', name: 'Worldwide' },
-      ],
-      knowsLanguage: ['en', 'rw', 'fr'],
+      areaServed: { '@type': 'Country', name: 'Rwanda' },
+      ...(SOCIAL_LINKS.length ? { sameAs: SOCIAL_LINKS } : {}),
     },
     {
       '@type': 'WebSite',
@@ -145,7 +134,7 @@ const websiteStructuredData = {
       name: SITE_NAME,
       description: DEFAULT_DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#organization` },
-      inLanguage: ['en', 'rw'],
+      inLanguage: 'en',
       potentialAction: {
         '@type': 'SearchAction',
         target: {

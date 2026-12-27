@@ -23,6 +23,7 @@ export function SiteFooter() {
       title: 'For clients',
       links: [
         { href: '/search', label: 'Find a provider' },
+        { href: '/categories', label: 'All services' },
         { href: '/requests/new', label: 'Post a job' },
         { href: '/#verification', label: 'How we check providers' },
       ],

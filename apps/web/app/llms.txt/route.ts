@@ -1,3 +1,4 @@
+import { SERVICE_PAGES } from '@/lib/service-pages';
 import {
   COMPANY_LEADER,
   COMPANY_LEADER_ROLE,
@@ -14,12 +15,14 @@ export const dynamic = 'force-static';
 export function GET() {
   const body = `# ${SITE_NAME}
 
-> ${SITE_NAME} is Rwanda's marketplace for trusted local service providers, operated by ${COMPANY_NAME}. Clients search for plumbers, electricians, mechanics, cleaners, developers, photographers and other local professionals, compare structured quotes, book work and leave reviews tied to completed bookings. Service payments are made directly between the client and the provider; the platform does not hold the money.
+> ${SITE_NAME} is Rwanda's marketplace for local service providers, operated by ${COMPANY_NAME}. Clients search for photographers, plumbers, electricians, cleaners, painters, caterers, DJs, decorators and event planners, compare structured quotes, book work and leave reviews tied to completed bookings. Service payments are made directly between the client and the provider; the platform does not hold the money.
 
 ## Key pages
 
 - [Home](${SITE_URL}/): marketplace overview, categories, trust signals and FAQs.
 - [Find a provider](${SITE_URL}/search): search and filter public provider profiles by service, location and availability.
+- [All services](${SITE_URL}/categories): one page per service.
+${SERVICE_PAGES.map((page) => `  - [${page.title}](${SITE_URL}/categories/${page.slug})`).join('\n')}
 - [Post a request](${SITE_URL}/requests/new): describe a job and receive structured quotes.
 - [Become a provider](${SITE_URL}/become-a-provider): apply to offer services on the marketplace.
 - [Terms and Conditions](${SITE_URL}/terms): booking, payment, refund, privacy and dispute terms.
@@ -27,7 +30,7 @@ export function GET() {
 
 ## Coverage
 
-The marketplace serves local professionals across supported areas, starting in Rwanda and expanding worldwide.
+The marketplace works in Rwanda today.
 
 ## Company
 

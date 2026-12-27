@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+export const metadata = { title: 'This page is not here' };
+
 export default function NotFound() {
   return (
     <main className="page-shell py-12 md:py-20">

@@ -205,8 +205,8 @@ describe('SearchAssistService.parse', () => {
 
     const normal = await makeService(fakeProvider({ urgency: 'normal' })).parse({ consentToProcess: true, message: 'x' });
     expect(normal.filters.availableNow).toBeUndefined();
-    // The chip is always shown so the client sees the criterion either way.
-    expect(normal.chips).toContainEqual({ key: 'urgency', value: 'normal' });
+    expect(urgent.chips).toContainEqual({ key: 'urgency', value: 'urgent' });
+    expect(normal.chips.some((chip) => chip.key === 'urgency')).toBe(false);
   });
 
   it('lets a named city win over the searcher\'s own coordinates', async () => {

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
+import { visibleOwner } from '../common/visible-provider';
 
 @Injectable()
 export class FavoritesService {
@@ -35,7 +36,7 @@ export class FavoritesService {
 
   async list(userId: string) {
     return this.prisma.favorite.findMany({
-      where: { userId },
+      where: { userId, provider: { user: visibleOwner() } },
       include: {
         // Only what a saved-provider card shows. The full row carries private
         // business details and the exact address, which are not public.

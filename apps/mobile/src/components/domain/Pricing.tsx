@@ -4,6 +4,7 @@ import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem, PricingMode } from '@/src/types/api';
+import { formatMoney } from '@/src/utils/format';
 
 type PricingSource = Pick<OfferingItem, 'pricingMode' | 'priceType' | 'basePrice' | 'currency'>;
 
@@ -17,15 +18,12 @@ export function resolvePricingMode(offering?: PricingSource | null): PricingMode
 }
 
 export function useMoneyLabel() {
-  const { t, number } = useI18n();
+  const { t } = useI18n();
   return (amount?: number | string | null, currency?: string | null) => {
     if (amount === null || amount === undefined || amount === '' || Number.isNaN(Number(amount))) {
       return t('pricing.discuss');
     }
-    return t('pricing.amount', {
-      amount: number(Number(amount)),
-      currency: currency ?? '',
-    }).trim();
+    return formatMoney(amount, currency ?? undefined);
   };
 }
 

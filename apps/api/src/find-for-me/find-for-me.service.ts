@@ -27,7 +27,7 @@ type Copy = {
 const COPY: Record<SearchAssistLanguage, Copy> = {
   en: {
     found: (count, service, place) =>
-      `I found ${count} ${service || 'provider'}${count === 1 ? '' : 's'}${place ? ` in ${place}` : ''} matching your request. The best matches are below — compare rating, distance and availability, then contact the one you prefer.`,
+      `I found ${count} ${count === 1 ? 'provider' : 'providers'}${service ? ` for ${service}` : ''}${place ? ` in ${place}` : ''}. Compare prices, reviews and distance, then contact the one you like.`,
     none: 'I could not find a provider that matches every requirement yet.',
     alternatives: 'These are the closest real matches on the marketplace.',
     clarify:
@@ -42,7 +42,7 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
   },
   fr: {
     found: (count, service, place) =>
-      `J’ai trouvé ${count} ${service || 'prestataire'}${count === 1 ? '' : 's'}${place ? ` à ${place}` : ''} correspondant à votre demande. Les meilleurs résultats sont ci-dessous — comparez la note, la distance et la disponibilité, puis contactez celui que vous préférez.`,
+      `J’ai trouvé ${count} ${count === 1 ? 'prestataire' : 'prestataires'}${service ? ` (${service})` : ''}${place ? ` à ${place}` : ''}. Comparez les prix, les avis et la distance, puis contactez celui que vous préférez.`,
     none: 'Je n’ai pas encore trouvé de prestataire qui corresponde à toutes les exigences.',
     alternatives: 'Voici les correspondances réelles les plus proches sur la plateforme.',
     clarify:
@@ -57,7 +57,7 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
   },
   rw: {
     found: (count, service, place) =>
-      `Nabonye ${count} ${service || 'abatanga serivisi'}${count === 1 ? '' : ''}${place ? ` i ${place}` : ''} bahuye n’ibyo usabye. Abeza kurusha abandi ni aba hepfo — gereranya amanota, intera n’uko bahari, hanyuma uhamagare uwo ushaka.`,
+      `Nabonye ${count === 1 ? 'utanga serivisi 1' : `abatanga serivisi ${count}`}${service ? ` (${service})` : ''}${place ? ` i ${place}` : ''}. Gereranya ibiciro, ibitekerezo n’intera, hanyuma wandikire uwo ushaka.`,
     none: 'Ntabwo nabonye utanga serivisi uhuye n’ibisabwa byose muri iki gihe.',
     alternatives: 'Aba ni abatanga serivisi nyabo bo hafi y’ibyo usabye ku isoko.',
     clarify:
@@ -72,7 +72,7 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
   },
   sw: {
     found: (count, service, place) =>
-      `Nimepata ${count} ${service || 'mtoa huduma'}${count === 1 ? '' : 's'}${place ? ` ${place}` : ''} wanaolingana na ombi lako. Wapendwa zaidi wapo hapa chini — linganisha ukadiriaji, umbali na upatikanaji, kisha wasiliana na yule unaempenda.`,
+      `Nimepata ${count === 1 ? 'mtoa huduma 1' : `watoa huduma ${count}`}${service ? ` (${service})` : ''}${place ? ` ${place}` : ''}. Linganisha bei, maoni na umbali, kisha wasiliana na unayempenda.`,
     none: 'Sijapata mtoa huduma anayelingana na mahitaji yote kwa sasa.',
     alternatives: 'Hawa ni watoa huduma halisi walio karibu zaidi kwenye soko.',
     clarify:
@@ -87,7 +87,7 @@ const COPY: Record<SearchAssistLanguage, Copy> = {
   },
   es: {
     found: (count, service, place) =>
-      `Encontré ${count} ${service || 'proveedor'}${count === 1 ? '' : 'es'}${place ? ` en ${place}` : ''} que coincide con tu solicitud. Las mejores coincidencias están abajo — compara valoración, distancia y disponibilidad, y contacta con la que prefieras.`,
+      `Encontré ${count} ${count === 1 ? 'proveedor' : 'proveedores'}${service ? ` (${service})` : ''}${place ? ` en ${place}` : ''}. Compara precios, opiniones y distancia, y contacta con el que prefieras.`,
     none: 'Todavía no encontré un proveedor que cumpla todos los requisitos.',
     alternatives: 'Estos son los proveedores reales más cercanos del mercado.',
     clarify:

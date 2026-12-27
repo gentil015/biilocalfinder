@@ -91,8 +91,7 @@ describe('FindForMeService', () => {
     expect(result.suggestions).toEqual([]);
     expect(result.serviceId).toBe('svc-plumbing');
     expect(result.serviceLabel).toBe('Plumbing');
-    expect(result.reply).toContain('2');
-    expect(result.reply).toContain('Kigali');
+    expect(result.reply).toMatch(/^I found 2 providers for plumbing in Kigali\./);
     expect(availability.summariesForProviders).toHaveBeenCalledWith(['p1', 'p2']);
   });
 
@@ -118,7 +117,7 @@ describe('FindForMeService', () => {
     );
     expect(result.providers[0].businessName).toBe('Dushime Gentil');
     expect(result.criteria).toContainEqual({ key: 'provider', value: 'Dushime Gentil' });
-    expect(result.reply).toContain('1');
+    expect(result.reply).toMatch(/^I found 1 provider\b/);
   });
 
   it('sends the exact structured filters, page and limit to the marketplace search', async () => {

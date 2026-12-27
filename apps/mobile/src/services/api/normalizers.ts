@@ -23,8 +23,8 @@ export function normalizeAvailability(value: unknown): AvailabilitySummary | nul
     availableToday: source.availableToday === true,
     availableTomorrow: source.availableTomorrow === true,
     nextAvailableDate: text(source.nextAvailableDate),
-    nextAvailableLabel: text(source.nextAvailableLabel) ?? (source.availableToday ? 'Available today' : 'Availability not available'),
-    todayHours: text(source.todayHours),
+    hoursShared: source.hoursShared !== false,
+    todayHours: source.todayHours?.startTime ? `${source.todayHours.startTime}–${source.todayHours.endTime}` : text(source.todayHours),
   };
 }
 

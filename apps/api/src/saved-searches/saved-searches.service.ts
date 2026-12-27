@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSavedSearchDto } from './dto/create-saved-search.dto';
+import { visibleProvider } from '../common/visible-provider';
 
 const MAX_SAVED_SEARCHES_PER_USER = 20;
 
@@ -67,7 +68,7 @@ export class SavedSearchesService {
 
     const where: Prisma.ProviderWhereInput = {
       createdAt: { gt: since },
-      onboardingStep: 'COMPLETED', // never notify about a still-onboarding provider
+      ...visibleProvider(), // never notify about one that clients cannot open
       ...(search.verifiedOnly ? { verificationStatus: 'VERIFIED' } : {}),
       ...(search.city ? { location: { city: { equals: search.city, mode: 'insensitive' } } } : {}),
       services: {

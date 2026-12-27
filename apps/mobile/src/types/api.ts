@@ -71,7 +71,8 @@ export interface AvailabilitySummary {
   availableToday: boolean;
   availableTomorrow: boolean;
   nextAvailableDate: string | null;
-  nextAvailableLabel: string;
+  /** False when the provider never said when they work: the client has to ask. */
+  hoursShared: boolean;
   todayHours?: string | null;
 }
 

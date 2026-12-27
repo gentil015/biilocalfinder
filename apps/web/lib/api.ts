@@ -339,6 +339,7 @@ export interface ProviderSearchItem {
     availableTomorrow: boolean;
     nextAvailableDate: string | null;
     nextAvailableLabel: string;
+    hoursShared?: boolean;
   } | null;
   availabilityStatus: string;
   yearsOfExperience: number;

@@ -1553,6 +1553,8 @@ export const CORE_COPY: Record<string, string> = {
   "What the {plan} plan gives you": "Icyo ifatabuguzi rya {plan} riguha",
   "Services": "Serivisi",
   // Service pages
+  "Urgent": "Byihutirwa",
+  "Ask when they are free": "Baza igihe aboneka",
   "Events": "Ibirori",
   "Home Services": "Serivisi zo mu rugo",
   "Cleaners in Rwanda": "Abakora isuku mu Rwanda",

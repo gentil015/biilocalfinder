@@ -29,7 +29,7 @@ describe('ProvidersService — onboarding', () => {
     prisma = {
       provider: { findUnique: jest.fn(), update: jest.fn((args) => args.data) },
       workspace: { update: jest.fn((args) => args.data) },
-      user: { findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn((args) => args.data) },
+      user: { findUnique: jest.fn(), findFirst: jest.fn().mockResolvedValue({ id: 'owner' }), update: jest.fn((args) => args.data) },
       accountRestriction: { findFirst: jest.fn().mockResolvedValue(null) },
       contactVerificationCode: { updateMany: jest.fn() },
       // Lets the service's transaction callbacks run against the same mocks.
@@ -59,6 +59,21 @@ describe('ProvidersService — onboarding', () => {
       // `prisma.provider.findUnique.mockResolvedValue(...)` fixtures.
       resolveForUser: jest.fn((userId: string) => prisma.provider.findUnique({ where: { userId } })),
     } as any, review);
+  });
+
+  describe('getPublicProfile of a suspended account', () => {
+    beforeEach(() => {
+      prisma.provider.findUnique.mockResolvedValue({ id: 'p1', userId: 'owner', onboardingStep: 'COMPLETED' });
+      prisma.user.findFirst.mockResolvedValue(null);
+    });
+
+    it('is not found by clients', async () => {
+      await expect(service.getPublicProfile('p1', 'client')).rejects.toThrow('Provider not found');
+      expect(prisma.user.findFirst.mock.calls[0][0].where).toMatchObject({
+        id: 'owner',
+        status: { notIn: ['SUSPENDED', 'DEACTIVATED'] },
+      });
+    });
   });
 
   describe('getPublicProfile reputation metrics', () => {

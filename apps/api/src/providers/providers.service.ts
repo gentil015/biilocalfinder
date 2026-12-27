@@ -16,6 +16,7 @@ import { coversPoint, haversineKm } from '../common/utils/geo';
 import { Prisma, Provider, ProviderOnboardingStep, ProviderType } from '@prisma/client';
 import { BOOKING_CONTACT_VISIBLE_STATUSES } from '../bookings/booking-contact';
 import { onlyCategory, withStyle } from '../portfolio/portfolio-styles';
+import { visibleOwner } from '../common/visible-provider';
 
 // Only TEAM and AGENCY profiles keep a roster (spec: TEAM "allow team
 // members to be added later", AGENCY "manage or invite multiple providers
@@ -97,18 +98,11 @@ export class ProvidersService {
     });
     if (!provider) throw new NotFoundException('Provider not found');
     if (provider.userId !== viewerUserId) {
-      const visibilityRestriction = await this.prisma.accountRestriction.findFirst({
-        where: {
-          userId: provider.userId,
-          status: 'ACTIVE',
-          restrictionType: {
-            in: ['PROVIDER_VISIBILITY_RESTRICTED', 'TEMPORARY_SUSPENSION', 'PERMANENT_SUSPENSION'],
-          },
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-        },
+      const visible = await this.prisma.user.findFirst({
+        where: { id: provider.userId, ...visibleOwner() },
         select: { id: true },
       });
-      if (visibilityRestriction) throw new NotFoundException('Provider not found');
+      if (!visible) throw new NotFoundException('Provider not found');
     }
     // Incomplete profiles (still mid-onboarding) are never shown publicly
     // (spec: "Prevent incomplete provider profiles from being published
@@ -243,19 +237,7 @@ export class ProvidersService {
       where: {
         id: { in: unique },
         onboardingStep: 'COMPLETED',
-        user: {
-          is: {
-            accountRestrictions: {
-              none: {
-                status: 'ACTIVE',
-                restrictionType: {
-                  in: ['PROVIDER_VISIBILITY_RESTRICTED', 'TEMPORARY_SUSPENSION', 'PERMANENT_SUSPENSION'],
-                },
-                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-              },
-            },
-          },
-        },
+        user: visibleOwner(),
       },
       select: {
         id: true,

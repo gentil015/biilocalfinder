@@ -8,7 +8,7 @@ import { hasWork } from '@/src/utils/portfolio';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
 import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
-import { VerificationBadge } from '@/src/components/ui/Badges';
+import { VerificationBadge, useAvailabilityText } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Fold } from '@/src/components/ui/Fold';
@@ -46,6 +46,7 @@ export default function ProviderScreen() {
   const queryClient = useQueryClient();
   const { colors } = useTheme();
   const { t, date } = useI18n();
+  const availabilityText = useAvailabilityText();
   const money = useMoneyLabel();
   const priceOf = usePricingLabel();
   const authStatus = useAuthStore((state) => state.status);
@@ -118,15 +119,7 @@ export default function ProviderScreen() {
   const reviewCount = summary.data?.total ?? data.reviewCount ?? 0;
   const rating = Number(data.rating ?? 0);
   const city = formatAddress(data.location?.city ?? data.location?.label ?? data.city);
-  const availability = data.availability;
-  const available =
-    !availability || availability.paused || !availability.nextAvailableDate
-      ? null
-      : availability.availableToday
-        ? t('core.availableToday')
-        : availability.availableTomorrow
-          ? t('core.availableTomorrow')
-          : `${t('core.nextAvailable')}: ${date(availability.nextAvailableDate, { day: 'numeric', month: 'short' })}`;
+  const available = availabilityText(data.availability);
   const photos = (data.portfolios ?? []).filter(hasWork);
   const about = [data.description, data.bio].filter((text, index, all): text is string => Boolean(text) && all.indexOf(text) === index);
   const month = (value?: string | null) =>

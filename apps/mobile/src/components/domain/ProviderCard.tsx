@@ -72,7 +72,7 @@ export function ProviderCard({
 
         <View style={styles.badges}>
           <VerificationBadge status={provider.verificationStatus} adminVerified={provider.adminVerified} />
-          <AvailabilityBadge status={provider.availabilityStatus} />
+          <AvailabilityBadge status={provider.availabilityStatus} availability={provider.availability} />
         </View>
 
         {provider.description || provider.bio ? (
@@ -80,10 +80,7 @@ export function ProviderCard({
             {truncate(provider.description ?? provider.bio ?? '', 140)}
           </Text>
         ) : null}
-        <AvailabilityDetails
-          nextAvailableLabel={provider.availability?.nextAvailableLabel}
-          todayHours={provider.availability?.todayHours}
-        />
+        <AvailabilityDetails availability={provider.availability} />
 
         <View style={[styles.meta, { borderTopColor: colors.border }]}>
           <View style={styles.price}>

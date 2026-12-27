@@ -22,7 +22,9 @@ export interface AvailabilitySummary {
   availableTomorrow: boolean;
   // Best-effort search horizon; null means nothing found within it.
   nextAvailableDate: string | null; // YYYY-MM-DD
-  nextAvailableLabel: string; // "Today" | "Tomorrow" | "Friday" | "Oct 3" | "Not currently available"
+  nextAvailableLabel: string; // "Today" | "Tomorrow" | "Friday" | "Oct 3" | "Not currently available" | "Ask when they are free"
+  /** False when the provider never said when they work: open, but the client has to ask. */
+  hoursShared: boolean;
   todayHours: { startTime: string; endTime: string } | null;
 }
 
@@ -66,6 +68,8 @@ export function computeAvailabilitySummary(
   const now = startOfDay(opts.now ?? new Date());
   const horizon = opts.horizonDays ?? AVAILABILITY_SEARCH_HORIZON_DAYS;
 
+  const hoursShared = weekly.some((slot) => slot.isActive) || exceptions.some((day) => day.isAvailable);
+
   if (opts.paused) {
     return {
       paused: true,
@@ -73,6 +77,7 @@ export function computeAvailabilitySummary(
       availableTomorrow: false,
       nextAvailableDate: null,
       nextAvailableLabel: 'Not currently available',
+      hoursShared,
       todayHours: null,
     };
   }
@@ -89,7 +94,7 @@ export function computeAvailabilitySummary(
     }
   }
 
-  let nextAvailableLabel = 'Not currently available';
+  let nextAvailableLabel = hoursShared ? 'Not currently available' : 'Ask when they are free';
   if (nextAvailableDate) {
     const diffDays = Math.round((nextAvailableDate.getTime() - now.getTime()) / 86400000);
     if (diffDays === 0) nextAvailableLabel = 'Today';
@@ -104,6 +109,7 @@ export function computeAvailabilitySummary(
     availableTomorrow: tomorrow.available,
     nextAvailableDate: nextAvailableDate ? toDateKey(nextAvailableDate) : null,
     nextAvailableLabel,
+    hoursShared,
     todayHours: today.available ? today.hours : null,
   };
 }

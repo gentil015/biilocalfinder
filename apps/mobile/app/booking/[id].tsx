@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { ArrowLeft, ImagePlus, Star, X } from '@/src/components/icons';
+import { ArrowLeft, CalendarDays, ImagePlus, MapPin, MessageCircle, Phone, Star, Wallet, X } from '@/src/components/icons';
+import { JobJourney, useJobWords } from '@/src/components/domain/JobJourney';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
-import { Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
@@ -28,6 +28,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
 import type { TranslationKey } from '@/src/i18n';
 import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/src/utils/format';
+import { jobState, type JobStage } from '@/src/utils/job-journey';
 
 const MAX_PHOTOS = 5;
 
@@ -47,6 +48,14 @@ function nextAction(status: string, isProvider: boolean): { to: string; label: T
   return null;
 }
 
+/** What the provider reads at the top; the client's words come from the journey. */
+const PROVIDER_WORDS: Partial<Record<JobStage, [TranslationKey, TranslationKey]>> = {
+  agreed: ['core.workAgreed', 'core.workAgreedBody'],
+  ready: ['core.workReady', 'core.workReadyBody'],
+  working: ['core.workNow', 'core.workNowBody'],
+  done: ['core.jobDone', 'core.workDoneBody'],
+};
+
 /** What to do now comes first; the agreement and history are underneath. */
 export default function BookingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -56,6 +65,7 @@ export default function BookingScreen() {
   const { t, date } = useI18n();
   const statusLabels = useStatusLabels();
   const money = useMoneyLabel();
+  const jobWords = useJobWords();
   const [cancelOpen, setCancelOpen] = useState(false);
   const booking = useQuery({ queryKey: ['booking', id], queryFn: () => requestsApi.booking(id) });
   const review = useQuery({ queryKey: ['booking-review', id], queryFn: () => requestsApi.bookingReview(id) });
@@ -95,7 +105,15 @@ export default function BookingScreen() {
   const canCancel = data.status === 'ACCEPTED' || data.status === 'CONFIRMED';
   const failure = move.error ?? chat.error;
   const small = [typography.small, { color: colors.textSecondary }];
-  const strong = [typography.bodyStrong, { color: colors.text }];
+  const day = data.scheduledAt ? date(data.scheduledAt, { dateStyle: 'full', timeStyle: 'short' }) : undefined;
+  const wanted = data.serviceRequest?.preferredDate;
+  const askedDay = wanted
+    ? [date(wanted, { weekday: 'long', day: 'numeric', month: 'long' }), data.serviceRequest?.preferredTime].filter(Boolean).join(', ')
+    : undefined;
+  const state = jobState({ status: 'BOOKED' }, data.status);
+  const words = jobWords(state, otherSide, day);
+  const providerWords = isProvider ? PROVIDER_WORDS[state.stage] : undefined;
+  const canReview = !isProvider && data.status === 'COMPLETED' && Boolean(review.data?.canReview);
 
   return (
     <Screen
@@ -114,50 +132,58 @@ export default function BookingScreen() {
           {formatServiceTitle(data.request?.title ?? t('booking.fallbackTitle'))}
         </Text>
         <Text style={[typography.body, { color: colors.textSecondary }]}>{otherSide}</Text>
-        <View style={styles.row}>
-          <Badge
-            label={statusLabels.booking(data.status)}
-            tone={data.status === 'CANCELLED' ? 'danger' : data.status === 'COMPLETED' ? 'success' : 'accent'}
-          />
-        </View>
       </View>
 
+      <JobJourney
+        state={state}
+        title={providerWords ? t(providerWords[0]) : words.title}
+        body={providerWords ? t(providerWords[1]) : canReview ? t('core.jobRateBody') : words.body}
+      >
+        {action ? <Button label={t(action.label)} loading={move.isPending} onPress={() => move.mutate(action.to)} fullWidth /> : null}
+      </JobJourney>
       {failure ? <Notice message={toApiError(failure).message} tone="error" /> : null}
-      {action ? <Button label={t(action.label)} loading={move.isPending} onPress={() => move.mutate(action.to)} fullWidth /> : null}
-      {!isProvider && data.status === 'COMPLETED' && review.data?.canReview ? (
-        <ReviewForm bookingId={id} onSent={() => void review.refetch()} />
-      ) : null}
+      {canReview ? <ReviewForm bookingId={id} onSent={() => void review.refetch()} /> : null}
 
-      <Card>
-        <View>
-          <Text style={small}>{t('core.agreedPrice')}</Text>
-          <Text style={[typography.h2, { color: colors.text }]}>
-            {money(data.agreement?.finalPrice ?? data.agreedPrice, data.agreement?.currency ?? data.currency)}
-          </Text>
-          {!isProvider ? <Text style={small}>{t('core.payDirect')}</Text> : null}
-        </View>
-        <View>
-          <Text style={small}>{t('core.date')}</Text>
-          <Text style={strong}>
-            {data.scheduledAt ? date(data.scheduledAt, { dateStyle: 'medium', timeStyle: 'short' }) : t('core.dateNotSet')}
-          </Text>
-        </View>
-        {data.agreement?.conditions ? <Text style={small}>{data.agreement.conditions}</Text> : null}
+      <View style={styles.contact}>
         {data.contact?.phone ? (
           <Button
-            label={data.contact.phone}
+            label={t('core.call')}
+            icon={<Phone size={18} />}
             variant="secondary"
             onPress={() => void Linking.openURL(`tel:${data.contact!.phone!.replace(/[^\d+]/g, '')}`)}
+            style={styles.contactButton}
           />
         ) : null}
         {!isProvider && data.providerId ? (
-          <Button label={t('core.message')} variant="secondary" loading={chat.isPending} onPress={() => chat.mutate(data.providerId)} />
+          <Button
+            label={t('core.message')}
+            icon={<MessageCircle size={18} />}
+            variant="secondary"
+            loading={chat.isPending}
+            onPress={() => chat.mutate(data.providerId)}
+            style={styles.contactButton}
+          />
         ) : null}
+      </View>
+
+      <Card>
+        <Fact icon={<CalendarDays size={20} color={colors.textMuted} />} label={t(day ? 'core.date' : isProvider ? 'core.day' : 'core.dayAsked')} value={day ?? askedDay ?? t('core.dateNotSet')} note={!day && askedDay && ['agreed', 'ready'].includes(state.stage) ? t('core.agreeTime') : undefined} />
+        {data.serviceRequest?.locationNote ? (
+          <Fact icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.place')} value={data.serviceRequest.locationNote} />
+        ) : null}
+        <Fact
+          icon={<Wallet size={20} color={colors.textMuted} />}
+          label={t('core.agreedPrice')}
+          value={money(data.agreement?.finalPrice ?? data.agreedPrice, data.agreement?.currency ?? data.currency)}
+          note={isProvider ? undefined : t('core.payAfter')}
+        />
+        {data.agreement?.conditions ? <Text style={small}>{data.agreement.conditions}</Text> : null}
       </Card>
 
       <Card>
         <Fold title={t('core.moreDetails')}>
-          {data.contact?.email ? <Text style={small}>{data.contact.email}</Text> : null}
+          {data.contact?.phone ? <Text style={small} selectable>{data.contact.phone}</Text> : null}
+          {data.contact?.email ? <Text style={small} selectable>{data.contact.email}</Text> : null}
           {(data.statusHistory ?? []).map((event, index) => (
             <View key={`${event.createdAt}-${index}`} style={styles.row}>
               <Text style={[...small, styles.fill]}>{statusLabels.booking(event.toStatus)}</Text>
@@ -165,7 +191,7 @@ export default function BookingScreen() {
             </View>
           ))}
           <Button
-            label={t('core.viewOffer')}
+            label={t(isProvider ? 'core.viewOffer' : 'core.youAsked')}
             variant="ghost"
             size="sm"
             onPress={() =>
@@ -194,6 +220,20 @@ export default function BookingScreen() {
         onCancel={() => setCancelOpen(false)}
       />
     </Screen>
+  );
+}
+
+function Fact({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.fact}>
+      {icon}
+      <View style={styles.fill}>
+        <Text style={[typography.small, { color: colors.textMuted }]}>{label}</Text>
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{value}</Text>
+        {note ? <Text style={[typography.small, { color: colors.textSecondary }]}>{note}</Text> : null}
+      </View>
+    </View>
   );
 }
 
@@ -325,6 +365,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   wrap: { flexWrap: 'wrap', gap: spacing.md },
   fill: { flex: 1 },
+  contact: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  contactButton: { flexGrow: 1 },
+  fact: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   star: { minWidth: hit.min, minHeight: hit.min, alignItems: 'center', justifyContent: 'center' },
   photo: { width: 64, height: 64, borderRadius: radius.md },
   uploading: { opacity: 0.4 },

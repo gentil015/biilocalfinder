@@ -1,5 +1,5 @@
 import { useI18n } from '@/src/i18n';
-import { TriangleAlert } from '@/src/components/icons';
+import { CircleHelp, TriangleAlert } from '@/src/components/icons';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
@@ -57,7 +57,7 @@ export function ConfirmDialog({
         <Pressable accessibilityRole="button" accessibilityLabel={t("ui.close-dialog")} style={styles.dismiss} onPress={onCancel} />
         <View accessibilityViewIsModal style={[styles.card, { backgroundColor: colors.surfaceElevated }, elevation.overlay]}>
           <View style={[styles.iconWrap, { backgroundColor: destructive ? colors.dangerSoft : colors.primarySoft }]}>
-            <TriangleAlert size={22} color={destructive ? colors.danger : colors.primary} />
+            {destructive ? <TriangleAlert size={22} color={colors.danger} /> : <CircleHelp size={22} color={colors.primary} />}
           </View>
           <Text accessibilityRole="header" style={[typography.h2, { color: colors.text }]}>{title}</Text>
           <Text style={[typography.body, { color: colors.textSecondary }]}>{message}</Text>

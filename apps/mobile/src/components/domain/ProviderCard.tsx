@@ -112,7 +112,7 @@ export function ProviderCard({
 
 const styles = StyleSheet.create({
   card: { padding: 0, gap: 0 },
-  top: { height: 220, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  top: { height: 250, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   favorite: {
     position: 'absolute',
     top: spacing.md,

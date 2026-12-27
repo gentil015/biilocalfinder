@@ -11,6 +11,7 @@ import { formatServiceTitle } from '@/lib/format';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProfileStrength, type ProfileChecklistItem } from '@/components/provider-getting-started';
+import { AlertsCard } from '@/components/alerts-card';
 import { PlanNudge } from '@/components/plan-reasons';
 import { ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 
@@ -137,6 +138,11 @@ export default function ProviderHomePage() {
             {tr('Add a service')}
           </Link>
         }
+      />
+      <AlertsCard
+        className="mb-6"
+        title={tr('Answer first, get more jobs')}
+        body={tr('Get an alert the moment a client asks for your price, also when this page is closed.')}
       />
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">

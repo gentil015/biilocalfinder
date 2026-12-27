@@ -8,19 +8,8 @@ import { notificationsApi } from '@/lib/api';
 import { notificationHref } from '@/lib/notification-links';
 import { getSocket } from '@/lib/socket';
 import { useSession } from '@/components/auth-provider';
+import { NotificationFace, type NotificationItem } from '@/components/notification-parts';
 import { EmptyState } from '@/components/ui/page';
-
-interface NotificationItem {
-  id: string;
-  type: string;
-  title: string;
-  body: string | null;
-  data: Record<string, unknown> | null;
-  actionUrl?: string | null;
-  actionLabel?: string | null;
-  readAt: string | null;
-  createdAt: string;
-}
 
 export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right' }) {
   const { translateMessage: tr, formats } = useI18n();
@@ -149,13 +138,16 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
               {items.map((n) => {
                 const href = notificationHref(n, isProvider, isAdmin);
                 const content = (
-                  <>
-                    <p className="text-sm font-semibold text-ink-900">{tr(n.title)}</p>
-                    {n.body && <p className="mt-0.5 text-sm leading-relaxed text-ink-500">{tr(n.body)}</p>}
-                    <p className="tabular mt-1 text-2xs text-ink-400">
-                      <time dateTime={n.createdAt}>{formats.date(n.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}</time>
-                    </p>
-                  </>
+                  <span className="flex gap-3">
+                    <NotificationFace item={n} small />
+                    <span className="block min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-ink-900">{tr(n.title)}</span>
+                    {n.body && <span className="wrap-anywhere mt-0.5 block text-sm leading-relaxed text-ink-600">{tr(n.body)}</span>}
+                    <time dateTime={n.createdAt} className="tabular mt-1 block text-2xs text-ink-500">
+                      {formats.date(n.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
+                    </time>
+                    </span>
+                  </span>
                 );
                 return (
                   <li key={n.id}>

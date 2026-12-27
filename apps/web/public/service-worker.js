@@ -2,9 +2,9 @@
 // Preserves the existing push handlers and adds conservative offline support:
 // navigations are network-first with an offline page fallback, static assets
 // are stale-while-revalidate. API/auth/AI responses are never cached.
-const CACHE = 'bii-pwa-v2';
+const CACHE = 'bii-pwa-v3';
 const OFFLINE_URL = '/offline';
-const PRECACHE = [OFFLINE_URL, '/icon.svg', '/icon-192.png', '/icon-512.png'];
+const PRECACHE = [OFFLINE_URL, '/icon.svg', '/icon-192.png', '/icon-512.png', '/badge-96.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -55,34 +55,53 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('push', (event) => {
   if (!event.data) return;
-  let payload = {};
+  let message = {};
   try {
-    payload = event.data.json();
+    message = event.data.json();
   } catch {
-    payload = { title: event.data.text() };
+    message = { title: event.data.text() };
   }
-  const title = payload.title || 'BII LocalFinder';
-  const data = payload.data || {};
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body: payload.body,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: data.notificationId || payload.tag || undefined,
-      data,
-    }),
-  );
+  const data = message.data || {};
+  const actions = Array.isArray(message.actions) ? message.actions.slice(0, 2) : [];
+  const show = self.registration.showNotification(message.title || 'BII LocalFinder', {
+    body: message.body,
+    icon: message.icon || '/icon-192.png',
+    // One colour on a clear ground: Android paints it in the status bar.
+    badge: '/badge-96.png',
+    ...(message.image ? { image: message.image } : {}),
+    ...(message.tag ? { tag: message.tag, renotify: true } : {}),
+    ...(message.urgent ? { vibrate: [120, 60, 120] } : {}),
+    timestamp: Date.now(),
+    actions: actions.map(({ id, label }) => ({ action: id, title: label })),
+    data: { ...data, links: Object.fromEntries(actions.map(({ id, href }) => [id, href])) },
+  });
+  const count = Number(message.unread);
+  const badge = count > 0 && self.navigator.setAppBadge ? self.navigator.setAppBadge(count).catch(() => undefined) : undefined;
+  event.waitUntil(Promise.all([show, badge]));
 });
+
+/** Only pages of this website open from a message. */
+function ownPage(value) {
+  try {
+    const url = new URL(value, self.location.origin);
+    // The address in a message may differ in "www." or in a preview.
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return '/notifications';
+  }
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = typeof event.notification.data?.url === 'string' ? event.notification.data.url : '/notifications';
+  const data = event.notification.data || {};
+  const target = ownPage((event.action && data.links && data.links[event.action]) || data.url || '/notifications');
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      const existing = clients.find((client) => client.url.startsWith(self.location.origin));
-      if (existing) {
-        existing.navigate(target);
-        return existing.focus();
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
+      const open = windows.find((client) => client.url.startsWith(self.location.origin));
+      if (open) {
+        // A page this worker does not control yet cannot be sent elsewhere.
+        const moved = await open.navigate(target).catch(() => null);
+        if (moved) return moved.focus();
       }
       return self.clients.openWindow(target);
     }),

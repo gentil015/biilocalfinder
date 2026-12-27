@@ -9,12 +9,13 @@ import { useReducedMotion } from '@/src/hooks/useReducedMotion';
 import { queryKeys } from '@/src/hooks/queries';
 import { messagingPreferences } from '@/src/features/messaging/local-preferences';
 import { clearQueryCache, setActiveQueryClient, setUnauthorizedHandler } from '@/src/services/api/client';
+import { pressedUrl } from '@/src/services/notifications/actions';
 import { routeForNotification } from '@/src/navigation/notification-routes';
 import { notificationsApi } from '@/src/services/api/endpoints/notifications';
 import {
   bindNotificationEvents,
-  configureLocalNotifications,
-  DEFAULT_NOTIFICATION_ACTION_IDENTIFIER,
+  alertsStatus,
+  prepareNotifications,
   registerExpoPushToken,
   subscribeToNotificationResponses,
   unregisterExpoPushToken,
@@ -22,7 +23,7 @@ import {
 import { cacheStore } from '@/src/services/storage/token-store';
 import { disconnectSocket } from '@/src/services/socket';
 import { useAppStore } from '@/src/stores/app.store';
-import { I18nProvider } from '@/src/i18n';
+import { I18nProvider, useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { ThemeProvider, useTheme } from '@/src/theme/ThemeProvider';
 
@@ -55,7 +56,6 @@ export default function RootLayout() {
       await messagingPreferences.clear();
       useAuthStore.getState().reset();
     });
-    void configureLocalNotifications().catch(() => undefined);
     void (async () => {
       await useAppStore.getState().hydrate();
       await bootstrap();
@@ -88,9 +88,8 @@ export default function RootLayout() {
       })
       .catch(() => undefined);
     void (async () => {
-      const granted = await configureLocalNotifications().catch(() => false);
-      if (!granted || cancelled) return;
-      await registerExpoPushToken();
+      // Someone who said yes before; everyone else sees our own card first.
+      if ((await alertsStatus()) === 'on' && !cancelled) await registerExpoPushToken();
     })().catch(() => undefined);
     return () => {
       cancelled = true;
@@ -103,15 +102,15 @@ export default function RootLayout() {
     if (
       (authStatus !== 'authenticated' && authStatus !== 'anonymous') ||
       !response ||
-      response.actionIdentifier !== DEFAULT_NOTIFICATION_ACTION_IDENTIFIER ||
       handledNotificationId.current === response.notification.request.identifier
     ) {
       return;
     }
-    const data = response.notification.request.content.data as Record<string, unknown>;
+    const data = (response.notification.request.content.data ?? {}) as Record<string, unknown>;
+    const url = pressedUrl(response.actionIdentifier, data);
     if (authStatus === 'anonymous') {
       handledNotificationId.current = response.notification.request.identifier;
-      const actionUrl = typeof data.url === 'string' ? data.url : '/notifications';
+      const actionUrl = url ?? '/notifications';
       let redirect = '/notifications';
       try {
         redirect = actionUrl.startsWith('/') ? actionUrl : new URL(actionUrl).pathname;
@@ -120,7 +119,7 @@ export default function RootLayout() {
       return;
     }
     const route = routeForNotification(
-      { data },
+      { data, url },
       role,
       activeExperience,
     );
@@ -172,6 +171,10 @@ function useSafeNotificationResponse() {
 }
 
 function ThemedStack() {
+  const { locale } = useI18n();
+  useEffect(() => {
+    void prepareNotifications(locale);
+  }, [locale]);
   const { colors, mode } = useTheme();
   const reducedMotion = useReducedMotion();
   return (

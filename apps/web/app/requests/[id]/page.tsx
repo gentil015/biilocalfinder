@@ -1,5 +1,6 @@
 'use client';
 
+import { AlertsCard } from '@/components/alerts-card';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useI18n } from '@/components/locale-provider';
@@ -121,6 +122,14 @@ export default function RequestDetailPage() {
             </p>
           </div>
         </div>
+      )}
+
+      {privacyEditable && quotes.length === 0 && (
+        <AlertsCard
+          className="mb-5"
+          title={tr('Know when a price arrives')}
+          body={tr('Turn on alerts and we tell you at once, also when this page is closed.')}
+        />
       )}
 
       <RequestJourney request={request} quotes={quotes} />

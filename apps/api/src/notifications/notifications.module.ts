@@ -10,6 +10,7 @@ import { SmtpEmailSender } from './channels/smtp-email-sender';
 import { PUSH_SENDER, WebPushSender } from './channels/push-sender';
 import { SMS_SENDER, ConfiguredSmsSender } from './channels/sms-sender';
 import { WHATSAPP_SENDER, ConfiguredWhatsAppSender } from './channels/whatsapp-sender';
+import { NotificationContextService } from './notification-context.service';
 import { EngagementCampaignService } from './engagement-campaign.service';
 import { UpdateEngagementCampaignDto } from './dto/update-engagement-campaign.dto';
 
@@ -31,6 +32,7 @@ function provideEmailSender(): { provide: string; useFactory: () => EmailSender 
   providers: [
     NotificationsService,
     NotificationsProcessor,
+    NotificationContextService,
     RemindersProcessor,
     // Swap these bindings for real providers as they're wired up — see
     // channels/email-sender.ts and channels/push-sender.ts.

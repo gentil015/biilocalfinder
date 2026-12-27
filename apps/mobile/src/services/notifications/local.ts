@@ -1,9 +1,9 @@
 import type { NotificationResponse } from 'expo-notifications/build/Notifications.types';
 import { NativeModules, Platform } from 'react-native';
 import { notificationsApi } from '@/src/services/api/endpoints/notifications';
+import type { AppLocale } from '@/src/i18n/messages';
+import { buttonSets, phoneChannels } from './actions';
 import { connectSocket, getSocket } from '@/src/services/socket';
-
-export const DEFAULT_NOTIFICATION_ACTION_IDENTIFIER = 'expo.modules.notifications.actions.DEFAULT';
 
 type NotificationsModule = typeof import('expo-notifications');
 type EmitterModule = typeof import('expo-notifications/build/NotificationsEmitter');
@@ -47,24 +47,73 @@ function getEmitterModule(): EmitterModule | null {
   }
 }
 
-export async function configureLocalNotifications(): Promise<boolean> {
+/** True once this phone gets alerts from the server, so the app shows no second one. */
+let receivesPush = false;
+
+/** Channels, buttons and how an alert shows while the app is open. Asks nothing. */
+export async function prepareNotifications(locale: AppLocale): Promise<void> {
   const notifications = getNotificationsModule();
-  if (!notifications) return false;
+  if (!notifications) return;
   try {
     notifications.setNotificationHandler({
       handleNotification: async () => ({
-        shouldShowAlert: true,
         shouldPlaySound: false,
-        shouldSetBadge: false,
+        shouldSetBadge: true,
         shouldShowBanner: true,
         shouldShowList: true,
       }),
     });
-    const permission = await notifications.requestPermissionsAsync();
-    return permission.granted;
+    if (Platform.OS === 'android') {
+      await Promise.all(
+        phoneChannels(locale).map(({ id, name, important }) =>
+          notifications.setNotificationChannelAsync(id, {
+            name,
+            importance: important ? notifications.AndroidImportance.HIGH : notifications.AndroidImportance.DEFAULT,
+            lightColor: '#F0A81C',
+            ...(important ? { vibrationPattern: [0, 120, 60, 120] } : {}),
+          }),
+        ),
+      );
+    }
+    await Promise.all(
+      buttonSets(locale).map(({ name, buttons }) =>
+        notifications.setNotificationCategoryAsync(
+          name,
+          buttons.map(({ id, label }) => ({ identifier: id, buttonTitle: label, options: { opensAppToForeground: true } })),
+        ),
+      ),
+    );
+  } catch {
+    return;
+  }
+}
+
+export type AlertsStatus = 'on' | 'ask' | 'blocked' | 'unavailable';
+
+export async function alertsStatus(): Promise<AlertsStatus> {
+  const notifications = getNotificationsModule();
+  if (!notifications) return 'unavailable';
+  try {
+    const permission = await notifications.getPermissionsAsync();
+    return permission.granted ? 'on' : permission.canAskAgain ? 'ask' : 'blocked';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/** The phone's own question. Call it when the reader has just said yes to ours. */
+export async function askForAlerts(): Promise<boolean> {
+  const notifications = getNotificationsModule();
+  if (!notifications) return false;
+  try {
+    return (await notifications.requestPermissionsAsync()).granted;
   } catch {
     return false;
   }
+}
+
+export async function setUnreadOnIcon(count: number): Promise<void> {
+  await getNotificationsModule()?.setBadgeCountAsync(count).catch(() => false);
 }
 
 export async function showLocalNotification(
@@ -91,6 +140,7 @@ export async function registerExpoPushToken(): Promise<boolean> {
     const token = await notifications.getExpoPushTokenAsync();
     if (!token.data) return false;
     await notificationsApi.registerExpoPush(token.data, Platform.OS);
+    receivesPush = true;
     return true;
   } catch {
     return false;
@@ -98,6 +148,7 @@ export async function registerExpoPushToken(): Promise<boolean> {
 }
 
 export async function unregisterExpoPushToken(): Promise<void> {
+  receivesPush = false;
   const notifications = getNotificationsModule();
   if (!notifications) return;
   try {
@@ -131,6 +182,7 @@ export async function bindNotificationEvents(
   const handler = (notification: { title?: string; body?: string; data?: Record<string, unknown> }) => {
     const data = notification.data ?? {};
     if (shouldShow && !shouldShow(data)) return;
+    if (receivesPush) return;
     void showLocalNotification(notification.title ?? 'New activity', notification.body, data);
   };
   socket.on('notification:new', handler);

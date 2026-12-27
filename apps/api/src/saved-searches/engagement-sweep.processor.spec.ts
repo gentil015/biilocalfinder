@@ -16,8 +16,14 @@ describe('EngagementSweepProcessor targeting', () => {
       notification: {
         findFirst: jest.fn().mockResolvedValue(null),
         findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
       },
-      notificationOutbox: { findFirst: jest.fn().mockResolvedValue(null) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      notificationOutbox: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       userInterest: {
         findMany: jest.fn().mockResolvedValue([{ serviceId: 'service-1', categoryId: 'category-1' }]),
       },
@@ -106,5 +112,69 @@ describe('EngagementSweepProcessor targeting', () => {
       type: 'ENGAGEMENT_REENGAGEMENT',
       eventKey: `engagement:inactive_7d:client-1:${lastActivity.toISOString()}`,
     }));
+  });
+
+  describe('limits', () => {
+    const now = new Date('2026-12-27T08:00:00Z');
+    const ago = (hours: number) => ({ createdAt: new Date(now.getTime() - hours * 3_600_000) });
+    const welcome = (processor: any) => processor.welcome('client-1', 'BOOK_AGAIN', campaign, now);
+
+    it.each([
+      ['nothing sent lately', [], true],
+      ['one two days ago', [ago(48)], true],
+      ['one this morning', [ago(3)], false],
+      ['three this week', [ago(30), ago(80), ago(140)], false],
+    ])('%s', async (_name, sent, expected) => {
+      const { processor, prisma } = build();
+      prisma.$queryRaw.mockResolvedValue(sent);
+      expect(await welcome(processor)).toBe(expected);
+    });
+
+    it('leaves people alone who opened none of the last four', async () => {
+      const { processor, prisma } = build();
+      const row = { ...ago(24 * 10), readAt: null, openedAt: null, clickedAt: null, returnedAt: null };
+      prisma.notification.findMany.mockResolvedValue([row, row, row, row]);
+      expect(await welcome(processor)).toBe(false);
+      prisma.notification.findMany.mockResolvedValue([row, row, row, { ...row, clickedAt: now }]);
+      expect(await welcome(processor)).toBe(true);
+    });
+  });
+
+  it('tells a provider the most useful missing thing, then the next one', async () => {
+    const { processor, prisma, notifications } = build();
+    prisma.provider.findMany.mockResolvedValue([
+      {
+        userId: 'p-user',
+        logoUrl: 'x',
+        locationId: 'l',
+        user: { locale: 'rw', avatarUrl: null },
+        services: [{ basePrice: null, _count: { images: 1 } }],
+        _count: { availabilities: 0, portfolios: 1, serviceAreas: 1 },
+      },
+    ]);
+    const tips = { ...campaign, key: 'provider_tips' };
+    await (processor as any).providerTips(tips, new Date());
+    expect(notifications.notify).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'PROVIDER_TIP', data: { step: 'hours' } }));
+
+    prisma.notificationOutbox.findMany.mockResolvedValue([{ payload: { data: { step: 'hours' } } }]);
+    await (processor as any).providerTips(tips, new Date());
+    expect(notifications.notify).toHaveBeenLastCalledWith(expect.objectContaining({ data: { step: 'price' } }));
+
+    const both = ['hours', 'price', 'hours', 'price'].map((step) => ({ payload: { data: { step } } }));
+    prisma.notificationOutbox.findMany.mockResolvedValue(both);
+    await (processor as any).providerTips(tips, new Date());
+    expect(notifications.notify).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts people, not requests, and never the provider itself', async () => {
+    const { processor, prisma, notifications } = build();
+    const ask = (userId: string) => ({ serviceId: 's1', client: { userId }, service: { name: 'Photography' } });
+    prisma.serviceRequest = { findMany: jest.fn().mockResolvedValue([ask('a'), ask('a'), ask('p-user')]) };
+    prisma.provider.findMany.mockResolvedValue([{ userId: 'p-user', user: { locale: 'en' }, services: [{ serviceId: 's1' }] }]);
+    const demand = { ...campaign, key: 'provider_demand', targetingRules: { minPeople: 2 } };
+    expect(await (processor as any).providerDemand(demand, new Date())).toBe(0);
+    prisma.serviceRequest.findMany.mockResolvedValue([ask('a'), ask('b'), ask('p-user')]);
+    expect(await (processor as any).providerDemand(demand, new Date())).toBe(1);
+    expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({ data: { count: 2, serviceName: 'Photography' } }));
   });
 });

@@ -11,6 +11,18 @@ function str(data: Record<string, unknown> | undefined, key: string): string | u
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+/** A page of our own website, never another address. */
+export const isSitePath = (value: string) => /^\/(?![/\\])[^\s\\]*$/.test(value);
+
+const TIP_PATHS: Record<string, string> = {
+  hours: '/provider/availability',
+  price: '/provider/offerings',
+  photo: '/provider/profile',
+  work: '/provider/portfolio',
+  city: '/provider/service-areas',
+};
+const tipPath = (step?: string) => TIP_PATHS[step ?? ''] ?? '/provider/dashboard';
+
 export function notificationLink(
   type: NotificationType,
   data: Record<string, unknown> | undefined,
@@ -59,6 +71,13 @@ export function notificationLink(
   if (offeringId && type === 'FAVORITE_PROVIDER_UPDATE') {
     return { href: `${base}/service-offerings/${offeringId}`, label: 'View service' };
   }
+  if (requestId && type === 'OFFER_WAITING') return { href: `${base}/requests/${requestId}`, label: 'See the price' };
+  if (providerId && type === 'BOOK_AGAIN') return { href: `${base}/requests/new?providerId=${providerId}`, label: 'Ask again' };
+  if (type === 'FIRST_REQUEST_TIP') return { href: `${base}/find`, label: 'Find someone' };
+  if (type === 'PROVIDER_DEMAND') return { href: `${base}/provider/requests`, label: 'See requests' };
+  if (type === 'PROVIDER_TIP') return { href: `${base}${tipPath(str(data, 'step'))}`, label: 'Do it now' };
+  // The form to rate a job is on the booking, not on the provider's page.
+  if (bookingId && type === 'REVIEW_REQUEST') return { href: `${base}/bookings/${bookingId}`, label: 'Rate the job' };
   if (providerId && ['FAVORITE_PROVIDER_AVAILABLE', 'FAVORITE_PROVIDER_UPDATE', 'NEW_PROVIDER_MATCH'].includes(type)) {
     return { href: `${base}/providers/${providerId}`, label: 'View provider' };
   }
@@ -97,6 +116,8 @@ export function notificationLink(
   if (type === 'PHONE_VERIFICATION_REMINDER' || type === 'PHONE_VERIFIED') return { href: `${base}/verify-email`, label: 'Verify phone' };
   if (['ACCOUNT_WELCOME', 'ACCOUNT_UPDATED', 'ACCOUNT_RESTRICTION_LIFTED', 'ACCOUNT_RESTRICTED'].includes(type)) return { href: `${base}/account`, label: 'View account' };
   if (['PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'NEW_LOGIN', 'SECURITY_ALERT'].includes(type)) return { href: `${base}/account`, label: 'Open security settings' };
+  const page = str(data, 'link');
+  if (page && isSitePath(page) && ['SYSTEM_ANNOUNCEMENT', 'FEATURE_AVAILABLE'].includes(type)) return { href: `${base}${page}`, label: 'Open' };
   if (['SYSTEM_ANNOUNCEMENT', 'MAINTENANCE_SCHEDULED', 'POLICY_UPDATE', 'FEATURE_AVAILABLE'].includes(type)) return { href: `${base}/notifications`, label: 'View notification' };
 
   return fallback;

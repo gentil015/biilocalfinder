@@ -1,6 +1,9 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
+  // Android gets alerts through Google Firebase, which needs its file. It is
+  // saved in Expo as the file variable GOOGLE_SERVICES_JSON.
+  const firebaseFile = process.env.GOOGLE_SERVICES_JSON?.trim();
   const iosUrlScheme = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME?.trim();
 
   return {
@@ -29,6 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: 'com.biitechnologies.localfinder',
+      ...(firebaseFile ? { googleServicesFile: firebaseFile } : {}),
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
         monochromeImage: './assets/monochrome-icon.png',
@@ -75,6 +79,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           icon: './assets/notification-icon.png',
           color: '#17181A',
+          defaultChannel: 'jobs',
         },
       ],
       [

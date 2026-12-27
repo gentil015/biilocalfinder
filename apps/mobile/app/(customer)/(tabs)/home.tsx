@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Bell, ChevronRight, LayoutGrid, Sparkles } from '@/src/components/icons';
+import { AlertsCard } from '@/src/components/domain/AlertsCard';
 import { PhotoBanners, type PhotoBanner } from '@/src/components/domain/PhotoBanners';
 import { ProviderTile } from '@/src/components/domain/ProviderTile';
 import { TradePicture, TradeTile } from '@/src/components/domain/TradeTile';
@@ -122,6 +123,10 @@ export default function CustomerHomeScreen() {
         <PhotoBanners items={banners} />
         <AskExamples />
       </Rise>
+
+      <View style={styles.side}>
+        <AlertsCard />
+      </View>
 
       {categories.data?.length ? (
         <View style={styles.categories}>

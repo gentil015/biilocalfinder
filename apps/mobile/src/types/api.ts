@@ -552,6 +552,7 @@ export interface NotificationItem {
   archivedAt?: string | null;
   actionUrl?: string | null;
   actionLabel?: string | null;
+  actions?: { id: string; label: string; href: string }[];
   createdAt: string;
 }
 

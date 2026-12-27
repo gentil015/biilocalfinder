@@ -1,7 +1,6 @@
 import { toJobId } from '../common/utils/job-id';
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -28,7 +27,8 @@ import { UpdateNotificationSettingsDto } from './dto/update-notification-setting
 import { AdminBroadcastDto } from './dto/admin-broadcast.dto';
 import { isSmsConfigured } from './channels/sms-sender';
 import { isWhatsAppConfigured } from './channels/whatsapp-sender';
-import { notificationLink } from './notification-links';
+import { isSitePath, notificationLink } from './notification-links';
+import { notificationActions } from './notification-actions';
 import { withinRedisTime } from '../common/utils/within-redis-time';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 
@@ -251,6 +251,17 @@ export class NotificationsService implements OnModuleInit {
     });
   }
 
+  /** Keeps a message for later; the recovery run sends the rest of it then. */
+  async postpone(eventKey: string | undefined, until: Date): Promise<boolean> {
+    if (!eventKey) return false;
+    const kept = await this.prisma.notificationOutbox.updateMany({
+      where: { eventKey, status: 'PROCESSING' },
+      // Waiting is not a failed try.
+      data: { status: 'PENDING', availableAt: until, attempts: { decrement: 1 } },
+    });
+    return kept.count > 0;
+  }
+
   async trackDelivery(
     eventKey: string | undefined,
     userId: string,
@@ -374,14 +385,15 @@ export class NotificationsService implements OnModuleInit {
       }),
       this.prisma.notification.count({ where }),
       this.prisma.notification.count({ where: { userId, archivedAt: null, readAt: null } }),
-      this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, locale: true } }),
     ]);
     const resolvedItems = items.map((item) => {
       const data = item.data && typeof item.data === 'object' && !Array.isArray(item.data)
         ? item.data as Record<string, unknown>
         : undefined;
       const action = notificationLink(item.type, data, recipient?.role);
-      return { ...item, data, actionUrl: action.href, actionLabel: action.label };
+      const actions = notificationActions(item.type, data, recipient?.role, recipient?.locale);
+      return { ...item, data, actionUrl: action.href, actionLabel: actions[0]?.label ?? action.label, actions };
     });
     return { items: resolvedItems, total, unreadCount, page: Math.max(page, 1), limit: safeLimit };
   }
@@ -512,6 +524,8 @@ export class NotificationsService implements OnModuleInit {
       sms: row?.sms ?? DEFAULT_PREFERENCE.sms,
       whatsapp: row?.whatsapp ?? DEFAULT_PREFERENCE.whatsapp,
       mandatory: isMandatoryNotification(type),
+      /** True when these are the person's own choices, not our defaults. */
+      chosen: Boolean(row),
     };
   }
 
@@ -529,10 +543,8 @@ export class NotificationsService implements OnModuleInit {
   }
 
   async registerExpoPushSubscription(userId: string, dto: RegisterExpoPushSubscriptionDto) {
-    const existing = await this.prisma.expoPushSubscription.findUnique({ where: { token: dto.token } });
-    if (existing && existing.userId !== userId) {
-      throw new ForbiddenException('This push token belongs to another account');
-    }
+    // A phone gets the messages of whoever is signed in on it now, not of the
+    // person before them; the browser registration works the same way.
     return this.prisma.expoPushSubscription.upsert({
       where: { token: dto.token },
       create: { userId, token: dto.token, deviceName: dto.deviceName },
@@ -549,6 +561,7 @@ export class NotificationsService implements OnModuleInit {
     if (!dto.userIds?.length && !dto.role && !dto.category) {
       throw new BadRequestException('Broadcasts must target user IDs, a role, or a category');
     }
+    if (dto.link && !isSitePath(dto.link)) throw new BadRequestException('The link must be a page of this website, like /search');
     const type = dto.type ?? (dto.category ? defaultTypeForCategory(dto.category) : NotificationType.SYSTEM_ANNOUNCEMENT);
     const users = await this.prisma.user.findMany({
       where: {
@@ -569,7 +582,12 @@ export class NotificationsService implements OnModuleInit {
         type,
         title: dto.title,
         body: dto.body,
-        data: { ...(dto.data ?? {}), broadcastId },
+        data: {
+          ...(dto.data ?? {}),
+          ...(dto.imageUrl ? { imageUrl: dto.imageUrl } : {}),
+          ...(dto.link ? { link: dto.link } : {}),
+          broadcastId,
+        },
         eventKey: `${broadcastId}:${user.id}`,
         dedupeKey: `${dto.dedupePrefix ?? broadcastId}:${user.id}`,
         priority: dto.priority ?? priorityForType(type),
@@ -582,7 +600,7 @@ export class NotificationsService implements OnModuleInit {
   }
 
   async getDeliveryAnalytics(userId?: string) {
-    const [byStatus, byChannel, recent] = await Promise.all([
+    const [byStatus, byChannel, browsers, phones, recent] = await Promise.all([
       this.prisma.notificationDelivery.groupBy({
         by: ['status'],
         where: { userId },
@@ -593,6 +611,8 @@ export class NotificationsService implements OnModuleInit {
         where: { userId },
         _count: { _all: true },
       }),
+      this.prisma.pushSubscription.count(),
+      this.prisma.expoPushSubscription.count(),
       this.prisma.notificationDelivery.findMany({
         where: { userId },
         orderBy: { createdAt: 'desc' },
@@ -602,6 +622,11 @@ export class NotificationsService implements OnModuleInit {
     return {
       byStatus: Object.fromEntries(byStatus.map((row) => [row.status, row._count._all])),
       byChannel: Object.fromEntries(byChannel.map((row) => [row.channel, row._count._all])),
+      reach: {
+        browsers,
+        phones,
+        webPushReady: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY),
+      },
       recent,
     };
   }

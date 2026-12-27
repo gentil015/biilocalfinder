@@ -47,6 +47,8 @@ export default function AdminNotificationsPage() {
   const [userIds, setUserIds] = useState('');
   const [channels, setChannels] = useState<string[]>(['inApp', 'push', 'email']);
   const [priority, setPriority] = useState<string>('normal');
+  const [imageUrl, setImageUrl] = useState('');
+  const [link, setLink] = useState('');
   const [sendAt, setSendAt] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -69,6 +71,8 @@ export default function AdminNotificationsPage() {
         ...(role ? { role } : {}),
         ...(category ? { category } : {}),
         ...(userIds.trim() ? { userIds: userIds.split(',').map((value) => value.trim()).filter(Boolean) } : {}),
+        ...(imageUrl.trim() ? { imageUrl: imageUrl.trim() } : {}),
+        ...(link.trim() ? { link: link.trim() } : {}),
         channels,
         priority,
         ...(sendAt ? { sendAt: new Date(sendAt).toISOString() } : {}),
@@ -171,6 +175,16 @@ export default function AdminNotificationsPage() {
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm font-semibold">
+                Picture address (optional)
+                <input value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://…" inputMode="url" />
+              </label>
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                Page to open (optional)
+                <input value={link} onChange={(event) => setLink(event.target.value)} placeholder="/search" />
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm font-semibold">
                 Role
                 <select value={role} onChange={(event) => setRole(event.target.value)}>
                   {ROLES.map((value) => <option key={value} value={value}>{ROLE_LABEL[value]}</option>)}
@@ -232,6 +246,19 @@ export default function AdminNotificationsPage() {
           <button type="button" className="btn-secondary mb-4" onClick={() => void loadAnalytics()}>Load results</button>
           {analytics ? (
             <div className="flex flex-col gap-4">
+              {analytics.reach && (
+                <>
+                  {!analytics.reach.webPushReady && (
+                    <div className="alert alert-warning" role="status">
+                      Browser alerts are off: the server has no alert keys yet.
+                    </div>
+                  )}
+                  <Counts
+                    title="Devices with alerts on"
+                    counts={{ Browsers: analytics.reach.browsers, Phones: analytics.reach.phones }}
+                  />
+                </>
+              )}
               <div className="grid gap-5 sm:grid-cols-2">
                 <Counts title="Result" counts={analytics.byStatus} />
                 <Counts title="Sent by" counts={analytics.byChannel} />
@@ -348,7 +375,7 @@ export default function AdminNotificationsPage() {
               <p className="text-sm text-ink-600">People who turned suggestions off: {engagementAnalytics.optOuts?.discoveryCategory ?? 0}</p>
               {Object.entries(engagementAnalytics.campaigns ?? {}).map(([key, stats]: [string, any]) => (
                 <div key={key} className="border-t border-ink-200 pt-3 text-sm">
-                  <p className="font-semibold text-ink-900">{key}</p>
+                  <p className="font-semibold text-ink-900">{words(key)}</p>
                   <p className="mt-1 text-ink-600">Delivered {stats.delivered} · Opened {stats.opened} · Clicks {stats.clicked} · {Math.round(stats.clickThroughRate * 100)}% clicked</p>
                   <p className="text-ink-600">Returned {stats.returned} · Bookings {stats.bookings}</p>
                 </div>
@@ -356,7 +383,7 @@ export default function AdminNotificationsPage() {
               {!Object.keys(engagementAnalytics.campaigns ?? {}).length ? <p className="text-sm text-ink-600">No engagement activity in this period.</p> : null}
             </div>
           ) : (
-            <p className="text-sm text-ink-600">Load results to see who opened and booked.</p>
+            <p className="text-sm text-ink-600">Load results to see who opened a message and booked.</p>
           )}
         </Panel>
       </div>

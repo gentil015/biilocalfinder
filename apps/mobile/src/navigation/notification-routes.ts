@@ -13,6 +13,20 @@ function stringData(data: Record<string, unknown> | null | undefined, key: strin
   return typeof value === 'string' && value ? value : null;
 }
 
+/** Pages of the website that have another name in the app. */
+const PAGES: Record<string, Href> = {
+  '/find': '/find',
+  '/requests': '/requests',
+  '/settings/notifications': '/notifications?tab=preferences',
+  '/provider/dashboard': '/provider',
+  '/provider/requests': '/provider/requests',
+  '/provider/availability': '/availability',
+  '/provider/portfolio': '/provider/portfolio',
+  '/provider/profile': '/provider/profile',
+  '/provider/service-areas': '/provider/service-areas',
+  '/provider/analytics': '/provider/insights',
+};
+
 export function routeForNotification(
   input: NotificationRouteInput,
   role?: string,
@@ -25,6 +39,12 @@ export function routeForNotification(
       const pathname = actionUrl.startsWith('/')
         ? actionUrl.split('?')[0]
         : new URL(actionUrl).pathname;
+      if (pathname === '/requests/new') {
+        const providerId = actionUrl.match(/[?&]providerId=([\w-]+)/)?.[1];
+        return { pathname: '/request/new', params: providerId ? { providerId } : {} };
+      }
+      const page = PAGES[pathname];
+      if (page) return page;
       const id = (segment: string) => {
         const match = pathname.match(new RegExp(`/${segment}/([^/?#]+)`));
         return match?.[1] ? decodeURIComponent(match[1]) : null;
@@ -41,7 +61,6 @@ export function routeForNotification(
       if (requestId) return { pathname: '/request/[id]', params: { id: requestId } };
       const providerId = id('providers');
       if (providerId) return { pathname: '/provider/[id]', params: { id: providerId } };
-      if (pathname === '/provider/analytics') return '/provider';
       if (pathname === '/provider/offerings' || pathname.startsWith('/service-offerings/')) return '/provider/services';
       if (pathname === '/provider/reviews') return '/reviews';
       if (pathname === '/provider/verification' || pathname === '/account/verification') return '/verification';

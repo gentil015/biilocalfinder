@@ -42,8 +42,9 @@ from the plan's own limits and tools, compared with the plan below it, so a chan
 and nothing is promised that a plan does not add. The order for each provider type and the texts are in
 `apps/web/lib/plan-reasons.ts` and `apps/mobile/src/utils/plan-reasons.ts`; change both.
 
-"Be seen sooner in search" appears only for plans with `search_visibility_multiplier` above the plan
-below. Today only the Individual plans have it; the `visibility` words on other plans have no effect.
+"Be seen sooner in search" appears for plans with a higher `search_visibility_multiplier` than the plan
+below: 1.2 for Standard and 1.5 for Pro, the same for every provider type. It multiplies the search score,
+so rating, distance and availability still count. The `visibility` words on plans have no effect.
 
 ## How a change behaves
 

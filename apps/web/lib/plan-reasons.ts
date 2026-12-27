@@ -95,9 +95,9 @@ const REASONS: Record<string, Text> = {
 /** What matters most to each kind of provider comes first; the rest follows in the order above. */
 const FIRST: Record<string, string[]> = {
   INDIVIDUAL: ['search', 'max_active_services', 'customers', 'max_portfolio_images', 'saved_offers'],
-  TEAM: ['max_team_members', 'team_calendar', 'performance', 'customers', 'monthly_report'],
-  BUSINESS: ['branches', 'max_team_members', 'performance', 'team_calendar', 'report_export', 'monthly_report'],
-  AGENCY: ['max_managed_providers', 'jobs_passed_per_month', 'commissions', 'performance', 'report_export', 'team_calendar'],
+  TEAM: ['max_team_members', 'search', 'team_calendar', 'performance', 'customers', 'monthly_report'],
+  BUSINESS: ['branches', 'search', 'max_team_members', 'performance', 'team_calendar', 'report_export', 'monthly_report'],
+  AGENCY: ['max_managed_providers', 'search', 'jobs_passed_per_month', 'commissions', 'performance', 'report_export', 'team_calendar'],
 };
 
 /** undefined: the plan does not say. null: no limit. */

@@ -305,7 +305,15 @@ export interface QuoteItem {
   expiresAt?: string | null;
   createdAt: string;
   attachments?: Array<{ storageKey: string; fileName?: string; url?: string }>;
-  provider?: { id: string; businessName?: string; avatarUrl?: string | null; rating?: number; reviewCount?: number } | null;
+  provider?: {
+    id: string;
+    businessName?: string;
+    avatarUrl?: string | null;
+    logoUrl?: string | null;
+    user?: { avatarUrl?: string | null } | null;
+    rating?: number;
+    reviewCount?: number;
+  } | null;
   revisions?: QuoteRevision[];
 }
 
@@ -431,7 +439,7 @@ export interface BookingItem {
   assignedMembership?: { id: string; user?: { id: string; firstName?: string; lastName?: string } | null } | null;
   createdAt: string;
   request?: { id: string; title: string } | null;
-  serviceRequest?: { id: string; title: string } | null;
+  serviceRequest?: { id: string; title: string; preferredDate?: string | null; preferredTime?: string | null; locationNote?: string | null } | null;
   provider?: { id: string; businessName?: string; avatarUrl?: string | null } | null;
   client?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null } | null;
   viewerRole?: 'CLIENT' | 'PROVIDER';

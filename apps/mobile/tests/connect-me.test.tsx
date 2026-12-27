@@ -134,8 +134,11 @@ describe('connect me', () => {
 
     mockParams = { draft: '1' };
     await open(NewRequest);
-    expect(screen.getByDisplayValue('Wedding photographer in Kigali, 150 guests & 100% outdoors. cheaper')).toBeTruthy();
     expect(screen.getByText('Moshe Studio')).toBeTruthy();
+    // Only the day is missing, so that page opens first; the words are kept one page back.
+    expect(screen.getByText('When and where?')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Go back'));
+    expect(screen.getByDisplayValue('Wedding photographer in Kigali, 150 guests & 100% outdoors. cheaper')).toBeTruthy();
   });
 });
 
@@ -150,15 +153,21 @@ describe('a prepared request', () => {
     mockSaved = { label: 'My home, Huye' };
     await open(NewRequest);
     expect(screen.getByText(/We filled this in/)).toBeTruthy();
-    expect(screen.getByText('Event photography')).toBeTruthy();
+    expect(screen.getByText(/Event photography/i)).toBeTruthy();
     expect(screen.queryByText('Wedding photography')).toBeNull();
-    expect(screen.getByDisplayValue('Kigali')).toBeTruthy();
+    expect(screen.getByText('Wedding photos')).toBeTruthy();
+    expect(screen.getByText('Kigali')).toBeTruthy();
+    expect(screen.getByText(/Jan 5.*14:15/)).toBeTruthy();
+    expect(screen.getByText(/250,000/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Change: Day'));
     expect(screen.getAllByLabelText(/Jan 5/)[0].props.accessibilityState.selected).toBe(true);
-    expect(screen.getByLabelText('14:15')).toBeTruthy();
+    expect(screen.getByLabelText('14:15').props.accessibilityState.selected).toBe(true);
     expect(screen.getByDisplayValue('250000')).toBeTruthy();
     expect(mockCreate).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByLabelText('14:15'));
+    await fireEvent.press(screen.getByLabelText('Any time'));
+    await fireEvent.press(screen.getByLabelText('Next'));
     await fireEvent.press(screen.getByLabelText('Send request'));
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
     expect(mockCreate).toHaveBeenCalledWith(
@@ -172,7 +181,7 @@ describe('a prepared request', () => {
   it('refuses a highest price below the lowest', async () => {
     mockParams = { ...prepared, budgetMin: '300000' };
     await open(NewRequest);
-    await fireEvent.press(screen.getByLabelText('Send request'));
+    await fireEvent.press(screen.getByLabelText('Next'));
     expect(screen.getByText('The highest price must be more than the lowest.')).toBeTruthy();
     expect(mockCreate).not.toHaveBeenCalled();
   });

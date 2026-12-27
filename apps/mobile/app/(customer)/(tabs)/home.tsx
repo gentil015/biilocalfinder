@@ -1,14 +1,15 @@
 import { useRouter } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Bell, ChevronRight, LayoutGrid, Sparkles } from '@/src/components/icons';
+import { Bell, LayoutGrid, Sparkles } from '@/src/components/icons';
 import { AlertsCard } from '@/src/components/domain/AlertsCard';
+import { JobCard } from '@/src/components/domain/JobCard';
 import { PhotoBanners, type PhotoBanner } from '@/src/components/domain/PhotoBanners';
 import { ProviderTile } from '@/src/components/domain/ProviderTile';
-import { TradePicture, TradeTile } from '@/src/components/domain/TradeTile';
+import { TradePicture } from '@/src/components/domain/TradeTile';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
-import { Card, SectionHeader } from '@/src/components/ui/Card';
+import { SectionHeader } from '@/src/components/ui/Card';
 import { Notice } from '@/src/components/ui/Notice';
 import { Press } from '@/src/components/ui/Press';
 import { Rise } from '@/src/components/ui/Rise';
@@ -17,17 +18,15 @@ import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
+import { jobHref, useClientJobs } from '@/src/features/jobs/use-client-jobs';
 import { AskBar, AskExamples } from '@/src/features/find/AskAi';
-import { useCategories, useMyRequests, useNotifications, useProviderSearch } from '@/src/hooks/queries';
+import { useCategories, useNotifications, useProviderSearch } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
-import { useStatusLabels } from '@/src/i18n/status';
 import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { borderWidth, layout, spacing, typography } from '@/src/theme/metrics';
-import type { Category, ServiceRequestItem } from '@/src/types/api';
-import { formatServiceTitle } from '@/src/utils/format';
-import { requestStage } from '@/src/utils/request-stage';
+import { layout, spacing, typography } from '@/src/theme/metrics';
+import type { Category } from '@/src/types/api';
 
 /** The categories that own services; home repairs lead because they are needed most. */
 function leaves(tree: Category[]): Category[] {
@@ -40,24 +39,19 @@ export default function CustomerHomeScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const { colors } = useTheme();
-  const statusLabels = useStatusLabels();
   const user = useAuthStore((state) => state.user);
   const place = useAppStore((state) => state.selectedLocation);
   const categories = useCategories();
-  const requests = useMyRequests();
   const near = place?.latitude !== undefined && place?.longitude !== undefined ? { lat: place.latitude, lng: place.longitude } : {};
   const notifications = useNotifications();
   const providers = useProviderSearch({ ...near, sort: 'recommended', limit: 6 });
 
-  const jobs = useMemo(() => {
-    const live = (requests.data ?? []).filter((request) => requestStage(request) !== 'past');
-    // Offers waiting for an answer come first.
-    const urgency = (request: ServiceRequestItem) => Number(requestStage(request) === 'offered');
-    return live.sort((a, b) => urgency(b) - urgency(a)).slice(0, 3);
-  }, [requests.data]);
+  const clientJobs = useClientJobs();
+  const { turn, booked, waiting } = clientJobs.groups;
+  const jobs = [...turn, ...booked, ...waiting].slice(0, 3);
 
-  const refreshing = categories.isRefetching || requests.isRefetching || providers.isRefetching;
-  const refresh = () => void Promise.all([categories.refetch(), requests.refetch(), providers.refetch()]);
+  const refreshing = categories.isRefetching || clientJobs.isRefetching || providers.isRefetching;
+  const refresh = () => void Promise.all([categories.refetch(), clientJobs.refetch(), providers.refetch()]);
 
   const { width } = useWindowDimensions();
   const tile = Math.floor((Math.min(width, layout.maxContentWidth) - spacing.lg * 2 - spacing.md) / 2);
@@ -124,7 +118,17 @@ export default function CustomerHomeScreen() {
         <AskExamples />
       </Rise>
 
-      <View style={styles.side}>
+      <View style={[styles.side, styles.now]}>
+        {jobs.length > 0 ? (
+          <View>
+            <SectionHeader title={t('core.myJobs')} />
+            <View style={styles.jobs}>
+              {jobs.map((job) => (
+                <JobCard key={job.request.id} job={job} onPress={() => router.push(jobHref(job))} />
+              ))}
+            </View>
+          </View>
+        ) : null}
         <AlertsCard />
       </View>
 
@@ -147,33 +151,6 @@ export default function CustomerHomeScreen() {
       ) : null}
 
       <View style={styles.body}>
-        {jobs.length > 0 ? (
-          <View>
-            <SectionHeader title={t('core.myJobs')} />
-            <Card style={styles.list}>
-              {jobs.map((job, index) => (
-                <Press
-                  key={job.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${formatServiceTitle(job.title)}. ${statusLabels.request(job.status)}`}
-                  onPress={() => router.push({ pathname: '/request/[id]', params: { id: job.id } })}
-                  style={[styles.job, index > 0 && { borderTopColor: colors.border, borderTopWidth: borderWidth.thin }]}
-                >
-                  <TradeTile of={[job.service?.name, job.title, job.description]} size={48} />
-                  <View style={[styles.fill, styles.tight]}>
-                    <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={1}>{formatServiceTitle(job.title)}</Text>
-                    <View style={styles.state}>
-                      <View style={[styles.dot, { backgroundColor: job.quotes?.length ? colors.gold : colors.borderStrong }]} />
-                      <Text style={[typography.small, styles.fill, { color: colors.textSecondary }]} numberOfLines={1}>{statusLabels.request(job.status)}</Text>
-                    </View>
-                  </View>
-                  <ChevronRight size={18} color={colors.textMuted} />
-                </Press>
-              ))}
-            </Card>
-          </View>
-        ) : null}
-
         <View>
           <SectionHeader
             title={t('core.recommended')}
@@ -226,6 +203,8 @@ const styles = StyleSheet.create({
   screen: { paddingBottom: spacing.xl, gap: spacing.xl },
   hero: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.lg },
   banners: { gap: spacing.md, marginTop: -spacing.sm },
+  now: { gap: spacing.lg },
+  jobs: { gap: spacing.sm },
   side: { paddingHorizontal: spacing.lg },
   categories: { gap: 0 },
   circles: { gap: spacing.md, paddingHorizontal: spacing.lg },
@@ -234,11 +213,6 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   body: { paddingHorizontal: spacing.lg, gap: spacing.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  state: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   fill: { flex: 1, minWidth: 0 },
-  tight: { gap: 3 },
-  list: { padding: 0, gap: 0 },
-  job: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
-  dot: { width: 8, height: 8, borderRadius: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: spacing.xl },
 });

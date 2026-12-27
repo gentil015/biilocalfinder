@@ -151,18 +151,28 @@ describe('provider requests', () => {
 });
 
 describe('new request', () => {
-  it('says what is missing, then sends the four answers', async () => {
-    mockData.useServices = [{ id: 's1', name: 'Leak repair' }];
+  it('asks page by page, says what is missing, then sends the answers', async () => {
+    mockData.useServices = [
+      { id: 's1', name: 'Leak repair' },
+      { id: 's2', name: 'Boiler repair' },
+    ];
     mockCreate.mockResolvedValue({ id: 'r9' });
     await open(NewRequest);
-    await fireEvent.press(screen.getByLabelText('Send request'));
-    expect(screen.getAllByRole('alert')).toHaveLength(4);
-    expect(mockCreate).not.toHaveBeenCalled();
-
+    const next = () => fireEvent.press(screen.getByLabelText('Next'));
+    await next();
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
     await fireEvent.press(screen.getByLabelText('Leak repair'));
     await fireEvent.changeText(screen.getByLabelText(/kitchen tap/), 'The sink leaks');
+    await next();
+
+    await next();
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
     await fireEvent.changeText(screen.getByLabelText(/Remera/), 'Remera, Kigali');
     await fireEvent.press(screen.getByLabelText('Tomorrow'));
+    await next();
+
+    expect(screen.getByText('The sink leaks')).toBeTruthy();
+    expect(mockCreate).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByLabelText('Send request'));
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/request/[id]', params: { id: 'r9' } }));
     expect(mockCreate).toHaveBeenCalledWith(

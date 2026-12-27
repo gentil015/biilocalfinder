@@ -7,14 +7,13 @@ import { AvailabilityBadge } from '@/components/availability-badge';
 import type { CompareSelection } from '@/components/compare-tray';
 import { useCurrency } from '@/components/currency-provider';
 import { useI18n } from '@/components/locale-provider';
-import { TradePicture } from '@/components/trade-picture';
-import { Avatar } from '@/components/ui/avatar';
+import { ProviderPhoto } from '@/components/provider-photo';
 import { VerificationLabel } from '@/components/verification-badge';
 import { formatBusinessName } from '@/lib/format';
 
 /**
- * One provider in a list, like a thing in a shop window: the picture of their
- * trade first, then who, what they do, can I trust them, how far and when, how
+ * One provider in a list, like a thing in a shop window: their own photo
+ * first, then who, what they do, can I trust them, how far and when, how
  * much. The name is the link and stretches over the card, so Compare can sit
  * beside it as a real button.
  *
@@ -44,8 +43,7 @@ export function ProviderCard({
   return (
     <article className={`surface-card-interactive group relative flex h-full overflow-hidden ${look.card} ${selected ? '!border-brand-700 ring-1 ring-brand-700' : ''}`}>
       <div className={`relative shrink-0 ${look.tile}`}>
-        <TradePicture words={[...(provider.serviceNames ?? []), provider.description, provider.bio]} className="absolute inset-0" />
-        <Avatar src={provider.avatarUrl} name={name} className="absolute bottom-2 left-2 h-10 w-10 text-sm ring-2 ring-surface" />
+        <ProviderPhoto src={provider.avatarUrl} name={name} words={[...(provider.serviceNames ?? []), provider.description, provider.bio]} className="absolute inset-0" />
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${look.words}`}>
         <h3 className="card-title line-clamp-2">

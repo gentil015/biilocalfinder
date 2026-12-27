@@ -20,6 +20,7 @@ export function PageHero({
   flush = false,
   action,
   picture,
+  tall = false,
   leading,
   badges,
   children,
@@ -33,6 +34,8 @@ export function PageHero({
   action?: ReactNode;
   /** Fills a rounded tile at the top; the round buttons float on it. */
   picture?: ReactNode;
+  /** More room for the picture, for a photo of someone. */
+  tall?: boolean;
   /** Beside the title, such as a face. */
   leading?: ReactNode;
   badges?: ReactNode;
@@ -53,7 +56,7 @@ export function PageHero({
   return (
     <View style={[styles.hero, flush && styles.flush]}>
       {picture ? (
-        <View style={[styles.picture, { backgroundColor: colors.surface }]}>
+        <View style={[styles.picture, tall && styles.tall, { backgroundColor: colors.surface }]}>
           {picture}
           {top}
         </View>
@@ -108,6 +111,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: hit.min },
   floating: { position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md },
   picture: { height: 232, borderRadius: radius.xl, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  tall: { height: 300 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   fill: { flex: 1, minWidth: 0 },
   copy: { gap: spacing.xs },

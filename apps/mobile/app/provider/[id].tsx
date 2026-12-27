@@ -8,13 +8,13 @@ import { hasWork } from '@/src/utils/portfolio';
 import { useMoneyLabel, usePricingLabel } from '@/src/components/domain/Pricing';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
 import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
-import { Avatar, VerificationBadge } from '@/src/components/ui/Badges';
+import { VerificationBadge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Fold } from '@/src/components/ui/Fold';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice } from '@/src/components/ui/Notice';
-import { TradePicture } from '@/src/components/domain/TradeTile';
+import { ProviderPhoto } from '@/src/components/domain/ProviderPhoto';
 import { Screen } from '@/src/components/ui/Screen';
 import { ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState } from '@/src/components/ui/States';
@@ -146,7 +146,8 @@ export default function ProviderScreen() {
       <ScrollView contentContainerStyle={styles.page}>
         <PageHero
           back
-          picture={<TradePicture of={[offerings[0]?.service?.category?.name, offerings[0]?.service?.name, ...(data.serviceNames ?? []), data.description, name]} size={224} />}
+          tall
+          picture={<ProviderPhoto uri={data.logoUrl ?? data.avatarUrl} name={name} of={[offerings[0]?.service?.category?.name, offerings[0]?.service?.name, ...(data.serviceNames ?? []), data.description, name]} size={224} />}
           action={
             <IconButton
               icon={<Heart size={20} color={saved ? colors.danger : colors.text} fill={saved ? colors.danger : 'transparent'} />}
@@ -155,7 +156,6 @@ export default function ProviderScreen() {
               onPress={() => toggleSaved.mutate()}
             />
           }
-          leading={<Avatar uri={data.logoUrl ?? data.avatarUrl} name={name} size={68} />}
           title={name}
           subtitle={[city, available].filter(Boolean).join(' · ') || undefined}
           badges={<VerificationBadge status={data.verificationStatus} adminVerified={data.adminVerified} />}

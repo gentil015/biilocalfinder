@@ -37,6 +37,8 @@ The smallest size is 12px (`text-2xs`); inputs are 16px so phones do not zoom. P
 
 - `TradePicture` shows a trade on a grey tile. It asks `tradeFor()` in `lib/trades.ts`, which must stay the
   same as the app's list. A trade we have no picture for shows the toolbox.
+- A provider always leads with their own photo: use `ProviderPhoto` (web and app). The trade picture only
+  stands in when there is no photo.
 - The files in `public/images/trades` and `public/images/rooms` are copies of the app's. We made them
   ourselves (`tools/trade-pictures`), so there is no licence to respect. Change them in both places.
 - White words on a room photo need `photo-shade` under them.

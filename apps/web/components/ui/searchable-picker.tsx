@@ -35,6 +35,8 @@ interface SearchablePickerProps {
   emptyLabel: string;
   disabled?: boolean;
   id?: string;
+  /** Asked when no option holds the words: gives the values that still fit, such as Pipe repair for "plumber". */
+  findMore?: (query: string) => Promise<string[]>;
 }
 
 export function SearchablePicker({
@@ -46,31 +48,50 @@ export function SearchablePicker({
   emptyLabel,
   disabled,
   id,
+  findMore,
 }: SearchablePickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  const [more, setMore] = useState<{ query: string; values: string[] } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const selected = options.find((option) => option.value === value);
 
+  const needle = query.trim().toLowerCase();
   const grouped = useMemo(() => {
-    const needle = query.trim().toLowerCase();
     // One heading per group even when the options do not arrive sorted by group.
     const groups = new Map<string, SearchableOption[]>();
-    for (const option of options) {
+    const named = options.filter(({ group, label, keywords }) => `${group ?? ''} ${label} ${keywords ?? ''}`.toLowerCase().includes(needle));
+    // Nothing has these words in its name: show what was found, the best first.
+    const found = more?.query === needle ? more.values.flatMap((id) => options.find((option) => option.value === id) ?? []) : [];
+    for (const option of named.length ? named : found) {
       const name = option.group ?? '';
-      const text = `${name} ${option.label} ${option.keywords ?? ''}`.toLowerCase();
-      if (!text.includes(needle)) continue;
       groups.set(name, [...(groups.get(name) ?? []), option]);
     }
     return [...groups].map(([name, items]) => ({ name, items }));
-  }, [options, query]);
+  }, [options, needle, more]);
 
   // Same order as on screen, so the arrow keys and Enter act on what is shown.
   const filtered = useMemo(() => grouped.flatMap((group) => group.items), [grouped]);
+
+  const nothing = filtered.length === 0;
+  useEffect(() => {
+    if (!open || !findMore || !nothing || needle.length < 2) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      findMore(needle).then(
+        (values) => !stale && setMore({ query: needle, values }),
+        () => {},
+      );
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [open, findMore, nothing, needle]);
 
   useEffect(() => {
     if (!open) return;

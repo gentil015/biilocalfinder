@@ -29,6 +29,7 @@ const mockProvider = { businessName: 'Moshe Studio', serviceOfferings: [{ id: 'o
 jest.mock('@/src/hooks/queries', () => ({
   queryKeys: { myRequests: ['mine'] },
   useServices: () => ({ data: mockServices }),
+  useServiceSearch: ({ q }: { q?: string }) => ({ data: q === 'umufotozi' ? { items: [mockServices[0]] } : undefined }),
   useProvider: (id?: string) => ({ data: id ? mockProvider : undefined }),
 }));
 
@@ -147,6 +148,14 @@ describe('a prepared request', () => {
     providerId: 'p1', prepared: '1', serviceId: 's-wedding', locationLabel: 'Kigali', description: 'Wedding photos',
     preferredDate: '2030-01-05', preferredTime: '14:15', budgetMax: '250000',
   };
+
+  it('finds a service by the name of the person who does it', async () => {
+    mockParams = {};
+    await open(NewRequest);
+    await fireEvent.changeText(screen.getByPlaceholderText('Choose a service'), 'umufotozi');
+    await waitFor(() => expect(screen.getByText('Wedding photography')).toBeTruthy());
+    expect(screen.queryByText('Event photography')).toBeNull();
+  });
 
   it('shows everything it will send, and never a service the provider does not do', async () => {
     mockParams = prepared;

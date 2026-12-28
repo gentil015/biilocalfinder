@@ -13,6 +13,7 @@ import { RuleBasedRankingService } from './rule-based-ranking.service';
 import { EMBEDDING_PROVIDER, EmbeddingProvider } from './embedding/embedding-provider.interface';
 import { toVectorLiteral } from './embedding/embedding-index.service';
 import { VISIBLE_OWNER_SQL } from '../common/visible-provider';
+import { jobsIn, phrasesToTsQuery } from './job-words';
 
 // Below this many characters a query is almost never worth an embeddings
 // call (single letters, stray whitespace) — skip straight to keyword-only.
@@ -350,7 +351,31 @@ export class PostgresProviderSearchService implements ProviderSearchService {
 
     if (params.q) {
       const tsQuery = buildOrTsQuery(params.q);
-      const textClause = tsQuery
+      // "plumber", "umufundi w'amazi" and "Plumbing" are the same thing to a
+      // client. When the words name a job, only that job counts: "wedding
+      // photographer" must not bring every provider who works at weddings.
+      const job = jobsIn(params.q);
+      const jobQuery = job && phrasesToTsQuery(job.phrases);
+      const nameQuery = job && tsQuery ? `${jobQuery} | (${tsQuery.replaceAll(' | ', ' & ')})` : jobQuery;
+      const jobClause = job
+        ? Prisma.sql`(
+            to_tsvector('english', p."businessName") @@ to_tsquery('english', ${nameQuery})
+            OR to_tsvector('english', u."firstName" || ' ' || u."lastName") @@ to_tsquery('english', ${nameQuery})
+            OR to_tsvector('english', coalesce(p."representativeName", '')) @@ to_tsquery('english', ${nameQuery})
+            OR EXISTS (
+              SELECT 1 FROM service_offerings so_q
+              JOIN services sv_q ON sv_q.id = so_q."serviceId"
+              JOIN service_categories cat_q ON cat_q.id = sv_q."categoryId"
+              WHERE so_q."providerId" = p.id
+                AND so_q."isActive" = true
+                AND (
+                  cat_q.slug IN (${Prisma.join(job.categories)})
+                  OR to_tsvector('english', coalesce(sv_q.name, '') || ' ' || coalesce(so_q.title, '')) @@ to_tsquery('english', ${jobQuery})
+                )
+            )
+          )`
+        : null;
+      const textClause = jobClause ?? (tsQuery
         ? Prisma.sql`(
             to_tsvector('english', p."businessName") @@ to_tsquery('english', ${tsQuery})
             OR to_tsvector('english', u."firstName" || ' ' || u."lastName") @@ to_tsquery('english', ${tsQuery})
@@ -368,7 +393,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
                     ) @@ to_tsquery('english', ${tsQuery})
             )
           )`
-        : null;
+        : null);
 
       // Typo/reordered-name recall, e.g. "Dushimee" or "Gentil Dushime".
       // Only reachable when pg_trgm exists, so databases without it never
@@ -403,7 +428,8 @@ export class PostgresProviderSearchService implements ProviderSearchService {
           })()
         : null;
 
-      const clauses = [textClause, trigramClause, semanticClause].filter((clause): clause is Prisma.Sql =>
+      // With a job named, the meaning only helps to rank; it must not add other trades.
+      const clauses = [textClause, trigramClause, job ? null : semanticClause].filter((clause): clause is Prisma.Sql =>
         Boolean(clause),
       );
       if (clauses.length === 1) {

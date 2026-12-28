@@ -1,14 +1,15 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { authApi, ApiError } from '@/lib/api';
 import { AuthShell } from '@/components/auth-shell';
 import { FormError, PasswordField, SubmitButton } from '@/components/auth-fields';
-import { useAuth, homeForRole } from '@/components/auth-provider';
+import { useAuth } from '@/components/auth-provider';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { useI18n } from '@/components/locale-provider';
+import { pathAfterLogin } from '@/lib/after-login';
 import { safeNextPath } from '@/lib/safe-next';
 
 function LoginForm() {
@@ -17,10 +18,20 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const justReset = searchParams.get('reset') === '1';
   const next = safeNextPath(searchParams.get('next'));
-  const { login: adoptSession } = useAuth();
+  const { login: adoptSession, user } = useAuth();
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Also for someone who opens this page while they are still logged in.
+  useEffect(() => {
+    if (!user) return;
+    let left = false;
+    void pathAfterLogin(user, next).then((path) => !left && router.replace(path));
+    return () => {
+      left = true;
+    };
+  }, [user, next, router]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,10 +51,7 @@ function LoginForm() {
       const me = await adoptSession(tokens).catch(() => null);
       if (!me) {
         setError(t('login.failed'));
-        return;
       }
-      router.push(next ?? homeForRole(me.role));
-      router.refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('login.failed'));
     } finally {
@@ -102,7 +110,7 @@ function LoginForm() {
           }
         />
         <FormError>{error && tr(error)}</FormError>
-        <SubmitButton busy={loading} busyLabel={t('login.submitting')}>
+        <SubmitButton busy={loading || Boolean(user)} busyLabel={t('login.submitting')}>
           {t('login.submit')}
         </SubmitButton>
       </form>

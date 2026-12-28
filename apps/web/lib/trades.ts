@@ -3,6 +3,8 @@ const picture = (name: string) => `/images/trades/${name}.webp`;
 /** The same list as the app's `src/theme/trades.ts`; keep the two alike. */
 const TRADES: [RegExp, string][] = [
   // The narrow ones first: "Music video filming" is a film, not music.
+  [/account|bookkeep|\btax\b|audit|payroll|financ|budget/i, picture('accounts')],
+  [/business (advice|plan|regis)|advis|consult|proposal|market research|\bhr\b|staff/i, picture('advice')],
   [/film making|filming|videograph|documentary|live stream/i, picture('film')],
   [/video|film|subtitle|motion graphic/i, picture('video')],
   [/music production|recording|beat making|mastering|jingle/i, picture('studio')],

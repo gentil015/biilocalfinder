@@ -213,7 +213,21 @@ def studio():
         return group(a,(x,.42,0),(0,0,rz))
     k=[box(1.9,.62,.14,red,(0,0,.11),bevel=.05),box(1.76,.38,.04,black,(0,-.08,.17),bevel=.01)]+[box(.118,.36,.05,white,(-.8+i*.1235,-.08,.195),bevel=.012) for i in range(14)]+[box(.07,.21,.06,black,(-.738+i*.1235,-.0,.235),bevel=.012) for i in range(13) if i%7 not in(2,6)]+[cyl(.045,.05,must,(-.75+i*.17,.2,.2)) for i in range(4)]
     return [sp(-.5,.16),sp(.5,-.16),group(k,(.05,-.55,0),(0,0,.1))],(0,-.05,.6),2.75
-ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,hair=hair,garden=garden,car=car,computer=computer,teaching=teaching,stage=stage,video=video,webdesign=webdesign,graphic=graphic,marketing=marketing,repair=repair,network=network,film=film,studio=studio,other=other)
+def advice():
+    lea=mat('brief','#8A4B2A',.5,coat=.25)
+    b=[box(1.7,.55,1.08,lea,(0,0,.56),bevel=.12),box(1.72,.57,.05,mat('seam','#5E3019',.6),(0,0,.66),bevel=.01),box(.3,.05,.24,brass,(0,-.285,.66),bevel=.03),box(.12,.03,.09,dark,(0,-.315,.63),bevel=.01),tube([(-.34,0,1.08),(-.34,0,1.27),(-.24,0,1.36),(.24,0,1.36),(.34,0,1.27),(.34,0,1.08)],.055,mat('seam2','#5E3019',.6))]
+    c=[box(.2,.2,h,m,(.56+i*.29,-.78,h/2),bevel=.035) for i,(h,m) in enumerate(((.3,must),(.5,teal),(.74,red)))]
+    return [group(b,(-.25,.25,0),(0,0,.22))]+c,(.06,0,.62),2.95
+def accounts():
+    led=mat('lcd','#BFE3C6',.35,emit=.25)
+    k=[box(1.05,1.5,.16,black,(0,0,.08),bevel=.07),box(.85,.3,.03,led,(0,.5,.165),bevel=.012)]
+    for r in range(4):
+        for c in range(4): k.append(box(.17,.17,.07,must if c==3 and r<3 else red if c==3 else white,(-.33+c*.22,.18-r*.23,.18),bevel=.03))
+    ca=group(k,(-.38,.1,.42),(.95,0,.22))
+    def pile(x,y,n): return [cyl(.25,.075,brass,(x+.012*(i%3-1),y+.01*(i%2),.04+i*.08),(0,0,0),.018) for i in range(n)]+[torus(.17,.012,must,(x,y,.04+(n-1)*.08+.038))]
+    d=[box(1.1,1.4,.02,white,(.2,-.1,.012),(0,0,-.2),.004)]
+    return [ca]+pile(.72,-.05,7)+pile(.98,-.55,4)+pile(.42,-.72,2),(.1,0,.62),2.7
+ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,hair=hair,garden=garden,car=car,computer=computer,teaching=teaching,stage=stage,video=video,webdesign=webdesign,graphic=graphic,marketing=marketing,repair=repair,network=network,film=film,studio=studio,advice=advice,accounts=accounts,other=other)
 def place(name,loc,rz=0,scale=1):
     before=set(bpy.context.scene.collection.all_objects); ALL[name](); new=[o for o in bpy.context.scene.collection.all_objects if o not in before]
     return group(new,loc,(0,0,rz),scale)

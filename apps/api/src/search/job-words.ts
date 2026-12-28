@@ -32,7 +32,7 @@ const WORDS: [categories: string[], words: string][] = [
   [
     ['technology-software-development'],
     'software*, app, apps, application*, mobile app*, phone app*, cross platform app*, developer*, developpeur*, desarrollador*, programmer*, programming, computer program*, programmeur*, programador*, engineer*, ingenieur*, ingenier*, coder*, coding, logiciel*, api, ' +
-      'website develop*, website maint*, web develop*, management system*, payment setup, online payment*, ai assistant*, chatbot*, porogaramu, porogaramu za mudasobwa, porogaramu ya telefoni, programu, programu ya simu',
+      'website develop*, website maint*, web develop*, business management system*, management system*, payment setup, online payment*, ai assistant*, chatbot*, porogaramu, porogaramu za mudasobwa, porogaramu ya telefoni, programu, programu ya simu',
   ],
   [['technology-web-design', 'technology-software-development'], 'web, website*, web design*, website design*, website redesign*, webdesign*, web site*, site web, sites web, sitio web, pagina web, online shop*, online store*, ecommerce, e commerce, boutique en ligne, tienda en linea, app screen*, urubuga, imbuga, imbuga za interineti, urubuga rwa interineti, tovuti'],
   [['technology-graphic-design'], 'graphi*, grafi*, logo, logos, logo design*, poster*, flyer*, banner*, affiche*, cartel, carteles, business card*, invitation*, invitacion*, packaging, icyapa, ibyapa, ubutumire, nembo, bango, mabango, mwaliko, mialiko'],
@@ -40,6 +40,16 @@ const WORDS: [categories: string[], words: string][] = [
   [['technology-digital-marketing'], 'marketing, digital market*, marketer*, seo, google search*, advert*, ads, publicite*, publicidad, social media, content writ*, reseaux sociaux, redes sociales, imbuga nkoranyambaga, kwamamaza, iyamamaza, matangazo, mitandao ya kijamii, masoko'],
   [['technology-computer-and-phone-repair'], 'computer*, laptop*, phone*, iphone*, smartphone*, printer*, data recover*, mudasobwa, telefoni, ordinateur*, telephone*, imprimante*, ordenador*, computadora*, telefono*, impresora*, kompyuta, simu'],
   [['technology-wifi-and-cctv'], 'wifi, wi fi, cctv, security camera*, internet, interineti, router*, network*, camera de surveillance, cameras de surveillance, camera de securite, cameras de securite, camaras de seguridad, camera z umutekano, kamera z umutekano, kamera za usalama'],
+  [
+    ['business-business-advice'],
+    'business, business advi*, business consult*, business plan*, business regist*, company regist*, advisory, advisor*, adviser*, consult*, project proposal*, market research, hr, hr and staff advice, human resources, staff training, ' +
+      'ubujyanama, umujyanama, abajyanama, gutegura umushinga, conseil*, asesor*, consejer*, mshauri, washauri, ushauri',
+  ],
+  [
+    ['business-accounting-and-tax'],
+    'account*, bookkeep*, tax, taxes, tax declaration*, tax advi*, audit, audits, auditor, auditors, payroll, financial report*, financial advi*, budget and money advice, cpa, ' +
+      'ibaruramari, umucungamari, abacungamari, imisoro, umusoro, comptab*, impot, impots, fiscalite, contador, contadora, contabil*, impuesto*, mhasibu, wahasibu, uhasibu, kodi ya mapato',
+  ],
   // Not offered here. Without this line, "interior designer" would find web designers.
   [[], 'interior design*, fashion design*, web host*'],
 ];

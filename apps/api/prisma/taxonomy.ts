@@ -106,6 +106,17 @@ export const CATEGORY_TREE: ParentCategorySeed[] = [
       },
     ],
   },
+  {
+    name: 'Business services',
+    slug: 'business',
+    children: [
+      {
+        name: 'Business advice',
+        services: ['Business advice', 'Business plan writing', 'Business registration help', 'Project proposal writing', 'Market research', 'HR and staff advice', 'Staff training'],
+      },
+      { name: 'Accounting and tax', services: ['Bookkeeping', 'Tax declaration', 'Financial reports', 'Audit preparation', 'Payroll', 'Budget and money advice'] },
+    ],
+  },
 ];
 
 /**

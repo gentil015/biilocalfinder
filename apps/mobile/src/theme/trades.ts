@@ -30,6 +30,8 @@ export interface Trade {
 /** Every trade has its own picture, so people recognise it before they read. */
 const TRADES: [RegExp, Trade][] = [
   // The narrow ones first: "Music video filming" is a film, not music.
+  [/account|bookkeep|\btax\b|audit|payroll|financ|budget/i, { icon: Laptop, image: require('../../assets/trades/accounts.webp') }],
+  [/business (advice|plan|regis)|advis|consult|proposal|market research|\bhr\b|staff/i, { icon: Laptop, image: require('../../assets/trades/advice.webp') }],
   [/film making|filming|videograph|documentary|live stream/i, { icon: Film, image: require('../../assets/trades/film.webp') }],
   [/video|film|subtitle|motion graphic/i, { icon: Video, image: require('../../assets/trades/video.webp') }],
   [/music production|recording|beat making|mastering|jingle/i, { icon: Music, image: require('../../assets/trades/studio.webp') }],

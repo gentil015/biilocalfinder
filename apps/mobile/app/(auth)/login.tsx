@@ -16,7 +16,7 @@ import { FormInput } from '@/src/components/ui/FormInput';
 import { Input } from '@/src/components/ui/Input';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { postAuthMessageRoute } from '@/src/navigation/role-routes';
+import { goOnAfterAuth } from '@/src/navigation/after-auth';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
@@ -32,6 +32,10 @@ export default function LoginScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ reset?: string; messageProviderId?: string; redirect?: string }>();
   const { colors } = useTheme();
+  const came = {
+    ...(params.redirect ? { redirect: params.redirect } : {}),
+    ...(params.messageProviderId ? { messageProviderId: params.messageProviderId } : {}),
+  };
   const signIn = useAuthStore((state) => state.signIn);
   const [formError, setFormError] = useState<string | null>(null);
   const submitInFlight = useRef(false);
@@ -58,10 +62,7 @@ export default function LoginScreen() {
       await signIn(tokens);
       const role = useAuthStore.getState().user?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      const safeRedirect = params.redirect?.startsWith('/') && !params.redirect.startsWith('//')
-        ? params.redirect
-        : null;
-      router.replace((safeRedirect ?? postAuthMessageRoute(role, params.messageProviderId)) as never);
+      goOnAfterAuth(router, role, params);
     } catch (error) {
       const err = toApiError(error);
       const prefix =
@@ -127,15 +128,16 @@ export default function LoginScreen() {
           fullWidth
           iconAfter icon={<ArrowRight size={17} />}
         />
-        <GoogleAuthButton mode="login" messageProviderId={params.messageProviderId} onError={setFormError} />
+        <GoogleAuthButton mode="login" messageProviderId={params.messageProviderId} redirect={params.redirect} onError={setFormError} />
       </View>
 
       <View style={styles.footer}>
         <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.new-to-bii-localfinder")}</Text>
-        <Link href="/register" style={[typography.button, { color: colors.primaryDark }]}>
+        <Link href={{ pathname: '/register', params: came }} style={[typography.button, { color: colors.primaryDark }]}>
           {t("ui.create-an-account")}
         </Link>
       </View>
+      <Button label={t('core.lookFirst')} variant="ghost" size="sm" onPress={() => router.replace('/home')} />
       </View>
     </Screen>
   );

@@ -11,7 +11,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SegmentedControl, type SegmentOption } from '@/src/components/ui/SegmentedControl';
 import { CURRENT_TERMS_VERSION, PRIVACY_URL, TERMS_URL } from '@/src/constants/config';
-import { postAuthMessageRoute, postAuthRouteForRole } from '@/src/navigation/role-routes';
+import { goOnAfterAuth } from '@/src/navigation/after-auth';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
@@ -67,11 +67,11 @@ export default function CompleteGoogleScreen() {
       await signIn(tokens);
       const currentRole = useAuthStore.getState().user?.role;
       if (currentRole === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      if (next.startsWith('messageProviderId:')) {
-        router.replace(postAuthMessageRoute(currentRole, next.replace('messageProviderId:', '')) as never);
-        return;
-      }
-      router.replace(postAuthRouteForRole(currentRole) as never);
+      goOnAfterAuth(
+        router,
+        currentRole,
+        next.startsWith('messageProviderId:') ? { messageProviderId: next.replace('messageProviderId:', '') } : { redirect: next },
+      );
     } catch (e: any) {
       if (e?.body?.code === 'GOOGLE_LINK_REQUIRED') {
         setError(t('auth.google.accountExists'));

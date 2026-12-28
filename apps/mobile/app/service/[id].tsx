@@ -131,28 +131,6 @@ export default function ServiceDetailScreen() {
 
           <View style={styles.section}>
             <SectionHeader
-              title={t("ui.how-it-works")}
-              subtitle={t("ui.a-clear-path-from-your")}
-            />
-            <Card style={styles.steps}>
-              {STEPS.map((step, index) => (
-                <View key={step.titleKey} style={styles.step}>
-                  <View style={[styles.stepNumber, { backgroundColor: colors.night }]}>
-                    <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>
-                      {index + 1}
-                    </Text>
-                  </View>
-                  <View style={styles.stepText}>
-                    <Text style={[typography.bodyStrong, { color: colors.text }]}>{t(step.titleKey)}</Text>
-                    <Text style={[typography.small, { color: colors.textSecondary }]}>{t(step.bodyKey)}</Text>
-                  </View>
-                </View>
-              ))}
-            </Card>
-          </View>
-
-          <View style={styles.section}>
-            <SectionHeader
               title={t("ui.available-professionals")}
               subtitle={
                 providerCount
@@ -201,6 +179,28 @@ export default function ServiceDetailScreen() {
                 onAction={requestService}
               />
             )}
+          </View>
+
+          <View style={styles.section}>
+            <SectionHeader
+              title={t("ui.how-it-works")}
+              subtitle={t("ui.a-clear-path-from-your")}
+            />
+            <Card style={styles.steps}>
+              {STEPS.map((step, index) => (
+                <View key={step.titleKey} style={styles.step}>
+                  <View style={[styles.stepNumber, { backgroundColor: colors.night }]}>
+                    <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>
+                      {index + 1}
+                    </Text>
+                  </View>
+                  <View style={styles.stepText}>
+                    <Text style={[typography.bodyStrong, { color: colors.text }]}>{t(step.titleKey)}</Text>
+                    <Text style={[typography.small, { color: colors.textSecondary }]}>{t(step.bodyKey)}</Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
           </View>
 
           {relatedServices.length ? (

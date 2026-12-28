@@ -21,7 +21,8 @@ export function useGuardRedirect(target: string | null) {
   );
 }
 
-export function useRoleGuard(allowed: UserRole[]) {
+/** With `guests`, people without an account may look too, as on the website. */
+export function useRoleGuard(allowed: UserRole[], { guests = false }: { guests?: boolean } = {}) {
   const router = useRouter();
   const navigation = useNavigation();
   const status = useAuthStore((state) => state.status);
@@ -32,7 +33,7 @@ export function useRoleGuard(allowed: UserRole[]) {
 
   const entry = onboardingComplete ? '/login' : '/welcome';
   const wrongRole = status === 'authenticated' && user && !authorized;
-  useGuardRedirect(status === 'anonymous' ? entry : wrongRole ? homeForRole(user.role, activeExperience) : null);
+  useGuardRedirect(status === 'anonymous' ? (guests ? null : entry) : wrongRole ? homeForRole(user.role, activeExperience) : null);
 
   // The session can end while a screen without a guard is on top. Leave it
   // once; after that the person is free to move around the sign-in screens.
@@ -44,7 +45,7 @@ export function useRoleGuard(allowed: UserRole[]) {
     if (!navigation.isFocused()) router.replace(entry);
   }, [status, navigation, router, entry]);
 
-  return { ready: authorized, user: authorized ? user : null };
+  return { ready: authorized || (guests && status === 'anonymous'), user: authorized ? user : null };
 }
 
 export function useGuestGuard() {

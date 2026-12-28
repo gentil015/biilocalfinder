@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
-import { Plus } from '@/src/components/icons';
+import { ClipboardList, Plus } from '@/src/components/icons';
+import { GuestPrompt } from '@/src/components/domain/GuestPrompt';
+import { HowItWorks } from '@/src/components/domain/HowItWorks';
 import { JobCard } from '@/src/components/domain/JobCard';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
@@ -11,6 +13,7 @@ import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { jobHref, useClientJobs } from '@/src/features/jobs/use-client-jobs';
 import { useI18n } from '@/src/i18n';
+import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing } from '@/src/theme/metrics';
 
@@ -29,6 +32,7 @@ export default function MyJobsScreen() {
   const { t } = useI18n();
   const jobs = useClientJobs();
   const [allPast, setAllPast] = useState(false);
+  const guest = useAuthStore((state) => state.status === 'anonymous');
   const empty = GROUPS.every(([group]) => jobs.groups[group].length === 0);
 
   return (
@@ -42,12 +46,20 @@ export default function MyJobsScreen() {
         action={<Button label={t('core.newJob')} icon={<Plus size={18} />} size="sm" onPress={() => router.push('/request/new')} />}
       />
       <View style={styles.body}>
-        {jobs.isError ? (
+        {guest ? (
+          <>
+            <GuestPrompt icon={<ClipboardList size={32} color={colors.text} />} title={t('core.guestJobs')} body={t('core.guestJobsBody')} redirect="/requests" />
+            <HowItWorks />
+          </>
+        ) : jobs.isError ? (
           <ErrorState message={t('core.loadError')} onRetry={() => void jobs.refetch()} />
         ) : jobs.isLoading ? (
           <ListSkeleton rows={4} />
         ) : empty ? (
-          <EmptyState title={t('core.noJobs')} message={t('core.noJobsBody')} actionLabel={t('core.postJob')} onAction={() => router.push('/request/new')} />
+          <>
+            <EmptyState title={t('core.noJobs')} message={t('core.noJobsBody')} actionLabel={t('core.postJob')} onAction={() => router.push('/request/new')} />
+            <HowItWorks />
+          </>
         ) : (
           GROUPS.map(([group, label]) => {
             const items = jobs.groups[group];

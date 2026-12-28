@@ -49,15 +49,16 @@ export default function WelcomeScreen() {
   const { height } = useWindowDimensions();
   const { t, localeName } = useI18n();
 
-  const goTo = async (route: '/register' | '/login') => {
+  const goTo = async (route: '/register' | '/login' | '/home') => {
     await useAppStore.getState().completeOnboarding();
-    router.push(route);
+    if (route === '/home') router.replace(route);
+    else router.push(route);
   };
 
   return (
     <Screen padded={false}>
       <View style={[styles.hero, { minHeight: height - insets.top }]}>
-        <View style={[styles.photo, { minHeight: Math.max(220, height * 0.4), backgroundColor: colors.surface }]}>
+        <View style={[styles.photo, { minHeight: Math.max(180, height * (height < 760 ? 0.24 : 0.4)), backgroundColor: colors.surface }]}>
           <Image source={require('../../assets/rooms/welcome.webp')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="bottom" accessible={false} />
           <View style={styles.top}>
             <View style={styles.glass}>
@@ -86,9 +87,12 @@ export default function WelcomeScreen() {
               <HeroTag key={point.labelKey} icon={<point.icon size={14} color={colors.text} />} label={t(point.labelKey)} />
             ))}
           </View>
-          <Button label={t('welcome.createAccount')} iconAfter icon={<ArrowRight size={18} />} onPress={() => goTo('/register')} fullWidth />
-          <Button label={t('welcome.signIn')} variant="secondary" onPress={() => goTo('/login')} fullWidth />
-          <Text style={[typography.caption, styles.center, { color: colors.textMuted }]}>{t('welcome.termsNote')}</Text>
+          <Button label={t('core.findProvider')} iconAfter icon={<ArrowRight size={18} />} onPress={() => goTo('/home')} fullWidth />
+          <Text style={[typography.small, styles.center, { color: colors.textMuted }]}>{t('core.noAccountNeeded')}</Text>
+          <View style={styles.both}>
+            <Button label={t('welcome.signIn')} variant="secondary" onPress={() => goTo('/login')} style={styles.half} />
+            <Button label={t('welcome.createAccount')} variant="secondary" onPress={() => goTo('/register')} style={styles.half} />
+          </View>
         </Rise>
       </View>
 
@@ -140,6 +144,8 @@ const styles = StyleSheet.create({
   white: { color: '#FFFFFF' },
   copy: { gap: spacing.sm, paddingHorizontal: spacing.xs },
   center: { textAlign: 'center' },
+  both: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  half: { flexGrow: 1, paddingHorizontal: spacing.md },
   trust: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   actions: { gap: spacing.md, paddingHorizontal: spacing.xs },
   body: { padding: spacing.lg, paddingTop: spacing.xxl, paddingBottom: spacing.xxxl, gap: spacing.md },

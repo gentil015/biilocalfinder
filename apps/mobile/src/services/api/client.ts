@@ -162,6 +162,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
           throw error;
         }
       } else {
+        // Nobody was signed in, so there is no session to end.
+        if (!(await tokenStore.read())) throw new ApiError(401, friendlyStatus(401));
         await tokenStore.clear();
         await unauthorizedHandler?.();
         throw new ApiError(401, 'Your session has expired. Please sign in again.');

@@ -1,16 +1,17 @@
-import { ArrowRight, BadgeCheck, Heart, MapPin, Shield } from '@/src/components/icons';
+import { BadgeCheck, Heart } from '@/src/components/icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { AvailabilityBadge, AvailabilityDetails, RatingRow, VerificationBadge } from '@/src/components/ui/Badges';
+import { AvailabilityBadge, RatingRow, VerificationBadge } from '@/src/components/ui/Badges';
 import { ProviderPhoto } from '@/src/components/domain/ProviderPhoto';
 import { Card } from '@/src/components/ui/Card';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { useI18n } from '@/src/i18n';
-import { formatAddress, formatBusinessName, truncate } from '@/src/utils/format';
+import { formatAddress, formatBusinessName } from '@/src/utils/format';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ProviderDetail } from '@/src/types/api';
 
+/** One row: the picture beside what helps to choose, so several people fit on a screen. */
 export function ProviderCard({
   provider,
   onPress,
@@ -29,6 +30,7 @@ export function ProviderCard({
   const locationLabel = [formatAddress(provider.location?.city ?? provider.city), provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : null]
     .filter(Boolean)
     .join(' · ');
+  const place = locationLabel || (provider.servesArea ? t('providerCard.servesArea') : '');
   const displayName = formatBusinessName(provider.businessName);
   const doing = provider.serviceNames?.join(' · ');
 
@@ -36,98 +38,63 @@ export function ProviderCard({
 
   return (
     <Card onPress={onPress} style={styles.card}>
-      <View style={styles.top}>
-        <ProviderPhoto uri={imageUri} name={displayName} of={[...(provider.serviceNames ?? []), provider.description, displayName]} size={176} />
-        <View style={[styles.rating, { backgroundColor: colors.surfaceElevated }]}>
+      <View style={styles.picture}>
+        <ProviderPhoto uri={imageUri} name={displayName} of={[...(provider.serviceNames ?? []), provider.description, displayName]} size={104} />
+      </View>
+      <View style={styles.body}>
+        <View style={styles.nameRow}>
+          <Text style={[typography.h3, styles.name, { color: colors.text }]} numberOfLines={1}>{displayName}</Text>
+          {provider.businessVerified ? <BadgeCheck size={18} color={colors.success} /> : null}
+        </View>
+        {doing ? <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={2}>{doing}</Text> : null}
+        <View style={styles.badges}>
           {rated ? (
             <RatingRow rating={provider.rating!} count={typeof provider.reviewCount === 'number' ? provider.reviewCount : undefined} />
           ) : (
-            <Text style={[typography.caption, { color: colors.text, fontWeight: '700' }]}>{t('core.new')}</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t('core.new')}</Text>
           )}
-        </View>
-        {onFavorite ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t(isFavorite ? 'providerCard.removeFavorite' : 'providerCard.addFavorite')}
-            accessibilityState={{ selected: isFavorite }}
-            onPress={onFavorite}
-            hitSlop={8}
-            style={[styles.favorite, { backgroundColor: colors.surfaceElevated }]}
-          >
-            <Heart size={18} color={isFavorite ? colors.danger : colors.text} fill={isFavorite ? colors.danger : 'transparent'} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={styles.body}>
-        <View style={styles.identity}>
-          <View style={styles.nameRow}>
-            <Text style={[typography.h3, styles.name, { color: colors.text }]} numberOfLines={1}>{displayName}</Text>
-            {provider.businessVerified ? <BadgeCheck size={18} color={colors.success} /> : null}
-          </View>
-          {doing ? (
-            <Text style={[typography.small, { color: colors.textSecondary, fontWeight: '600' }]} numberOfLines={2}>{doing}</Text>
-          ) : null}
-        </View>
-
-        <View style={styles.badges}>
           <VerificationBadge status={provider.verificationStatus} adminVerified={provider.adminVerified} />
           <AvailabilityBadge status={provider.availabilityStatus} availability={provider.availability} />
         </View>
-
-        {provider.description || provider.bio ? (
-          <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={2}>
-            {truncate(provider.description ?? provider.bio ?? '', 140)}
-          </Text>
-        ) : null}
-        <AvailabilityDetails availability={provider.availability} />
-
-        <View style={[styles.meta, { borderTopColor: colors.border }]}>
-          <View style={styles.price}>
-            <Text style={[typography.h3, { color: colors.text }]} numberOfLines={1}>
-              {provider.startingPrice == null
-                ? t('pricing.discuss')
-                : t('pricing.fromAmount', { amount: money(provider.startingPrice, provider.currency) })}
-            </Text>
-            {locationLabel || provider.servesArea ? (
-              <View style={styles.distance}>
-                {locationLabel ? <MapPin size={13} color={colors.textMuted} /> : <Shield size={13} color={colors.textMuted} />}
-                <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-                  {locationLabel || t('providerCard.servesArea')}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          <View style={[styles.go, { backgroundColor: colors.night }]}>
-            <ArrowRight size={20} color={colors.white} />
-          </View>
-        </View>
+        {place ? <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>{place}</Text> : null}
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>
+          {provider.startingPrice == null
+            ? t('pricing.discuss')
+            : t('pricing.fromAmount', { amount: money(provider.startingPrice, provider.currency) })}
+        </Text>
       </View>
+      {onFavorite ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t(isFavorite ? 'providerCard.removeFavorite' : 'providerCard.addFavorite')}
+          accessibilityState={{ selected: isFavorite }}
+          onPress={onFavorite}
+          hitSlop={8}
+          style={[styles.favorite, { backgroundColor: colors.surfaceElevated }]}
+        >
+          <Heart size={18} color={isFavorite ? colors.danger : colors.text} fill={isFavorite ? colors.danger : 'transparent'} />
+        </Pressable>
+      ) : null}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 0, gap: 0 },
-  top: { height: 250, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  card: { padding: 0, gap: 0, flexDirection: 'row', overflow: 'hidden' },
+  // The photo fills the whole height of the card, however long the words are.
+  picture: { width: 124, minHeight: 156, alignSelf: 'stretch' },
   favorite: {
     position: 'absolute',
-    top: spacing.md,
-    right: spacing.md,
+    top: spacing.sm,
+    left: spacing.sm,
     width: 38,
     height: 38,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  body: { padding: spacing.lg, gap: spacing.md },
-  rating: { position: 'absolute', top: spacing.md, left: spacing.md, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 6 },
-  identity: { gap: 2 },
+  body: { flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 6 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { flexShrink: 1 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: 1, paddingTop: spacing.md },
-  price: { flex: 1, minWidth: 0, gap: 2 },
-  distance: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  go: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
 });

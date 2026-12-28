@@ -3553,7 +3553,7 @@ export const rw: Partial<Record<TranslationKey, string>> = {
   "common.priceOnRequest": "Igiciro kizabazwa",
   "common.password": "Ijambobanga",
   "common.delete": "Siba",
-  "welcome.brand": "BII BIKURIKIRA",
+  "welcome.brand": "BII LOCALFINDER",
   "welcome.heroTitle": "Serivisi zizewe zaho, neza aho uri.",
   "welcome.heroBody": "Shakisha abanyamwuga bizewe, gereranya ibiciro, hanyuma ukore akazi ufite ikizere.",
   "welcome.howItWorks": "UKO BIKORA",

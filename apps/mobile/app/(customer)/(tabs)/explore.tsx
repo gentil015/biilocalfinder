@@ -30,7 +30,7 @@ import { Screen } from '@/src/components/ui/Screen';
 import { SearchableChips } from '@/src/components/ui/SearchableChips';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
-import { useCategories, useProviderSearch, useServiceSearch, useServices } from '@/src/hooks/queries';
+import { useCategories, useProviderSearch, useServiceSearch, useServices, useSignedIn } from '@/src/hooks/queries';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -229,6 +229,7 @@ export default function ExploreScreen() {
   const preferences = useQuery({
     queryKey: ['personalization', 'preferences'],
     queryFn: () => parityCustomerApi.preferences(),
+    enabled: useSignedIn(),
   });
 
   useEffect(() => {
@@ -428,13 +429,11 @@ export default function ExploreScreen() {
     sort !== 'recommended' ? { key: 'sort', label: activeSortLabel } : null,
     categoryId ? { key: 'categoryId', label: categories.data?.find((c) => c.id === categoryId)?.name ?? 'Category' } : null,
     serviceId ? { key: 'serviceId', label: services.data?.find((s) => s.id === serviceId)?.name ?? 'Service' } : null,
-    verifiedOnly ? { key: 'verifiedOnly', label: t('explore.verifiedOnly') } : null,
     radiusKm !== '15' ? { key: 'radiusKm', label: `${radiusKm} km` } : null,
     minRating ? { key: 'minRating', label: t('explore.minRating', { rating: minRating }) } : null,
     minPrice ? { key: 'minPrice', label: t('explore.fromPrice', { price: minPrice }) } : null,
     maxPrice ? { key: 'maxPrice', label: t('explore.upToPrice', { price: maxPrice }) } : null,
     minExperience ? { key: 'minExperience', label: t('explore.years', { years: minExperience }) } : null,
-    availableNow ? { key: 'availableNow', label: t('explore.sort.availableNow') } : null,
     ...attributeChips,
   ].filter((c): c is { key: string; label: string } => Boolean(c));
 
@@ -452,13 +451,11 @@ export default function ExploreScreen() {
     if (key === 'sort') { setSort('recommended'); router.setParams({ sort: '' }); }
     if (key === 'categoryId') { setCategoryId(undefined); setServiceId(undefined); router.setParams({ categoryId: '', serviceId: '' }); }
     if (key === 'serviceId') { setServiceId(undefined); router.setParams({ serviceId: '' }); }
-    if (key === 'verifiedOnly') { setVerifiedOnly(false); router.setParams({ verifiedOnly: '' }); }
     if (key === 'radiusKm') { setRadiusKm('15'); router.setParams({ radiusKm: '' }); }
     if (key === 'minRating') { setMinRating(''); router.setParams({ minRating: '' }); }
     if (key === 'minPrice') { setMinPrice(''); router.setParams({ minPrice: '' }); }
     if (key === 'maxPrice') { setMaxPrice(''); router.setParams({ maxPrice: '' }); }
     if (key === 'minExperience') { setMinExperience(''); router.setParams({ minExperience: '' }); }
-    if (key === 'availableNow') { setAvailableNow(false); router.setParams({ availableNow: '' }); }
     if (key.startsWith('attribute:')) {
       const slug = key.slice('attribute:'.length);
       const next = { ...attributes };
@@ -544,13 +541,21 @@ export default function ExploreScreen() {
         </View>
       </View>
 
-      {activeChips.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeFilters}>
-          {activeChips.map((chip) => (
-            <Chip key={chip.key} label={`${chip.label} ×`} selected onPress={() => clearFilter(chip.key)} tone="neutral" />
-          ))}
-        </ScrollView>
-      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeFilters}>
+        <Chip
+          label={t('explore.verifiedOnly')}
+          selected={verifiedOnly}
+          onPress={() => { setVerifiedOnly(!verifiedOnly); router.setParams({ verifiedOnly: verifiedOnly ? '' : 'true' }); }}
+        />
+        <Chip
+          label={t('ui.available-now')}
+          selected={availableNow}
+          onPress={() => { setAvailableNow(!availableNow); router.setParams({ availableNow: availableNow ? '' : 'true' }); }}
+        />
+        {activeChips.map((chip) => (
+          <Chip key={chip.key} label={`${chip.label} ×`} selected onPress={() => clearFilter(chip.key)} tone="neutral" />
+        ))}
+      </ScrollView>
       {notice ? <Text style={[styles.notice, typography.caption, { color: colors.primaryDark }]}>{notice}</Text> : null}
 
       {resultTab === 'services' ? (
@@ -577,26 +582,6 @@ export default function ExploreScreen() {
         </View>
       ) : (
         <View style={styles.list}>
-          {resultTab === 'all' && viewMode === 'list' && serviceTotal > 0 ? (
-            <View style={styles.servicesSection}>
-              <SectionHeader
-                title={t("provider.services.title")}
-                
-                action={<Chip label={t("common.seeAll")} tone="neutral" onPress={() => setResultTab('services')} />}
-              />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.serviceRow}>
-                {(serviceResults.data?.items ?? []).slice(0, 8).map((service) => (
-                  <ServiceCard
-                    key={service.id}
-                    service={service}
-                    variant="compact"
-                    onPress={() => openService(service)}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-
           {viewMode === 'map' ? (
             results.isError ? (
               <ErrorState
@@ -660,6 +645,26 @@ export default function ExploreScreen() {
             <Button label={t("ui.clear-filters")} variant="secondary" onPress={clearAll} />
             </>
           )}
+
+          {resultTab === 'all' && viewMode === 'list' && serviceTotal > 0 ? (
+            <View style={styles.servicesSection}>
+              <SectionHeader
+                title={t("provider.services.title")}
+                
+                action={<Chip label={t("common.seeAll")} tone="neutral" onPress={() => setResultTab('services')} />}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.serviceRow}>
+                {(serviceResults.data?.items ?? []).slice(0, 8).map((service) => (
+                  <ServiceCard
+                    key={service.id}
+                    service={service}
+                    variant="compact"
+                    onPress={() => openService(service)}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
         </View>
       )}
 

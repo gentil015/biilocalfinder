@@ -8,7 +8,7 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchPar
 
 let mockUser: unknown = null;
 jest.mock('@/src/stores/auth.store', () => ({
-  useAuthStore: Object.assign((pick: (state: unknown) => unknown) => pick({ user: mockUser, status: 'anonymous' }), {
+  useAuthStore: Object.assign((pick: (state: unknown) => unknown) => pick({ user: mockUser, status: mockUser ? 'authenticated' : 'anonymous' }), {
     getState: () => ({ user: mockUser }),
   }),
 }));
@@ -123,22 +123,18 @@ describe('connect me', () => {
     });
   });
 
-  it('sends a guest to sign in, then back to the prepared request', async () => {
+  it('gives a guest the filled request at once, in their own words', async () => {
     mockUser = null;
     await searchTwice();
     await fireEvent.press(screen.getByLabelText('Connect me'));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalled());
     expect(mockSuggest).not.toHaveBeenCalled();
     const { pathname, params } = mockRouter.push.mock.calls[0][0];
-    expect(pathname).toBe('/login');
-    expect(params.redirect).toBe('/request/new?draft=1');
+    expect(pathname).toBe('/request/new');
 
-    mockParams = { draft: '1' };
+    mockParams = params;
     await open(NewRequest);
-    expect(screen.getByText('Moshe Studio')).toBeTruthy();
-    // Only the day is missing, so that page opens first; the words are kept one page back.
-    expect(screen.getByText('When and where?')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Go back'));
+    expect(screen.getByText('Ask Moshe Studio')).toBeTruthy();
     expect(screen.getByDisplayValue('Wedding photographer in Kigali, 150 guests & 100% outdoors. cheaper')).toBeTruthy();
   });
 });
@@ -152,7 +148,8 @@ describe('a prepared request', () => {
   it('finds a service by the name of the person who does it', async () => {
     mockParams = {};
     await open(NewRequest);
-    await fireEvent.changeText(screen.getByPlaceholderText('Choose a service'), 'umufotozi');
+    await fireEvent.press(screen.getByLabelText('Choose a service'));
+    await fireEvent.changeText(screen.getByPlaceholderText('Search'), 'umufotozi');
     await waitFor(() => expect(screen.getByText('Wedding photography')).toBeTruthy());
     expect(screen.queryByText('Event photography')).toBeNull();
   });
@@ -164,19 +161,14 @@ describe('a prepared request', () => {
     expect(screen.getByText(/We filled this in/)).toBeTruthy();
     expect(screen.getByText(/Event photography/i)).toBeTruthy();
     expect(screen.queryByText('Wedding photography')).toBeNull();
-    expect(screen.getByText('Wedding photos')).toBeTruthy();
-    expect(screen.getByText('Kigali')).toBeTruthy();
-    expect(screen.getByText(/Jan 5.*14:15/)).toBeTruthy();
-    expect(screen.getByText(/250,000/)).toBeTruthy();
-
-    await fireEvent.press(screen.getByLabelText('Change: Day'));
-    expect(screen.getAllByLabelText(/Jan 5/)[0].props.accessibilityState.selected).toBe(true);
+    expect(screen.getByDisplayValue('Wedding photos')).toBeTruthy();
+    expect(screen.getByDisplayValue('Kigali')).toBeTruthy();
+    expect(screen.getByLabelText(/Jan 5/).props.accessibilityState.selected).toBe(true);
     expect(screen.getByLabelText('14:15').props.accessibilityState.selected).toBe(true);
     expect(screen.getByDisplayValue('250000')).toBeTruthy();
     expect(mockCreate).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByLabelText('Any time'));
-    await fireEvent.press(screen.getByLabelText('Next'));
     await fireEvent.press(screen.getByLabelText('Send request'));
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
     expect(mockCreate).toHaveBeenCalledWith(
@@ -190,7 +182,7 @@ describe('a prepared request', () => {
   it('refuses a highest price below the lowest', async () => {
     mockParams = { ...prepared, budgetMin: '300000' };
     await open(NewRequest);
-    await fireEvent.press(screen.getByLabelText('Next'));
+    await fireEvent.press(screen.getByLabelText('Send request'));
     expect(screen.getByText('The highest price must be more than the lowest.')).toBeTruthy();
     expect(mockCreate).not.toHaveBeenCalled();
   });

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, authApi, type GoogleOnboardingRequired } from '@/lib/api';
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useAuth, homeForRole } from '@/components/auth-provider';
+import { pathAfterLogin } from '@/lib/after-login';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
 
 type Role = 'CLIENT' | 'PROVIDER';
@@ -113,7 +114,7 @@ export function GoogleAuthButton({
                   onError?.('Google sign-in succeeded, but the session could not be established.');
                   return;
                 }
-                window.location.assign(next ?? homeForRole(me.role));
+                window.location.assign(await pathAfterLogin(me, next ?? null));
               } catch (err) {
                 if (err instanceof ApiError && err.code === 'GOOGLE_LINK_REQUIRED') {
                   const email = typeof (err.data as any)?.email === 'string' ? (err.data as any).email : 'this account';
@@ -235,7 +236,7 @@ export function GoogleAuthButton({
                     }
                     setPendingLink(null);
                     setLinkPassword('');
-                    window.location.assign(next ?? homeForRole(me.role));
+                    window.location.assign(await pathAfterLogin(me, next ?? null));
                   } catch (err) {
                     onError?.(err instanceof ApiError ? err.message : 'Could not link Google account.');
                   } finally {

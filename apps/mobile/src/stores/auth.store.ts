@@ -72,6 +72,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await tokenStore.save(tokens);
     try {
       const { user, workspaces } = await loadContext();
+      // First, or the sign-in screen sends a provider who last looked around
+      // as a client to the client home.
+      if (user.role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
       set({ status: 'authenticated', user, workspaces });
     } catch (error) {
       await tokenStore.clear();

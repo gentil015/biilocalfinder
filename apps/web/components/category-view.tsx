@@ -158,8 +158,8 @@ export function CategoryView({
       ) : shown.length === 0 ? (
         <>
         <EmptyState
-          title="No provider matches yet"
-          body="Remove the filter, or describe the job and let providers come to you."
+          title={filter === 'all' ? 'No provider here yet' : 'No provider matches yet'}
+          body={filter === 'all' ? 'Describe your job. Providers can see it and send you a price.' : 'Remove the filter, or describe the job and let providers come to you.'}
           action={
             <div className="flex flex-wrap gap-2">
               {filter !== 'all' && (

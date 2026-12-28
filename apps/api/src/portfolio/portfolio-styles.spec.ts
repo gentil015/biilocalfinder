@@ -20,7 +20,14 @@ describe('portfolio styles', () => {
       'events-photography': 'ALBUM',
       'events-mc-entertainment': 'SHOW',
       'technology-software-development': 'PHOTOS',
+      'technology-web-design': 'PHOTOS',
+      'technology-graphic-design': 'PHOTOS',
+      'technology-digital-marketing': 'PHOTOS',
+      'technology-computer-and-phone-repair': 'PHOTOS',
+      'technology-wifi-and-cctv': 'PHOTOS',
       'technology-video-editing': 'PHOTOS',
+      'music-film-music-production': 'SHOW',
+      'music-film-film-making': 'PHOTOS',
     });
   });
 

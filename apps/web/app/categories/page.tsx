@@ -2,9 +2,9 @@ import { ServiceList } from '@/components/service-list';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
-  title: 'All services in Rwanda: home repairs and events',
+  title: 'All services in Rwanda: home, events and technology',
   description:
-    'Cleaners, plumbers, electricians, painters, photographers, caterers, DJs, live bands, MCs, decorators, event planners, software engineers and video editors in Rwanda. Choose a service to see who does it and what they charge.',
+    'Cleaners, plumbers, electricians, painters, photographers, caterers, DJs, live bands, MCs, decorators, event planners, software engineers, web and graphic designers, computer repairers, music producers and film makers in Rwanda. Choose a service to see who does it and what they charge.',
   path: '/categories',
   language: 'en',
 });

@@ -16,6 +16,11 @@ export const RETENTION = {
   verificationDocumentDays: days(process.env.RETENTION_VERIFICATION_DOCUMENT_DAYS, 180),
   // Dispute evidence follows the same rule once the dispute is closed.
   disputeEvidenceDays: days(process.env.RETENTION_DISPUTE_EVIDENCE_DAYS, 365),
+  // Phone numbers of people who asked us to find someone, visits, and chats
+  // with the AI helper. The Privacy Policy promises these times.
+  findSomeoneDays: 365,
+  visitDays: 365,
+  aiChatDays: 365,
   // ID/registration numbers on closed applications are no longer needed for
   // the marketplace relationship.
   applicationPiiDays: days(process.env.RETENTION_APPLICATION_PII_DAYS, 180),

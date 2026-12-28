@@ -26,7 +26,8 @@ ${SERVICE_PAGES.map((page) => `  - [${page.title}](${SITE_URL}/categories/${page
 - [Kinyarwanda](${SITE_URL}/rw): the home page and service pages in Kinyarwanda.
 - [Post a request](${SITE_URL}/requests/new): describe a job and receive structured quotes.
 - [Become a provider](${SITE_URL}/join): sign up to offer services on the marketplace.
-- [Terms and Conditions](${SITE_URL}/terms): booking, payment, refund, privacy and dispute terms.
+- [Terms and Conditions](${SITE_URL}/terms): booking, payment, refund and dispute terms.
+- [Privacy Policy](${SITE_URL}/privacy): what data is kept, who sees it and how to delete an account.
 - [Sitemap](${SITE_URL}/sitemap.xml): canonical list of public pages and provider profiles.
 
 ## Coverage

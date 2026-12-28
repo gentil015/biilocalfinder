@@ -22,6 +22,7 @@ export const CORE_COPY: Record<string, string> = {
   "Close menu": "Funga menyu",
   "Go back": "Rudi nyuma",
   "Terms": "Masharti",
+  "Privacy Policy": "Sera ya Faragha",
   "Privacy": "Faragha",
   "My business": "Biashara yangu",
   "Skip to main content": "Nenda kwenye maudhui",

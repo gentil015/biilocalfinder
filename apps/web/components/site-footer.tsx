@@ -45,7 +45,7 @@ export function SiteFooter() {
       links: [
         { href: '/assistant', label: 'Help' },
         { href: '/terms', label: 'Terms' },
-        { href: '/terms#terms-section-12', label: 'Privacy' },
+        { href: '/privacy', label: 'Privacy' },
       ],
     },
   ];

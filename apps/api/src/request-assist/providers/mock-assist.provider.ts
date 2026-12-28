@@ -7,7 +7,7 @@ import {
 
 // Deterministic, keyword-based stand-in used when no ANTHROPIC_API_KEY is
 // configured — keeps local dev, CI, and this sandbox's build/test pass
-// fully offline, matching MockMapProvider/MockPaymentProvider (spec
+// fully offline, matching MockPaymentProvider (spec
 // pattern: every external dependency has an offline mock behind the same
 // interface).
 @Injectable()

@@ -3,7 +3,7 @@ import { GeocodeResult, MapProvider } from '../map-provider.interface';
 
 // Real implementation used when MAP_PROVIDER=mapbox and MAP_PROVIDER_KEY is
 // set. Talks to the Mapbox Geocoding API; callers never know the
-// difference from MockMapProvider.
+// difference from RwandaPlacesProvider.
 @Injectable()
 export class MapboxProvider implements MapProvider {
   private readonly baseUrl = 'https://api.mapbox.com/geocoding/v5/mapbox.places';

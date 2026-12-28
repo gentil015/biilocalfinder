@@ -6,7 +6,7 @@ import {
 
 // Deterministic, offline stand-in used when no VOYAGE_API_KEY is
 // configured — keeps local dev, CI, and this sandbox's build/test pass
-// fully offline, matching MockAssistProvider/MockMapProvider/
+// fully offline, matching MockAssistProvider/
 // MockPaymentProvider (spec pattern: every external dependency has an
 // offline mock behind the same interface).
 //

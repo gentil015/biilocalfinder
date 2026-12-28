@@ -30,7 +30,7 @@ const MIME_BY_EXT: Record<string, string> = {
  * S3 GET so verification documents keep the same guarantee in local dev.
  *
  * This exists so the whole app works with zero configuration — matching the
- * other pluggable providers in this repo (MockMapProvider, MockPaymentProvider,
+ * other pluggable providers in this repo (MockPaymentProvider,
  * MockAssistProvider) — rather than 500ing on every upload until MinIO is up.
  */
 @Injectable()

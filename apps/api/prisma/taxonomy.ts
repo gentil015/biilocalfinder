@@ -62,7 +62,7 @@ export const CATEGORY_TREE: ParentCategorySeed[] = [
       { name: 'Catering', services: ['Event catering', 'Corporate catering', 'Wedding catering', 'Buffet catering'] },
       { name: 'DJ', services: ['Wedding DJ', 'Party DJ', 'Corporate event DJ', 'Club DJ'] },
       { name: 'Photography', services: ['Event photography', 'Portrait photography', 'Product photography', 'Wedding photography'] },
-      { name: 'Live music and MC', slug: 'events-mc-entertainment', services: ['Live band', 'Wedding MC', 'Event MC', 'Singer', 'Traditional dance group'] },
+      { name: 'Live music and MC', slug: 'events-mc-entertainment', services: ['Live band', 'Wedding MC', 'Event MC', 'Singer', 'Traditional dance group', 'Wedding band', 'Gospel band', 'Choir', 'Traditional drummers', 'Saxophone or guitar player'] },
     ],
   },
   {
@@ -77,13 +77,33 @@ export const CATEGORY_TREE: ParentCategorySeed[] = [
           'Mobile app development',
           'Custom software development',
           'Website maintenance',
+          'Business management system',
+          'Online payment setup',
+          'AI assistant setup',
           // Offered by providers from before; without them a sync would close their offers.
           'Software development',
           'API development',
           'Cross-platform app development',
         ],
       },
-      { name: 'Video editing', services: ['Video editing', 'Wedding video editing', 'Music video editing', 'Social media video editing'] },
+      { name: 'Web design', services: ['Website design', 'Online shop design', 'Website redesign', 'App screen design'] },
+      { name: 'Graphic design', services: ['Logo design', 'Poster and flyer design', 'Business card design', 'Wedding invitation design', 'Packaging design'] },
+      { name: 'Digital marketing', services: ['Social media management', 'Online adverts', 'Google search ranking', 'Content writing'] },
+      { name: 'Computer and phone repair', services: ['Laptop and computer repair', 'Phone repair', 'Printer repair', 'Data recovery', 'Computer setup'] },
+      { name: 'Wi-Fi and CCTV', slug: 'technology-wifi-and-cctv', services: ['Wi-Fi installation', 'CCTV camera installation', 'Office network setup'] },
+    ],
+  },
+  {
+    name: 'Music and film',
+    slug: 'music-film',
+    children: [
+      { name: 'Music production', services: ['Song recording', 'Beat making', 'Mixing and mastering', 'Voice-over recording', 'Jingle production'] },
+      { name: 'Film making', services: ['Music video filming', 'Wedding filming', 'Advert filming', 'Documentary filming', 'Drone filming', 'Live streaming'] },
+      {
+        name: 'Video editing',
+        slug: 'technology-video-editing',
+        services: ['Video editing', 'Wedding video editing', 'Music video editing', 'Social media video editing', 'Film editing', 'Animation and motion graphics', 'Subtitles'],
+      },
     ],
   },
 ];

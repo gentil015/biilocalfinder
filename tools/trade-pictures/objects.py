@@ -155,7 +155,65 @@ def video():
     e=group(b,(-.12,.15,.02),(-.12,0,-.3))
     r=[cyl(.42,.05,teal,(0,-.13,0),(P/2,0,0)),cyl(.42,.05,teal,(0,.13,0),(P/2,0,0)),cyl(.35,.22,dark,(0,0,0),(P/2,0,0)),cyl(.07,.36,brass,(0,0,0),(P/2,0,0))]+[cyl(.09,.012,dark,(.23*math.cos(i*2*P/5+.3),-.158,.23*math.sin(i*2*P/5+.3)),(P/2,0,0),.003) for i in range(5)]
     return [e,group(r,(.72,-.62,.42),(-.1,0,-.2))],(.05,-.1,.88),2.9
-ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,hair=hair,garden=garden,car=car,computer=computer,teaching=teaching,stage=stage,video=video,other=other)
+def webdesign():
+    pg=mat('pg2','#F7F5F1',.4,emit=.25)
+    def flat(w,h,c,x,z,y=-.075,e=.2): return box(w,.016,h,mat('w'+c,c,.45,emit=e),(x,y,z),bevel=.006)
+    a=[box(2.1,.1,1.36,black,(0,0,1.18),bevel=.05),box(1.96,.02,1.22,pg,(0,-.055,1.18),bevel=.005),box(.3,.08,.5,steel,(0,.08,.3),bevel=.03),lathe([(0,0),(.5,0),(.53,.03),(.5,.06),(0,.075)],steel)]
+    a+=[flat(1.96,.15,'#0E7467',0,1.715),flat(.86,.6,'#E9A51B',-.46,1.25),flat(.72,.09,'#33363B',.47,1.5),flat(.72,.06,'#B9BEC5',.47,1.34),flat(.72,.06,'#B9BEC5',.47,1.22),flat(.36,.14,'#E2452F',.29,1.03)]+[flat(.54,.24,c,x,.76) for x,c in((-.62,'#2F6BE0'),(0,'#F0899C'),(.62,'#3E8E4B'))]
+    v=[(0,0),(0,-.62),(.14,-.49),(.24,-.72),(.35,-.67),(.25,-.45),(.44,-.45)]; n=len(v)
+    c=obj('cur',[(x,-.05,z) for x,z in v]+[(x,.05,z) for x,z in v],[tuple(range(n)),tuple(reversed(range(n,2*n)))]+[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]); fin(c,black,False,bevel=.02); c.location=(.62,-.36,1.0); c.scale=(1.15,)*3
+    return [group(a+[c],(0,.1,0),(0,0,.24))],(0,0,.95),2.95
+def graphic():
+    a=[lathe([(0,.03),(.36,.03),(.4,.06),(.42,.82),(.39,.84),(.36,.82),(.34,.12),(0,.12)],teal)]
+    def pencil(m,loc,rot,h=1.25): return group([cyl(.075,h,m,(0,0,h/2),seg=6,bevel=.006),lathe([(.075,0),(.018,.17),(0,.17)],mat('pw','#E5C08E',.6),loc=(0,0,h),seg=6),lathe([(.024,0),(0,.06)],m,loc=(0,0,h+.13))],loc,rot)
+    a+=[pencil(must,(-.1,.05,.14),(.05,-.2,0)),pencil(red,(.12,.08,.14),(-.08,.18,.3),1.15),pencil(blue,(.02,-.12,.14),(.12,.04,.1),1.35)]
+    b=[cyl(.045,1.1,mat('bw','#8A5A34',.5),(0,0,.55)),cyl(.06,.2,steel,(0,0,1.15)),lathe([(0,0),(.06,0),(.09,.12),(.05,.27),(0,.34)],pink,loc=(0,0,1.24),smooth=4)]
+    a.append(group(b,(.16,-.1,.14),(.14,.3,0))); cup=group(a,(-.42,.3,0))
+    f=[]
+    for i,c in enumerate(('#2F6BE0','#0E8A78','#3E8E4B','#E9A51B','#E2722F','#E2452F')):
+        k=group([box(.34,1.15,.03,white,(0,.5,0),bevel=.012),box(.3,.78,.01,mat('sw'+c,c,.45),(0,.64,.018),bevel=.004)],(0,0,.03+i*.034),(0,0,.95-i*.36)); f.append(k)
+    f.append(cyl(.05,.05,brass,(0,.02,.25)))
+    return [cup,group(f,(.42,-.98,0),(0,0,-.12))],(.1,-.15,.72),3.15
+def marketing():
+    h=[lathe([(0,0),(.2,0),(.24,.04),(.27,.42),(.3,.5),(.72,1.3),(.78,1.33),(.76,1.38),(.7,1.36),(.27,.55),(0,.52)],red,smooth=0),torus(.755,.035,must,(0,0,1.35)),lathe([(.262,.3),(.285,.3),(.3,.46),(.275,.46)],white),cyl(.2,.14,black,(0,0,-.04),bevel=.04),lathe([(0,.58),(.16,.58),(.13,.75),(0,.8)],must,smooth=3)]
+    g=group(h,(0,0,0),(0,P/2-.28,0)); hd=[box(.17,.2,.56,black,(.25,0,-.42),(0,.16,0),.06),box(.09,.1,.14,must,(.36,0,-.27),(0,.1,0),.03)]
+    m=group([g]+hd,(-.5,.3,1.0),(0,0,-.5))
+    b=[box(.74,.16,.48,teal,(0,0,0),bevel=.075),fin(obj('tail',[(-.2,-.06,-.2),(.02,-.06,-.2),(-.22,-.06,-.42),(-.2,.06,-.2),(.02,.06,-.2),(-.22,.06,-.42)],[(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)]),teal,False)]+[ball(.055,white,(x,-.085,0),(1,.5,1)) for x in(-.18,0,.18)]
+    return [m,group(b,(.72,-1.0,.44),(0,0,.12),.9)],(.12,-.1,.9),3.05
+def repair():
+    scr=mat('ps','#16324A',.2,emit=.3); gl=mat('gl','#F4F2EE',.4,emit=.4)
+    p=[box(.98,.12,1.86,steel,(0,0,.93),bevel=.1),box(.9,.02,1.77,black,(0,-.055,.93),bevel=.07),box(.84,.012,1.66,scr,(0,-.066,.93),bevel=.05),box(.24,.016,.05,black,(0,-.074,1.68),bevel=.02)]
+    gear=[cyl(.235,.03,must,(0,0,0),(P/2,0,0),.008),cyl(.1,.04,scr,(0,-.004,0),(P/2,0,0),.004)]+[box(.11,.03,.12,must,(.26*math.sin(i*P/4),0,.26*math.cos(i*P/4)),(0,i*P/4,0),.012) for i in range(8)]
+    p+=[group(gear,(0,-.085,1.05)),box(.5,.014,.07,gl,(0,-.075,.52),bevel=.006),box(.32,.014,.07,mat('gr','#0E8A78',.4,emit=.4),(-.09,-.077,.52),bevel=.006)]
+    ph=group(p,(-.22,.3,.02),(-.2,0,.22))
+    d=[lathe([(0,0),(.1,0),(.13,.04),(.12,.2),(.14,.5),(.1,.62),(.06,.64),(0,.64)],red,smooth=4),torus(.128,.016,black,(0,0,.14)),torus(.136,.016,black,(0,0,.44)),cyl(.03,.62,chrome,(0,0,.94)),box(.075,.022,.12,chrome,(0,0,1.28),bevel=.006)]
+    sd=group(d,(1.02,-.42,.14),(P/2-.02,0,-1.2)); sc=[group([cyl(.06,.035,steel,(0,0,.1)),box(.09,.018,.012,dark,(0,0,.119),bevel=.002),cyl(.025,.09,steel,(0,0,.045))],l) for l in((-.72,-.6,0),(-.86,-.85,0))]
+    return [ph,sd]+sc,(.05,-.1,.86),2.95
+def network():
+    led=mat('led','#3EE08A',.4,emit=4)
+    r=[box(1.5,.8,.26,white,(0,0,.19),bevel=.08),box(1.3,.012,.05,dark,(0,-.4,.19),bevel=.005)]+[ball(.026,led,(x,-.41,.19)) for x in(-.5,-.38,-.26)]+[cyl(.05,.05,dark,(x,y,.03)) for x in(-.6,.6) for y in(-.28,.28)]
+    for x,t in((-.56,-.16),(0,0),(.56,.16)): r+=[group([cyl(.07,.14,dark,(0,0,.05)),lathe([(0,.08),(.052,.08),(.045,1.05),(.03,1.1),(0,1.11)],black)],(x,.34,.3),(0,t,0))]
+    ro=group(r,(-.28,.3,0),(0,0,.2))
+    c=[lathe([(0,0),(.3,0),(.32,.03),(.3,.08),(.08,.12),(0,.12)],steel),cyl(.05,.5,steel,(0,0,.33)),ball(.085,steel,(0,0,.6))]
+    b=[lathe([(0,0),(.2,0),(.23,.04),(.235,.72),(.215,.75),(.2,.72),(0,.7)],white),cyl(.17,.03,black,(0,0,.72),bevel=.005),ball(.1,lens,(0,0,.72),(1,1,.6)),torus(.125,.013,red,(0,0,.738)),lathe([(.245,.1),(.27,.1),(.27,.86),(.245,.86)],steel)]
+    c.append(group(b,(0,.28,.78),(P/2+.12,0,0)))
+    return [ro,group(c,(.78,-.5,0),(0,0,-.42))],(.06,0,.7),2.9
+def film():
+    b=[box(1.15,.5,.72,black,(0,0,0),bevel=.08),box(.9,.012,.34,mat('fl','#6A4528',.7),(0,-.25,-.03),bevel=.006),cyl(.07,.05,must,(.4,-.26,.22),(P/2,0,0)),box(.3,.3,.3,dark,(.68,.0,.06),bevel=.05)]
+    for x,r,m in((-.36,.4,teal),(.36,.33,red)):
+        z=.36+r; b+=[cyl(r,.07,m,(x,-.11,z),(P/2,0,0)),cyl(r,.07,m,(x,.11,z),(P/2,0,0)),cyl(r*.8,.2,dark,(x,0,z),(P/2,0,0)),cyl(.06,.32,brass,(x,0,z),(P/2,0,0))]+[cyl(r*.21,.012,dark,(x+r*.56*math.cos(i*2*P/5+.3),-.15,z+r*.56*math.sin(i*2*P/5+.3)),(P/2,0,0),.003) for i in range(5)]
+    l=[cyl(.2,.2,dark,(0,0,.1)),cyl(.25,.26,black,(0,0,.3)),torus(.245,.02,must,(0,0,.4)),lathe([(.2,.42),(.34,.62),(.36,.62),(.36,.65),(.33,.65),(.19,.44)],black),ball(.2,lens,(0,0,.42),(1,1,.35))]
+    b.append(group(l,(-.55,0,.02),(0,-P/2,0)))
+    t=[cyl(.13,.12,dark,(0,0,.9))]+[tube([(.05*math.cos(q),.05*math.sin(q),.9),(.5*math.cos(q),.5*math.sin(q),.03)],.04,steel,smooth=0) for q in(P/2,P/2+2.09,P/2+4.19)]
+    return [group(t+[group(b,(0,0,1.3))],(.08,0,0),(0,0,.42),.9)],(0,0,1.1),3.0
+def studio():
+    def sp(x,rz):
+        a=[box(.74,.6,1.24,mat('sb','#2A2C31',.5),(0,0,.64),bevel=.06)]
+        for z,r in((.42,.255),(.95,.14)): a+=[cyl(r+.045,.04,steel,(0,-.3,z),(P/2,0,0),.012),lathe([(0,.06),(r*.38,.06),(r*.45,.0),(r*.9,.07),(r,.075),(r,.0)],must if z<.6 else red,loc=(0,-.27,z),rot=(P/2,0,0)),ball(r*.4,black,(0,-.29,z),(1,.45,1))]
+        return group(a,(x,.42,0),(0,0,rz))
+    k=[box(1.9,.62,.14,red,(0,0,.11),bevel=.05),box(1.76,.38,.04,black,(0,-.08,.17),bevel=.01)]+[box(.118,.36,.05,white,(-.8+i*.1235,-.08,.195),bevel=.012) for i in range(14)]+[box(.07,.21,.06,black,(-.738+i*.1235,-.0,.235),bevel=.012) for i in range(13) if i%7 not in(2,6)]+[cyl(.045,.05,must,(-.75+i*.17,.2,.2)) for i in range(4)]
+    return [sp(-.5,.16),sp(.5,-.16),group(k,(.05,-.55,0),(0,0,.1))],(0,-.05,.6),2.75
+ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,hair=hair,garden=garden,car=car,computer=computer,teaching=teaching,stage=stage,video=video,webdesign=webdesign,graphic=graphic,marketing=marketing,repair=repair,network=network,film=film,studio=studio,other=other)
 def place(name,loc,rz=0,scale=1):
     before=set(bpy.context.scene.collection.all_objects); ALL[name](); new=[o for o in bpy.context.scene.collection.all_objects if o not in before]
     return group(new,loc,(0,0,rz),scale)

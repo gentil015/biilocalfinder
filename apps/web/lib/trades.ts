@@ -2,12 +2,20 @@ const picture = (name: string) => `/images/trades/${name}.webp`;
 
 /** The same list as the app's `src/theme/trades.ts`; keep the two alike. */
 const TRADES: [RegExp, string][] = [
+  // The narrow ones first: "Music video filming" is a film, not music.
+  [/film making|filming|videograph|documentary|live stream/i, picture('film')],
+  [/video|film|subtitle|motion graphic/i, picture('video')],
+  [/music production|recording|beat making|mastering|jingle/i, picture('studio')],
+  [/web ?(site )?(re)?design|online shop|app screen/i, picture('webdesign')],
+  [/graphic|logo|poster|flyer|business card|invitation|packaging/i, picture('graphic')],
+  [/marketing|social media|adverts|search ranking|content writing/i, picture('marketing')],
+  [/wi-?fi|cctv|network/i, picture('network')],
+  [/computer (and|repair|setup)|phone|laptop|printer|data recovery/i, picture('repair')],
   [/clean|laundry/i, picture('cleaning')],
   [/plumb|pipe|leak|water|tap|toilet|drain/i, picture('plumbing')],
   [/electric|wiring|solar|cctv|socket|breaker/i, picture('electrical')],
   [/paint/i, picture('painting')],
   [/photo/i, picture('photography')],
-  [/video|film/i, picture('video')],
   [/cater|food|cook|chef|buffet/i, picture('catering')],
   [/\bdj\b/i, picture('dj')],
   [/\bmc\b|\bband\b|live music|singer|choir|dance/i, picture('stage')],

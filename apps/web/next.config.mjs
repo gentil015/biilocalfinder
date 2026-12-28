@@ -64,6 +64,7 @@ const PRIVATE_ROUTES = [
   '/login',
   '/messages',
   '/messages/:path*',
+  '/past-client/:path*',
   '/provider',
   '/provider/:path*',
   '/register',

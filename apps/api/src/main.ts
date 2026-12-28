@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import * as Sentry from '@sentry/node';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { FaultsService } from './faults/faults.service';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 import { ScheduledTasksService } from './common/services/scheduled-tasks.service';
 import { isAllowedOrigin } from './common/utils/cors';
@@ -79,7 +80,7 @@ async function bootstrap() {
       transform: true,
     }),
   );
-  app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalFilters(new HttpExceptionFilter(app.get(FaultsService)));
   app.setGlobalPrefix('api');
 
   if (process.env.NODE_ENV !== 'production') {

@@ -5,6 +5,7 @@ import { Text } from '@/src/components/ui/Typography';
 import { Button } from '@/src/components/ui/Button';
 import type { AppColors } from '@/src/theme/colors';
 import { useI18n } from '@/src/i18n';
+import { reportFault } from '@/src/services/faults';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 
@@ -36,6 +37,7 @@ class ErrorBoundaryContent extends Component<ErrorBoundaryContentProps, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    reportFault(error);
     console.warn('App error boundary:', error.message, info.componentStack);
   }
 

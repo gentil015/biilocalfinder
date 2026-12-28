@@ -33,6 +33,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { IdeasModule } from './ideas/ideas.module';
 import { BoardsModule } from './boards/boards.module';
 import { PlansModule } from './plans/plans.module';
+import { FaultsModule } from './faults/faults.module';
 import { GrowthModule } from './growth/growth.module';
 import { HomeRemindersModule } from './home-reminders/home-reminders.module';
 import { WeeklyGoalModule } from './weekly-goal/weekly-goal.module';
@@ -108,6 +109,7 @@ function parseRedisUrl(url: string) {
     BoardsModule,
     PlansModule,
     GrowthModule,
+    FaultsModule,
     HomeRemindersModule,
     WeeklyGoalModule,
     FilesModule,

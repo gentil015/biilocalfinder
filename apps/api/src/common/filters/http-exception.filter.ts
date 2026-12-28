@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { Request, Response } from 'express';
 import * as Sentry from '@sentry/node';
+import type { FaultsService } from '../../faults/faults.service';
 import { REQUEST_ID_HEADER } from '../middleware/request-id.middleware';
 
 type PrismaLikeError = { code?: string; message?: string };
@@ -85,6 +86,8 @@ function classifyException(exception: unknown): { status: number; message: strin
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger('ExceptionFilter');
 
+  constructor(private faults?: FaultsService) {}
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -107,6 +110,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (status >= 500) {
       this.logger.error({ ...logPayload, stack: (exception as Error)?.stack }, 'Unhandled request error');
       if (process.env.SENTRY_DSN) Sentry.captureException(exception);
+      const error = exception as Partial<Error> | null;
+      const words = isPrismaError(exception) ? `${error?.name} ${(exception as PrismaLikeError).code ?? ''}` : `${error?.name ?? 'Error'}: ${error?.message ?? ''}`;
+      this.faults?.recordLater({
+        source: 'API',
+        message: words.trim(),
+        page: `${request.method} ${request.route?.path ?? request.path}`,
+        // Only the places in the code: database errors repeat what people wrote.
+        stack: error?.stack?.split('\n').filter((line) => /^\s+at /.test(line)).join('\n'),
+      });
     } else if (!expose) {
       this.logger.warn(logPayload, 'Request rejected');
     } else {

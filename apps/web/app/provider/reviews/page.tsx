@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Star, BadgeCheck } from 'lucide-react';
 import { reviewsApi, ApiError } from '@/lib/api';
+import { PastClientInvites } from '@/components/past-client-invites';
 import { PageHeader, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';
 import { formatDisplayName } from '@/lib/format';
 
@@ -71,6 +72,8 @@ export default function ProviderReviewsPage() {
           </button>
         }
       />
+
+      <PastClientInvites />
 
       {loading && <LoadingBlock label={tr("Loading your reviews…")} />}
 

@@ -48,7 +48,7 @@ export class DataRetentionService {
       this.prisma.recommendationCache.deleteMany({ where: { expiresAt: { lt: now } } }),
     ]);
 
-    const [findSomeone, visits, aiChats] = await Promise.all([
+    const [findSomeone, visits, aiChats, pastClients, faults] = await Promise.all([
       this.prisma.findSomeoneRequest.deleteMany({ where: { createdAt: { lt: daysAgo(RETENTION.findSomeoneDays) } } }),
       this.prisma.analyticsEvent.deleteMany({ where: { createdAt: { lt: daysAgo(RETENTION.visitDays) } } }),
       this.prisma.aiConversation.deleteMany({
@@ -56,6 +56,10 @@ export class DataRetentionService {
           OR: [{ updatedAt: { lt: daysAgo(RETENTION.aiChatDays) } }, { deletedAt: { lt: authCutoff } }],
         },
       }),
+      this.prisma.pastClient.deleteMany({
+        where: { status: { in: ['INVITED', 'REFUSED'] }, createdAt: { lt: daysAgo(RETENTION.pastClientDays) } },
+      }),
+      this.prisma.fault.deleteMany({ where: { lastAt: { lt: daysAgo(RETENTION.faultDays) } } }),
     ]);
 
     const verificationDocs = await this.prisma.verificationDocument.findMany({
@@ -124,6 +128,8 @@ export class DataRetentionService {
       findSomeone: findSomeone.count,
       visits: visits.count,
       aiChats: aiChats.count,
+      pastClients: pastClients.count,
+      faults: faults.count,
       verificationDocuments: verificationDocs.length,
       disputeEvidence: disputeEvidence.length,
       applicationPii: applications.count,

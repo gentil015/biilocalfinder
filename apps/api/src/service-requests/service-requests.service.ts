@@ -134,7 +134,7 @@ export class ServiceRequestsService {
     if (!service || !service.isActive || !service.category?.isActive) throw new BadRequestException('Service not found');
     // The marketplace is limited to the core categories.
     if (!isAllowedLeafCategorySlug(service.category.slug)) {
-      throw new BadRequestException('Requests are limited to cleaning, plumbing, electrical, painting, and events services');
+      throw new BadRequestException('We do not offer this service yet. Choose one from the list.');
     }
 
     if (!dto.serviceOfferingId && dto.providerId) {

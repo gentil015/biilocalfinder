@@ -29,6 +29,8 @@ export interface AttributeSeed {
 
 export interface ChildCategorySeed {
   name: string;
+  /** Only when the slug does not follow from the name. */
+  slug?: string;
   services: string[];
 }
 
@@ -37,6 +39,8 @@ export interface ParentCategorySeed {
   slug: string;
   children: ChildCategorySeed[];
 }
+
+export const childSlugOf = (parent: ParentCategorySeed, child: ChildCategorySeed) => child.slug ?? `${parent.slug}-${slugify(child.name)}`;
 
 export const CATEGORY_TREE: ParentCategorySeed[] = [
   {
@@ -58,6 +62,26 @@ export const CATEGORY_TREE: ParentCategorySeed[] = [
       { name: 'Catering', services: ['Event catering', 'Corporate catering', 'Wedding catering', 'Buffet catering'] },
       { name: 'DJ', services: ['Wedding DJ', 'Party DJ', 'Corporate event DJ', 'Club DJ'] },
       { name: 'Photography', services: ['Event photography', 'Portrait photography', 'Product photography', 'Wedding photography'] },
+    ],
+  },
+  {
+    name: 'Technology',
+    slug: 'technology',
+    children: [
+      {
+        name: 'Software engineering',
+        slug: 'technology-software-development',
+        services: [
+          'Website development',
+          'Mobile app development',
+          'Custom software development',
+          'Website maintenance',
+          // Offered by providers from before; without them a sync would close their offers.
+          'Software development',
+          'API development',
+          'Cross-platform app development',
+        ],
+      },
     ],
   },
 ];
@@ -123,7 +147,7 @@ export async function seedTaxonomy(prisma: PrismaClient) {
     });
 
     for (const child of parent.children) {
-      const childSlug = `${parent.slug}-${slugify(child.name)}`;
+      const childSlug = childSlugOf(parent, child);
       const subcategory = await prisma.serviceCategory.upsert({
         where: { slug: childSlug },
         update: {
@@ -213,7 +237,7 @@ export async function seedTaxonomy(prisma: PrismaClient) {
   const desiredParentSlugs = CATEGORY_TREE.map((parent) => parent.slug);
   const desiredChildSlugs: string[] = [];
   for (const parent of CATEGORY_TREE) {
-    for (const child of parent.children) desiredChildSlugs.push(`${parent.slug}-${slugify(child.name)}`);
+    for (const child of parent.children) desiredChildSlugs.push(childSlugOf(parent, child));
   }
 
   await prisma.serviceCategory.updateMany({

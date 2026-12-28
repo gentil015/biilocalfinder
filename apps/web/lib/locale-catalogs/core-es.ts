@@ -1548,6 +1548,13 @@ export const CORE_COPY: Record<string, string> = {
   // Service pages
   "Urgent": "Urgente",
   "Ask when they are free": "Pregunta cuándo puede",
+  "Technology": "Tecnología",
+  "Software engineering": "Ingeniería de software",
+  "Software engineers in Rwanda": "Ingenieros de software en Ruanda",
+  "Find someone to build a website, a phone app or a system for your business, or to repair one you have. Say what it must do and who will use it.": "Encuentra a alguien para crear una web, una aplicación o un sistema para tu negocio, o para arreglar el que tienes. Di qué debe hacer y quién lo usará.",
+  "Can I see something you built before?": "¿Puedo ver algo que hayas hecho antes?",
+  "Who owns the code and the passwords at the end?": "¿De quién son el código y las contraseñas al final?",
+  "What does it cost each year after it is finished?": "¿Cuánto cuesta cada año después de terminarlo?",
   "Events": "Eventos",
   "Home Services": "Servicios para el hogar",
   "Cleaners in Rwanda": "Servicio de limpieza en Ruanda",

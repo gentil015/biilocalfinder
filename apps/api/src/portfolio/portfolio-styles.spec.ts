@@ -1,4 +1,5 @@
-import { CATEGORY_TREE } from '../../prisma/taxonomy';
+import { CATEGORY_TREE, childSlugOf } from '../../prisma/taxonomy';
+import { ALLOWED_CATEGORY_SLUGS } from '../categories/allowed-categories';
 import { checkDetails, checkLink, fittingDetails, guideFor, onlyCategory, withStyle } from './portfolio-styles';
 
 const dj = guideFor('events-dj');
@@ -6,9 +7,7 @@ const painting = guideFor('home-services-painting');
 
 describe('portfolio styles', () => {
   it('has its own style for every category we offer', () => {
-    const slugs = CATEGORY_TREE.flatMap((parent) =>
-      parent.children.map((child) => `${parent.slug}-${child.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`),
-    );
+    const slugs = CATEGORY_TREE.flatMap((parent) => parent.children.map((child) => childSlugOf(parent, child)));
     expect(Object.fromEntries(slugs.map((slug) => [slug, guideFor(slug).style]))).toEqual({
       'home-services-cleaning': 'BEFORE_AFTER',
       'home-services-plumbing': 'REPAIR',
@@ -19,7 +18,13 @@ describe('portfolio styles', () => {
       'events-catering': 'MENU',
       'events-dj': 'SHOW',
       'events-photography': 'ALBUM',
+      'technology-software-development': 'PHOTOS',
     });
+  });
+
+  it('is allowed everywhere when the catalogue has it', () => {
+    const slugs = CATEGORY_TREE.flatMap((parent) => [parent.slug, ...parent.children.map((child) => childSlugOf(parent, child))]);
+    expect([...ALLOWED_CATEGORY_SLUGS].sort()).toEqual(slugs.sort());
   });
 
   it('gives a new category the style of its group', () => {

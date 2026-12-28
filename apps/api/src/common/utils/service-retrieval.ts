@@ -64,6 +64,7 @@ const CONCEPTS: Array<{ triggers: string[]; expand: string[] }> = [
   { triggers: ['weld', 'welding', 'metal', 'gate', 'soudure', 'soldadura', 'kuchomelea'], expand: ['welding', 'metal'] },
   { triggers: ['child', 'childcare', 'babysit', 'babysitter', 'nanny', 'umwana', 'enfant', 'nino', 'mtoto'], expand: ['childcare', 'babysitting'] },
   { triggers: ['doctor', 'nurse', 'health', 'clinic', 'ubuzima', 'sante', 'salud', 'afya'], expand: ['health', 'medical'] },
+  { triggers: ['software', 'website', 'web', 'app', 'apps', 'developer', 'programmer', 'engineer', 'porogaramu', 'urubuga', 'logiciel', 'developpeur', 'desarrollador', 'programa', 'programu', 'tovuti'], expand: ['software', 'website', 'app', 'development'] },
   { triggers: ['computer', 'laptop', 'phone', 'software', 'network', 'it', 'ordinateur', 'computadora', 'kompyuta'], expand: ['technology', 'computer', 'repair'] },
   { triggers: ['tailor', 'tailoring', 'sewing', 'clothes', 'umudozi', 'couture', 'costura', 'cherehani'], expand: ['tailoring', 'sewing'] },
   { triggers: ['refrigerator', 'fridge', 'appliance', 'tv', 'television', 'frigo', 'refrigerador', 'friji'], expand: ['appliance', 'repair'] },

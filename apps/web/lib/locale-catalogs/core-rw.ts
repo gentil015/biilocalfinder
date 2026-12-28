@@ -1556,6 +1556,13 @@ export const CORE_COPY: Record<string, string> = {
   // Service pages
   "Urgent": "Byihutirwa",
   "Ask when they are free": "Baza igihe aboneka",
+  "Technology": "Ikoranabuhanga",
+  "Software engineering": "Gukora porogaramu",
+  "Software engineers in Rwanda": "Abakora porogaramu za mudasobwa mu Rwanda",
+  "Find someone to build a website, a phone app or a system for your business, or to repair one you have. Say what it must do and who will use it.": "Shaka ugukorera urubuga rwa interineti, porogaramu ya telefoni cyangwa iy’ubucuruzi bwawe, cyangwa ugusanira iyo ufite. Vuga icyo igomba gukora n’abazayikoresha.",
+  "Can I see something you built before?": "Nshobora kubona ikintu wakoze mbere?",
+  "Who owns the code and the passwords at the end?": "Ni nde uzasigarana kode n’amagambobanga nibirangira?",
+  "What does it cost each year after it is finished?": "Izajya itwara angahe buri mwaka nyuma yo kurangira?",
   "Events": "Ibirori",
   "Home Services": "Serivisi zo mu rugo",
   "Cleaners in Rwanda": "Abakora isuku mu Rwanda",

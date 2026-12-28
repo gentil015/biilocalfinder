@@ -129,6 +129,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     intro: 'Find someone to decorate a wedding, a birthday or a hall. A picture of the style you like helps them give a price.',
     ask: ['Do you bring the flowers, chairs and tables?', 'Who takes everything down after the event?', 'Are you free on my date?'],
   },
+  {
+    slug: 'software-engineering',
+    category: 'technology-software-development',
+    name: 'Software engineering',
+    title: 'Software engineers in Rwanda',
+    metaTitle: {
+      en: 'Software engineers in Rwanda: websites, apps and systems',
+      rw: 'Abakora porogaramu n’imbuga za interineti mu Rwanda',
+    },
+    intro: 'Find someone to build a website, a phone app or a system for your business, or to repair one you have. Say what it must do and who will use it.',
+    ask: ['Can I see something you built before?', 'Who owns the code and the passwords at the end?', 'What does it cost each year after it is finished?'],
+  },
 ];
 
 /** The page of an API category, or null when it has none. */

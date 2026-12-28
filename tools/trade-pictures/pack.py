@@ -12,7 +12,7 @@ for n in 'cleaning electrical painting plumbing photography catering dj decorati
     sh=dark&(a<.8)   # floor shadow only: fades out before the edge
     a=np.where(sh,np.clip(a-.05,0,1)*f*.8,a); im[...,3]=a*255
     p=A+f'trades/{n}.webp'; Image.fromarray(im.astype('uint8')).resize((420,420),Image.LANCZOS).save(p,quality=84,method=6); t+=os.path.getsize(p)
-for n in 'home party work welcome'.split():
+for n in 'home party work tech welcome'.split():
     p=A+f'rooms/{n}.webp'; Image.open(f'out/room-{n}.png').convert('RGB').save(p,quality=80,method=6); t+=os.path.getsize(p)
 for d in ('trades','rooms'): shutil.copytree(A+d,W+d,dirs_exist_ok=True)  # the website shows the same pictures
 print('total KB',t//1024)

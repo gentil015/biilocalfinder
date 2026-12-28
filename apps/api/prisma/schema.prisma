@@ -223,6 +223,9 @@ enum NotificationType {
   HOME_REMINDER
   // To admins: a visitor found nobody and asked us to look.
   FIND_SOMEONE_ASKED
+  PAST_CLIENT_WROTE
+  PAST_CLIENT_SHOWN
+  APP_FAULT
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -796,6 +799,7 @@ model Provider {
   services                 ServiceOffering[]
   serviceAreas             ServiceArea[]
   portfolios               Portfolio[]
+  pastClients              PastClient[]
   availabilities           Availability[]
   availabilityExceptions   AvailabilityException[]
   serviceRequests          ServiceRequest[]
@@ -3107,4 +3111,59 @@ model ScheduledTask {
   lastRunAt DateTime
 
   @@map("scheduled_tasks")
+}
+
+enum PastClientStatus {
+  INVITED
+  WAITING
+  SHOWN
+  REFUSED
+}
+
+/// Words from someone who hired the provider before the platform. An admin
+/// checks each one. Never part of the rating.
+model PastClient {
+  id         String           @id @default(uuid())
+  providerId String
+  /// In the link the provider sends. It works once.
+  token      String           @unique
+  name       String
+  status     PastClientStatus @default(INVITED)
+  /// Only admins see it. Removed when we refuse.
+  phone      String?
+  work       String?
+  comment    String?
+  createdAt  DateTime         @default(now())
+  wroteAt    DateTime?
+  decidedAt  DateTime?
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, phone])
+  @@index([status, wroteAt])
+  @@map("past_clients")
+}
+
+enum FaultSource {
+  WEB
+  APP
+  API
+}
+
+/// One row for each different fault; `id` is made from its source and words.
+model Fault {
+  id      String      @id
+  source  FaultSource
+  message String
+  page    String?
+  stack   String?
+  device  String?
+  count   Int         @default(1)
+  firstAt DateTime    @default(now())
+  lastAt  DateTime    @default(now())
+  toldAt  DateTime?
+  fixedAt DateTime?
+
+  @@index([fixedAt, lastAt])
+  @@map("faults")
 }

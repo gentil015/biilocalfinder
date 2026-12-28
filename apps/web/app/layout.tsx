@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { AppChrome } from '@/components/app-chrome';
 import { AuthProvider } from '@/components/auth-provider';
+import { FaultReporter } from '@/components/fault-reporter';
 import { LocaleProvider } from '@/components/locale-provider';
 import { CurrencyProvider } from '@/components/currency-provider';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -212,6 +213,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </CurrencyProvider>
           </LocaleProvider>
         </AuthProvider>
+        <FaultReporter />
         <Analytics />
       </body>
     </html>

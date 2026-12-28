@@ -120,6 +120,8 @@ export const discoveryApi = {
     const result = await apiRequest<Paginated<ReviewItem>>(`/providers/${id}/reviews${toQueryString(params)}`);
     return { ...result, items: result.items.map(normalizeReview) };
   },
+  pastClients: (id: string) =>
+    apiRequest<{ id: string; name: string; work: string; comment: string; wroteAt: string }[]>(`/providers/${id}/past-clients`),
   reviewSummary: async (id: string): Promise<ReviewSummary | null> =>
     normalizeReviewSummary(await apiRequest<ReviewSummary>(`/providers/${id}/reviews/summary`)),
   favorites: async () => {

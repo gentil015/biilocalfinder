@@ -20,7 +20,7 @@ import { Screen } from '@/src/components/ui/Screen';
 import { ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
-import { queryKeys, useFavorites, useProvider, useProviderReviews, useReviewSummary } from '@/src/hooks/queries';
+import { queryKeys, useFavorites, usePastClients, useProvider, useProviderReviews, useReviewSummary } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
 import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
@@ -31,7 +31,7 @@ import { elevation } from '@/src/theme/elevation';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem } from '@/src/types/api';
-import { formatAddress, formatBusinessName, formatServiceTitle } from '@/src/utils/format';
+import { formatAddress, formatBusinessName, formatDate, formatServiceTitle } from '@/src/utils/format';
 
 const FIRST_REVIEWS = 3;
 const FIRST_SERVICES = 6;
@@ -54,6 +54,7 @@ export default function ProviderScreen() {
   const role = useAuthStore((state) => state.user?.role);
   const provider = useProvider(id);
   const reviews = useProviderReviews(id);
+  const pastClients = usePastClients(id);
   const summary = useReviewSummary(id);
   const [allServices, setAllServices] = useState(false);
   const [allReviews, setAllReviews] = useState(false);
@@ -199,6 +200,19 @@ export default function ProviderScreen() {
             <Text style={small}>{t('core.noReviews')}</Text>
           ) : null}
         </View>
+
+        {pastClients.data?.length ? (
+          <View style={styles.stack}>
+            <SectionHeader title={t('core.pastTitle')} subtitle={t('core.pastNote')} />
+            {pastClients.data.map((item) => (
+              <Card key={item.id} variant="muted">
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>{item.name}</Text>
+                <Text style={small}>{item.work} · {formatDate(item.wroteAt)}</Text>
+                <Text style={[typography.body, { color: colors.textSecondary }]}>{item.comment}</Text>
+              </Card>
+            ))}
+          </View>
+        ) : null}
 
         <Card>
           <Fold title={t('core.contact')}>

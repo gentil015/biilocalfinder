@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { reportFault } from '@/lib/faults';
 
 /**
  * Last-resort boundary: the root layout itself failed, so this replaces the
@@ -16,6 +17,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error(error);
+    reportFault(error);
   }, [error]);
 
   return (

@@ -8,7 +8,9 @@ import { useCurrency } from '@/components/currency-provider';
 import { FavoriteButton } from '@/components/favorite-button';
 import { useI18n } from '@/components/locale-provider';
 import { MessageProviderButton } from '@/components/message-provider-button';
+import { PastClients } from '@/components/past-clients';
 import { PortfolioGallery } from '@/components/portfolio-gallery';
+import type { PastClientWords } from '@/lib/api';
 import { hasWork } from '@/lib/portfolio';
 import { OfferingPriceLabel } from '@/components/pricing';
 import { ProviderContactDetails } from '@/components/provider-contact';
@@ -28,7 +30,7 @@ const FIRST_SERVICES = 6;
  * their work look like, what does it cost, what do others say. The request panel
  * stays in reach; everything else is there, folded away.
  */
-export function ProviderProfileView({ provider, reviewSummary }: { provider: any; reviewSummary: any | null }) {
+export function ProviderProfileView({ provider, reviewSummary, pastClients = [] }: { provider: any; reviewSummary: any | null; pastClients?: PastClientWords[] }) {
   const { translateMessage: tr, formats } = useI18n();
   const { formatMoney } = useCurrency();
   const [allReviews, setAllReviews] = useState(false);
@@ -201,6 +203,7 @@ export function ProviderProfileView({ provider, reviewSummary }: { provider: any
                 {tr('Show all reviews')} ({reviews.length})
               </button>
             )}
+            <PastClients items={pastClients} />
           </section>
 
           {about.length > 0 && (

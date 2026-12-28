@@ -176,6 +176,21 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Igihe kirageze: {reminderTitle}', body: 'Wadusabye kukwibutsa. Shaka umuntu ubikora.' },
     fr: { title: 'C’est le moment : {reminderTitle}', body: 'Vous nous avez demandé de vous le rappeler. Trouvez quelqu’un pour le faire.' },
   },
+  PAST_CLIENT_WROTE: {
+    en: { title: 'A past client wrote about {providerName}', body: 'Check it. It shows on the page only after you say yes.' },
+    rw: { title: 'Uwahoze ari umukiriya yanditse kuri {providerName}', body: 'Bigenzure. Bigaragara ku rupapuro ari uko ubyemeye.' },
+    fr: { title: 'Un ancien client a écrit sur {providerName}', body: 'Vérifiez-le. Il s’affiche seulement après votre accord.' },
+  },
+  PAST_CLIENT_SHOWN: {
+    en: { title: '{clientName} wrote about your work', body: 'Everyone can now read it on your page.' },
+    rw: { title: '{clientName} yanditse ku kazi kawe', body: 'Ubu buri wese ashobora kubisoma ku rupapuro rwawe.' },
+    fr: { title: '{clientName} a écrit sur votre travail', body: 'Tout le monde peut maintenant le lire sur votre page.' },
+  },
+  APP_FAULT: {
+    en: { title: 'Something is broken: {fault}', body: 'Open the list of faults to see where it happens.' },
+    rw: { title: 'Hari ikitagenda: {fault}', body: 'Fungura urutonde rw’amakosa urebe aho biba.' },
+    fr: { title: 'Quelque chose ne marche pas : {fault}', body: 'Ouvrez la liste des pannes pour voir où.' },
+  },
   FIND_SOMEONE_ASKED: {
     en: { title: 'Someone needs help: {need}', body: 'They are in {place} and found nobody. Find a person and call them.' },
     rw: { title: 'Hari ukeneye ubufasha: {need}', body: 'Ari {place} kandi nta muntu yabonye. Shaka umuntu, hanyuma umuhamagare.' },
@@ -335,6 +350,18 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
   HOME_REMINDER: {
     sw: { title: 'Wakati umefika: {reminderTitle}', body: 'Ulituomba tukukumbushe. Tafuta mtu wa kuifanya.' },
     es: { title: 'Es hora de: {reminderTitle}', body: 'Nos pediste que te lo recordáramos. Busca a alguien que lo haga.' },
+  },
+  PAST_CLIENT_WROTE: {
+    sw: { title: 'Mteja wa zamani ameandika kuhusu {providerName}', body: 'Kagua. Itaonekana kwenye ukurasa baada ya wewe kukubali tu.' },
+    es: { title: 'Un cliente anterior escribió sobre {providerName}', body: 'Revísalo. Solo se muestra cuando dices que sí.' },
+  },
+  PAST_CLIENT_SHOWN: {
+    sw: { title: '{clientName} ameandika kuhusu kazi yako', body: 'Sasa kila mtu anaweza kuisoma kwenye ukurasa wako.' },
+    es: { title: '{clientName} escribió sobre tu trabajo', body: 'Ahora todos pueden leerlo en tu página.' },
+  },
+  APP_FAULT: {
+    sw: { title: 'Kuna kitu kimeharibika: {fault}', body: 'Fungua orodha ya hitilafu uone inapotokea.' },
+    es: { title: 'Algo no funciona: {fault}', body: 'Abre la lista de fallos para ver dónde ocurre.' },
   },
   FIND_SOMEONE_ASKED: {
     sw: { title: 'Mtu anahitaji msaada: {need}', body: 'Yuko {place} na hakupata mtu. Tafuta mtu kisha umpigie simu.' },

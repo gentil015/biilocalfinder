@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageSquareReply, Star } from '@/src/components/icons';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { PastClientInvites } from '@/src/components/domain/PastClientInvites';
 import { ReviewCard } from '@/src/components/domain/ReviewCard';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { Badge } from '@/src/components/ui/Badges';
@@ -62,6 +63,7 @@ export default function ReviewsScreen() {
         }
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
+      <PastClientInvites />
       {reviews.isError ? (
         <ErrorState message={t("ui.reviews-could-not-be-loaded")} onRetry={() => void reviews.refetch()} />
       ) : reviews.isPending ? (

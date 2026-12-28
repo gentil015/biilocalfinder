@@ -19,7 +19,7 @@ jest.mock('@/src/hooks/queries', () => ({
     subscriptions: ['subs'], subscriptionPayments: ['subs', 'payments'],
   },
   ...Object.fromEntries(
-    ['useCategories', 'useMyRequests', 'useProviderSearch', 'useIncomingRequests', 'useConversations', 'useBookings', 'useOfferings', 'useLicences', 'useProviderProfile', 'useServices', 'useProvider', 'useProviderReviews', 'useReviewSummary', 'useNotifications', 'useFavorites', 'useServiceSearch', 'useMySubscription', 'useSubscriptionUsage', 'useSubscriptionPayments'].map(
+    ['useCategories', 'useMyRequests', 'useProviderSearch', 'useIncomingRequests', 'useConversations', 'useBookings', 'useOfferings', 'useLicences', 'useProviderProfile', 'useServices', 'useProvider', 'useProviderReviews', 'useReviewSummary', 'usePastClients', 'useNotifications', 'useFavorites', 'useServiceSearch', 'useMySubscription', 'useSubscriptionUsage', 'useSubscriptionPayments'].map(
       (name) => [name, () => mockQuery(mockData[name])],
     ),
   ),

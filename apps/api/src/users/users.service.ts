@@ -314,6 +314,7 @@ export class UsersService {
       await tx.customerNote.deleteMany({ where: { OR: [{ client: { userId: id } }, { authorId: id }, { providerId: { in: providerIds } }] } });
       if (providerIds.length) {
         await tx.quoteTemplate.deleteMany({ where: { providerId: { in: providerIds } } });
+        await tx.pastClient.deleteMany({ where: { providerId: { in: providerIds } } });
         await tx.verificationDocument.deleteMany({
           where: { verification: { providerId: { in: providerIds } } },
         });

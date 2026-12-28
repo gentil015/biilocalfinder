@@ -88,6 +88,14 @@ export const providerApi = {
     );
     return { ...result, items: result.items.map(normalizeReview) };
   },
+  pastClients: () =>
+    apiRequest<{
+      left: number;
+      items: { id: string; name: string; status: 'INVITED' | 'WAITING' | 'SHOWN' | 'REFUSED'; comment: string | null; link: string | null }[];
+    }>('/provider/past-clients'),
+  invitePastClient: (name: string) =>
+    apiRequest<{ id: string; link: string }>('/provider/past-clients', { method: 'POST', body: JSON.stringify({ name }) }),
+  cancelPastClient: (id: string) => apiRequest(`/provider/past-clients/${id}`, { method: 'DELETE' }),
   respondToReview: async (id: string, text: string) =>
     normalizeReview(await apiRequest<ReviewItem>(`/reviews/${id}/response`, { method: 'POST', body: JSON.stringify({ text }) })),
 };

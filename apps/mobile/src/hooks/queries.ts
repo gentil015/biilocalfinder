@@ -121,6 +121,10 @@ export function useProviderReviews(id: string | undefined) {
   });
 }
 
+export function usePastClients(id: string | undefined) {
+  return useQuery({ queryKey: ['provider', id ?? '', 'past-clients'], queryFn: () => discoveryApi.pastClients(id!), enabled: Boolean(id) });
+}
+
 export function useReviewSummary(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.reviewSummary(id ?? ''),

@@ -2440,6 +2440,54 @@ export const authApi = {
     }),
 };
 
+export interface PastClientWords {
+  id: string;
+  name: string;
+  work: string;
+  comment: string;
+  wroteAt: string;
+}
+export interface MyPastClients {
+  left: number;
+  items: { id: string; name: string; status: 'INVITED' | 'WAITING' | 'SHOWN' | 'REFUSED'; comment: string | null; link: string | null }[];
+}
+export interface AdminPastClient extends PastClientWords {
+  phone: string | null;
+  status: 'WAITING' | 'SHOWN' | 'REFUSED';
+  provider: { id: string; userId: string; businessName: string };
+}
+
+/** Words from people who hired a provider before the platform. */
+export const pastClientsApi = {
+  shown: (providerId: string) => request<PastClientWords[]>(`/providers/${providerId}/past-clients`),
+  open: (token: string) => request<{ providerName: string; name: string | null; done: boolean }>(`/past-client/${encodeURIComponent(token)}`),
+  write: (token: string, data: { name: string; phone: string; work: string; comment: string }) =>
+    request<{ ok: boolean }>(`/past-client/${encodeURIComponent(token)}`, { method: 'POST', body: JSON.stringify(data) }),
+  mine: () => authRequest<MyPastClients>('/provider/past-clients'),
+  invite: (name: string) => authRequest<{ id: string; link: string }>('/provider/past-clients', { method: 'POST', body: JSON.stringify({ name }) }),
+  cancel: (id: string) => authRequest<{ ok: boolean }>(`/provider/past-clients/${id}`, { method: 'DELETE' }),
+  adminList: (decided: boolean) => authRequest<AdminPastClient[]>(`/admin/past-clients${decided ? '?decided=1' : ''}`),
+  decide: (id: string, status: 'SHOWN' | 'REFUSED') =>
+    authRequest<{ ok: boolean }>(`/admin/past-clients/${id}`, { method: 'POST', body: JSON.stringify({ status }) }),
+};
+
+export interface Fault {
+  id: string;
+  source: 'WEB' | 'APP' | 'API';
+  message: string;
+  page: string | null;
+  stack: string | null;
+  device: string | null;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+export const faultsApi = {
+  list: (fixed: boolean) => authRequest<Fault[]>(`/admin/faults${fixed ? '?fixed=1' : ''}`),
+  setFixed: (id: string, fixed: boolean) => authRequest<{ ok: boolean }>(`/admin/faults/${id}/fixed`, { method: fixed ? 'PUT' : 'DELETE' }),
+};
+
 /** Photos of finished work. */
 export const ideasApi = {
   list: (category: string, page: number) =>

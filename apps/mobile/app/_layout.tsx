@@ -20,12 +20,15 @@ import {
   subscribeToNotificationResponses,
   unregisterExpoPushToken,
 } from '@/src/services/notifications/local';
+import { faultPage, watchFaults } from '@/src/services/faults';
 import { cacheStore } from '@/src/services/storage/token-store';
 import { disconnectSocket } from '@/src/services/socket';
 import { useAppStore } from '@/src/stores/app.store';
 import { I18nProvider, useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { ThemeProvider, useTheme } from '@/src/theme/ThemeProvider';
+
+watchFaults();
 
 export default function RootLayout() {
   const [queryClient] = useState(
@@ -64,6 +67,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     pathnameRef.current = pathname;
+    faultPage(pathname);
   }, [pathname]);
 
   useEffect(() => {

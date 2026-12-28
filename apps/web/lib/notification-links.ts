@@ -39,6 +39,10 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
       return '/provider/offerings';
     case 'PROVIDER_NEW_WORK':
       return providerId ? `/providers/${providerId}` : fallback;
+    case 'PAST_CLIENT_WROTE':
+      return '/admin/past-clients';
+    case 'APP_FAULT':
+      return '/admin/faults';
     case 'FIND_SOMEONE_ASKED':
       return '/admin/find-someone';
     case 'HOME_REMINDER':
@@ -85,6 +89,7 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
       return `/dashboard/${workspaceId}/${item.type === 'JOB_PASSED_ON_UPDATE' && stringData(item, 'view') === 'managed-providers' ? 'managed-providers' : 'agency-jobs'}`;
     }
     case 'NEW_REVIEW':
+    case 'PAST_CLIENT_SHOWN':
     case 'REVIEW_REQUEST':
     case 'REVIEW_MODERATED':
     case 'REVIEW_RATING_CHANGED':

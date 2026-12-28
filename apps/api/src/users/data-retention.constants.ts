@@ -21,6 +21,9 @@ export const RETENTION = {
   findSomeoneDays: 365,
   visitDays: 365,
   aiChatDays: 365,
+  // Links to past clients that nobody used, and what we refused to show.
+  pastClientDays: 90,
+  faultDays: 90,
   // ID/registration numbers on closed applications are no longer needed for
   // the marketplace relationship.
   applicationPiiDays: days(process.env.RETENTION_APPLICATION_PII_DAYS, 180),

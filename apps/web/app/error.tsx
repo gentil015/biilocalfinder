@@ -3,6 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { reportFault } from '@/lib/faults';
 import { SUPPORT_EMAIL } from '@/lib/seo';
 
 /**
@@ -22,6 +23,7 @@ export default function ErrorPage({
     // Keep the technical detail in the console for support; the UI below stays
     // plain and reassuring for everyone else.
     console.error(error);
+    reportFault(error);
   }, [error]);
 
   return (

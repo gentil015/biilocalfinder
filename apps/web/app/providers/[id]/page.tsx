@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
-import { ApiError, providersApi, reviewsApi } from '@/lib/api';
+import { ApiError, pastClientsApi, providersApi, reviewsApi } from '@/lib/api';
 import {
   SHARE_IMAGE,
   SITE_NAME,
@@ -77,9 +77,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ProviderProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // Independent requests, so the page waits for the slower one, not both.
-  const [provider, reviewSummary]: any[] = await Promise.all([
+  const [provider, reviewSummary, pastClients]: any[] = await Promise.all([
     getProvider(id),
     reviewsApi.summary(id).catch(() => null),
+    pastClientsApi.shown(id).catch(() => []),
   ]);
 
   const services: any[] = provider.services ?? [];
@@ -189,7 +190,7 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }}
       />
-      <ProviderProfileView provider={provider} reviewSummary={reviewSummary} />
+      <ProviderProfileView provider={provider} reviewSummary={reviewSummary} pastClients={pastClients} />
     </>
   );
 }

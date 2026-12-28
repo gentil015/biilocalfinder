@@ -186,6 +186,8 @@ export class UsersService {
         ideaBoards: { include: { items: true } },
         eventPlans: { include: { items: true } },
         homeReminders: true,
+        findSomeoneRequests: { select: { need: true, place: true, name: true, phone: true, createdAt: true } },
+        aiConversations: { include: { messages: { select: { role: true, content: true, createdAt: true } } } },
         referralCode: true,
         savedSearches: true,
         notifications: true,
@@ -245,6 +247,16 @@ export class UsersService {
       }
     }
 
+    const providers = await this.erase(id);
+    await this.audit.log(id, 'ACCOUNT_DELETED', 'User', id, { providers }).catch((err) => {
+      this.logger.warn(`Could not audit account deletion ${id}: ${(err as Error).message}`);
+    });
+
+    return { success: true };
+  }
+
+  /** Removes the person from the platform. The Privacy Policy describes this list: keep both the same. */
+  async erase(id: string): Promise<number> {
     const [providers, ownedWorkspaces] = await Promise.all([
       this.prisma.provider.findMany({
         where: { userId: id },
@@ -353,6 +365,18 @@ export class UsersService {
       await tx.savedSearch.deleteMany({ where: { userId: id } });
       await tx.notificationPreference.deleteMany({ where: { userId: id } });
       await tx.pushSubscription.deleteMany({ where: { userId: id } });
+      await tx.expoPushSubscription.deleteMany({ where: { userId: id } });
+      await tx.notificationOutbox.deleteMany({ where: { userId: id } });
+      await tx.aiBookingDraft.deleteMany({ where: { userId: id } });
+      await tx.aiConversation.deleteMany({ where: { userId: id } });
+      await tx.findSomeoneRequest.deleteMany({ where: { userId: id } });
+      await tx.waitlistEntry.deleteMany({ where: { userId: id } });
+      await tx.analyticsEvent.updateMany({ where: { userId: id }, data: { userId: null, sessionId: null } });
+      // The other side keeps the job, not the place of the client's home.
+      await tx.serviceRequest.updateMany({
+        where: { client: { userId: id } },
+        data: { locationId: null, locationNote: null, additionalNotes: null },
+      });
       await tx.notification.deleteMany({ where: { userId: id } });
       await tx.userInteraction.deleteMany({ where: { userId: id } });
       await tx.userInterest.deleteMany({ where: { userId: id } });
@@ -421,10 +445,6 @@ export class UsersService {
       }
     }
 
-    await this.audit.log(id, 'ACCOUNT_DELETED', 'User', id, { providers: providerIds.length }).catch((err) => {
-      this.logger.warn(`Could not audit account deletion ${id}: ${(err as Error).message}`);
-    });
-
-    return { success: true };
+    return providerIds.length;
   }
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useState } from 'react';
 import { CheckCircle2, PhoneCall } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
@@ -69,7 +70,7 @@ export function FindSomeone({ need = '', place = '', className = '' }: { need?: 
         <div className="sm:col-span-2">
           {error && <p className="alert alert-error mb-3" role="alert">{tr(error)}</p>}
           <button type="submit" disabled={step === 'busy'} className="btn-primary min-h-12 w-full sm:w-auto">{tr(step === 'busy' ? 'Sending…' : 'Find someone for me')}</button>
-          <p className="mt-2 text-sm text-ink-600">{tr('We use your number only for this job. A person who can do it may also call you.')}</p>
+          <p className="mt-2 text-sm text-ink-600">{tr('We use your number only for this job. A person who can do it may also call you.')} <Link href="/privacy" className="underline underline-offset-4">{tr('Privacy Policy')}</Link></p>
         </div>
       </form>
     </section>

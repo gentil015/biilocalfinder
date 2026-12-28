@@ -6,6 +6,8 @@ const defaultApiUrl = process.env.NODE_ENV === 'production'
 
 export const API_URL = clean(process.env.EXPO_PUBLIC_API_URL) || defaultApiUrl;
 export const SOCKET_URL = clean(process.env.EXPO_PUBLIC_SOCKET_URL) || API_URL;
+export const TERMS_URL = 'https://biilocalfinder.com/terms';
+export const PRIVACY_URL = 'https://biilocalfinder.com/privacy';
 export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'support@biilocalfinder.com';
 export const APP_SCHEME = 'biilocalfinder';
 export const API_TIMEOUT_MS = 15_000;

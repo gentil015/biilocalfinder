@@ -122,3 +122,31 @@ describe('UsersService phone changes', () => {
     expect(notifications.notify).not.toHaveBeenCalled();
   });
 });
+
+describe('UsersService.erase', () => {
+  it('removes everything the Privacy Policy promises', async () => {
+    const tables: Record<string, any> = {};
+    const prisma: any = new Proxy({}, {
+      get: (_, name: string) => {
+        if (name === '$transaction') return (run: any) => run(prisma);
+        tables[name] ??= {
+          findMany: jest.fn().mockResolvedValue([]),
+          deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          update: jest.fn().mockResolvedValue({}),
+        };
+        return tables[name];
+      },
+    });
+    const service = new UsersService(prisma, {} as any, { delete: jest.fn() } as any, {} as any);
+
+    await expect(service.erase('user-1')).resolves.toBe(0);
+
+    const owned = { where: { userId: 'user-1' } };
+    for (const name of ['aiConversation', 'aiBookingDraft', 'findSomeoneRequest', 'expoPushSubscription', 'pushSubscription', 'notificationOutbox', 'waitlistEntry']) {
+      expect(tables[name].deleteMany).toHaveBeenCalledWith(owned);
+    }
+    expect(tables.analyticsEvent.updateMany).toHaveBeenCalledWith({ ...owned, data: { userId: null, sessionId: null } });
+    expect(tables.user.update.mock.calls[0][0].data).toMatchObject({ phone: null, googleSub: null, status: 'DEACTIVATED' });
+  });
+});

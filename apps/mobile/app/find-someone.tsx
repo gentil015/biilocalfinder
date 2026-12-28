@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { CheckCircle2 } from '@/src/components/icons';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
@@ -9,6 +9,7 @@ import { Input } from '@/src/components/ui/Input';
 import { Screen } from '@/src/components/ui/Screen';
 import { EmptyState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
+import { PRIVACY_URL } from '@/src/constants/config';
 import { useI18n } from '@/src/i18n';
 import { growthApi } from '@/src/services/api/endpoints/growth';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -38,7 +39,7 @@ export default function FindSomeoneScreen() {
             <Input label={t('someone.place')} value={place} onChangeText={setPlace} placeholder="Kigali" maxLength={80} autoCapitalize="words" />
             <Input label={t('someone.phone')} value={phone} onChangeText={setPhone} placeholder="0788 123 456" maxLength={30} keyboardType="phone-pad" error={send.isError ? t('someone.failed') : undefined} />
             <Button label={t('someone.send')} disabled={!complete} loading={send.isPending} onPress={() => send.mutate()} fullWidth />
-            <Text style={[typography.small, { color: colors.textMuted }]}>{t('someone.why')}</Text>
+            <Text style={[typography.small, { color: colors.textMuted }]}>{t('someone.why')} <Text accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)} style={[typography.small, { color: colors.textMuted, textDecorationLine: 'underline' }]}>{t('ui.privacy-policy')}</Text></Text>
           </>
         )}
       </View>

@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { VerificationService } from '../verification/verification.service';
+import { UsersService } from '../users/users.service';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto';
 import { BusinessAnalyticsQueryDto } from './dto/business-analytics-query.dto';
@@ -26,6 +26,7 @@ export class AdminService {
     private prisma: PrismaService,
     private auditLog: AuditLogService,
     private verification: VerificationService,
+    private users: UsersService,
   ) {}
 
   // --- Dashboard analytics (spec §32) ---
@@ -588,79 +589,13 @@ export class AdminService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: targetUserId },
-      select: { id: true, role: true, email: true },
+      select: { id: true, role: true },
     });
     if (!user) throw new NotFoundException('User not found');
     if (user.role === 'ADMIN') throw new BadRequestException('Admin accounts cannot be deleted from here');
 
-    const anonymizedEmail = `deleted+${targetUserId}@deleted.biilocalfinder.local`;
-    const providerIds = await this.prisma.provider.findMany({
-      where: { userId: targetUserId },
-      select: { id: true, workspaceId: true },
-    });
-
-    await this.prisma.$transaction(async (tx) => {
-      await tx.refreshToken.updateMany({
-        where: { userId: targetUserId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      await tx.refreshToken.deleteMany({ where: { userId: targetUserId } });
-      await tx.passwordResetToken.deleteMany({ where: { userId: targetUserId } });
-      await tx.favorite.deleteMany({ where: { userId: targetUserId } });
-      await tx.savedSearch.deleteMany({ where: { userId: targetUserId } });
-      await tx.pushSubscription.deleteMany({ where: { userId: targetUserId } });
-      await tx.contactVerificationCode.deleteMany({ where: { userId: targetUserId } });
-
-      await tx.clientProfile.updateMany({
-        where: { userId: targetUserId },
-        data: { bio: null },
-      });
-
-      for (const provider of providerIds) {
-        await tx.portfolio.deleteMany({ where: { providerId: provider.id } });
-        await tx.providerExperience.deleteMany({ where: { providerId: provider.id } });
-        await tx.providerEducation.deleteMany({ where: { providerId: provider.id } });
-        await tx.provider.update({
-          where: { id: provider.id },
-          data: {
-            businessName: 'Deleted provider',
-            description: null,
-            bio: null,
-            phone: null,
-            logoUrl: null,
-            registrationNumber: null,
-            representativeName: null,
-            availabilityStatus: 'UNAVAILABLE',
-          },
-        });
-        await tx.workspace.update({
-          where: { id: provider.workspaceId },
-          data: { name: 'Deleted workspace' },
-        });
-      }
-
-      await tx.user.update({
-        where: { id: targetUserId },
-        data: {
-          email: anonymizedEmail,
-          phone: null,
-          firstName: 'Deleted',
-          lastName: 'Account',
-          avatarUrl: null,
-          passwordHash: `deleted-${randomUUID()}`,
-          status: 'DEACTIVATED',
-          emailVerified: false,
-          phoneVerified: false,
-          locale: 'en',
-        },
-      });
-    });
-
-    await this.auditLog.log(adminId, 'USER_DELETED', 'User', targetUserId, {
-      previousEmail: user.email,
-      providers: providerIds.map((p) => p.id),
-      anonymized: true,
-    });
+    const providers = await this.users.erase(targetUserId);
+    await this.auditLog.log(adminId, 'USER_DELETED', 'User', targetUserId, { providers, anonymized: true });
 
     return { id: targetUserId, deleted: true, anonymized: true };
   }

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useI18n } from '@/src/i18n';
 import { useLocalSearchParams, useRouter, Link } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
@@ -10,7 +10,7 @@ import { Card } from '@/src/components/ui/Card';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SegmentedControl, type SegmentOption } from '@/src/components/ui/SegmentedControl';
-import { CURRENT_TERMS_VERSION } from '@/src/constants/config';
+import { CURRENT_TERMS_VERSION, PRIVACY_URL, TERMS_URL } from '@/src/constants/config';
 import { postAuthMessageRoute, postAuthRouteForRole } from '@/src/navigation/role-routes';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
@@ -108,7 +108,7 @@ export default function CompleteGoogleScreen() {
                 {termsAccepted ? <Check size={14} color={colors.textOnPrimary} /> : null}
               </View>
               <Text style={[typography.small, { color: colors.textSecondary, flex: 1 }]}>
-                {t("ui.i-agree-to-the-bii")} <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>{t("ui.terms-and-conditions")}</Text> {t("ui.and")} <Text style={{ color: colors.primaryDark, fontWeight: '600' }}>{t("ui.privacy-policy")}</Text> (v{CURRENT_TERMS_VERSION}).
+                {t("ui.i-agree-to-the-bii")} <Text accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL).catch(() => undefined)} style={{ color: colors.primaryDark, fontWeight: '600', textDecorationLine: 'underline' }}>{t("ui.terms-and-conditions")}</Text> {t("ui.and")} <Text accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)} style={{ color: colors.primaryDark, fontWeight: '600', textDecorationLine: 'underline' }}>{t("ui.privacy-policy")}</Text> (v{CURRENT_TERMS_VERSION}).
               </Text>
             </Pressable>
             <Notice message={error} tone="error" />

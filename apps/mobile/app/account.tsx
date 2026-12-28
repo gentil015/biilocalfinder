@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Bell, Download, Flag, Languages, LockKeyhole, Sparkles, Trash2 } from '@/src/components/icons';
+import { Bell, Download, FileText, Flag, Languages, LockKeyhole, Sparkles, Trash2 } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -16,6 +16,7 @@ import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton, ProfileSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState } from '@/src/components/ui/States';
+import { PRIVACY_URL } from '@/src/constants/config';
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useI18n } from '@/src/i18n';
 import { toApiError } from '@/src/services/api/errors';
@@ -128,6 +129,11 @@ export default function AccountScreen() {
           </Card>
 
           <Card>
+            <MenuRow
+              icon={<FileText size={18} color={iconColor} />}
+              label={t('ui.privacy-policy')}
+              onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)}
+            />
             <Fold title={t('core.privacyData')}>
               <Button
                 label={t('account.downloadData')}

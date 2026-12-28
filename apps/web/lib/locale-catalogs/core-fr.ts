@@ -22,6 +22,7 @@ export const CORE_COPY: Record<string, string> = {
   "Close menu": "Fermer le menu",
   "Go back": "Retour",
   "Terms": "Conditions",
+  "Privacy Policy": "Politique de confidentialité",
   "Privacy": "Confidentialité",
   "My business": "Mon activité",
   "Skip to main content": "Aller au contenu principal",

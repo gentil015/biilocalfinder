@@ -186,7 +186,7 @@ function CompleteGoogleForm() {
                 {t('register.termsLink')}
               </Link>{' '}
               {tr('and the')}{' '}
-              <Link href="/terms#terms-section-12" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline underline-offset-4">
+              <Link href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline underline-offset-4">
                 {tr('Privacy Policy')}
               </Link>
               .

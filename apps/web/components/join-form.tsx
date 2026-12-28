@@ -353,7 +353,8 @@ export function JoinForm() {
           <label className="check-row">
             <input type="checkbox" checked={terms} onChange={(event) => setTerms(event.target.checked)} />
             <span>
-              {tr('I accept the')} <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">{tr('Terms')}</Link>
+              {tr('I accept the')} <Link href="/terms" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">{tr('Terms')}</Link>{' '}
+              {tr('and the')} <Link href="/privacy" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">{tr('Privacy Policy')}</Link>
             </span>
           </label>
         )}

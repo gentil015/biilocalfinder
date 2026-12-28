@@ -161,7 +161,7 @@ export function GoogleAuthButton({
             </div>
             <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-ink-600">
               <input type="checkbox" checked={onboardingTerms} onChange={(e) => setOnboardingTerms(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600 accent-brand-600" />
-              <span>{tr('I agree to the')}{' '}<a href="/terms" target="_blank" className="font-semibold text-brand-700 underline">{tr('Terms and Conditions')}</a>{' '}{tr('and')}{' '}<a href="/terms#terms-section-12" target="_blank" className="font-semibold text-brand-700 underline">{tr('Privacy Policy')}</a>.</span>
+              <span>{tr('I agree to the')}{' '}<a href="/terms" target="_blank" className="font-semibold text-brand-700 underline">{tr('Terms and Conditions')}</a>{' '}{tr('and')}{' '}<a href="/privacy" target="_blank" className="font-semibold text-brand-700 underline">{tr('Privacy Policy')}</a>.</span>
             </label>
             <div className="mt-3 flex gap-2">
               <button type="button" className="btn-primary btn-sm" disabled={loading || !onboardingTerms} onClick={async () => {

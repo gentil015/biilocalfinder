@@ -116,9 +116,9 @@ export function MarketplaceHome({
                         <div className="photo-shade absolute inset-0 -z-10" aria-hidden="true" />
                         <h3 className="max-w-[60%] font-display text-h2 !text-white">{tr(group.group)}</h3>
                       </div>
-                      <ul className="scroll-x -mx-4 flex gap-4 px-4 sm:mx-0 sm:flex-wrap sm:gap-6 sm:px-0">
+                      <ul className="scroll-x -mx-4 flex gap-4 px-4 sm:mx-0 sm:flex-wrap sm:gap-6 sm:px-0 lg:grid lg:grid-cols-6 lg:gap-3">
                         {group.options.map((category) => (
-                          <li key={category.id} className="w-24 shrink-0 sm:w-32">
+                          <li key={category.id} className="w-24 shrink-0 sm:w-32 lg:w-auto">
                             <Link href={to(servicePath(category.slug) ?? '') || `/search?categoryId=${category.id}`} className="group flex flex-col items-center gap-2.5 rounded-2xl text-center">
                               <TradePicture words={[category.name]} className="aspect-square w-full max-w-28 rounded-full transition-colors group-hover:bg-ink-200" />
                               <span className="text-xs font-semibold text-ink-950 sm:text-md">{tr(category.name)}</span>

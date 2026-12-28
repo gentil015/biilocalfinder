@@ -11,7 +11,7 @@ export function ServiceLinks({ except }: { except?: string }) {
   const { translateMessage: tr } = useI18n();
   const to = useLocalPath();
   return (
-    <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:gap-4 sm:grid-cols-4 lg:grid-cols-9">
+    <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:gap-4 sm:grid-cols-4 lg:grid-cols-6">
       {SERVICE_PAGES.filter((page) => page.slug !== except).map((page) => (
         <li key={page.slug}>
           <Link href={to(`/categories/${page.slug}`)} className="group flex flex-col items-center gap-2.5 rounded-2xl text-center">

@@ -30,6 +30,9 @@ export const EVENT_KINDS = {
 } as const satisfies Record<string, readonly Thing[]>;
 export type EventKind = keyof typeof EVENT_KINDS;
 
+/** A category can hold more than the thing asked for: a band is not an MC. */
+export const ONLY: Partial<Record<Thing, RegExp>> = { mc: /\bMC\b/ };
+
 /** The words in a service's name that fit an event, such as "Wedding DJ". */
 const FITS: Record<EventKind, RegExp> = {
   WEDDING: /wedding/i,

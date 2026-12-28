@@ -132,7 +132,30 @@ def teaching():
     z=.71; c=[lathe([(0,0),(.42,0),(.45,.03),(.41,.27),(0,.3)],black),box(1.16,1.16,.05,black,(0,0,.32),(0,0,P/4),.018),cyl(.05,.04,must,(0,0,.36)),tube([(0,0,.37),(.4,-.3,.36),(.62,-.46,.33),(.64,-.48,.1)],.018,must,smooth=6),cyl(.045,.07,brass,(.64,-.48,.08)),lathe([(0,0),(.07,0),(.045,.2),(0,.21)],must,loc=(.64,-.48,-.14))]
     a.append(group(c,(0,-.02,z),(.1,.06,.1)))
     return a,(0,0,.62),2.75
-ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,hair=hair,garden=garden,car=car,computer=computer,teaching=teaching,other=other)
+def stage():
+    grille=mat('grille','#C9CDD3',.32,1); a=[lathe([(0,0),(.62,0),(.66,.04),(.64,.1),(.2,.15),(.09,.2),(0,.2)],black,smooth=4),torus(.63,.02,must,(0,0,.07)),cyl(.045,.95,steel,(0,0,.62)),ball(.085,black,(0,0,1.1))]
+    m=[lathe([(0,-.95),(.13,-.95),(.15,-.9),(.2,.1),(.23,.3),(0,.32)],red,smooth=3),torus(.235,.035,must,(0,0,.32)),ball(.34,grille,(0,0,.6),(1,1,1.02)),torus(.343,.026,steel,(0,0,.6)),box(.07,.05,.17,black,(0,-.185,-.12),bevel=.02)]
+    for i in range(1,6):
+        z=.34*math.cos(i*P/6); r=.34*math.sin(i*P/6)
+        if abs(z)>.02: m.append(torus(r,.008,dark,(0,0,.6+z*1.02)))
+    for i in range(6): m.append(torus(.341,.007,dark,(0,0,.6),(P/2,0,i*P/6)))
+    a.append(group(m,(0,-.12,1.2),(.5,.62,0)))
+    return [group(a,(-.1,0,0))],(.08,-.1,.88),2.85
+def video():
+    def stripes(w,h,z,n=5):
+        out=[]
+        for i in range(n):
+            x=-w/2+(i+.32)*w/n; d=w/n*.5; k=h*.55; v=[(x,z-h/2),(x+d,z-h/2),(x+d+k,z+h/2),(x+k,z+h/2)]; v=[(max(-w/2+.02,min(w/2-.02,q)),zz) for q,zz in v]
+            out.append(fin(obj('s',[(q,-.066,zz) for q,zz in v]+[(q,-.05,zz) for q,zz in v],[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]),white,False))
+        return out
+    b=[box(1.75,.12,1.1,black,(0,0,.55),bevel=.05),box(1.75,.12,.24,black,(0,0,1.23),bevel=.03)]+stripes(1.75,.24,1.23)
+    b.append(fin(obj('play',[(-.2,-.085,.27),(-.2,-.085,.83),(.3,-.085,.55),(-.2,-.05,.27),(-.2,-.05,.83),(.3,-.05,.55)],[(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)]),must,False))
+    t=[box(1.75,.12,.24,black,(.875,0,.12),bevel=.03)]+[group(stripes(1.75,.24,.12),(.875,0,0))]
+    b+=[group(t,(-.875,0,1.36),(0,-.36,0)),cyl(.06,.15,brass,(-.8,0,1.37),(P/2,0,0))]
+    e=group(b,(-.12,.15,.02),(-.12,0,-.3))
+    r=[cyl(.42,.05,teal,(0,-.13,0),(P/2,0,0)),cyl(.42,.05,teal,(0,.13,0),(P/2,0,0)),cyl(.35,.22,dark,(0,0,0),(P/2,0,0)),cyl(.07,.36,brass,(0,0,0),(P/2,0,0))]+[cyl(.09,.012,dark,(.23*math.cos(i*2*P/5+.3),-.158,.23*math.sin(i*2*P/5+.3)),(P/2,0,0),.003) for i in range(5)]
+    return [e,group(r,(.72,-.62,.42),(-.1,0,-.2))],(.05,-.1,.88),2.9
+ALL=dict(cleaning=cleaning,electrical=electrical,painting=painting,plumbing=plumbing,photography=photography,catering=catering,dj=dj,decoration=decoration,planning=planning,hair=hair,garden=garden,car=car,computer=computer,teaching=teaching,stage=stage,video=video,other=other)
 def place(name,loc,rz=0,scale=1):
     before=set(bpy.context.scene.collection.all_objects); ALL[name](); new=[o for o in bpy.context.scene.collection.all_objects if o not in before]
     return group(new,loc,(0,0,rz),scale)

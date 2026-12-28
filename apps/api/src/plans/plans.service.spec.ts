@@ -49,6 +49,14 @@ describe('PlansService', () => {
     expect(bestService('MEETING', [{ name: 'Portrait photography' }])?.name).toBe('Portrait photography');
   });
 
+  it('does not count a band as an MC', async () => {
+    prisma.eventPlan.findFirst.mockResolvedValue(plan([item('mc')]));
+    prisma.serviceOffering.findMany.mockResolvedValue([offer('a', 'Live band', 'events-mc-entertainment')]);
+    expect((await service.one('me', 'p')).items[0].category).toBeNull();
+    prisma.serviceOffering.findMany.mockResolvedValue([offer('a', 'Live band', 'events-mc-entertainment'), offer('b', 'Wedding MC', 'events-mc-entertainment')]);
+    expect((await service.one('me', 'p')).items[0].category).toMatchObject({ providers: 1, service: { name: 'Wedding MC' } });
+  });
+
   it('starts with the usual things for the event', async () => {
     prisma.eventPlan.findFirst.mockResolvedValue(plan([]));
     await service.create('me', { kind: 'BIRTHDAY', date: '2027-03-20' });

@@ -118,6 +118,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     ask: ['Do you bring the sound system and lights?', 'How many hours are in the price?', 'Are you free on my date?'],
   },
   {
+    slug: 'live-music-and-mc',
+    category: 'events-mc-entertainment',
+    name: 'Live music and MC',
+    title: 'Live bands and MCs in Rwanda',
+    metaTitle: {
+      en: 'Live bands, singers and MCs in Rwanda for weddings and events',
+      rw: 'Abacuranzi, abaririmbyi na MC b’ubukwe mu Rwanda',
+    },
+    intro: 'Find a band, a singer, dancers or an MC for a wedding or another event. Say the date, the place and how long you need them.',
+    ask: ['Can I see a video of you at an event?', 'Do you bring the instruments and the sound system?', 'How many hours are in the price?'],
+  },
+  {
     slug: 'decoration',
     category: 'events-decoration',
     name: 'Decoration',
@@ -140,6 +152,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     },
     intro: 'Find someone to build a website, a phone app or a system for your business, or to repair one you have. Say what it must do and who will use it.',
     ask: ['Can I see something you built before?', 'Who owns the code and the passwords at the end?', 'What does it cost each year after it is finished?'],
+  },
+  {
+    slug: 'video-editing',
+    category: 'technology-video-editing',
+    name: 'Video editing',
+    title: 'Video editors in Rwanda',
+    metaTitle: {
+      en: 'Video editors in Rwanda for weddings, music and social media',
+      rw: 'Abatunganya videwo mu Rwanda',
+    },
+    intro: 'Find someone to turn your recordings into a finished video. Say how long the video must be and where people will watch it.',
+    ask: ['Can I see videos you edited before?', 'How many times can I ask for changes?', 'When will the video be ready?'],
   },
 ];
 

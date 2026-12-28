@@ -14,7 +14,9 @@ export const ALLOWED_LEAF_CATEGORY_SLUGS = new Set([
   'events-catering',
   'events-dj',
   'events-photography',
+  'events-mc-entertainment',
   'technology-software-development',
+  'technology-video-editing',
 ]);
 
 export const ALLOWED_CATEGORY_SLUGS = new Set([

@@ -15,7 +15,7 @@ export const dynamic = 'force-static';
 export function GET() {
   const body = `# ${SITE_NAME}
 
-> ${SITE_NAME} is Rwanda's marketplace for local service providers, operated by ${COMPANY_NAME}. Clients search for photographers, plumbers, electricians, cleaners, painters, caterers, DJs, decorators, event planners and software engineers, compare structured quotes, book work and leave reviews tied to completed bookings. Service payments are made directly between the client and the provider; the platform does not hold the money.
+> ${SITE_NAME} is Rwanda's marketplace for local service providers, operated by ${COMPANY_NAME}. Clients search for photographers, plumbers, electricians, cleaners, painters, caterers, DJs, live bands, MCs, decorators, event planners, software engineers and video editors, compare structured quotes, book work and leave reviews tied to completed bookings. Service payments are made directly between the client and the provider; the platform does not hold the money.
 
 ## Key pages
 

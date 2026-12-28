@@ -4,7 +4,7 @@ A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../apps/mobile/ass
 os.makedirs(A+'trades',exist_ok=True); os.makedirs(A+'rooms',exist_ok=True)
 t=0
 W=A+'../../web/public/images/'
-for n in 'cleaning electrical painting plumbing photography catering dj decoration planning hair garden car computer teaching other'.split():
+for n in 'cleaning electrical painting plumbing photography catering dj decoration planning hair garden car computer teaching stage video other'.split():
     im=np.asarray(Image.open(f'out/{n}.png').convert('RGBA')).astype(float); h,w,_=im.shape
     a=im[...,3]/255; dark=im[...,:3].max(-1)<30
     y,x=np.mgrid[0:h,0:w]; e=np.minimum.reduce([x,y,w-1-x,h-1-y])/w

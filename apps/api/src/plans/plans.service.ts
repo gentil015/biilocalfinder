@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { visibleProvider } from '../common/visible-provider';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddItemDto, CreatePlanDto, PlanDetailsDto, UpdateItemDto } from './dto/plan.dto';
-import { EVENT_KINDS, THINGS, Thing, bestService } from './event-kinds';
+import { EVENT_KINDS, ONLY, THINGS, Thing, bestService } from './event-kinds';
 
 const MOST_PLANS = 20;
 const MOST_ITEMS = 40;
@@ -170,22 +170,20 @@ export class PlansService {
       orderBy: [{ service: { name: 'asc' } }, { id: 'asc' }],
     });
     const found = new Map<string, Category>();
-    for (const slug of slugs) {
-      const own = offers.filter((offer) => offer.service.category.slug === slug);
+    for (const key of keys) {
+      const only = ONLY[key as Thing];
+      const own = offers.filter(({ service }) => service.category.slug === THINGS[key as Thing] && (!only || only.test(service.name)));
       if (!own.length) continue;
       const service = bestService(kind, own.map((offer) => offer.service));
-      found.set(slug, {
-        slug,
+      found.set(key, {
+        slug: own[0].service.category.slug,
         id: own[0].service.category.id,
         name: own[0].service.category.name,
         providers: new Set(own.map((offer) => offer.providerId)).size,
         service: service ? { id: service.id, name: service.name } : null,
       });
     }
-    return new Map(keys.flatMap((key) => {
-      const category = found.get(THINGS[key as Thing] ?? '');
-      return category ? [[key, category] as const] : [];
-    }));
+    return found;
   }
 
   private async own(userId: string, id: string) {

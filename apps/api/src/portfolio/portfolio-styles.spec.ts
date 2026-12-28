@@ -28,6 +28,8 @@ describe('portfolio styles', () => {
       'technology-video-editing': 'PHOTOS',
       'music-film-music-production': 'SHOW',
       'music-film-film-making': 'PHOTOS',
+      'business-business-advice': 'PHOTOS',
+      'business-accounting-and-tax': 'PHOTOS',
     });
   });
 

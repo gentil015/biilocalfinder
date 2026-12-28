@@ -35,11 +35,12 @@ const CHECKS = [
 const ENOUGH_IDEAS = 6;
 
 /** A photo for a group of services. */
-const roomFor = (group: string) => `/images/rooms/${/home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : /tech/i.test(group) ? 'tech' : /music|film/i.test(group) ? 'studio' : 'work'}.webp`;
+const roomFor = (group: string) => `/images/rooms/${/home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : /tech/i.test(group) ? 'tech' : /music|film/i.test(group) ? 'studio' : /business/i.test(group) ? 'office' : 'work'}.webp`;
 
-/** Home repairs are looked for far more often than events, so they lead. */
+/** What people look for most leads; the other groups keep their order. */
+const LEADING = ['events', 'home-services'];
 const everydayFirst = (tree: CategoryNode[]) =>
-  [...tree].sort((a: any, b: any) => Number(b.slug === 'home-services') - Number(a.slug === 'home-services'));
+  [...tree].sort((a: any, b: any) => LEADING.indexOf(b.slug) - LEADING.indexOf(a.slug));
 
 export function MarketplaceHome({
   categories: initialCategories,

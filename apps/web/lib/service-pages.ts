@@ -249,6 +249,30 @@ export const SERVICE_PAGES: ServicePage[] = [
     intro: 'Find someone to turn your recordings into a finished video. Say how long the video must be and where people will watch it.',
     ask: ['Can I see videos you edited before?', 'How many times can I ask for changes?', 'When will the video be ready?'],
   },
+  {
+    slug: 'business-advice',
+    category: 'business-business-advice',
+    name: 'Business advice',
+    title: 'Business advisors in Rwanda',
+    metaTitle: {
+      en: 'Business advisors in Rwanda: plans, registration and training',
+      rw: 'Abajyanama mu by’ubucuruzi mu Rwanda',
+    },
+    intro: 'Find someone to write a business plan, help you register a company or advise you as you grow. Say what your business does and what you need.',
+    ask: ['Which businesses like mine have you helped?', 'What will I have in my hands at the end?', 'Will you keep my information private?'],
+  },
+  {
+    slug: 'accounting-and-tax',
+    category: 'business-accounting-and-tax',
+    name: 'Accounting and tax',
+    title: 'Accountants in Rwanda',
+    metaTitle: {
+      en: 'Accountants in Rwanda: bookkeeping, tax and payroll',
+      rw: 'Abacungamari mu Rwanda: ibaruramari n’imisoro',
+    },
+    intro: 'Find someone to keep your books, declare your taxes or pay your staff correctly. Say how big your business is and which months are not done yet.',
+    ask: ['Are you a certified accountant?', 'What does it cost each month?', 'Who answers if the tax office has a question?'],
+  },
 ];
 
 /** The page of an API category, or null when it has none. */

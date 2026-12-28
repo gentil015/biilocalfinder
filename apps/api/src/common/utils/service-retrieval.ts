@@ -73,6 +73,8 @@ const CONCEPTS: Array<{ triggers: string[]; expand: string[] }> = [
   { triggers: ['wifi', 'internet', 'router', 'cctv', 'camera', 'interineti'], expand: ['wi', 'fi', 'network', 'cctv'] },
   { triggers: ['studio', 'producer', 'beat', 'recording', 'enregistrement', 'grabacion'], expand: ['recording', 'music', 'production'] },
   { triggers: ['film', 'filming', 'movie', 'videographer', 'drone', 'sinema', 'pelicula', 'filamu'], expand: ['filming', 'film', 'video'] },
+  { triggers: ['business', 'advisor', 'advisory', 'consult', 'consultant', 'proposal', 'ubujyanama', 'umujyanama', 'conseil', 'asesor', 'ushauri'], expand: ['business', 'advice'] },
+  { triggers: ['accountant', 'accounting', 'bookkeeping', 'tax', 'taxes', 'audit', 'payroll', 'ibaruramari', 'imisoro', 'umusoro', 'comptable', 'impots', 'contador', 'impuestos', 'mhasibu'], expand: ['accounting', 'tax', 'bookkeeping'] },
   { triggers: ['software', 'website', 'web', 'app', 'apps', 'developer', 'programmer', 'engineer', 'porogaramu', 'urubuga', 'logiciel', 'developpeur', 'desarrollador', 'programa', 'programu', 'tovuti'], expand: ['software', 'website', 'app', 'development'] },
   { triggers: ['computer', 'laptop', 'phone', 'software', 'network', 'it', 'ordinateur', 'computadora', 'kompyuta'], expand: ['technology', 'computer', 'repair'] },
   { triggers: ['tailor', 'tailoring', 'sewing', 'clothes', 'umudozi', 'couture', 'costura', 'cherehani'], expand: ['tailoring', 'sewing'] },

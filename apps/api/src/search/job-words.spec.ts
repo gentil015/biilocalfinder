@@ -25,6 +25,11 @@ describe('jobsIn', () => {
     ['gusana telefoni', 'technology-computer-and-phone-repair'],
     ['security cameras', 'technology-wifi-and-cctv'],
     ['music producer', 'music-film-music-production'],
+    ['business advisory', 'business-business-advice'],
+    ['consultant', 'business-business-advice'],
+    ['accountant', 'business-accounting-and-tax'],
+    ['comptable', 'business-accounting-and-tax'],
+    ['imisoro', 'business-accounting-and-tax'],
     ['drone', 'music-film-film-making'],
   ])('%s', (text, slug) => expect(first(text)).toBe(slug));
 
@@ -47,7 +52,7 @@ describe('jobsIn', () => {
   });
 
   it('leaves names and unknown words alone', () => {
-    for (const text of ['', '!!!', 'Dushime Gentil', 'Moshe', 'interior designer', 'Kigali']) expect(jobsIn(text)).toBeNull();
+    for (const text of ['', '!!!', 'Dushime Gentil', 'Moshe', 'interior designer', 'Kigali', 'taxi']) expect(jobsIn(text)).toBeNull();
   });
 
   it('builds a safe text query', () => {

@@ -20,6 +20,7 @@ import { useI18n } from '@/components/locale-provider';
 import { LocationPickerMap } from '@/components/location-picker-map';
 import { PriceFields, needsAmount, type PriceType } from '@/components/price-fields';
 import { FieldLabel } from '@/components/ui/field-label';
+import { ServiceMissing } from '@/components/service-missing';
 import { SearchablePicker } from '@/components/ui/searchable-picker';
 
 const MAX_PHOTOS = 8;
@@ -60,6 +61,8 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
   const [duration, setDuration] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [place, setPlace] = useState<Place | null>(setup?.location ? { ...setup.location, city: setup.location.city ?? undefined } : null);
+  // A place that was typed but not looked up yet.
+  const typedPlace = useRef('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // If finishing setup fails after the service was saved, do not add it twice.
@@ -115,7 +118,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
       const missing = required.find((a) => answers[a.id] == null || answers[a.id] === '');
       if (missing) return `${tr('Please answer:')} ${missing.name}`;
     }
-    if (setup && !place) return tr('Tell us where you work.');
+    if (setup && !place && typedPlace.current.trim().length < 2) return tr('Tell us where you work.');
     return null;
   }
 
@@ -126,6 +129,19 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
     if (message) return;
     setSaving(true);
     let needsPermit = false;
+    let base = place;
+    if (setup && !base) {
+      // Many people type "Kigali" and press Finish. Look it up for them.
+      const typed = typedPlace.current.trim();
+      const found = await locationsApi.search(typed).catch(() => null);
+      if (!found?.length) {
+        setError(tr(found ? 'We could not find that place. Try the city name.' : 'Place search is not working right now. Use your location instead.'));
+        setSaving(false);
+        return;
+      }
+      base = { latitude: found[0].latitude, longitude: found[0].longitude, city: found[0].city ?? typed, label: typed };
+      setPlace(base);
+    }
     try {
       if (needsService && !created.current) {
         const saved = await offeringsApi.create({
@@ -140,12 +156,12 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
         created.current = true;
         needsPermit = saved.needsPermit;
       }
-      if (setup && place) {
+      if (setup && base) {
         await providersApi.setLocation({
-          latitude: place.latitude,
-          longitude: place.longitude,
-          city: place.city,
-          label: place.label,
+          latitude: base.latitude,
+          longitude: base.longitude,
+          city: base.city,
+          label: base.label,
         });
         const { licences } = await providerOnboardingApi.getState();
         if (licences.some((licence) => !licence.allowed && licence.canSend && licence.status !== 'WAITING')) {
@@ -177,6 +193,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
               searchPlaceholder={tr('Search services…')}
               emptyLabel={tr('No matching service')}
             />
+            <ServiceMissing />
           </div>
 
           <PriceFields type={priceType} amount={amount} onType={setPriceType} onAmount={setAmount} />
@@ -251,7 +268,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
         </>
       )}
 
-      {setup && <PlaceField place={place} onChange={setPlace} />}
+      {setup && <PlaceField place={place} onChange={setPlace} onType={(text) => (typedPlace.current = text)} />}
 
       {error && (
         <div className="alert alert-error" role="alert">
@@ -266,7 +283,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
 }
 
 /** Where a provider is based: type a place, use the phone's location, or move the pin. */
-function PlaceField({ place, onChange }: { place: Place | null; onChange: (place: Place) => void }) {
+function PlaceField({ place, onChange, onType }: { place: Place | null; onChange: (place: Place) => void; onType: (text: string) => void }) {
   const { translateMessage: tr } = useI18n();
   const [text, setText] = useState(place?.label ?? place?.city ?? '');
   const [results, setResults] = useState<GeocodeResult[] | null>(null);
@@ -320,6 +337,7 @@ function PlaceField({ place, onChange }: { place: Place | null; onChange: (place
           placeholder={tr('Area and city, e.g. Remera, Kigali')}
           onChange={(event) => {
             setText(event.target.value);
+            onType(event.target.value);
             // Someone who placed a pin can still name the area clients will see.
             if (place) onChange({ ...place, city: event.target.value.trim() || undefined, label: event.target.value.trim() || undefined });
           }}

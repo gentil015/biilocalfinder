@@ -13,6 +13,7 @@ import { needsAmount, PriceFields, type PriceType } from '@/components/price-fie
 import { PlaceInput } from '@/components/service-input';
 import { FieldLabel } from '@/components/ui/field-label';
 import { LoadingBlock } from '@/components/ui/page';
+import { ServiceMissing } from '@/components/service-missing';
 import { SearchablePicker } from '@/components/ui/searchable-picker';
 import {
   ApiError,
@@ -301,6 +302,7 @@ export function JoinForm() {
               searchPlaceholder={tr('Search services…')}
               emptyLabel={tr('No matching service')}
             />
+            <ServiceMissing />
           </div>
           <PriceFields type={priceType} amount={amount} onType={setPriceType} onAmount={setAmount} />
           <DynamicAttributeForm attributes={attributes} values={answers} onChange={(id, value) => setAnswers((now) => ({ ...now, [id]: value }))} />

@@ -18,7 +18,9 @@ describe('portfolio styles', () => {
       'events-catering': 'MENU',
       'events-dj': 'SHOW',
       'events-photography': 'ALBUM',
+      'events-mc-entertainment': 'SHOW',
       'technology-software-development': 'PHOTOS',
+      'technology-video-editing': 'PHOTOS',
     });
   });
 

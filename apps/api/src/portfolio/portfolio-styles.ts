@@ -38,6 +38,8 @@ const TIME = field('time', ['few_hours', 'one_day', 'few_days', 'week_or_more'])
 const GUESTS = field('guests', ['up_to_50', '50_to_100', '100_to_300', 'over_300']);
 const EVENT = field('event', ['wedding', 'birthday', 'company', 'conference', 'launch', 'other_event']);
 
+const MUSIC = field('music', ['afrobeat', 'amapiano', 'gospel', 'hip_hop', 'reggae', 'traditional', 'oldies'], 3);
+
 const BY_CATEGORY: Record<string, PortfolioGuide> = {
   'home-services-cleaning': { style: 'BEFORE_AFTER', link: false, fields: [PLACE, TIME] },
   'home-services-painting': {
@@ -69,7 +71,12 @@ const BY_CATEGORY: Record<string, PortfolioGuide> = {
   'events-dj': {
     style: 'SHOW',
     link: true,
-    fields: [field('music', ['afrobeat', 'amapiano', 'gospel', 'hip_hop', 'reggae', 'traditional', 'oldies'], 3), EVENT, GUESTS],
+    fields: [MUSIC, EVENT, GUESTS],
+  },
+  'events-mc-entertainment': {
+    style: 'SHOW',
+    link: true,
+    fields: [MUSIC, EVENT, GUESTS],
   },
   'events-photography': {
     style: 'ALBUM',

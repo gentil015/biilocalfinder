@@ -62,6 +62,7 @@ export const CATEGORY_TREE: ParentCategorySeed[] = [
       { name: 'Catering', services: ['Event catering', 'Corporate catering', 'Wedding catering', 'Buffet catering'] },
       { name: 'DJ', services: ['Wedding DJ', 'Party DJ', 'Corporate event DJ', 'Club DJ'] },
       { name: 'Photography', services: ['Event photography', 'Portrait photography', 'Product photography', 'Wedding photography'] },
+      { name: 'Live music and MC', slug: 'events-mc-entertainment', services: ['Live band', 'Wedding MC', 'Event MC', 'Singer', 'Traditional dance group'] },
     ],
   },
   {
@@ -82,6 +83,7 @@ export const CATEGORY_TREE: ParentCategorySeed[] = [
           'Cross-platform app development',
         ],
       },
+      { name: 'Video editing', services: ['Video editing', 'Wedding video editing', 'Music video editing', 'Social media video editing'] },
     ],
   },
 ];

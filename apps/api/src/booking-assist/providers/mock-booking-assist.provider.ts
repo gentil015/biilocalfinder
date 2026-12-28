@@ -10,7 +10,7 @@ import {
 
 // Deterministic, keyword-based stand-in used when no GEMINI_API_KEY is
 // configured — keeps local dev, CI, and offline sandboxes fully functional,
-// same pattern as MockAssistProvider/MockMapProvider/MockPaymentProvider.
+// same pattern as MockAssistProvider/MockPaymentProvider.
 // It only ever fills a field whose value literally appears in the client's
 // message (date/time/budget keywords, catalog service names, option labels)
 // — anything it cannot read straight out of the text is left out so

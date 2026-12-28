@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { LocationsController } from './locations.controller';
-import { MockMapProvider } from './providers/mock-map.provider';
+import { RwandaPlacesProvider } from './providers/rwanda-places.provider';
 import { MapboxProvider } from './providers/mapbox.provider';
 import { MAP_PROVIDER } from './map-provider.interface';
 
@@ -14,10 +14,8 @@ export { MAP_PROVIDER } from './map-provider.interface';
       useFactory: () => {
         const hasKey = !!process.env.MAP_PROVIDER_KEY;
         if (hasKey && process.env.MAP_PROVIDER === 'mapbox') return new MapboxProvider();
-        // Google Maps implementation would slot in here behind the same
-        // interface; falls back to the mock provider without a key so the
-        // app runs fully offline in development.
-        return new MockMapProvider();
+        // Without a key we use our own list of places in Rwanda.
+        return new RwandaPlacesProvider();
       },
     },
   ],

@@ -29,6 +29,12 @@ describe('RwandaPlacesProvider', () => {
     expect(await first(query)).toBe(label);
   });
 
+  it('tells the city of Kigali from the sector of the same name', async () => {
+    const labels = (await places.geocode('Kigali')).map((place) => place.label);
+    expect(labels).toEqual(['Kigali, Rwanda', 'Kigali sector, Nyarugenge']);
+    expect(await first('Kigali sector, Nyarugenge')).toBe('Kigali sector, Nyarugenge');
+  });
+
   it('offers each place of the same name', async () => {
     const labels = (await places.geocode('Remera')).map((place) => place.label);
     expect(labels.length).toBeGreaterThan(1);

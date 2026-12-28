@@ -35,7 +35,7 @@ const CHECKS = [
 const ENOUGH_IDEAS = 6;
 
 /** A photo for a group of services. */
-const roomFor = (group: string) => `/images/rooms/${/home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : 'work'}.webp`;
+const roomFor = (group: string) => `/images/rooms/${/home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : /tech/i.test(group) ? 'tech' : 'work'}.webp`;
 
 /** Home repairs are looked for far more often than events, so they lead. */
 const everydayFirst = (tree: CategoryNode[]) =>

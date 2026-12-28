@@ -58,7 +58,7 @@ export class CategoriesService {
       throw new BadRequestException('Category not found');
     }
     if (opts.leafOnly && !isAllowedLeafCategorySlug(category.slug)) {
-      throw new BadRequestException('Choose a specific category (cleaning, plumbing, electrical, painting, or events)');
+      throw new BadRequestException('Choose a specific category, for example cleaning, photography or software engineering');
     }
     return category;
   }

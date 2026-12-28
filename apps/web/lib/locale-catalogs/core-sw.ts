@@ -1548,6 +1548,13 @@ export const CORE_COPY: Record<string, string> = {
   // Service pages
   "Urgent": "Haraka",
   "Ask when they are free": "Uliza anapatikana lini",
+  "Technology": "Teknolojia",
+  "Software engineering": "Uhandisi wa programu",
+  "Software engineers in Rwanda": "Wahandisi wa programu nchini Rwanda",
+  "Find someone to build a website, a phone app or a system for your business, or to repair one you have. Say what it must do and who will use it.": "Tafuta mtu wa kutengeneza tovuti, programu ya simu au mfumo wa biashara yako, au kurekebisha uliyo nayo. Sema inapaswa kufanya nini na nani ataitumia.",
+  "Can I see something you built before?": "Naweza kuona kitu ulichotengeneza kabla?",
+  "Who owns the code and the passwords at the end?": "Nani atamiliki msimbo na nenosiri mwishoni?",
+  "What does it cost each year after it is finished?": "Itagharimu kiasi gani kila mwaka baada ya kukamilika?",
   "Events": "Matukio",
   "Home Services": "Huduma za nyumbani",
   "Cleaners in Rwanda": "Wasafishaji nchini Rwanda",

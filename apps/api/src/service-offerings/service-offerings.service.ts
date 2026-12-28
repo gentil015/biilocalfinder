@@ -67,7 +67,7 @@ export class ServiceOfferingsService {
     const service = await this.prisma.service.findUnique({ where: { id: dto.serviceId }, include: { category: true } });
     if (!service || !service.isActive || !service.category?.isActive) throw new BadRequestException('Service not found');
     if (!isAllowedLeafCategorySlug(service.category.slug)) {
-      throw new BadRequestException('Services can only be created under cleaning, plumbing, electrical, painting, or events');
+      throw new BadRequestException('We do not offer this service yet. Choose one from the list.');
     }
 
     const existing = await this.prisma.serviceOffering.findUnique({

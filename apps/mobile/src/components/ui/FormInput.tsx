@@ -13,6 +13,7 @@ interface FormInputProps<T extends FieldValues> {
   keyboardType?: KeyboardType;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   maxLength?: number;
+  autoComplete?: 'username';
   textContentType?: 'oneTimeCode' | 'none';
   multiline?: boolean;
   numberOfLines?: number;

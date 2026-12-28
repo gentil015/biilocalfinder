@@ -9,6 +9,7 @@ import { visibleProvider } from '../common/visible-provider';
 import { goalLine } from '../weekly-goal/goal-words';
 import { PROFILE, WeeklyGoalService, missingSteps } from '../weekly-goal/weekly-goal.service';
 import { ProviderStep, nextStep, providerTip } from '../notifications/provider-tips';
+import { setupStep, setupWords } from '../notifications/setup-reminders';
 import { runInBackground } from '../common/utils/background';
 
 const MINUTE = 60 * 1000;
@@ -21,7 +22,7 @@ const IGNORED_IN_A_ROW = 4;
 const LEAVE_ALONE = 45 * DAY;
 
 /** What a person is waiting for goes out before our ideas. */
-const FIRST = ['offers_waiting', 'saved_search_matches', 'book_again', 'provider_demand', 'provider_tips', 'first_request'];
+const FIRST = ['offers_waiting', 'saved_search_matches', 'book_again', 'provider_demand', 'finish_setup', 'provider_tips', 'first_request'];
 const rank = (key: string) => (FIRST.includes(key) ? FIRST.indexOf(key) : FIRST.length);
 
 type ExplicitInterests = { preferredServices: string[]; preferredCategories: string[] };
@@ -87,6 +88,7 @@ export class EngagementSweepProcessor implements OnModuleInit {
     if (campaign.key === 'offers_waiting') return this.offersWaiting(campaign, now);
     if (campaign.key === 'book_again') return this.bookAgain(campaign, now);
     if (campaign.key === 'first_request') return this.firstRequest(campaign, now);
+    if (campaign.key === 'finish_setup') return this.finishSetup(campaign, now);
     if (campaign.key === 'provider_tips') return this.providerTips(campaign, now);
     if (campaign.key === 'provider_demand') return this.providerDemand(campaign, now);
     return 0;
@@ -223,6 +225,47 @@ export class EngagementSweepProcessor implements OnModuleInit {
         campaignKey: campaign.key,
         data: { screen: 'FIND' },
         eventKey,
+      });
+      sent++;
+    }
+    return sent;
+  }
+
+  /** People who started a provider page and stopped: the next step, a few times, then no more. */
+  private async finishSetup(campaign: any, now: Date) {
+    const providers = await this.prisma.provider.findMany({
+      where: {
+        onboardingStep: { in: ['TYPE_SELECTION', 'PROFILE_DETAILS', 'SERVICES_SETUP'] },
+        createdAt: { lte: new Date(now.getTime() - this.rule(campaign, 'minDays', 1) * DAY) },
+        // Someone with another page that is live knows the way.
+        user: { status: 'ACTIVE', providers: { none: { onboardingStep: 'COMPLETED' } } },
+      },
+      select: {
+        userId: true,
+        onboardingStep: true,
+        user: { select: { locale: true } },
+        services: { where: { isActive: true }, select: { id: true }, take: 1 },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: this.rule(campaign, 'maxRecipients', 500),
+    });
+    let sent = 0;
+    for (const provider of providers) {
+      const step = setupStep(provider.onboardingStep, provider.services.length > 0);
+      if (!step) continue;
+      const times = await this.prisma.notificationOutbox.count({
+        where: { userId: provider.userId, payload: { path: ['campaignKey'], equals: campaign.key } },
+      });
+      if (times >= this.rule(campaign, 'maxTimes', 4)) continue;
+      if (!(await this.welcome(provider.userId, 'PROFILE_INCOMPLETE_REMINDER', campaign, now))) continue;
+      const words = setupWords(step, provider.user.locale);
+      await this.notifications.notify({
+        userId: provider.userId,
+        type: 'PROFILE_INCOMPLETE_REMINDER',
+        ...this.campaigns.render(campaign, provider.user.locale, { stepTitle: words.title, stepBody: words.body }),
+        campaignKey: campaign.key,
+        data: { step },
+        eventKey: `engagement:${campaign.key}:${provider.userId}:${now.toISOString().slice(0, 10)}`,
       });
       sent++;
     }

@@ -1,6 +1,6 @@
-import type { PrivacyText } from './types';
+import type { LegalText } from '../legal-text';
 
-const text: PrivacyText = {
+const text: LegalText = {
   title: 'Política de privacidad',
   intro: 'Esta página dice qué sabe BII LocalFinder de ti, por qué, quién puede verlo y cómo borrarlo. Vale para la web y la aplicación.',
   updated: 'Última actualización',

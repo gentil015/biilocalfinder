@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { accountContact } from '@/lib/account-contact';
 import { authApi, ApiError } from '@/lib/api';
 import { AuthShell } from '@/components/auth-shell';
 import { FormError, PasswordField, SubmitButton } from '@/components/auth-fields';
@@ -43,11 +44,7 @@ function LoginForm() {
     }
     setLoading(true);
     try {
-      const isPhone = /^\+?[\d\s().-]{7,}$/.test(identifier) && !identifier.includes('@');
-      const payload = isPhone
-        ? { phone: identifier, password: form.password }
-        : { email: identifier.toLowerCase(), password: form.password };
-      const tokens = await authApi.login(payload as any);
+      const tokens = await authApi.login({ ...accountContact(identifier), password: form.password });
       const me = await adoptSession(tokens).catch(() => null);
       if (!me) {
         setError(t('login.failed'));

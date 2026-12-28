@@ -136,11 +136,6 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Telefone yemejwe', body: 'Numero yawe ya telefone yemejwe.' },
     fr: { title: 'Téléphone vérifié', body: 'Votre numéro de téléphone a été vérifié.' },
   },
-  PROFILE_INCOMPLETE_REMINDER: {
-    en: { title: 'Complete your profile', body: 'Finish your profile so customers can trust and contact you more easily.' },
-    rw: { title: 'Uzuza umwirondoro wawe', body: 'Uzuza umwirondoro wawe kugira ngo abakiriya bakwizere kandi bakuvugishe byoroshye.' },
-    fr: { title: 'Complétez votre profil', body: 'Complétez votre profil pour inspirer confiance et faciliter les contacts.' },
-  },
   PHONE_VERIFICATION_REMINDER: {
     en: { title: 'Verify your phone number', body: 'Verify your phone number to secure your account and receive important updates.' },
     rw: { title: 'Emeza numero ya telefone', body: 'Emeza numero ya telefone yawe kugira ngo ukingire konte yawe kandi wakire ubutumwa bwingenzi.' },
@@ -308,10 +303,6 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
   PHONE_VERIFIED: {
     sw: { title: "Simu imethibitishwa", body: "Nambari yako ya simu imethibitishwa." },
     es: { title: "Teléfono verificado", body: "Su número de teléfono ha sido verificado." },
-  },
-  PROFILE_INCOMPLETE_REMINDER: {
-    sw: { title: "Kamilisha wasifu wako", body: "Maliza wasifu wako ili wateja waweze kukuamini na kuwasiliana nawe kwa urahisi zaidi." },
-    es: { title: "Completa tu perfil", body: "Finaliza tu perfil para que los clientes puedan confiar en ti y contactarte más fácilmente." },
   },
   PHONE_VERIFICATION_REMINDER: {
     sw: { title: "Thibitisha nambari yako ya simu", body: "Thibitisha nambari yako ya simu ili kulinda akaunti yako na kupokea masasisho muhimu." },

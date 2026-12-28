@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -18,11 +19,15 @@ import { GoogleAuthDto } from './dto/google-auth.dto';
 import { GoogleCompleteRegistrationDto } from './dto/google-complete-registration.dto';
 import { VerifiedGoogleIdentity } from './google-auth.service';
 import { passwordResetCodeEmail } from './auth-email-templates';
+import { passwordResetCodeSms } from './auth-sms-templates';
+import { AccountContactDto } from './dto/account-contact.dto';
 import { EMAIL_SENDER, EmailSender } from '../notifications/channels/email-sender';
+import { SMS_SENDER, SmsSender } from '../notifications/channels/sms-sender';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CURRENT_TERMS_VERSION, TERMS_DOCUMENT_TYPE } from '../legal/terms.constants';
+import { ACCEPTED_TERMS_VERSIONS, TERMS_DOCUMENT_TYPE } from '../legal/terms.constants';
 import { normalizeCountryCode, DEFAULT_COUNTRY_CODE } from '../common/country';
 import { normalizePhone } from '../common/phone';
+import { AuditLogService } from '../common/services/audit-log.service';
 
 const ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN ?? '15m';
 const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? '30d';
@@ -35,7 +40,7 @@ const GOOGLE_ONBOARDING_EXPIRES_IN = process.env.GOOGLE_ONBOARDING_EXPIRES_IN ??
 // requestPasswordReset for why that uniformity is the whole point.
 const RESET_REQUEST_RESPONSE = {
   success: true,
-  message: 'If that email exists, a reset code has been sent.',
+  message: 'If there is an account, a reset code has been sent.',
 };
 
 // Floor on how long the request endpoint takes, so "account exists" (a DB
@@ -66,6 +71,8 @@ export class AuthService {
     private jwt: JwtService,
     @Inject(EMAIL_SENDER) private emailSender: EmailSender,
     private notifications: NotificationsService,
+    @Inject(SMS_SENDER) private smsSender: SmsSender,
+    private auditLog: AuditLogService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -76,7 +83,7 @@ export class AuthService {
     if (!REGISTERABLE_ROLES.includes(dto.role)) {
       throw new BadRequestException('Invalid role for self-registration');
     }
-    if (dto.termsAccepted !== true || dto.termsVersion !== CURRENT_TERMS_VERSION) {
+    if (dto.termsAccepted !== true || !ACCEPTED_TERMS_VERSIONS.includes(dto.termsVersion ?? '')) {
       throw new BadRequestException('You must accept the current Terms and Conditions to register');
     }
 
@@ -120,7 +127,7 @@ export class AuthService {
           data: {
             userId: created.id,
             documentType: TERMS_DOCUMENT_TYPE,
-            version: CURRENT_TERMS_VERSION,
+            version: dto.termsVersion,
             accountRole: created.role,
           },
         });
@@ -311,7 +318,7 @@ export class AuthService {
       dto.role &&
         REGISTERABLE_ROLES.includes(dto.role) &&
         dto.termsAccepted === true &&
-        dto.termsVersion === CURRENT_TERMS_VERSION,
+        ACCEPTED_TERMS_VERSIONS.includes(dto.termsVersion ?? ''),
     );
   }
 
@@ -529,7 +536,7 @@ export class AuthService {
     if (!role || !REGISTERABLE_ROLES.includes(role)) {
       throw new BadRequestException('Select an account type to continue with Google');
     }
-    if (dto.termsAccepted !== true || dto.termsVersion !== CURRENT_TERMS_VERSION) {
+    if (dto.termsAccepted !== true || !ACCEPTED_TERMS_VERSIONS.includes(dto.termsVersion ?? '')) {
       throw new BadRequestException('You must accept the current Terms and Conditions to register');
     }
     const countryCode = normalizeCountryCode((dto as any).countryCode ?? DEFAULT_COUNTRY_CODE);
@@ -557,7 +564,7 @@ export class AuthService {
           data: {
             userId: created.id,
             documentType: TERMS_DOCUMENT_TYPE,
-            version: CURRENT_TERMS_VERSION,
+            version: dto.termsVersion as string,
             accountRole: created.role,
           },
         });
@@ -694,7 +701,7 @@ export class AuthService {
   }
 
   // Password reset: issues a single-use, short-lived, randomly generated
-  // token and emails it a link. Two properties matter more than anything
+  // code and sends it by email or SMS. Two properties matter more than anything
   // else here:
   //
   //  1. No account enumeration. An unknown address and a known one produce
@@ -704,13 +711,21 @@ export class AuthService {
   //  2. Only a hash of the token is stored, matching RefreshToken and
   //     ContactVerificationCode. Read access to the database must not be
   //     enough to reset anyone's password.
-  async requestPasswordReset(email: string) {
+  //
+  // The code goes to the email of the account. A phone number is never checked
+  // when it is added, so a typing mistake there must not open the account to a
+  // stranger: an SMS goes out only when the phone is all the account has.
+  async requestPasswordReset(contact: AccountContactDto) {
+    const where = this.contactWhere(contact);
     const startedAt = Date.now();
     try {
       const user = await this.prisma.user.findUnique({
-        where: { email },
-        select: { id: true, email: true, firstName: true },
+        where,
+        select: { id: true, email: true, phone: true, firstName: true, locale: true },
       });
+      const smsReady = this.smsSender.isConfigured();
+      // The same for every phone number, so it tells nothing about an account.
+      const response = contact.email ? RESET_REQUEST_RESPONSE : { ...RESET_REQUEST_RESPONSE, sms: smsReady };
 
       const recentRequests = user
         ? await this.prisma.passwordResetToken.count({
@@ -720,23 +735,8 @@ export class AuthService {
 
       // Over the hourly cap the caller still gets the uniform response below;
       // saying otherwise would reveal that the account exists.
-      if (user && recentRequests < RESET_MAX_REQUESTS_PER_HOUR) {
-        // Retire outstanding tokens before issuing a new one: only the most
-        // recently requested link can ever work, so an older email that
-        // leaked can't be used after a legitimate re-request.
-        await this.prisma.passwordResetToken.updateMany({
-          where: { userId: user.id, usedAt: null },
-          data: { usedAt: new Date() },
-        });
-
-        const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
-        const token = await this.prisma.passwordResetToken.create({
-          data: {
-            userId: user.id,
-            tokenHash: this.hashResetCode(user.id, code),
-            expiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRES_MS),
-          },
-        });
+      if (user && (user.email || smsReady) && recentRequests < RESET_MAX_REQUESTS_PER_HOUR) {
+        const { id: tokenId, code } = await this.newResetCode(user.id);
 
         await this.notifications.notify({
           userId: user.id,
@@ -744,21 +744,22 @@ export class AuthService {
           title: 'Password reset requested',
           body: 'A password reset was requested for your account.',
           data: { requestedAt: new Date().toISOString() },
-          dedupeKey: `password-reset-requested:${token.id}`,
+          dedupeKey: `password-reset-requested:${tokenId}`,
         });
 
         try {
-          await this.emailSender.send(passwordResetCodeEmail(user.email, user.firstName, code));
+          if (user.email) await this.emailSender.send(passwordResetCodeEmail(user.email, user.firstName, code));
+          else await this.smsSender.send(passwordResetCodeSms(user.phone as string, user.locale, code));
         } catch (err) {
-          // Swallowed on purpose. Letting the SMTP failure become a 503 would
+          // Swallowed on purpose. Letting a failure to send become a 503 would
           // hand back an oracle: real accounts would fail while unknown
           // addresses still returned 200. Better to tell the user the same
           // thing either way and shout about it here.
-          this.logger.error(`Password reset email failed for ${user.id}: ${(err as Error).message}`);
+          this.logger.error(`Password reset code not sent to ${user.id}: ${(err as Error).message}`);
         }
       }
 
-      return RESET_REQUEST_RESPONSE;
+      return response;
     } finally {
       const elapsed = Date.now() - startedAt;
       if (elapsed < RESET_REQUEST_MIN_MS) {
@@ -767,16 +768,56 @@ export class AuthService {
     }
   }
 
+  /** Retires the older codes first: only the newest one can ever work. */
+  private async newResetCode(userId: string) {
+    await this.prisma.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } });
+    const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const { id } = await this.prisma.passwordResetToken.create({
+      data: {
+        userId,
+        tokenHash: this.hashResetCode(userId, code),
+        expiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRES_MS),
+      },
+    });
+    return { id, code };
+  }
+
+  /**
+   * For an admin who calls the owner of an account that has only a phone
+   * number. Every other account gets its code by email, never through a person.
+   */
+  async createResetCodeForPhoneAccount(adminId: string, userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, phone: true, role: true, status: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.role === 'ADMIN' || user.email || !user.phone || user.status !== 'ACTIVE') {
+      throw new BadRequestException('This is only for an active account that has a phone number and no email.');
+    }
+    const { id, code } = await this.newResetCode(userId);
+    await this.auditLog.log(adminId, 'PASSWORD_CODE_CREATED', 'User', userId);
+    await this.notifications.notify({
+      userId,
+      type: 'PASSWORD_RESET_REQUESTED',
+      title: 'Password reset requested',
+      body: 'A password reset was requested for your account.',
+      data: { requestedAt: new Date().toISOString() },
+      dedupeKey: `password-reset-requested:${id}`,
+    });
+    return { code, phone: user.phone, minutes: PASSWORD_RESET_EXPIRES_MS / 60_000 };
+  }
+
   // Consumes the code and rotates the password. Throws a single generic
   // BadRequest for "unknown account / wrong / already used / expired / too
   // many attempts" so a caller can't probe which of those it was.
   //
-  // The email is required: looking a six-digit code up on its own would let
+  // The email or phone is required: looking a six-digit code up on its own would let
   // one guess match *any* account with a reset in flight.
-  async resetPassword(email: string, code: string, newPassword: string) {
+  async resetPassword(contact: AccountContactDto, code: string, newPassword: string) {
     const invalid = () => new BadRequestException('This reset code is invalid or has expired.');
 
-    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    const user = await this.prisma.user.findUnique({ where: this.contactWhere(contact), select: { id: true, email: true } });
     if (!user) throw invalid();
     const stored = await this.prisma.passwordResetToken.findFirst({
       where: { userId: user.id, usedAt: null, expiresAt: { gt: new Date() } },
@@ -811,7 +852,7 @@ export class AuthService {
       if (spent.count !== 1) throw invalid();
       await tx.user.update({
         where: { id: stored.userId },
-        data: { passwordHash, emailVerified: true },
+        data: { passwordHash, ...(user.email ? { emailVerified: true } : { phoneVerified: true }) },
       });
       await tx.refreshToken.updateMany({
         where: { userId: stored.userId, revokedAt: null },
@@ -829,6 +870,10 @@ export class AuthService {
     });
 
     return { success: true };
+  }
+
+  private contactWhere({ email, phone, countryCode }: AccountContactDto): Prisma.UserWhereUniqueInput {
+    return email ? { email } : { phone: normalizePhone(phone, normalizeCountryCode(countryCode ?? DEFAULT_COUNTRY_CODE)) };
   }
 
   private async issueTokens(userId: string, email: string | null, role: string) {

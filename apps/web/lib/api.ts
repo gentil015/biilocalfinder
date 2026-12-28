@@ -1,4 +1,5 @@
 import type { IdeaList } from '@/components/idea-photos';
+import type { AccountContact } from './account-contact';
 import { prepareImageForUpload } from './image-compression';
 import type { PortfolioMedia, PortfolioProject, PortfolioStyles } from './portfolio';
 
@@ -825,6 +826,9 @@ export const adminApi = {
     authRequest<AdminUser>(`/admin/users/${id}/${status === 'SUSPENDED' ? 'suspend' : 'activate'}`, {
       method: 'PATCH',
     }),
+  /** Only for an account with a phone number and no email. */
+  passwordCode: (id: string) =>
+    authRequest<{ code: string; phone: string; minutes: number }>(`/admin/users/${id}/password-code`, { method: 'POST' }),
   deleteUser: (id: string) =>
     authRequest<{ id: string; deleted: boolean; anonymized: boolean }>(`/admin/users/${id}`, {
       method: 'DELETE',
@@ -2379,7 +2383,7 @@ export const authApi = {
     countryCode?: string;
   }) => request<AuthTokens>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
-  login: (data: { email: string; password: string }) =>
+  login: (data: AccountContact & { password: string }) =>
     request<AuthTokens>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
 
   google: (data: {
@@ -2420,19 +2424,19 @@ export const authApi = {
   // Unauthenticated on purpose: the caller has lost their password. The API
   // answers identically for known and unknown addresses, so the UI must not
   // try to infer anything from this response either.
-  requestPasswordReset: (email: string) =>
-    request<{ success: boolean; message: string }>('/auth/password-reset/request', {
+  requestPasswordReset: (contact: AccountContact) =>
+    request<{ success: boolean; message: string; sms?: boolean }>('/auth/password-reset/request', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(contact),
     }),
 
-  // Consumes the emailed token. Note this does NOT log the user in: the reset
+  // Consumes the code. Note this does NOT log the user in: the reset
   // revokes their refresh tokens server-side, so they log in again with the
   // new password.
-  resetPassword: (email: string, token: string, newPassword: string) =>
+  resetPassword: (contact: AccountContact, token: string, newPassword: string) =>
     request<{ success: boolean }>('/auth/password-reset/confirm', {
       method: 'POST',
-      body: JSON.stringify({ email, token, newPassword }),
+      body: JSON.stringify({ ...contact, token, newPassword }),
     }),
 };
 

@@ -45,6 +45,6 @@ function provideEmailSender(): { provide: string; useFactory: () => EmailSender 
   // EMAIL_SENDER is exported so non-notification modules (e.g. AuthModule's
   // password reset) can send mail without importing NotificationsService and
   // coupling themselves to the notification queue.
-  exports: [NotificationsService, EngagementCampaignService, EMAIL_SENDER],
+  exports: [NotificationsService, EngagementCampaignService, EMAIL_SENDER, SMS_SENDER],
 })
 export class NotificationsModule {}

@@ -84,6 +84,15 @@ const DEFAULT_CAMPAIGNS = [
     targetingRules: { minDays: 2, maxDays: 14, maxRecipients: 250 },
   },
   {
+    key: 'finish_setup',
+    name: 'Provider stopped while making the page',
+    frequencyDays: 3,
+    // Each step brings its own words: see setup-reminders.ts.
+    titleTemplate: { en: "{stepTitle}" },
+    bodyTemplate: { en: "{stepBody}" },
+    targetingRules: { minDays: 1, maxTimes: 4, maxRecipients: 500 },
+  },
+  {
     key: 'provider_tips',
     name: 'Provider profile: the next step',
     frequencyDays: 5,

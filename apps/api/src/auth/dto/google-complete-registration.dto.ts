@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Equals, IsIn, IsOptional, IsString, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { CURRENT_TERMS_VERSION } from '../../legal/terms.constants';
+import { ACCEPTED_TERMS_VERSIONS, CURRENT_TERMS_VERSION } from '../../legal/terms.constants';
 import { REGISTERABLE_ROLES, type RegisterableRole } from './register.dto';
 
 export class GoogleCompleteRegistrationDto {
@@ -20,7 +20,7 @@ export class GoogleCompleteRegistrationDto {
 
   @ApiProperty({ example: CURRENT_TERMS_VERSION })
   @IsString()
-  @Equals(CURRENT_TERMS_VERSION)
+  @IsIn(ACCEPTED_TERMS_VERSIONS)
   termsVersion: string;
 
   @ApiPropertyOptional({ example: 'RW', description: 'Optional country code; defaults to RW server-side.' })

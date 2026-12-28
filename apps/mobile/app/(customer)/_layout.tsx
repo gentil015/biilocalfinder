@@ -6,7 +6,7 @@ import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 
 export default function CustomerLayout() {
   const { t } = useI18n();
-  const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
+  const { ready } = useRoleGuard(['CLIENT', 'PROVIDER'], { guests: true });
   const reducedMotion = useReducedMotion();
   if (!ready) return <RoleGuardLoading label={t("ui.loading-your-marketplace")} />;
   return <Stack screenOptions={{ headerShown: false, animation: reducedMotion ? 'none' : 'fade' }} />;

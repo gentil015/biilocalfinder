@@ -36,7 +36,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { Screen } from '@/src/components/ui/Screen';
-import { keepDraft, prepareRequest, requestFromSearch } from '@/src/features/find/connect';
+import { prepareRequest, requestFromSearch } from '@/src/features/find/connect';
 import { FIND_EXAMPLES } from '@/src/features/find/examples';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { discoveryApi, type FindForMeProvider, type FindForMeResult } from '@/src/services/api/endpoints/discovery';
@@ -182,7 +182,7 @@ export default function FindForMeScreen() {
   async function contact(provider: FindForMeProvider) {
     if (!result || contacting || connecting) return;
     if (!user) {
-      router.push('/login');
+      router.push({ pathname: '/login', params: { messageProviderId: provider.id } });
       return;
     }
     setContacting(provider.id);
@@ -203,11 +203,7 @@ export default function FindForMeScreen() {
     setError(null);
     try {
       const params = await prepareRequest({ providerId: provider.id, result, said, language, signedIn: Boolean(user) });
-      if (user) router.push({ pathname: '/request/new', params });
-      else {
-        keepDraft(params);
-        router.push({ pathname: '/login', params: { redirect: '/request/new?draft=1' } });
-      }
+      router.push({ pathname: '/request/new', params });
     } finally {
       setConnecting(null);
     }

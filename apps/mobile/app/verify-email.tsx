@@ -1,6 +1,6 @@
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
@@ -11,7 +11,7 @@ import { Card } from '@/src/components/ui/Card';
 import { FormInput } from '@/src/components/ui/FormInput';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
-import { postAuthRouteForRole } from '@/src/navigation/role-routes';
+import { goOnAfterAuth } from '@/src/navigation/after-auth';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
@@ -24,6 +24,7 @@ type Values = z.infer<typeof otpSchema>;
 export default function VerifyEmailScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const { redirect, messageProviderId } = useLocalSearchParams<{ redirect?: string; messageProviderId?: string }>();
   const theme = useTheme();
   const user = useAuthStore((state) => state.user);
   const authStatus = useAuthStore((state) => state.status);
@@ -44,8 +45,8 @@ export default function VerifyEmailScreen() {
   const finish = useCallback(async () => {
     const role = useAuthStore.getState().user?.role;
     if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-    router.replace(postAuthRouteForRole(role));
-  }, [router]);
+    goOnAfterAuth(router, role, { redirect, messageProviderId });
+  }, [messageProviderId, redirect, router]);
 
   const requestCode = useCallback(async () => {
     if (sendingRef.current) return;

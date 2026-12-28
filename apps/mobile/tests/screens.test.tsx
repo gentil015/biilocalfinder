@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
 
@@ -13,6 +13,7 @@ jest.mock('expo-router', () => ({
 const mockQuery = (data: unknown) => ({ data, isLoading: false, isError: false, isRefetching: false, refetch: jest.fn() });
 const mockData: Record<string, unknown> = {};
 jest.mock('@/src/hooks/queries', () => ({
+  useSignedIn: () => true,
   queryKeys: {
     myRequests: ['mine'], incomingRequests: ['incoming'], favorites: ['fav'], providerProfile: ['pp'],
     subscriptions: ['subs'], subscriptionPayments: ['subs', 'payments'],
@@ -67,8 +68,11 @@ import ProviderAccount from '@/app/(provider)/provider/(tabs)/profile';
 import Booking from '@/app/booking/[id]';
 import ProviderPage from '@/app/provider/[id]';
 import NewRequest from '@/app/request/new';
+import MyJobs from '@/app/(customer)/(tabs)/requests';
 import { I18nProvider } from '@/src/i18n';
+import { useAuthStore } from '@/src/stores/auth.store';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
+import { isoDate } from '@/src/utils/format';
 
 // No clean-up timers, or the test run would wait five minutes for them.
 const client = () => new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false }, mutations: { gcTime: Infinity } } });
@@ -99,6 +103,7 @@ const finished = { ...fresh, id: 'r2', title: 'Old job', status: 'BOOKED', booki
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  useAuthStore.setState({ status: 'loading', user: null });
   for (const key of Object.keys(mockData)) delete mockData[key];
 });
 
@@ -151,33 +156,86 @@ describe('provider requests', () => {
 });
 
 describe('new request', () => {
-  it('asks page by page, says what is missing, then sends the answers', async () => {
+  const fill = async () => {
+    await fireEvent.press(screen.getByLabelText('Choose a service'));
+    await fireEvent.press(screen.getByLabelText('Leak repair'));
+    await fireEvent.changeText(screen.getByLabelText(/kitchen tap/), 'The sink leaks');
+    await fireEvent.changeText(screen.getByLabelText(/Remera/), 'Remera, Kigali');
+    await fireEvent.press(screen.getByLabelText('Tomorrow'));
+  };
+  beforeEach(() => {
     mockData.useServices = [
       { id: 's1', name: 'Leak repair' },
       { id: 's2', name: 'Boiler repair' },
     ];
     mockCreate.mockResolvedValue({ id: 'r9' });
+  });
+
+  it('says what is missing on one page, then sends the answers', async () => {
     await open(NewRequest);
-    const next = () => fireEvent.press(screen.getByLabelText('Next'));
-    await next();
-    expect(screen.getAllByRole('alert')).toHaveLength(2);
-    await fireEvent.press(screen.getByLabelText('Leak repair'));
-    await fireEvent.changeText(screen.getByLabelText(/kitchen tap/), 'The sink leaks');
-    await next();
-
-    await next();
-    expect(screen.getAllByRole('alert')).toHaveLength(2);
-    await fireEvent.changeText(screen.getByLabelText(/Remera/), 'Remera, Kigali');
-    await fireEvent.press(screen.getByLabelText('Tomorrow'));
-    await next();
-
-    expect(screen.getByText('The sink leaks')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Send request'));
+    expect(screen.getAllByRole('alert')).toHaveLength(4);
+    await fill();
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
     expect(mockCreate).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByLabelText('Send request'));
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/request/[id]', params: { id: 'r9' } }));
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({ serviceId: 's1', title: 'Leak repair', description: 'The sink leaks', locationNote: 'Remera, Kigali', isPublic: true }),
     );
+  });
+
+  it('picks a day months ahead in the calendar', async () => {
+    await open(NewRequest);
+    await fill();
+    await fireEvent.press(screen.getByLabelText('Pick a day'));
+    expect(screen.getByLabelText('Month before')).toBeDisabled();
+    for (let month = 0; month < 3; month += 1) await fireEvent.press(screen.getByLabelText('Next month'));
+    const now = new Date();
+    const wanted = new Date(now.getFullYear(), now.getMonth() + 3, 15);
+    await fireEvent.press(screen.getByLabelText(new Intl.DateTimeFormat('en', { dateStyle: 'full' }).format(wanted)));
+    await fireEvent.press(screen.getByLabelText('Send request'));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ preferredDate: isoDate(wanted) })));
+  });
+
+  it('lets a guest write it all, makes the account, and keeps every answer', async () => {
+    await act(async () => useAuthStore.setState({ status: 'anonymous', user: null }));
+    const page = await open(NewRequest);
+    expect(screen.queryByLabelText('Add photos')).toBeNull();
+    await fill();
+    await fireEvent.press(screen.getByLabelText('Send request'));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/register', params: { redirect: '/request/new?draft=1' } });
+    expect(mockCreate).not.toHaveBeenCalled();
+    await page.unmount();
+
+    await act(async () => useAuthStore.setState({ status: 'authenticated' }));
+    mockParams = { draft: '1' };
+    await open(NewRequest);
+    expect(screen.getByText(/Your account is ready/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Send request'));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ serviceId: 's1', description: 'The sink leaks', locationNote: 'Remera, Kigali', isPublic: true }),
+    );
+  });
+});
+
+describe('without an account', () => {
+  it('shows the way in on home, jobs and account, and asks the server for nothing private', async () => {
+    await act(async () => useAuthStore.setState({ status: 'anonymous', user: null }));
+    await open(CustomerHome);
+    expect(screen.getByText('Find someone good for the job')).toBeTruthy();
+    expect(screen.queryByLabelText('Notifications')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Sign in'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/login');
+    await screen.unmount();
+    await open(MyJobs);
+    await fireEvent.press(screen.getByLabelText('Make a free account'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/register', params: { redirect: '/requests' } });
+    await screen.unmount();
+    await open(ClientAccount);
+    expect(screen.getByText('You are looking without an account')).toBeTruthy();
+    expect(screen.queryByText('Sign out')).toBeNull();
   });
 });
 

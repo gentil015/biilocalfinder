@@ -13,19 +13,21 @@ import { CURRENT_TERMS_VERSION } from '@/src/constants/config';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import { useRouter } from 'expo-router';
-import { postAuthMessageRoute } from '@/src/navigation/role-routes';
+import { goOnAfterAuth, safePath } from '@/src/navigation/after-auth';
 
 export function GoogleAuthButton({
   mode,
   role = 'CLIENT',
   termsAccepted = false,
   messageProviderId,
+  redirect,
   onError,
 }: {
   mode: 'login' | 'register';
   role?: 'CLIENT' | 'PROVIDER';
   termsAccepted?: boolean;
   messageProviderId?: string;
+  redirect?: string;
   onError?: (message: string) => void;
 }) {
   const { t } = useI18n();
@@ -43,7 +45,7 @@ export function GoogleAuthButton({
     await signIn(tokens);
     const currentRole = useAuthStore.getState().user?.role;
     if (currentRole === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-    router.replace(postAuthMessageRoute(currentRole, mode === 'login' ? messageProviderId : undefined));
+    goOnAfterAuth(router, currentRole, { redirect, messageProviderId });
   };
 
   return (
@@ -85,7 +87,7 @@ export function GoogleAuthButton({
                   firstName: pending.firstName ?? '',
                   lastName: pending.lastName ?? '',
                   role: mode === 'register' ? role : '',
-                  next: mode === 'login' && messageProviderId ? `messageProviderId:${messageProviderId}` : '',
+                  next: safePath(redirect) ?? (messageProviderId ? `messageProviderId:${messageProviderId}` : ''),
                 },
               } as never);
               return;

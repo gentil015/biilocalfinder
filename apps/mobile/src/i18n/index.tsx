@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { formatRwDate } from './rw-dates';
 import { NativeModules } from 'react-native';
 import { usersApi } from '@/src/services/api/endpoints/users';
 import { setFormattingLocale } from '@/src/utils/format';
@@ -179,6 +180,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       const date = new Date(input);
       if (Number.isNaN(date.getTime())) return '';
       try {
+        if (locale === 'rw') return formatRwDate(date, options ?? { dateStyle: 'medium', timeStyle: 'short' });
         return new Intl.DateTimeFormat(
           intlLocale,
           options ?? { dateStyle: 'medium', timeStyle: 'short' },

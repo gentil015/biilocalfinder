@@ -292,3 +292,9 @@ export function formatRating(value?: number | string | null): string {
   const numeric = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(numeric) ? numeric.toFixed(1) : '—';
 }
+
+/** The day on the phone's own calendar, as the server writes it: 2027-01-31. */
+export function isoDate(day: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}

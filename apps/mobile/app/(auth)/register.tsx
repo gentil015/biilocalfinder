@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, UserRound } from '@/src/components/icons';
-import { Link, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   type Control,
@@ -25,7 +25,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SegmentedControl, type SegmentOption } from '@/src/components/ui/SegmentedControl';
 import { CURRENT_TERMS_VERSION, PRIVACY_URL, TERMS_URL } from '@/src/constants/config';
-import { postAuthRouteForRole } from '@/src/navigation/role-routes';
+import { goOnAfterAuth } from '@/src/navigation/after-auth';
 import { growthApi } from '@/src/services/api/endpoints/growth';
 import { authApi } from '@/src/services/api/endpoints/auth';
 import { toApiError } from '@/src/services/api/errors';
@@ -44,6 +44,7 @@ export default function RegisterScreen() {
     { label: t('auth.role.provider'), value: 'PROVIDER' },
   ];
   const router = useRouter();
+  const { role: asked, ...came } = useLocalSearchParams<{ redirect?: string; messageProviderId?: string; role?: string }>();
   const theme = useTheme();
   const { colors } = theme;
   const signIn = useAuthStore((state) => state.signIn);
@@ -64,7 +65,7 @@ export default function RegisterScreen() {
       phone: '',
       countryCode: 'RW',
       password: '',
-      role: 'CLIENT',
+      role: asked === 'PROVIDER' ? 'PROVIDER' : 'CLIENT',
       termsAccepted: false,
     },
   });
@@ -87,7 +88,8 @@ export default function RegisterScreen() {
       const currentUser = useAuthStore.getState().user;
       const role = currentUser?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      router.replace(currentUser?.emailVerified === false ? '/verify-email' : postAuthRouteForRole(role));
+      if (currentUser?.emailVerified === false) router.replace({ pathname: '/verify-email', params: came });
+      else goOnAfterAuth(router, role, came);
     } catch (error) {
       setFormError(toApiError(error).message);
     }
@@ -222,13 +224,14 @@ export default function RegisterScreen() {
           mode="register"
           role={roleField.field.value}
           termsAccepted={termsField.field.value}
+          {...came}
           onError={setFormError}
         />
       </View>
 
       <View style={styles.footer}>
         <Text style={[typography.small, { color: colors.textMuted }]}>{t("ui.already-have-an-account")}</Text>
-        <Link href="/login" style={[typography.button, { color: colors.primaryDark }]}>
+        <Link href={{ pathname: '/login', params: came }} style={[typography.button, { color: colors.primaryDark }]}>
           {t("ui.sign-in")}
         </Link>
       </View>

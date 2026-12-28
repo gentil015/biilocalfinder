@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Bell, LayoutGrid, Sparkles } from '@/src/components/icons';
 import { AlertsCard } from '@/src/components/domain/AlertsCard';
+import { HowItWorks } from '@/src/components/domain/HowItWorks';
 import { IdeaTile } from '@/src/components/domain/IdeaTile';
 import { JobCard } from '@/src/components/domain/JobCard';
 import { PhotoBanners, type PhotoBanner } from '@/src/components/domain/PhotoBanners';
@@ -42,6 +43,7 @@ export default function CustomerHomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const user = useAuthStore((state) => state.user);
+  const guest = useAuthStore((state) => state.status === 'anonymous');
   const place = useAppStore((state) => state.selectedLocation);
   const categories = useCategories();
   const near = place?.latitude !== undefined && place?.longitude !== undefined ? { lat: place.latitude, lng: place.longitude } : {};
@@ -84,7 +86,7 @@ export default function CustomerHomeScreen() {
       action: t('core.postJob'),
       onPress: () => router.push('/request/new'),
     },
-    ...(user?.role === 'CLIENT'
+    ...(guest || user?.role === 'CLIENT'
       ? [
           {
             key: 'offer',
@@ -92,7 +94,7 @@ export default function CustomerHomeScreen() {
             title: t('core.offerTitle'),
             body: t('core.offerBody'),
             action: t('core.offerAction'),
-            onPress: () => router.push('/become-provider'),
+            onPress: () => (guest ? router.push({ pathname: '/register', params: { role: 'PROVIDER' } }) : router.push('/become-provider')),
           },
         ]
       : []),
@@ -106,56 +108,44 @@ export default function CustomerHomeScreen() {
     >
       <View style={styles.hero}>
         <View style={styles.row}>
-          <Avatar uri={user?.avatarUrl} name={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`} size={48} />
+          {guest ? null : <Avatar uri={user?.avatarUrl} name={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`} size={48} />}
           <View style={styles.fill}>
-            <Text style={[typography.small, { color: colors.textMuted }]}>{t('core.hello')}</Text>
-            <Text accessibilityRole="header" style={[typography.h3, { color: colors.text }]} numberOfLines={1}>
+            {guest ? null : <Text style={[typography.small, { color: colors.textMuted }]}>{t('core.hello')}</Text>}
+            <Text accessibilityRole={guest ? 'text' : 'header'} style={[typography.h3, { color: colors.text }]} numberOfLines={1}>
               {user?.firstName || t('welcome.brand')}
             </Text>
           </View>
-          <IconButton
-            icon={<Bell size={20} />}
-            label={t('core.notifications')}
-            size={48}
-            badgeCount={notifications.data?.unreadCount}
-            onPress={() => router.push('/notifications')}
-          />
+          {guest ? (
+            <Button label={t('ui.sign-in')} size="sm" onPress={() => router.push('/login')} />
+          ) : (
+            <IconButton
+              icon={<Bell size={20} />}
+              label={t('core.notifications')}
+              size={48}
+              badgeCount={notifications.data?.unreadCount}
+              onPress={() => router.push('/notifications')}
+            />
+          )}
         </View>
+        {guest ? <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>{t('core.findGood')}</Text> : null}
         <AskBar />
       </View>
+
+      {jobs.length > 0 ? (
+        <View style={styles.side}>
+          <SectionHeader title={t('core.myJobs')} />
+          <View style={styles.jobs}>
+            {jobs.map((job) => (
+              <JobCard key={job.request.id} job={job} onPress={() => router.push(jobHref(job))} />
+            ))}
+          </View>
+        </View>
+      ) : null}
 
       <Rise style={styles.banners}>
         <PhotoBanners items={banners} />
         <AskExamples />
       </Rise>
-
-      {(ideas.data?.total ?? 0) >= ENOUGH_IDEAS ? (
-        <View>
-          <View style={styles.side}>
-            <SectionHeader
-              title={t('ideas.title')}
-              action={<Button label={t('core.seeAll')} variant="ghost" size="sm" onPress={() => router.push('/ideas')} />}
-            />
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.circles}>
-            {ideas.data?.items.map((idea) => <IdeaTile key={idea.id} idea={idea} width={156} ratio={0.8} />)}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      <View style={[styles.side, styles.now]}>
-        {jobs.length > 0 ? (
-          <View>
-            <SectionHeader title={t('core.myJobs')} />
-            <View style={styles.jobs}>
-              {jobs.map((job) => (
-                <JobCard key={job.request.id} job={job} onPress={() => router.push(jobHref(job))} />
-              ))}
-            </View>
-          </View>
-        ) : null}
-        <AlertsCard />
-      </View>
 
       {categories.data?.length ? (
         <View style={styles.categories}>
@@ -171,6 +161,25 @@ export default function CustomerHomeScreen() {
                 <TradePicture of={[category.name, category.slug]} size={CIRCLE} />
               </Circle>
             ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      <View style={[styles.side, styles.now]}>
+        {jobs.length === 0 && !clientJobs.isLoading ? <HowItWorks /> : null}
+        {guest ? null : <AlertsCard />}
+      </View>
+
+      {(ideas.data?.total ?? 0) >= ENOUGH_IDEAS ? (
+        <View>
+          <View style={styles.side}>
+            <SectionHeader
+              title={t('ideas.title')}
+              action={<Button label={t('core.seeAll')} variant="ghost" size="sm" onPress={() => router.push('/ideas')} />}
+            />
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.circles}>
+            {ideas.data?.items.map((idea) => <IdeaTile key={idea.id} idea={idea} width={156} ratio={0.8} />)}
           </ScrollView>
         </View>
       ) : null}

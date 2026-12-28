@@ -12,6 +12,7 @@ import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { workspacesApi } from '@/src/services/api/endpoints/workspaces';
 import { subscriptionsApi } from '@/src/services/api/endpoints/subscriptions';
 import { useAppStore } from '@/src/stores/app.store';
+import { useAuthStore } from '@/src/stores/auth.store';
 
 export const queryKeys = {
   categories: ['categories'] as const,
@@ -50,6 +51,9 @@ export const queryKeys = {
   subscriptionHistory: ['subscriptions', 'history'] as const,
   subscriptionPayments: ['subscriptions', 'payments'] as const,
 };
+
+/** Someone without an account has no jobs, messages or alerts to ask for. */
+export const useSignedIn = () => useAuthStore((state) => state.status === 'authenticated');
 
 function useWorkspaceScopedKey(key: readonly unknown[]) {
   const workspaceId = useAppStore((state) => state.activeWorkspaceId);
@@ -133,12 +137,12 @@ export function usePersonalization(lat?: number, lng?: number) {
 }
 
 export function useFavorites() {
-  return useQuery({ queryKey: queryKeys.favorites, queryFn: () => discoveryApi.favorites() });
+  return useQuery({ queryKey: queryKeys.favorites, queryFn: () => discoveryApi.favorites(), enabled: useSignedIn() });
 }
 
 export function useMyRequests() {
   const queryKey = useWorkspaceScopedKey(queryKeys.myRequests);
-  return useQuery({ queryKey, queryFn: () => requestsApi.mine() });
+  return useQuery({ queryKey, queryFn: () => requestsApi.mine(), enabled: useSignedIn() });
 }
 
 export function useIncomingRequests() {
@@ -178,12 +182,13 @@ export function useBookings(provider = false) {
   return useQuery({
     queryKey,
     queryFn: () => (provider ? requestsApi.providerBookings() : requestsApi.myBookings()),
+    enabled: useSignedIn(),
   });
 }
 
 export function useNotifications(options: NotificationQuery = {}) {
   const queryKey = useWorkspaceScopedKey([...queryKeys.notifications, options]);
-  return useQuery({ queryKey, queryFn: () => notificationsApi.list(1, { limit: 100, ...options }) });
+  return useQuery({ queryKey, queryFn: () => notificationsApi.list(1, { limit: 100, ...options }), enabled: useSignedIn() });
 }
 
 export function useNotificationPreferences() {
@@ -202,6 +207,7 @@ export function useConversations(query: ConversationQuery = {}) {
   return useQuery({
     queryKey,
     queryFn: () => messagingApi.conversations(query),
+    enabled: useSignedIn(),
     refetchInterval: 15_000,
   });
 }

@@ -15,5 +15,5 @@ export default function Index() {
   if (status === 'loading') return <RoleGuardLoading label={t("ui.preparing-bii-localfinder")} />;
 
   if (status === 'authenticated') return <Redirect href={homeForRole(user?.role, activeExperience)} />;
-  return <Redirect href={onboardingComplete ? '/login' : '/welcome'} />;
+  return <Redirect href={onboardingComplete ? '/home' : '/welcome'} />;
 }

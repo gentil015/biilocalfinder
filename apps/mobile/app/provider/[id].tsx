@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { ArrowLeft } from '@/src/components/icons';
+import { ArrowLeft, MessageCircle } from '@/src/components/icons';
 import { FollowButton } from '@/src/components/domain/FollowButton';
 import { PortfolioGallery } from '@/src/components/domain/PortfolioGallery';
 import { hasWork } from '@/src/utils/portfolio';
@@ -261,7 +261,7 @@ export default function ProviderScreen() {
             <Text style={[typography.h3, { color: colors.text }]} numberOfLines={1}>{money(cheapest.basePrice, cheapest.currency)}</Text>
           </View>
         ) : null}
-        <Button label={t('core.message')} variant="secondary" loading={chat.isPending} onPress={message} style={styles.barButton} />
+        <IconButton icon={<MessageCircle size={22} />} label={t('core.message')} size={52} disabled={chat.isPending} onPress={message} />
         <Button label={t('core.askPrice')} onPress={() => ask()} style={styles.barButton} />
       </SafeAreaView>
     </Screen>
@@ -278,6 +278,6 @@ const styles = StyleSheet.create({
   list: { padding: 0, gap: 0 },
   service: { padding: spacing.lg, gap: spacing.sm },
   barButton: { flexGrow: 1, paddingHorizontal: spacing.md },
-  barPrice: { width: '100%', flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingHorizontal: spacing.xs },
+  barPrice: { flexGrow: 1, flexShrink: 1, minWidth: 96, paddingHorizontal: spacing.xs },
   bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
 });

@@ -1,13 +1,14 @@
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bookmark, Building2, CircleHelp, FileText, Images, LogOut, MapPin, Settings2, UserCheck, UserPlus, BellRing, CalendarHeart, Gift } from '@/src/components/icons';
+import { Bookmark, Building2, CircleHelp, FileText, Images, Languages, LogOut, MapPin, Settings2, UserCheck, UserPlus, UserRound, BellRing, CalendarHeart, Gift } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
+import { GuestPrompt } from '@/src/components/domain/GuestPrompt';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Avatar } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
@@ -35,7 +36,31 @@ const profileSchema = z.object({
 });
 type Values = z.infer<typeof profileSchema>;
 
-export default function CustomerProfileScreen() {
+export default function AccountTab() {
+  return useAuthStore((state) => state.status) === 'anonymous' ? <GuestAccount /> : <CustomerProfileScreen />;
+}
+
+/** What works without an account: the way in, the language, the area, and offering services. */
+function GuestAccount() {
+  const { t, localeName } = useI18n();
+  const router = useRouter();
+  const { colors } = useTheme();
+  return (
+    <Screen padded={false}>
+      <PageHero title={t('core.account')} />
+      <View style={styles.body}>
+        <GuestPrompt icon={<UserRound size={32} color={colors.text} />} title={t('core.guestAccount')} body={t('core.guestAccountBody')} />
+        <Card style={styles.menuGroup}>
+          <MenuRow icon={<Languages size={18} color={colors.primaryDark} />} label={`${t('language.title')}: ${localeName}`} onPress={() => router.push('/settings/language')} />
+          <MenuRow icon={<MapPin size={18} color={colors.primaryDark} />} label={t('core.myArea')} onPress={() => router.push('/location')} />
+          <MenuRow icon={<UserPlus size={18} color={colors.primaryDark} />} label={t('core.offerAction')} onPress={() => router.push({ pathname: '/register', params: { role: 'PROVIDER' } })} />
+        </Card>
+      </View>
+    </Screen>
+  );
+}
+
+function CustomerProfileScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();

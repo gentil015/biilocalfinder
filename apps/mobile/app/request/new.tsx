@@ -3,19 +3,20 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ArrowLeft, ArrowRight, CalendarDays, Check, ImagePlus, LocateFixed, MapPin, Send, Wallet, Wrench, X } from '@/src/components/icons';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { ArrowLeft, CalendarDays, Check, ChevronDown, ImagePlus, LocateFixed, Send, X } from '@/src/components/icons';
+import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
-import { Card } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Input } from '@/src/components/ui/Input';
+import { MonthCalendar } from '@/src/components/ui/MonthCalendar';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { SearchBar } from '@/src/components/ui/SearchBar';
 import { Text } from '@/src/components/ui/Typography';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
-import { readDraft } from '@/src/features/find/connect';
+import { keepDraft, readDraft } from '@/src/features/find/connect';
 import { PLANS } from '@/src/features/plans/use-plans';
 import { plansApi } from '@/src/services/api/endpoints/plans';
 import { queryKeys, useProvider, useServices, useServiceSearch } from '@/src/hooks/queries';
@@ -25,13 +26,13 @@ import { filesApi } from '@/src/services/api/endpoints/files';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
+import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
-import { formatBusinessName, formatMoney, formatServiceTitle } from '@/src/utils/format';
+import { formatBusinessName, formatServiceTitle, isoDate } from '@/src/utils/format';
 
 const MAX_PHOTOS = 5;
-const SERVICES_SHOWN = 6;
-const DAYS_AHEAD = 14;
+const SERVICES_SHOWN = 40;
 const TIMES = Array.from({ length: 14 }, (_, hour) => `${String(7 + hour).padStart(2, '0')}:00`);
 
 type Params = Partial<
@@ -62,9 +63,8 @@ type Params = Partial<
 
 type Field = 'service' | 'description' | 'place' | 'day' | 'budget';
 
-/** The questions on each page; the last page only shows the answers. */
-const PAGE_OF: Record<Field, number> = { service: 0, description: 0, day: 1, place: 1, budget: 1 };
-const LAST_PAGE = 2;
+/** From the top of the page down, so the first thing missing is the one shown. */
+const FIELDS: Field[] = ['service', 'description', 'place', 'day', 'budget'];
 
 interface Photo {
   key: string;
@@ -74,11 +74,10 @@ interface Photo {
   uploading?: boolean;
 }
 
-function isoDay(daysFromToday: number): string {
+function dayFromNow(days: number): string {
   const day = new Date();
-  day.setDate(day.getDate() + daysFromToday);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+  day.setDate(day.getDate() + days);
+  return isoDate(day);
 }
 
 /** Answers the assistant prepared for the category; anything malformed is ignored. */
@@ -96,12 +95,13 @@ function parseAnswers(value?: string): Record<string, unknown> | undefined {
 const amount = (value?: string) => (value && Number.isFinite(Number(value)) ? Number(value) : undefined);
 const digits = (value?: string) => (amount(value) === undefined ? '' : String(Math.round(amount(value)!)));
 
-/** Three short pages: what, when and where, then a last look before sending. */
+/** One short page, as on the website: what, where and when, then send. */
 export default function NewRequestScreen() {
   const link = useLocalSearchParams<Params>();
   const params: Params = link.draft === '1' ? { ...readDraft(), ...link } : link;
   const router = useRouter();
   const queryClient = useQueryClient();
+  const guest = useAuthStore((state) => state.status === 'anonymous');
   const { colors } = useTheme();
   const { t, date } = useI18n();
   const saved = useAppStore((state) => state.selectedLocation);
@@ -109,6 +109,7 @@ export default function NewRequestScreen() {
   const provider = useProvider(params.providerId);
 
   const [serviceId, setServiceId] = useState(params.serviceId ?? '');
+  const [choosing, setChoosing] = useState(false);
   const [serviceQuery, setServiceQuery] = useState('');
   // Knows that "plumber" and "umufotozi" mean a service, which its name does not say.
   const found = useServiceSearch({ q: useDebouncedValue(serviceQuery.trim(), 300), limit: 50 });
@@ -116,9 +117,13 @@ export default function NewRequestScreen() {
   // Filled in from "Find for me": the place the client named there wins over the
   // saved one, and every value that will be sent is shown.
   const prepared = params.prepared === '1';
-  const [place, setPlace] = useState((prepared && params.locationLabel) || saved?.label || params.locationLabel || '');
+  const [place, setPlace] = useState(((prepared || params.draft) && params.locationLabel) || saved?.label || params.locationLabel || '');
   const [day, setDay] = useState(params.preferredDate ?? '');
   const [time, setTime] = useState(params.preferredTime ?? '');
+  const today = dayFromNow(0);
+  const tomorrow = dayFromNow(1);
+  const [pickingDay, setPickingDay] = useState(false);
+  const otherDay = Boolean(day) && day !== today && day !== tomorrow;
   const [budgetMin, setBudgetMin] = useState(digits(params.budgetMin));
   const [budgetMax, setBudgetMax] = useState(digits(params.budgetMax));
   // Only asked when it came with the request, so the plain form stays short.
@@ -157,21 +162,8 @@ export default function NewRequestScreen() {
     return (found.data?.items ?? []).flatMap(({ id }) => available.find((service) => service.id === id) ?? []);
   }, [found.data, params.providerId, provider.data, serviceQuery, services.data]);
 
-  // A day that came with the request goes first, where it can be seen.
-  const givenDay = params.preferredDate && params.preferredDate > isoDay(1) ? params.preferredDate : null;
-  const days = useMemo(() => {
-    const list = Array.from({ length: DAYS_AHEAD }, (_, index) => isoDay(index));
-    return givenDay ? [givenDay, ...list.filter((value) => value !== givenDay)] : list;
-  }, [givenDay]);
   const givenTime = params.preferredTime;
   const times = givenTime ? [givenTime, ...TIMES.filter((value) => value !== givenTime)] : TIMES;
-  const dayLabel = (value: string) =>
-    value === isoDay(0)
-      ? t('core.today')
-      : value === isoDay(1)
-        ? t('core.tomorrow')
-        : date(`${value}T00:00:00`, { weekday: 'short', day: 'numeric', month: 'short' });
-
   const clear = (field: Field) => setErrors((current) => ({ ...current, [field]: undefined }));
 
   const send = useMutation({
@@ -194,6 +186,7 @@ export default function NewRequestScreen() {
         images: photos.length ? photos.map((photo) => photo.url ?? photo.key) : undefined,
       }),
     onSuccess: async (request) => {
+      keepDraft({});
       if (params.planItemId) {
         // The request is sent; an event that misses its link must not look like a failure.
         await plansApi.updateItem(params.planItemId, { requestId: request.id }).catch(() => undefined);
@@ -208,46 +201,46 @@ export default function NewRequestScreen() {
     const found: Partial<Record<Field, TranslationKey>> = {};
     if (!serviceId && !offeringId) found.service = 'core.errorService';
     if (!description.trim()) found.description = 'core.errorWhat';
-    if (!day || day < isoDay(0)) found.day = 'core.errorWhen';
     if (!place.trim()) found.place = 'core.errorWhere';
+    if (!day || day < today) found.day = 'core.errorWhen';
     if (budgetMin && budgetMax && Number(budgetMin) > Number(budgetMax)) found.budget = 'core.errorBudget';
     return found;
   };
-  // What the assistant already filled in is only checked, not asked again.
-  const [firstPage] = useState(() => {
-    if (!prepared) return 0;
-    const first = (Object.keys(missing()) as Field[]).map((field) => PAGE_OF[field]);
-    return first.length ? Math.min(...first) : LAST_PAGE;
-  });
-  const [page, setPage] = useState(firstPage);
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const goTo = (next: number) => {
-    setErrors({});
-    setPage(next);
-    scroller.current?.scrollTo({ y: 0, animated: false });
-  };
-  const goBack = () => (page > 0 ? goTo(page - 1) : router.back());
-  useEffect(() => {
-    if (page === 0) return;
-    const press = BackHandler.addEventListener('hardwareBackPress', () => {
-      setErrors({});
-      setPage(page - 1);
-      return true;
-    });
-    return () => press.remove();
-  }, [page]);
 
-  const forward = () => {
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tops = useRef<Partial<Record<Field, number>>>({});
+  const at = (field: Field) => ({
+    onLayout: (event: LayoutChangeEvent) => {
+      tops.current[field] = event.nativeEvent.layout.y;
+    },
+  });
+
+  const showField = (field: Field) => scroller.current?.scrollTo({ y: Math.max((tops.current[field] ?? 0) - spacing.lg, 0), animated: true });
+
+  const submit = () => {
     const found = missing();
-    const here = (Object.keys(found) as Field[]).filter((field) => page === LAST_PAGE || PAGE_OF[field] === page);
-    if (here.length) {
-      const to = Math.min(...here.map((field) => PAGE_OF[field]));
-      if (to !== page) goTo(to);
-      setErrors(Object.fromEntries(here.map((field) => [field, found[field]])));
+    setErrors(found);
+    const first = FIELDS.find((field) => found[field]);
+    if (first) {
+      showField(first);
       return;
     }
-    if (page < LAST_PAGE) goTo(page + 1);
-    else send.mutate();
+    if (!guest) {
+      send.mutate();
+      return;
+    }
+    // Kept while they make an account; the filled page is there when they return.
+    keepDraft({
+      ...(Object.fromEntries(Object.entries(params).filter(([, value]) => value)) as Record<string, string>),
+      serviceId,
+      description,
+      locationLabel: place,
+      preferredDate: day,
+      preferredTime: time,
+      budgetMin,
+      budgetMax,
+    });
+    router.push({ pathname: '/register', params: { redirect: '/request/new?draft=1' } });
   };
 
   const here = useCurrentLocation();
@@ -280,6 +273,12 @@ export default function NewRequestScreen() {
     }
   };
 
+  const pickDay = (value: string) => {
+    setDay(value);
+    setPickingDay(false);
+    clear('day');
+  };
+
   const problem = (field: Field) =>
     errors[field] ? (
       <Text accessibilityRole="alert" style={[typography.small, { color: colors.danger }]}>{t(errors[field])}</Text>
@@ -287,83 +286,46 @@ export default function NewRequestScreen() {
   const label = (text: string) => <Text style={[typography.bodyStrong, { color: colors.text }]}>{text}</Text>;
 
   const businessName = formatBusinessName(provider.data?.businessName ?? '');
-  const budget = [budgetMin, budgetMax].filter((value, index, both) => value && both.indexOf(value) === index);
-  const answers = [
-    { key: 'service', page: 0, Icon: Wrench, label: t('core.service'), value: formatServiceTitle(serviceName) || t('core.errorService'), note: description.trim() },
-    { key: 'day', page: 1, Icon: CalendarDays, label: t('core.day'), value: [day && dayLabel(day), time || t('core.anyTime')].filter(Boolean).join(', ') },
-    { key: 'place', page: 1, Icon: MapPin, label: t('core.place'), value: place.trim() },
-    ...(budget.length ? [{ key: 'budget', page: 1, Icon: Wallet, label: t('core.budget'), value: budget.map((value) => formatMoney(value)).join(' – ') }] : []),
-  ];
+  const chosenService = formatServiceTitle(serviceName) || (offeringId ? t('requests.simple.selectedService') : '');
 
   return (
     <Screen scroll={false} padded={false} edges={['top', 'bottom']} contentStyle={styles.fill}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.top}>
-          <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('requests.simple.goBack')} onPress={goBack} />
-          <View style={styles.progress} accessible accessibilityLabel={t('core.stepOf', { step: page + 1, total: LAST_PAGE + 1 })}>
-            {[0, 1, 2].map((index) => (
-              <View key={index} style={[styles.bar, { backgroundColor: index <= page ? colors.primary : colors.border }]} />
-            ))}
-          </View>
-          <Text style={[typography.small, { color: colors.textMuted }]}>{page + 1}/{LAST_PAGE + 1}</Text>
+          <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('requests.simple.goBack')} onPress={() => router.back()} />
         </View>
 
         <ScrollView ref={scroller} style={styles.fill} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
           <View style={styles.tight}>
-            {businessName ? <Text style={[typography.bodyStrong, { color: colors.textMuted }]}>{businessName}</Text> : null}
             <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>
-              {t(page === 0 ? 'core.need' : page === 1 ? 'core.whenWhere' : 'core.checkSend')}
+              {businessName ? t('core.askName', { name: businessName }) : t('core.need')}
             </Text>
+            <Text style={[typography.body, { color: colors.textSecondary }]}>{t(params.providerId ? 'core.needDirect' : 'core.needBody')}</Text>
           </View>
-          {prepared && page === firstPage ? <Notice message={t('core.prepared')} /> : null}
+          {link.draft === '1' && !guest ? (
+            <Notice message={t('core.readyToSend')} tone="success" />
+          ) : prepared ? (
+            <Notice message={t('core.prepared')} />
+          ) : null}
 
-        {page === 0 ? (
-          <>
-        <View style={styles.field}>
+        <View style={styles.field} {...at('service')}>
           {label(t('core.service'))}
-          {offeringId || (serviceId && !serviceQuery && serviceName) ? (
-            <View style={[styles.chosen, { backgroundColor: colors.primarySoft }]}>
-              <Check size={18} color={colors.primaryDark} />
-              <Text style={[typography.body, styles.fill, { color: colors.primaryDark }]}>{serviceName ?? t('requests.simple.selectedService')}</Text>
-              {!offeringId ? (
-                <IconButton
-                  icon={<X size={18} color={colors.primaryDark} />}
-                  label={t('core.chooseService')}
-                  variant="ghost"
-                  onPress={() => setServiceId('')}
-                />
-              ) : null}
-            </View>
-          ) : (
-            <>
-              <SearchBar outlined value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('core.chooseService')} />
-              {options.slice(0, SERVICES_SHOWN).map((service) => (
-                <Pressable
-                  key={service.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={service.name}
-                  onPress={() => {
-                    setServiceId(service.id);
-                    setServiceQuery('');
-                    clear('service');
-                  }}
-                  style={[styles.option, { borderColor: colors.border }]}
-                >
-                  <Text style={[typography.body, { color: colors.text }]}>{service.name}</Text>
-                </Pressable>
-              ))}
-              {services.data && options.length === 0 ? (
-                <Text style={[typography.small, { color: colors.textMuted }]}>{t('requests.simple.serviceEmpty')}</Text>
-              ) : null}
-              {services.isError ? <Notice message={t('core.loadError')} tone="error" /> : null}
-            </>
-          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={chosenService ? `${t('core.service')}: ${chosenService}` : t('core.chooseService')}
+            accessibilityState={{ disabled: Boolean(offeringId) }}
+            disabled={Boolean(offeringId)}
+            onPress={() => setChoosing(true)}
+            style={[styles.select, { borderColor: errors.service ? colors.danger : colors.border }]}
+          >
+            <Text style={[typography.body, styles.fill, { color: chosenService ? colors.text : colors.textMuted }]}>{chosenService || t('core.chooseService')}</Text>
+            {offeringId ? <Check size={20} color={colors.success} /> : <ChevronDown size={20} color={colors.textMuted} />}
+          </Pressable>
           {problem('service')}
         </View>
 
-        <View style={styles.field}>
+        <View style={styles.field} {...at('description')}>
           {label(t('core.describe'))}
-          <Text style={[typography.small, { color: colors.textSecondary }]}>{t('core.describeHelp')}</Text>
           <Input
             value={description}
             onChangeText={(text) => {
@@ -372,12 +334,13 @@ export default function NewRequestScreen() {
             }}
             placeholder={t('core.describeExample')}
             multiline
-            numberOfLines={4}
+            numberOfLines={3}
             maxLength={2000}
           />
           {problem('description')}
         </View>
 
+        {guest ? null : (
         <View style={styles.field}>
           {label(t('core.photosOptional'))}
           <View style={styles.photos}>
@@ -408,41 +371,9 @@ export default function NewRequestScreen() {
           </View>
           {photoError ? <Notice message={photoError} tone="error" /> : null}
         </View>
+        )}
 
-          </>
-        ) : null}
-
-        {page === 1 ? (
-          <>
-        <View style={styles.field}>
-          {label(t('core.when'))}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {days.map((value) => (
-              <Chip
-                key={value}
-                label={dayLabel(value)}
-                selected={day === value}
-                onPress={() => {
-                  setDay(value);
-                  clear('day');
-                }}
-              />
-            ))}
-          </ScrollView>
-          {problem('day')}
-        </View>
-
-        <View style={styles.field}>
-          {label(t('core.timeOptional'))}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip label={t('core.anyTime')} selected={!time} onPress={() => setTime('')} />
-            {times.map((value) => (
-              <Chip key={value} label={value} selected={time === value} onPress={() => setTime(value)} />
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.field}>
+        <View style={styles.field} {...at('place')}>
           {label(t('core.where'))}
           <Input
             value={place}
@@ -465,8 +396,54 @@ export default function NewRequestScreen() {
           {problem('place')}
         </View>
 
-        {showBudget ? (
+        <View style={styles.field} {...at('day')}>
+          {label(t('core.when'))}
+          <View style={styles.dayChoices}>
+            {[
+              { key: 'today', name: t('core.today'), selected: day === today, press: () => pickDay(today) },
+              { key: 'tomorrow', name: t('core.tomorrow'), selected: day === tomorrow, press: () => pickDay(tomorrow) },
+              {
+                key: 'other',
+                name: otherDay ? date(`${day}T00:00:00`, { weekday: 'short', day: 'numeric', month: 'short' }) : t('core.pickDay'),
+                selected: otherDay,
+                press: () => {
+                  setPickingDay(!pickingDay);
+                  // The calendar opens below the button, often under the edge of the screen.
+                  if (!pickingDay) setTimeout(() => showField('day'), 80);
+                },
+              },
+            ].map(({ key, name, selected, press }) => (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                accessibilityState={{ selected, ...(key === 'other' ? { expanded: pickingDay } : {}) }}
+                onPress={press}
+                style={[styles.dayChoice, { borderColor: selected ? colors.night : colors.border, backgroundColor: selected ? colors.night : colors.background }]}
+              >
+                {key === 'other' ? <CalendarDays size={18} color={selected ? colors.white : colors.text} /> : null}
+                <Text style={[typography.bodyStrong, { color: selected ? colors.white : colors.text }]} numberOfLines={1}>{name}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {pickingDay ? <MonthCalendar value={day} onChange={pickDay} /> : null}
+          {problem('day')}
+        </View>
+
+        {day ? (
           <View style={styles.field}>
+            {label(t('core.timeOptional'))}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              <Chip label={t('core.anyTime')} selected={!time} onPress={() => setTime('')} />
+              {times.map((value) => (
+                <Chip key={value} label={value} selected={time === value} onPress={() => setTime(value)} />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {showBudget ? (
+          <View style={styles.field} {...at('budget')}>
             {label(t('core.budget'))}
             <View style={styles.budget}>
               {([
@@ -491,70 +468,67 @@ export default function NewRequestScreen() {
           </View>
         ) : null}
 
-          </>
-        ) : null}
-
-        {page === LAST_PAGE ? (
-          <>
-            <Card style={styles.answers}>
-              {answers.map(({ key, page: to, Icon, label: name, value, note }, index) => (
-                <View key={key} style={[styles.answer, index > 0 && { borderTopWidth: borderWidth.thin, borderTopColor: colors.border }]}>
-                  <Icon size={20} color={colors.textMuted} />
-                  <View style={styles.fill}>
-                    <Text style={[typography.small, { color: colors.textMuted }]}>{name}</Text>
-                    <Text style={[typography.bodyStrong, { color: colors.text }]}>{value}</Text>
-                    {note ? <Text style={[typography.small, { color: colors.textSecondary }]} numberOfLines={4}>{note}</Text> : null}
-                    {key === 'service' && photos.length ? (
-                      <View style={[styles.photos, styles.smallPhotos]}>
-                        {photos.map((photo) => <Image key={photo.key} source={{ uri: photo.uri }} style={styles.smallPhoto} contentFit="cover" />)}
-                      </View>
-                    ) : null}
-                  </View>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${t('core.change')}: ${name}`} onPress={() => goTo(to)} style={styles.change}>
-                    <Text style={[typography.small, styles.underline, { color: colors.text }]}>{t('core.change')}</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </Card>
-            <Notice message={t(params.providerId ? 'core.needDirect' : 'core.needBody')} />
-            {send.isError ? <Notice message={toApiError(send.error).message} tone="error" /> : null}
-          </>
+        {send.isError ? <Notice message={toApiError(send.error).message} tone="error" /> : null}
+        {!params.providerId && !offeringId ? (
+          <Button label={t('core.chooseYourself')} variant="ghost" size="sm" onPress={() => router.push('/explore')} />
         ) : null}
         </ScrollView>
 
         <View style={[styles.bottom, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
           <Button
-            label={t(page === LAST_PAGE ? 'core.sendRequest' : 'common.next')}
-            icon={page === LAST_PAGE ? <Send size={18} /> : <ArrowRight size={18} />}
-            iconAfter={page !== LAST_PAGE}
-            onPress={forward}
+            label={t('core.sendRequest')}
+            icon={<Send size={18} />}
+            onPress={submit}
             loading={send.isPending}
             disabled={photos.some((photo) => photo.uploading)}
             fullWidth
           />
+          {guest ? <Text style={[typography.small, styles.center, { color: colors.textMuted }]}>{t('core.guestNext')}</Text> : null}
         </View>
       </KeyboardAvoidingView>
+
+      <BottomSheet visible={choosing} title={t('core.chooseService')} onClose={() => setChoosing(false)}>
+        <SearchBar outlined value={serviceQuery} onChangeText={setServiceQuery} placeholder={t('common.search')} />
+        {options.slice(0, SERVICES_SHOWN).map((service) => (
+          <Pressable
+            key={service.id}
+            accessibilityRole="button"
+            accessibilityLabel={service.name}
+            accessibilityState={{ selected: service.id === serviceId }}
+            onPress={() => {
+              setServiceId(service.id);
+              setServiceQuery('');
+              setChoosing(false);
+              clear('service');
+            }}
+            style={[styles.option, { borderColor: colors.border }]}
+          >
+            <Text style={[typography.body, styles.fill, { color: colors.text }]}>{service.name}</Text>
+            {service.id === serviceId ? <Check size={20} color={colors.success} /> : null}
+          </Pressable>
+        ))}
+        {services.data && options.length === 0 ? (
+          <Text style={[typography.small, styles.none, { color: colors.textMuted }]}>{t('requests.simple.serviceEmpty')}</Text>
+        ) : null}
+        {services.isError ? <Notice message={t('core.loadError')} tone="error" /> : null}
+      </BottomSheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  progress: { flex: 1, flexDirection: 'row', gap: 6 },
-  bar: { flex: 1, height: 5, borderRadius: radius.pill },
-  page: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxl },
+  page: { padding: spacing.lg, paddingTop: spacing.sm, gap: spacing.xl, paddingBottom: spacing.xxl },
   tight: { gap: spacing.xs },
-  bottom: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, borderTopWidth: borderWidth.thin },
-  answers: { padding: 0, gap: 0 },
-  answer: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg },
-  change: { minHeight: hit.min, justifyContent: 'flex-start', paddingLeft: spacing.sm },
-  underline: { textDecorationLine: 'underline', fontWeight: '600' },
-  smallPhotos: { gap: spacing.sm, marginTop: spacing.sm },
-  smallPhoto: { width: 48, height: 48, borderRadius: radius.sm },
+  bottom: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, borderTopWidth: borderWidth.thin },
+  center: { textAlign: 'center' },
+  select: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: borderWidth.thin, borderRadius: radius.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  dayChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  dayChoice: { flexGrow: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: borderWidth.thin, borderRadius: radius.lg, paddingHorizontal: spacing.md },
+  none: { paddingVertical: spacing.lg },
   field: { gap: spacing.sm },
   fill: { flex: 1, minWidth: 0 },
-  chosen: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.md, paddingLeft: spacing.md },
-  option: { minHeight: hit.min, justifyContent: 'center', borderBottomWidth: borderWidth.thin, paddingHorizontal: spacing.sm },
+  option: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: borderWidth.thin, paddingHorizontal: spacing.sm },
   chips: { gap: spacing.sm },
   budget: { flexDirection: 'row', gap: spacing.md },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

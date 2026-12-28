@@ -56,6 +56,8 @@ const PLACES = allPlaces();
 @Injectable()
 export class RwandaPlacesProvider implements MapProvider {
   async geocode(query: string): Promise<GeocodeResult[]> {
+    const exact = PLACES.find((place) => place.label.toLowerCase() === query.trim().toLowerCase());
+    if (exact) return [answer(exact)];
     const typed = wordsOf(query.slice(0, 200));
     if (!typed.length) return [];
     const found = best(typed, (word, name) => word === name);
@@ -114,7 +116,11 @@ function allPlaces(): Place[] {
   for (const { name: district, inKigali, town, sectors, cells } of RWANDA_DISTRICTS) {
     const city = inKigali ? 'Kigali' : district;
     add(district, town, city, inKigali ? ['Kigali'] : [], 1, inKigali ? undefined : `${district}, Rwanda`);
-    for (const [name, point] of read(sectors)) add(name, point, city, [district, city], inKigali ? 2 : 4);
+    for (const [name, point] of read(sectors)) {
+      // One sector has the same name as the city.
+      const label = name === city && inKigali ? `${name} sector, ${district}` : undefined;
+      add(name, point, city, [district, city], inKigali ? 2 : 4, label);
+    }
     for (const [name, point] of read(cells ?? '')) add(name, point, city, [district, city], 3);
   }
   for (const [name, now] of Object.entries({ ...OLD_NAMES, ...SPOTS })) {

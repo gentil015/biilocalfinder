@@ -6,6 +6,7 @@ import { CreateServiceDto } from './dto/create-service.dto';
 import { SearchServicesDto } from './dto/search-services.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { ALLOWED_CATEGORY_SLUGS } from '../categories/allowed-categories';
+import { jobsIn } from '../search/job-words';
 
 const SERVICE_CATEGORY_INCLUDE = {
   include: { parent: { select: { id: true, name: true, slug: true } } },
@@ -42,6 +43,8 @@ export class ServicesService {
         { name: { contains: q, mode: 'insensitive' } },
         { description: { contains: q, mode: 'insensitive' } },
         { category: { name: { contains: q, mode: 'insensitive' } } },
+        // "plumber" and "umufotozi" name no service, but everyone knows what they mean.
+        ...(jobsIn(q)?.categories.map((slug) => ({ category: { slug } })) ?? []),
       ];
     }
 
@@ -70,13 +73,16 @@ export class ServicesService {
     }
 
     const lowered = q.toLowerCase();
+    // The surest category first: "web designer" means web design before software.
+    const jobs = jobsIn(q)?.categories ?? [];
     const score = (item: (typeof enriched)[number]) => {
       const name = item.name.toLowerCase();
       if (name === lowered) return 0;
       if (name.startsWith(lowered)) return 1;
       if (name.includes(lowered)) return 2;
       if ((item.category?.name.toLowerCase() ?? '').includes(lowered)) return 3;
-      return 4;
+      const job = jobs.indexOf(item.category?.slug ?? '');
+      return job < 0 ? 5 : 4 + job / 10;
     };
 
     const items = enriched

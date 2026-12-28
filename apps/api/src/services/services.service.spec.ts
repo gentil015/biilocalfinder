@@ -25,6 +25,12 @@ describe('ServicesService', () => {
     service = new ServicesService(prisma);
   });
 
+  it('finds the services of a job by the name of the person who does it', async () => {
+    prisma.service.findMany.mockResolvedValue([]);
+    await service.search({ q: 'umufotozi' } as any);
+    expect(prisma.service.findMany.mock.calls[0][0].where.OR).toContainEqual({ category: { slug: 'events-photography' } });
+  });
+
   it('enriches search results with provider counts and a starting price', async () => {
     prisma.service.findMany.mockResolvedValue([
       buildService('s1', 'Plumbing repair'),

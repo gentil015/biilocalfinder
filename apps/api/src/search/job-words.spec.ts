@@ -1,0 +1,56 @@
+import { CATEGORY_TREE, childSlugOf } from '../../prisma/taxonomy';
+import { jobsIn, phrasesToTsQuery } from './job-words';
+
+const first = (text: string) => jobsIn(text)?.categories[0];
+const CATEGORIES = CATEGORY_TREE.flatMap((parent) => parent.children.map((child) => ({ slug: childSlugOf(parent, child), ...child })));
+
+describe('jobsIn', () => {
+  it.each([
+    ['plumber', 'home-services-plumbing'],
+    ["umufundi w'amazi", 'home-services-plumbing'],
+    ['Électricien à Kigali', 'home-services-electrical'],
+    ['l’électricité', 'home-services-electrical'],
+    ['cleaner', 'home-services-cleaning'],
+    ['gukora isuku', 'home-services-cleaning'],
+    ['fundi wa rangi', 'home-services-painting'],
+    ['wedding photographer', 'events-photography'],
+    ['umufotozi', 'events-photography'],
+    ['mpiga picha', 'events-photography'],
+    ['singer', 'events-mc-entertainment'],
+    ['umuririmbyi', 'events-mc-entertainment'],
+    ['MC w’ubukwe', 'events-mc-entertainment'],
+    ['phone app', 'technology-software-development'],
+    ['web designer', 'technology-web-design'],
+    ['graphiste', 'technology-graphic-design'],
+    ['gusana telefoni', 'technology-computer-and-phone-repair'],
+    ['security cameras', 'technology-wifi-and-cctv'],
+    ['music producer', 'music-film-music-production'],
+    ['drone', 'music-film-film-making'],
+  ])('%s', (text, slug) => expect(first(text)).toBe(slug));
+
+  it('knows the name of every category and service we offer', () => {
+    for (const { slug, name, services } of CATEGORIES) {
+      expect([name, first(name)]).toEqual([name, slug]);
+      for (const service of services) {
+        // Some, such as "Wall preparation", have no word people search by; they must only not mislead.
+        const found = jobsIn(service);
+        if (found) expect([service, found.categories.includes(slug)]).toEqual([service, true]);
+      }
+    }
+  });
+
+  it('only leads to categories we have', () => {
+    const known = new Set(CATEGORIES.map(({ slug }) => slug));
+    for (const word of ['camera', 'music', 'studio', 'video', 'web', 'design']) {
+      for (const slug of jobsIn(word)!.categories) expect(known).toContain(slug);
+    }
+  });
+
+  it('leaves names and unknown words alone', () => {
+    for (const text of ['', '!!!', 'Dushime Gentil', 'Moshe', 'interior designer', 'Kigali']) expect(jobsIn(text)).toBeNull();
+  });
+
+  it('builds a safe text query', () => {
+    expect(phrasesToTsQuery(jobsIn("web design'); drop & logo")!.phrases)).toBe('(web:* & design:*) | (logo:*)');
+  });
+});

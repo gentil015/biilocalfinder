@@ -1523,6 +1523,8 @@ export const servicesApi = {
     request<any[]>(`/services${categoryId ? `?categoryId=${categoryId}` : ''}`, { cache: 'default' }),
   search: (q: string, limit = 20) =>
     request<{ items: any[]; total: number }>(`/services/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+  /** For a picker: the services that answer a word like "plumber" or "umufotozi". */
+  idsFor: (q: string) => servicesApi.search(q, 50).then(({ items }) => items.map(({ id }): string => id)),
   get: (id: string) => request<any>(`/services/${id}`),
 };
 

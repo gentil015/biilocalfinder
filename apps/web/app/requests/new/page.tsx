@@ -308,6 +308,7 @@ function NewServiceRequestForm() {
           <SearchablePicker
             id="service"
             options={options}
+            findMore={servicesApi.idsFor}
             value={form.serviceId}
             disabled={!!serviceOfferingId}
             onChange={(serviceId) => update({ serviceId })}

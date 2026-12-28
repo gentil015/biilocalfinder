@@ -18,7 +18,8 @@ import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { readDraft } from '@/src/features/find/connect';
 import { PLANS } from '@/src/features/plans/use-plans';
 import { plansApi } from '@/src/services/api/endpoints/plans';
-import { queryKeys, useProvider, useServices } from '@/src/hooks/queries';
+import { queryKeys, useProvider, useServices, useServiceSearch } from '@/src/hooks/queries';
+import { useDebouncedValue } from '@/src/hooks/useDebouncedValue';
 import { useI18n, type TranslationKey } from '@/src/i18n';
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
@@ -109,6 +110,8 @@ export default function NewRequestScreen() {
 
   const [serviceId, setServiceId] = useState(params.serviceId ?? '');
   const [serviceQuery, setServiceQuery] = useState('');
+  // Knows that "plumber" and "umufotozi" mean a service, which its name does not say.
+  const found = useServiceSearch({ q: useDebouncedValue(serviceQuery.trim(), 300), limit: 50 });
   const [description, setDescription] = useState(params.description ?? '');
   // Filled in from "Find for me": the place the client named there wins over the
   // saved one, and every value that will be sent is shown.
@@ -147,8 +150,12 @@ export default function NewRequestScreen() {
       (service) => !params.providerId || !own?.length || own.some((item) => item.serviceId === service.id),
     );
     const needle = serviceQuery.trim().toLowerCase();
-    return needle ? available.filter((service) => service.name.toLowerCase().includes(needle)) : available;
-  }, [params.providerId, provider.data, serviceQuery, services.data]);
+    if (!needle) return available;
+    const named = available.filter((service) => service.name.toLowerCase().includes(needle));
+    if (named.length) return named;
+    // The best first, as the server gives them.
+    return (found.data?.items ?? []).flatMap(({ id }) => available.find((service) => service.id === id) ?? []);
+  }, [found.data, params.providerId, provider.data, serviceQuery, services.data]);
 
   // A day that came with the request goes first, where it can be seen.
   const givenDay = params.preferredDate && params.preferredDate > isoDay(1) ? params.preferredDate : null;

@@ -170,6 +170,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
             <SearchablePicker
               id="service"
               options={options}
+              findMore={servicesApi.idsFor}
               value={serviceId}
               onChange={setServiceId}
               placeholder={services ? tr('Choose a service') : tr('Loading services…')}

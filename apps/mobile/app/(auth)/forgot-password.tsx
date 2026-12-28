@@ -12,6 +12,7 @@ import { FormInput } from '@/src/components/ui/FormInput';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { authApi } from '@/src/services/api/endpoints/auth';
+import { accountContact } from '@/src/utils/account-contact';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/metrics';
@@ -45,12 +46,13 @@ export default function ForgotPasswordScreen() {
       <Card variant="elevated">
         <View style={{ gap: theme.spacing.md }}>
           <FormInput
-            label={t("ui.email")}
+            label={t('auth.emailOrPhone')}
             control={control}
             name="email"
             error={errors.email?.message}
-            keyboardType="email-address"
             autoCapitalize="none"
+            autoComplete="username"
+            placeholder={t('auth.emailOrPhonePlaceholder')}
           />
           <Notice message={error} tone="error" />
           <Button
@@ -60,8 +62,10 @@ export default function ForgotPasswordScreen() {
             onPress={handleSubmit(async (values) => {
               setError(null);
               try {
-                await authApi.requestPasswordReset(values.email);
-                router.replace({ pathname: '/reset-password', params: { email: values.email } });
+                const contact = accountContact(values.email);
+                const { sms } = await authApi.requestPasswordReset(contact);
+                const noSms = 'phone' in contact && !sms;
+                router.replace({ pathname: '/reset-password', params: { email: values.email, ...(noSms ? { noSms: '1' } : {}) } });
               } catch (caught) {
                 setError(toApiError(caught).message);
               }

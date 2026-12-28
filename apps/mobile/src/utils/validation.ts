@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { accountContact } from './account-contact';
 
 export const emailSchema = z.string().trim().toLowerCase().email('Enter a valid email address');
 export const passwordSchema = z.string().min(8, 'Password must be at least 8 characters');
@@ -38,12 +39,18 @@ export const registerFormSchema = registerSchema
     }
   });
 
-export const forgotPasswordSchema = z.object({ email: emailSchema });
+/** The email or the phone number of the account. */
+const contactSchema = z.string().trim().refine((value) => {
+  const contact = accountContact(value);
+  return 'phone' in contact || emailSchema.safeParse(contact.email).success;
+}, 'Enter your email or phone number');
+
+export const forgotPasswordSchema = z.object({ email: contactSchema });
 
 export const resetPasswordSchema = z
   .object({
-    email: emailSchema,
-    code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your email'),
+    email: contactSchema,
+    code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code we sent you'),
     newPassword: passwordSchema,
     confirmPassword: z.string(),
   })

@@ -15,6 +15,8 @@ import { Input } from '@/src/components/ui/Input';
 import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { authApi } from '@/src/services/api/endpoints/auth';
+import { SUPPORT_PHONE } from '@/src/constants/config';
+import { accountContact } from '@/src/utils/account-contact';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
@@ -24,7 +26,7 @@ type Values = z.infer<typeof resetPasswordSchema>;
 
 export default function ResetPasswordScreen() {
   const { t } = useI18n();
-  const params = useLocalSearchParams<{ token?: string; code?: string; email?: string }>();
+  const params = useLocalSearchParams<{ token?: string; code?: string; email?: string; noSms?: string }>();
   const router = useRouter();
   const theme = useTheme();
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export default function ResetPasswordScreen() {
   const onSubmit = async (values: Values) => {
     setError(null);
     try {
-      await authApi.resetPassword(values.email, values.code, values.newPassword);
+      await authApi.resetPassword(accountContact(values.email), values.code, values.newPassword);
       setDone(true);
     } catch (caught) {
       setError(toApiError(caught).message);
@@ -56,7 +58,7 @@ export default function ResetPasswordScreen() {
         title={t("ui.choose-a-new-password")}
         subtitle={
           params.email
-            ? `Enter the 6-digit code sent to ${params.email}.`
+            ? t('core.codeSentTo', { contact: params.email })
             : t("ui.enter-the-6-digit-code-from-your-reset-email")
         }
       />
@@ -73,14 +75,16 @@ export default function ResetPasswordScreen() {
       ) : (
         <Card variant="elevated">
           <View style={{ gap: theme.spacing.md }}>
+            {params.noSms ? <Notice message={t('core.noSms', { phone: SUPPORT_PHONE })} tone="warning" /> : null}
             {params.email ? null : (
               <FormInput
-                label={t("ui.email")}
+                label={t('auth.emailOrPhone')}
                 control={control}
                 name="email"
                 error={errors.email?.message}
-                keyboardType="email-address"
                 autoCapitalize="none"
+                autoComplete="username"
+                placeholder={t('auth.emailOrPhonePlaceholder')}
               />
             )}
             <FormInput

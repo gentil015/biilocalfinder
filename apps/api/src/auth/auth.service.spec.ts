@@ -14,6 +14,8 @@ describe('AuthService', () => {
   let jwt: JwtService;
   let emailSender: { send: jest.Mock };
   let notifications: { notify: jest.Mock };
+  let smsSender: { isConfigured: jest.Mock; send: jest.Mock };
+  let auditLog: { log: jest.Mock };
 
   beforeEach(() => {
     jest.spyOn(bcrypt, 'hash').mockImplementation(((data: string) => realBcryptHash(data, 4)) as never);
@@ -42,8 +44,10 @@ describe('AuthService', () => {
     };
     emailSender = { send: jest.fn().mockResolvedValue(undefined) };
     notifications = { notify: jest.fn().mockResolvedValue(undefined) };
+    smsSender = { isConfigured: jest.fn().mockReturnValue(true), send: jest.fn().mockResolvedValue({}) };
+    auditLog = { log: jest.fn() };
     jwt = new JwtService();
-    service = new AuthService(prisma, jwt, emailSender, notifications as any);
+    service = new AuthService(prisma, jwt, emailSender, notifications as any, smsSender, auditLog as any);
     process.env.JWT_SECRET = 'test-secret';
     process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
   });
@@ -446,7 +450,7 @@ describe('AuthService', () => {
       prisma.user.findUnique.mockResolvedValue(user);
       prisma.passwordResetToken.create.mockResolvedValue({ id: 'prt-1' });
 
-      await service.requestPasswordReset('a@example.com');
+      await service.requestPasswordReset({ email: 'a@example.com' });
 
       const { data } = prisma.passwordResetToken.create.mock.calls[0][0];
       const emailed = emailSender.send.mock.calls[0][0].body;
@@ -475,7 +479,7 @@ describe('AuthService', () => {
       prisma.user.findUnique.mockResolvedValue(user);
       prisma.passwordResetToken.create.mockResolvedValue({});
 
-      await service.requestPasswordReset('a@example.com');
+      await service.requestPasswordReset({ email: 'a@example.com' });
 
       expect(prisma.passwordResetToken.updateMany).toHaveBeenCalledWith({
         where: { userId: 'user-1', usedAt: null },
@@ -486,11 +490,11 @@ describe('AuthService', () => {
     it('answers identically for an unknown address, and sends nothing', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      const result = await service.requestPasswordReset('nobody@example.com');
+      const result = await service.requestPasswordReset({ email: 'nobody@example.com' });
 
       expect(result).toEqual({
         success: true,
-        message: 'If that email exists, a reset code has been sent.',
+        message: 'If there is an account, a reset code has been sent.',
       });
       expect(emailSender.send).not.toHaveBeenCalled();
       expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
@@ -502,11 +506,11 @@ describe('AuthService', () => {
       prisma.passwordResetToken.create.mockResolvedValue({});
       emailSender.send.mockRejectedValue(new Error('SMTP down'));
 
-      const result = await service.requestPasswordReset('a@example.com');
+      const result = await service.requestPasswordReset({ email: 'a@example.com' });
 
       expect(result).toEqual({
         success: true,
-        message: 'If that email exists, a reset code has been sent.',
+        message: 'If there is an account, a reset code has been sent.',
       });
     });
 
@@ -517,9 +521,61 @@ describe('AuthService', () => {
       prisma.user.findUnique.mockResolvedValue(user);
       prisma.passwordResetToken.count.mockResolvedValue(5);
 
-      await expect(service.requestPasswordReset('a@example.com')).resolves.toMatchObject({ success: true });
+      await expect(service.requestPasswordReset({ email: 'a@example.com' })).resolves.toMatchObject({ success: true });
       expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
       expect(emailSender.send).not.toHaveBeenCalled();
+    });
+
+    describe('with a phone number', () => {
+      const phoneOnly = { id: 'user-1', email: null, phone: '+250788123456', firstName: 'A', locale: 'rw' };
+
+      beforeEach(() => prisma.passwordResetToken.create.mockResolvedValue({ id: 'prt-1' }));
+
+      it('sends an SMS in the language of the account when the phone is all it has', async () => {
+        prisma.user.findUnique.mockResolvedValue(phoneOnly);
+
+        await expect(service.requestPasswordReset({ phone: '0788 123 456' })).resolves.toMatchObject({ sms: true });
+
+        expect(prisma.user.findUnique.mock.calls[0][0].where).toEqual({ phone: '+250788123456' });
+        expect(smsSender.send).toHaveBeenCalledWith({ to: '+250788123456', body: expect.stringMatching(/\d{6} ni kode/) });
+        expect(emailSender.send).not.toHaveBeenCalled();
+      });
+
+      it('uses the email when there is one: a mistyped number must not open the account', async () => {
+        prisma.user.findUnique.mockResolvedValue({ ...phoneOnly, email: 'a@example.com' });
+
+        await service.requestPasswordReset({ phone: '0788123456' });
+
+        expect(emailSender.send).toHaveBeenCalledTimes(1);
+        expect(smsSender.send).not.toHaveBeenCalled();
+      });
+
+      it('says the same for known and unknown numbers when SMS is not set up', async () => {
+        smsSender.isConfigured.mockReturnValue(false);
+        prisma.user.findUnique.mockResolvedValueOnce(phoneOnly).mockResolvedValueOnce(null);
+
+        const known = await service.requestPasswordReset({ phone: '0788123456' });
+        const unknown = await service.requestPasswordReset({ phone: '0788000000' });
+
+        expect(known).toEqual(unknown);
+        expect(known).toMatchObject({ sms: false });
+        expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
+      });
+
+      it('gives an admin a code only for an active account without an email', async () => {
+        prisma.user.findUnique.mockResolvedValue({ ...phoneOnly, role: 'PROVIDER', status: 'ACTIVE' });
+        await expect(service.createResetCodeForPhoneAccount('admin-1', 'user-1')).resolves.toMatchObject({
+          code: expect.stringMatching(/^\d{6}$/),
+          phone: '+250788123456',
+        });
+        expect(auditLog.log).toHaveBeenCalledWith('admin-1', 'PASSWORD_CODE_CREATED', 'User', 'user-1');
+
+        for (const wrong of [{ email: 'a@example.com' }, { role: 'ADMIN' }, { status: 'SUSPENDED' }, { phone: null }]) {
+          prisma.user.findUnique.mockResolvedValue({ ...phoneOnly, role: 'PROVIDER', status: 'ACTIVE', ...wrong });
+          await expect(service.createResetCodeForPhoneAccount('admin-1', 'user-1')).rejects.toThrow('phone number and no email');
+        }
+        expect(prisma.passwordResetToken.create).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('resets the password, spends the code, and revokes every refresh token in one transaction', async () => {
@@ -533,7 +589,7 @@ describe('AuthService', () => {
       prisma.passwordResetToken.updateMany.mockResolvedValue({ count: 1 });
       prisma.$transaction = jest.fn((cb: any) => cb(tx));
 
-      await service.resetPassword('a@example.com', '123456', 'newpassword123');
+      await service.resetPassword({ email: 'a@example.com' }, '123456', 'newpassword123');
 
       // Looked up by account: a code can never match somebody else's reset.
       expect(prisma.passwordResetToken.findFirst.mock.calls[0][0].where).toEqual({
@@ -565,7 +621,7 @@ describe('AuthService', () => {
 
     it('gives one generic 400 for unknown account, no code, wrong code, and too many attempts', async () => {
       prisma.$transaction = jest.fn();
-      const attempt = () => service.resetPassword('a@example.com', '123456', 'newpassword123');
+      const attempt = () => service.resetPassword({ email: 'a@example.com' }, '123456', 'newpassword123');
       const message = 'This reset code is invalid or has expired.';
 
       prisma.user.findUnique.mockResolvedValue(null);

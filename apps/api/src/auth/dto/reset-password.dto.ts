@@ -1,16 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsString, MaxLength, MinLength } from 'class-validator';
+import { AccountContactDto } from './account-contact.dto';
 
-export class ResetPasswordDto {
-  // The account the code was sent to. Must mirror RequestPasswordResetDto's
-  // normalisation: the lookup is an exact match.
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
-  @ApiProperty()
-  @IsEmail()
-  email: string;
-
-  @ApiProperty({ description: 'The 6-digit code from the reset email' })
+export class ResetPasswordDto extends AccountContactDto {
+  @ApiProperty({ description: 'The 6-digit code from the email or SMS' })
   @IsString()
   @MaxLength(100)
   token: string;

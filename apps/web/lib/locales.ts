@@ -408,89 +408,19 @@ const EN = {
   'footer.privacy': 'Privacy',
   'footer.payments': 'Payments & refunds',
 
-  'legal.terms.eyebrow': 'Legal',
-  'legal.terms.title': 'Terms and Conditions',
-  'legal.terms.intro':
-    'These Terms explain the rules for using BII LocalFinder to find local services, send requests, compare quotes and arrange work with independent providers.',
-  'legal.terms.version': 'Version',
-  'legal.terms.effective': 'Effective date',
-  'legal.terms.effectiveDate': '8 November 2026',
-  'legal.terms.updated': 'Last updated',
-  'legal.terms.updatedDate': '8 November 2026',
-  'legal.terms.contents': 'On this page',
-  'legal.terms.language': 'Read in',
-  'legal.terms.legalNoticeTitle': 'Draft for review',
-  'legal.terms.legalNotice':
-    'This document is a product-specific draft, not legal advice or a statement that the platform complies with every law. The platform owner should approve it and qualified Rwandan counsel should review it before production use. The Kinyarwanda text is a draft translation and needs professional legal validation.',
-  'legal.terms.reportLink': 'Report a problem',
-  'legal.terms.backToTop': 'Back to top',
-  'legal.terms.section.1': 'Introduction and acceptance',
-  'legal.terms.body.1':
-    'BII LocalFinder is an online marketplace that helps clients discover local service providers, send service requests, receive and compare quotes, communicate, arrange bookings and review completed work. Providers are independent people or businesses, not BII LocalFinder employees. Public browsing is available, while an account is needed for account-based activities such as requesting a service, quoting, messaging, booking, reviewing or managing a provider profile. By creating an account, you must actively accept the version shown during registration. Your continued use is subject to the applicable version of these Terms. Nothing here creates an employment, agency, partnership or joint-venture relationship between BII LocalFinder and a user.',
-  'legal.terms.section.2': 'Definitions',
-  'legal.terms.body.2':
-    '“BII LocalFinder” means the marketplace service operating under that name; it does not identify a registered legal entity. “Platform” means its website, applications, APIs and related features. “User” means a person using the Platform; a “Client” seeks work and a “Service Provider” offers it. “Account” means a registered user profile and its access credentials. “Service” means work offered by a provider. “Booking Request” means a client’s request for service and quotes; “Booking” means the arrangement created when a client accepts a provider’s quote. “Verification” means the Platform’s recorded review of specified provider information or documents. “Review” means feedback about a completed booking. “Personal Information” means information relating to an identified or identifiable person. “Platform Administrator” means an authorized person administering the Platform.',
-  'legal.terms.section.3': 'Account registration and security',
-  'legal.terms.body.3':
-    'Registration currently asks for your first and last name, email address, password and account role; a phone number is optional at sign-up. You must provide accurate information, keep it current and choose only the client or provider role offered by the form. Do not impersonate another person or create accounts to deceive, evade restrictions or manipulate the Platform. Keep your password and sign-in devices secure; you are responsible for activity through your Account unless applicable law says otherwise. If you believe your Account is compromised, stop using it on shared devices, change your password if you can, and report the issue through an available Platform reporting route. A dedicated account-compromise contact channel has not been configured.',
-  'legal.terms.section.4': 'Client responsibilities',
-  'legal.terms.body.4':
-    'Clients must submit genuine requests with accurate descriptions, location and timing; communicate respectfully; and use messages and booking controls honestly. Do not send fraudulent, abusive, spam or knowingly misleading requests, or repeatedly book and cancel to disrupt providers. Review quotes and any included or excluded work, materials, price and proposed date before accepting. A client and provider must agree any changes directly and treat each other’s property, time and professional work with care. Reviews must reflect your own genuine completed booking and experience.',
-  'legal.terms.section.5': 'Service Provider responsibilities',
-  'legal.terms.body.5':
-    'A direct provider registration creates a provider profile that must complete onboarding before public display; an existing client may apply to upgrade to a provider account, and that application is reviewed by an administrator. Providers must keep profile, service, price, coverage and contact information accurate; list only services they genuinely offer; and describe scope, materials, exclusions, timing and price honestly in quotes. Deliver work as agreed, communicate promptly and respectfully, and honor bookings you confirm or promptly discuss a change with the client. Do not misrepresent a business, qualifications or affiliation. You alone are responsible for holding and maintaining any licences, permits, qualifications, insurance or other authorizations required for your work, and for complying with applicable laws, safety duties, tax obligations and consumer requirements.',
-  'legal.terms.section.6': 'Provider verification',
-  'legal.terms.body.6':
-    'The Platform supports identity, business and service-specific verification submissions. Depending on the type, it may request a national identity card, passport or driving licence; business registration or tax documents; or a professional licence, certificate or other supporting document, together with related details. Documents are submitted for administrator review and are stored privately; only authorized administrators receive short-lived document access links. Uploading a document is not approval. Provider identity verification requires an approved, live identity record; a phone number is an optional profile detail and is not verified. Business verification is a separate status, and service verification relates to an individual offering. Statuses may expire, be rejected or suspended, and may be reviewed again. A badge is a limited check of stated information at a point in time, not a guarantee of a provider’s character, competence, service quality, safety, legality or future conduct. False information or documents may lead to restrictions or termination.',
-  'legal.terms.section.7': 'Services and bookings',
-  'legal.terms.body.7':
-    'Clients can browse provider profiles and services, send a request to one provider or open it to eligible providers, and receive structured quotes and messages. A request by itself is not a confirmed booking. A booking is created when the client accepts a pending quote; it starts in “Accepted” status. Either party may move it to “Confirmed”; the provider may then mark it “In progress” and “Completed”. The available controls permit cancellation before work begins, subject to the current booking status. There is no separate rescheduling workflow: the parties should agree changes in writing through the available conversation and update the arrangement themselves. If work or a booking is not honored, communicate with the other party and use the booking dispute/report process where available. BII LocalFinder does not decide every disagreement.',
-  'legal.terms.section.8': 'Payments, fees, subscriptions and refunds',
-  'legal.terms.body.8':
-    'Clients pay providers directly for the service work; BII LocalFinder does not collect, hold or transfer those service payments and does not take a marketplace commission on them. The parties must agree payment timing, method, any deposit and any service refund directly before work. The Platform separately supports paid provider subscriptions: available plans, prices, billing intervals and entitlements are displayed in the subscription flow, and a configured payment provider processes those subscription charges. Providers can cancel a subscription through the billing feature; the current implementation marks it cancelled immediately and does not delete provider data. A general subscription cancellation and refund policy, including treatment of partial periods, failed charges and chargebacks, has not been published in the codebase; these terms do not invent one. The platform owner must approve and publish that policy. Nothing here limits mandatory rights under applicable law.',
-  'legal.terms.section.9': 'Prohibited activities',
-  'legal.terms.body.9':
-    'You must not create fake accounts or provider profiles; impersonate a person or business; submit fraudulent documents, false listings or misleading advertisements; scam, defraud, harass, threaten or abuse anyone; manipulate, buy or coerce reviews; spam users; misuse or disclose personal information without authority; access another account or Platform data without permission; interfere with the Platform or attempt to exploit its vulnerabilities; or use the Platform for an unlawful purpose. Do not bypass technical safeguards or use automated access that disrupts the service. Report suspected security problems through an available reporting route and do not exploit or disclose them to harm others.',
-  'legal.terms.section.10': 'Reviews and ratings',
-  'legal.terms.body.10':
-    'Only the client on a completed booking may submit a review, and the current system allows one review per booking within its review window. Reviews must describe a genuine experience and must not contain false claims, private information, threats, discrimination, spam or unrelated advertising. Do not pay for, fabricate or manipulate reviews in a way that misrepresents a genuine experience; providers must not threaten or pressure clients for a favorable rating. Reviews may be reported, checked by administrators and hidden or restored under the Platform’s moderation process. Published reviews and ratings are user opinions, not a guarantee or endorsement by BII LocalFinder.',
-  'legal.terms.section.11': 'Restrictions, suspension and termination',
-  'legal.terms.body.11':
-    'Administrators may investigate reports and may restrict booking or provider visibility, suspend verification, temporarily suspend an account or permanently restrict access when there is a reasonable policy, safety, fraud or legal concern. Decisions may consider the seriousness, recurrence, evidence and risk; restrictions are not automatic findings of wrongdoing. Temporary and permanent suspensions can prevent login, while visibility restrictions can remove a provider from public discovery. The account API permits an appeal for an active restriction, but the web interface does not currently provide a dedicated appeal form; the platform owner should provide an accessible route. The Platform may suspend or restrict use where required by law or to protect users and the service. Users may request account deletion in account settings; deletion/anonymization is subject to data needed for open bookings, disputes, security, legal obligations or legitimate records.',
-  'legal.terms.section.12': 'Privacy and Personal Information',
-  'legal.terms.body.12':
-    'The Platform handles information needed to operate accounts and marketplace features. This includes registration and optional contact details; provider profiles, offerings, prices and approximate public service locations; requests, quotes, messages, bookings, reviews, reports and disputes; verification submissions; subscription records; and account preferences and service activity. Information is used to provide these features, communicate with participants, administer verification and safety, prevent misuse, process provider subscriptions and maintain records. Relevant clients and providers see information needed to handle their requests, quotes, bookings and conversations; public provider pages display profile information, the provider’s business contact phone when supplied, services, prices and reviews, with exact street address and full-precision location withheld by the current public-profile response. Passwords and refresh tokens are stored as hashes; private verification documents are available only to authorized administrators through expiring links. When you use an AI search or assistance feature, information needed for that feature may be sent to a configured third-party provider: Anthropic for request assistance, or Groq or Google Gemini for other assistance features; without a provider key, the relevant feature uses a local mock. Depending on the feature, this can include your prompt and recent assistant messages, a request photo, search coordinates, or limited recent account or workspace context such as requests, quotes, bookings, offerings and availability. Some text is passed through pattern-based redaction for common email addresses, phone numbers, URLs and long numbers, but this is not complete anonymization and does not remove information from images. The current web client sets the AI-processing flag automatically and does not ask for a separate affirmative choice for each feature. Do not include sensitive information in AI prompts or images. The owner must confirm provider terms, data locations and retention, and decide on an explicit opt-in and fuller provider notice. Users can update account details, export account data or request deletion through account features. The Privacy Policy explains purposes, sharing, retention, security and your rights.',
-  'legal.terms.section.13': 'Complaints and disputes',
-  'legal.terms.body.13':
-    'For a service disagreement, first communicate respectfully with the other party and keep relevant quote, message and booking details. A participant in a booking can open a dispute, exchange messages and evidence, and request administrator review; the Platform records an outcome where its process permits. Users can also submit reports about accounts or providers using in-product reporting controls. BII LocalFinder may review reports, take proportionate account or visibility action, and facilitate the available dispute process, but it does not guarantee a resolution, determine every legal claim, or replace a court or regulator. No general support email, telephone number or postal contact is documented in the codebase; the owner must publish a reliable administration/contact route.',
-  'legal.terms.section.14': 'Limitation of liability',
-  'legal.terms.body.14':
-    'BII LocalFinder provides tools to discover providers, exchange requests and quotes, and manage bookings; the provider, not the Platform, is responsible for performing the provider’s professional work, and the client is responsible for deciding whether to engage them. Verification, profile information, ratings and reviews are limited indicators and do not guarantee quality, safety, availability, legality or results. The Platform cannot promise uninterrupted or error-free access and may need to maintain, change or suspend features. To the extent permitted by law, BII LocalFinder is not responsible for a user’s independent acts, omissions or service agreement with another user. This does not exclude or limit liability, consumer rights or remedies that applicable law does not allow to be excluded or limited, nor does it excuse the Platform’s own obligations.',
-  'legal.terms.section.15': 'Intellectual property and user content',
-  'legal.terms.body.15':
-    'BII LocalFinder and its licensors retain rights in the Platform’s name and branding, logos, design, software, source code and Platform-created content, subject to applicable law. You retain rights you hold in content you submit, such as profile details, service descriptions, messages, portfolio materials and reviews. You give BII LocalFinder a non-exclusive, worldwide, royalty-free permission to host, store, reproduce, display and adapt that content only as reasonably needed to operate, secure, promote and improve the Platform and show it to the audiences you select. You confirm that you have the rights and permissions needed to submit it. You must not copy, reverse engineer or commercially exploit Platform materials except as allowed by law or with permission.',
-  'legal.terms.section.16': 'Changes to these Terms',
-  'legal.terms.body.16':
-    'BII LocalFinder may revise these Terms as the service or law changes. Each published version must show a version number and effective date. We will take reasonable steps to notify users of material changes through the Platform or another available channel. A future material change may require renewed affirmative acceptance before affected account services continue; the current registration flow records acceptance for new accounts, and an existing-user reacceptance workflow is not currently implemented. A material update must not be treated as accepted merely because a user did not see a notice.',
-  'legal.terms.section.17': 'Governing law and legal review',
-  'legal.terms.body.17':
-    'Rwandan law is the intended governing law and Rwanda is the intended jurisdiction, subject to review and confirmation by qualified Rwandan legal counsel. Relevant legal review should consider Law No. 058/2021 relating to the protection of personal data and privacy, Rwanda’s rules on electronic transactions, consumer protection and contractual obligations, as well as mandatory rights and dispute procedures. The Platform does not claim that these draft Terms or its current product practices have been certified as compliant. Nothing in this section removes a right to bring a matter before a competent authority or court where the law permits.',
-
   'forgot.eyebrow': 'Account recovery',
   'forgot.heading': 'Let’s get you back in.',
   'forgot.heroTitle': 'Secure access, back in your hands.',
   'forgot.heroDescription':
     'Recover your account safely with a simple verification step. We’ll help you get back to trusted local services.',
   'forgot.title': 'Forgot your password?',
-  'forgot.description':
-    'Enter the email you signed up with and we’ll send you a code to reset your password.',
-  'forgot.sent':
-    'If an account with that email exists, we sent a password reset code. It may take a minute to arrive.',
-  'forgot.sentCode':
-    'If an account with that email exists, we sent a 6-digit reset code to your email.',
+  'forgot.description': "Enter the email or phone number you signed up with. We will send you a 6-digit code to make a new password.",
+  'forgot.sentCode': "If there is an account with this email, we sent it a 6-digit code.",
+  'forgot.sentPhone': "If there is an account with this number, we sent it a 6-digit code by SMS. If the account also has an email, the code is there.",
+  'forgot.noSms': "We cannot send codes by SMS yet. If your account has an email, look there for a 6-digit code. If not, call or write to us on {phone} and we will help you.",
   'forgot.enterCode': 'Enter reset code',
   'forgot.nothing': 'Nothing after a few minutes? Check your spam folder, or',
-  'forgot.tryDifferent': 'try a different email',
+  'forgot.tryDifferent': "try a different email or number",
   'forgot.submit': 'Send reset code',
   'forgot.sending': 'Sending…',
   'forgot.failed': 'Could not send the reset code. Please try again.',
@@ -510,9 +440,9 @@ const EN = {
   'reset.title': 'Set a new password',
   'reset.description':
     'You’ll be signed out everywhere and asked to log in again afterwards.',
-  'reset.descriptionCode': 'Enter the 6-digit code from your email and choose a new password.',
+  'reset.descriptionCode': "Enter the 6-digit code we sent you and choose a new password.",
   'reset.code': 'Reset code',
-  'reset.noCode': 'Enter the 6-digit reset code from your email.',
+  'reset.noCode': "Enter the 6-digit code we sent you.",
   'reset.done': 'Password updated. Taking you to the login page…',
   'reset.newPassword': 'New password',
   'reset.confirmPassword': 'Confirm new password',

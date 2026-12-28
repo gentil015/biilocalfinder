@@ -369,34 +369,6 @@ export class RemindersProcessor implements OnModuleInit {
     const cutoff = new Date(now.getTime() - 24 * HOUR);
     let sent = 0;
 
-    const providers = await this.prisma.provider.findMany({
-      where: {
-        user: { status: 'ACTIVE', profileReminderSentAt: null, createdAt: { lte: cutoff } },
-        OR: [{ bio: null }, { bio: '' }, { locationId: null }, { services: { none: {} } }],
-      },
-      select: { id: true, userId: true, bio: true, locationId: true, services: { select: { id: true }, take: 1 } },
-      take: 100,
-    });
-    for (const provider of providers) {
-      const incomplete = !provider.bio?.trim() || !provider.locationId || provider.services.length === 0;
-      if (!incomplete) continue;
-      const claimed = await this.prisma.user.updateMany({
-        where: { id: provider.userId, profileReminderSentAt: null },
-        data: { profileReminderSentAt: now },
-      });
-      if (claimed.count === 0) continue;
-      await this.notifications.notify({
-        userId: provider.userId,
-        type: 'PROFILE_INCOMPLETE_REMINDER',
-        title: 'Complete your profile',
-        body: 'Add your service details, location, and bio so customers can trust and contact you more easily.',
-        data: { providerId: provider.id },
-        eventKey: `user:${provider.userId}:profile-reminder`,
-        dedupeKey: `user:${provider.userId}:profile-reminder`,
-      });
-      sent++;
-    }
-
     const pendingVerifications = await this.prisma.verificationRecord.findMany({
       where: {
         status: { in: ['PENDING', 'UNVERIFIED', 'REJECTED'] },

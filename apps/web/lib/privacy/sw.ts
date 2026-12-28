@@ -1,6 +1,6 @@
-import type { PrivacyText } from './types';
+import type { LegalText } from '../legal-text';
 
-const text: PrivacyText = {
+const text: LegalText = {
   title: 'Sera ya Faragha',
   intro: 'Ukurasa huu unasema BII LocalFinder inajua nini kukuhusu, kwa nini, nani anaweza kuona, na jinsi ya kufuta. Ni kwa tovuti na programu ya simu.',
   updated: 'Imesasishwa',

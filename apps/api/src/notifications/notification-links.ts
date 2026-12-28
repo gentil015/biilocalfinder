@@ -119,7 +119,7 @@ export function notificationLink(
   if (type === 'SERVICE_DISCOVERY_SUMMARY' || type === 'ENGAGEMENT_REENGAGEMENT') return { href: `${base}/search`, label: 'Explore services' };
   if (type === 'NEW_PROVIDER_MATCH') return { href: `${base}/saved-searches`, label: 'View saved searches' };
   if (type === 'FAVORITE_PROVIDER_AVAILABLE') return providerId ? { href: `${base}/providers/${providerId}`, label: 'View provider' } : { href: `${base}/search`, label: 'Explore providers' };
-  if (type === 'PROFILE_INCOMPLETE_REMINDER') return { href: `${base}/account/profile`, label: 'Complete profile' };
+  if (type === 'PROFILE_INCOMPLETE_REMINDER') return { href: `${base}${str(data, 'step') ? '/provider/onboarding' : '/provider/profile'}`, label: 'Complete profile' };
   if (type === 'PHONE_VERIFICATION_REMINDER' || type === 'PHONE_VERIFIED') return { href: `${base}/verify-email`, label: 'Verify phone' };
   if (['ACCOUNT_WELCOME', 'ACCOUNT_UPDATED', 'ACCOUNT_RESTRICTION_LIFTED', 'ACCOUNT_RESTRICTED'].includes(type)) return { href: `${base}/account`, label: 'View account' };
   if (['PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'NEW_LOGIN', 'SECURITY_ALERT'].includes(type)) return { href: `${base}/account`, label: 'Open security settings' };

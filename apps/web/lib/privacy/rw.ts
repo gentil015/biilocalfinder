@@ -1,6 +1,6 @@
-import type { PrivacyText } from './types';
+import type { LegalText } from '../legal-text';
 
-const text: PrivacyText = {
+const text: LegalText = {
   title: 'Politiki y’ubuzima bwite',
   intro: 'Uru rupapuro ruvuga amakuru BII LocalFinder ikumenyaho, impamvu iyakoresha, abashobora kuyabona n’uko wayasiba. Rureba urubuga na porogaramu yo kuri telefoni.',
   updated: 'Ryavuguruwe ku wa',

@@ -14,6 +14,7 @@ import { usePrompt } from '@/components/ui/prompt-dialog';
 const PROVIDER_TYPES = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
 
 import { formatCurrency } from '@/lib/format';
+import { SITE_URL } from '@/lib/seo';
 function formatMoney(value: string | number | null | undefined, currency = 'RWF') {
   if (value == null || value === '') return '—';
   const n = Number(value);
@@ -513,7 +514,8 @@ export default function AdminUserDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'status' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'status' | 'delete' | 'code' | null>(null);
+  const [code, setCode] = useState<{ code: string; phone: string; minutes: number } | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -566,6 +568,25 @@ export default function AdminUserDetailPage() {
       load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not update this account');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function makePasswordCode() {
+    if (!data) return;
+    const ok = await confirm({
+      title: `Make a password code for ${data.firstName}?`,
+      body: `Call ${data.phone} yourself and give the code only on that call. Never send it to another number.`,
+      confirmLabel: 'Make the code',
+    });
+    if (!ok) return;
+    setBusy('code');
+    setError(null);
+    try {
+      setCode(await adminApi.passwordCode(data.id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not make a code');
     } finally {
       setBusy(null);
     }
@@ -753,6 +774,26 @@ export default function AdminUserDetailPage() {
               </div>
             )}
           </Panel>
+
+          {!isAdmin && !data.email && data.phone && data.status === 'ACTIVE' && (
+            <Panel title="Forgot password">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <p className="max-w-xl text-sm text-ink-600">
+                  This account has no email, so it cannot get a code by itself while SMS is not set up. Call {data.phone},
+                  check that it is the right person, and give a code. They write it at {SITE_URL.replace(/^https?:\/\//, '')}/reset-password
+                </p>
+                <button type="button" onClick={() => void makePasswordCode()} disabled={busy !== null} className="btn-secondary">
+                  {busy === 'code' ? 'Making…' : 'Make a password code'}
+                </button>
+              </div>
+              {code && (
+                <p className="mt-4 rounded-lg bg-ink-100 px-4 py-3 text-sm text-ink-800" role="status">
+                  <strong className="tabular block text-2xl tracking-widest text-ink-950">{code.code}</strong>
+                  For {code.phone}. It works once, for {code.minutes} minutes.
+                </p>
+              )}
+            </Panel>
+          )}
 
           {!isAdmin && (
             <Panel title="Danger zone">

@@ -1,8 +1,8 @@
-import type { PrivacyText } from './types';
+import type { LegalText } from '../legal-text';
 
 // Every line describes what the platform really does. Change the code and this
 // text together (see UsersService.erase and data-retention.constants.ts).
-const text: PrivacyText = {
+const text: LegalText = {
   title: 'Privacy Policy',
   intro: 'This page says what BII LocalFinder knows about you, why, who can see it, and how to delete it. It is for the website and the app.',
   updated: 'Last updated',

@@ -45,7 +45,7 @@ describe('UsersService phone changes', () => {
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      data: { phone: '+250788000000' },
+      data: { phone: '+250788000000', phoneVerified: false },
     });
     expect(audit.log).toHaveBeenCalledWith('user-1', 'USER_PHONE_CHANGED', 'User', 'user-1');
     expect(notifications.notify).toHaveBeenCalledWith(
@@ -88,7 +88,7 @@ describe('UsersService phone changes', () => {
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
-      data: { phone: null },
+      data: { phone: null, phoneVerified: false },
     });
     expect(audit.log).toHaveBeenCalledWith('user-1', 'USER_PHONE_CHANGED', 'User', 'user-1');
     expect(notifications.notify).toHaveBeenCalledWith(

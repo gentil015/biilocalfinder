@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { VerificationModule } from '../verification/verification.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
@@ -7,7 +8,7 @@ import { UsersModule } from '../users/users.module';
 import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 
 @Module({
-  imports: [VerificationModule, SubscriptionsModule, UsersModule],
+  imports: [AuthModule, VerificationModule, SubscriptionsModule, UsersModule],
   controllers: [AdminController],
   providers: [AdminService, AdminVerificationBadgeService],
 })

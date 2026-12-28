@@ -141,6 +141,30 @@ describe('EngagementSweepProcessor targeting', () => {
     });
   });
 
+  it('tells a provider who stopped the next step, and leaves them alone after a few times', async () => {
+    const { processor, prisma, notifications, campaigns } = build();
+    const setup = { ...campaign, key: 'finish_setup', targetingRules: { maxTimes: 4 } };
+    const stopped = (onboardingStep: string, services: unknown[] = []) => ({ userId: 'p1', onboardingStep, services, user: { locale: 'rw' } });
+    prisma.notificationOutbox.count = jest.fn().mockResolvedValue(0);
+
+    for (const [row, step] of [
+      [stopped('TYPE_SELECTION'), 'type'],
+      [stopped('PROFILE_DETAILS'), 'details'],
+      [stopped('SERVICES_SETUP'), 'service'],
+      [stopped('SERVICES_SETUP', [{ id: 's1' }]), 'finish'],
+    ] as const) {
+      prisma.provider.findMany.mockResolvedValue([row]);
+      await (processor as any).finishSetup(setup, new Date());
+      expect(notifications.notify).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: 'PROFILE_INCOMPLETE_REMINDER', campaignKey: 'finish_setup', data: { step } }),
+      );
+    }
+    expect(campaigns.render).toHaveBeenLastCalledWith(setup, 'rw', expect.objectContaining({ stepTitle: 'Uri hafi kurangiza' }));
+
+    prisma.notificationOutbox.count.mockResolvedValue(4);
+    expect(await (processor as any).finishSetup(setup, new Date())).toBe(0);
+  });
+
   it('tells a provider the most useful missing thing, then the next one', async () => {
     const { processor, prisma, notifications } = build();
     prisma.provider.findMany.mockResolvedValue([

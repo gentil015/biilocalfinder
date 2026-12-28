@@ -153,7 +153,7 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('password-reset/request')
   requestPasswordReset(@Body() dto: RequestPasswordResetDto) {
-    return this.authService.requestPasswordReset(dto.email);
+    return this.authService.requestPasswordReset(dto);
   }
 
   // The code is only six digits, so this per-IP limit is backed by a
@@ -161,7 +161,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('password-reset/confirm')
   resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.authService.resetPassword(dto.email, dto.token, dto.newPassword);
+    return this.authService.resetPassword(dto, dto.token, dto.newPassword);
   }
 
   private deviceLabel(req: Request): string {

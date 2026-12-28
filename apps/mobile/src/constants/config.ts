@@ -8,11 +8,12 @@ export const API_URL = clean(process.env.EXPO_PUBLIC_API_URL) || defaultApiUrl;
 export const SOCKET_URL = clean(process.env.EXPO_PUBLIC_SOCKET_URL) || API_URL;
 export const TERMS_URL = 'https://biilocalfinder.com/terms';
 export const PRIVACY_URL = 'https://biilocalfinder.com/privacy';
+export const SUPPORT_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE || '+250 795 946 213';
 export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'support@biilocalfinder.com';
 export const APP_SCHEME = 'biilocalfinder';
 export const API_TIMEOUT_MS = 15_000;
 export const UPLOAD_TIMEOUT_MS = 60_000;
-export const CURRENT_TERMS_VERSION = '1.0';
+export const CURRENT_TERMS_VERSION = '1.1';
 export const DEFAULT_CURRENCY = 'RWF';
 export const DEFAULT_COUNTRY = 'Rwanda';
 

@@ -19,6 +19,7 @@ const PAGES: Record<string, Href> = {
   '/requests': '/requests',
   '/settings/notifications': '/notifications?tab=preferences',
   '/provider/dashboard': '/provider',
+  '/provider/onboarding': '/provider/onboarding',
   '/provider/requests': '/provider/requests',
   '/provider/availability': '/availability',
   '/provider/portfolio': '/provider/portfolio',

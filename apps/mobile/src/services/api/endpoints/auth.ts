@@ -1,4 +1,5 @@
 import { apiRequest } from '../client';
+import type { AccountContact } from '@/src/utils/account-contact';
 import type { AuthTokens } from '@/src/types/api';
 
 export interface RegisterDto {
@@ -87,17 +88,17 @@ export const authApi = {
   logout: (refreshToken: string) =>
     apiRequest<null>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
 
-  requestPasswordReset: (email: string) =>
-    apiRequest<null>('/auth/password-reset/request', {
+  requestPasswordReset: (contact: AccountContact) =>
+    apiRequest<{ sms?: boolean }>('/auth/password-reset/request', {
       method: 'POST',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify(contact),
       auth: false,
     }),
 
-  resetPassword: (email: string, token: string, newPassword: string) =>
+  resetPassword: (contact: AccountContact, token: string, newPassword: string) =>
     apiRequest<null>('/auth/password-reset/confirm', {
       method: 'POST',
-      body: JSON.stringify({ email, token, newPassword }),
+      body: JSON.stringify({ ...contact, token, newPassword }),
       auth: false,
     }),
 

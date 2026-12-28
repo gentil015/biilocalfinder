@@ -1,5 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { AuthService } from '../auth/auth.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -28,6 +30,7 @@ export class AdminController {
     private adminService: AdminService,
     private adminBadges: AdminVerificationBadgeService,
     private subscriptions: SubscriptionsService,
+    private auth: AuthService,
   ) {}
 
   @Get('dashboard')
@@ -69,6 +72,12 @@ export class AdminController {
   @Patch('users/:id/activate')
   activate(@CurrentUser() admin: { id: string }, @Param('id') id: string) {
     return this.adminService.setUserStatus(admin.id, id, 'ACTIVE');
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('users/:id/password-code')
+  passwordCode(@CurrentUser() admin: { id: string }, @Param('id', ParseUUIDPipe) id: string) {
+    return this.auth.createResetCodeForPhoneAccount(admin.id, id);
   }
 
   @Delete('users/:id')

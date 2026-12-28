@@ -118,9 +118,10 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
     case 'DISPUTE_UNDER_REVIEW':
     case 'DISPUTE_RESOLVED':
       return disputeId ? `/disputes/${disputeId}` : fallback;
+    case 'PROFILE_INCOMPLETE_REMINDER':
+      return isProvider ? (item.data?.step ? '/provider/onboarding' : '/provider/profile') : '/account';
     case 'ACCOUNT_WELCOME':
     case 'ACCOUNT_UPDATED':
-    case 'PROFILE_INCOMPLETE_REMINDER':
     case 'PHONE_VERIFICATION_REMINDER':
     case 'ACCOUNT_RESTRICTED':
     case 'ACCOUNT_RESTRICTION_LIFTED':

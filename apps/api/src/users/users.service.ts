@@ -97,7 +97,7 @@ export class UsersService {
     }
 
     await this.prisma.$transaction(async (tx: any) => {
-      await tx.user.update({ where: { id }, data: update });
+      await tx.user.update({ where: { id }, data: { ...update, ...(phoneChanged ? { phoneVerified: false } : {}) } });
     });
 
     if (phoneChanged) {

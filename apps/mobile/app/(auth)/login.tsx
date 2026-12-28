@@ -18,6 +18,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { goOnAfterAuth } from '@/src/navigation/after-auth';
 import { authApi } from '@/src/services/api/endpoints/auth';
+import { accountContact } from '@/src/utils/account-contact';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
@@ -53,12 +54,7 @@ export default function LoginScreen() {
     submitInFlight.current = true;
     setFormError(null);
     try {
-      const identifier = values.email.trim();
-      const isPhone = /^\+?[\d\s().-]{7,}$/.test(identifier) && !identifier.includes('@');
-      const payload = isPhone
-        ? { phone: identifier, password: values.password }
-        : { email: identifier.toLowerCase(), password: values.password };
-      const tokens = await authApi.login(payload as any);
+      const tokens = await authApi.login({ ...accountContact(values.email), password: values.password });
       await signIn(tokens);
       const role = useAuthStore.getState().user?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');

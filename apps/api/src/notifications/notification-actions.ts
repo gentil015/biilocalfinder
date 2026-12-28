@@ -58,6 +58,7 @@ const ACTIONS: Partial<Record<NotificationType, ActionId[]>> = {
   PROVIDER_NEW_WORK: ['look', 'fewer'],
   HOME_REMINDER: ['find', 'fewer'],
   PROVIDER_TIP: ['todo', 'fewer'],
+  PROFILE_INCOMPLETE_REMINDER: ['todo', 'fewer'],
   PROVIDER_DEMAND: ['request', 'fewer'],
   PROVIDER_PERFORMANCE_SUMMARY: ['results', 'fewer'],
   SERVICE_INFORMATION_REMINDER: ['todo'],

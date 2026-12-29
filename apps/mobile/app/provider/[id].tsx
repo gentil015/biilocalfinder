@@ -132,7 +132,7 @@ export default function ProviderScreen() {
         <PageHero
           back
           tall
-          picture={<ProviderPhoto uri={data.logoUrl ?? data.avatarUrl} name={name} of={[offerings[0]?.service?.category?.name, offerings[0]?.service?.name, ...(data.serviceNames ?? []), data.description, name]} size={224} />}
+          picture={<ProviderPhoto uri={data.logoUrl ?? data.avatarUrl} name={name} of={[offerings[0]?.service?.category?.name, offerings[0]?.service?.name, ...(data.serviceNames ?? []), data.description, name]} size={224} large />}
           action={<FollowButton providerId={id} name={name} />}
           title={name}
           subtitle={[city, available].filter(Boolean).join(' · ') || undefined}

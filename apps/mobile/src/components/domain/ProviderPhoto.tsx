@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { StyleSheet, View } from 'react-native';
 import { TradePicture } from '@/src/components/domain/TradeTile';
 import { Avatar } from '@/src/components/ui/Badges';
@@ -20,6 +20,7 @@ export function ProviderPhoto({
   name,
   of,
   size,
+  large = false,
 }: {
   uri?: string | null;
   name: string;
@@ -27,6 +28,8 @@ export function ProviderPhoto({
   of: (string | null | undefined)[];
   /** How big the 3D picture is. */
   size: number;
+  /** Across the whole screen. */
+  large?: boolean;
 }) {
   const { colors } = useTheme();
   const [failed, setFailed] = useState<string | null>(null);
@@ -44,14 +47,14 @@ export function ProviderPhoto({
   return (
     <View style={[StyleSheet.absoluteFill, styles.clip]}>
       {wide === uri ? (
-        <Image source={{ uri }} style={[StyleSheet.absoluteFill, styles.soft]} contentFit="cover" blurRadius={24} cachePolicy="memory-disk" accessible={false} />
+        <Photo uri={uri} width={160} style={[StyleSheet.absoluteFill, styles.soft]} blurRadius={24} accessible={false} />
       ) : null}
-      <Image
-        source={{ uri }}
+      <Photo
+        uri={uri}
+        width={large ? 800 : 480}
         style={StyleSheet.absoluteFill}
         contentFit={wide === uri ? 'contain' : 'cover'}
         contentPosition={wide === uri ? 'center' : { top: '20%', left: '50%' }}
-        cachePolicy="memory-disk"
         transition={150}
         onLoad={({ source }) => {
           if (source.width > source.height * WIDE) setWide(uri);

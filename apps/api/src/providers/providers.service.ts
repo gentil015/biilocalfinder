@@ -92,18 +92,29 @@ export class ProvidersService {
   }
 
   async getPublicProfile(id: string, viewerUserId?: string, coords?: { lat: number; lng: number }) {
-    const provider = await this.prisma.provider.findUnique({
-      where: { id },
-      include: PUBLIC_PROVIDER_INCLUDE,
-    });
-    if (!provider) throw new NotFoundException('Provider not found');
-    if (provider.userId !== viewerUserId) {
-      const visible = await this.prisma.user.findFirst({
-        where: { id: provider.userId, ...visibleOwner() },
+    const read = <S extends Prisma.ProviderSelect>(select: S) => this.prisma.provider.findUnique({ where: { id }, select });
+    const { services, portfolios, reviews, experiences, educations, ...rest } = PUBLIC_PROVIDER_INCLUDE;
+    // One read with everything makes the database answer each part after the
+    // other. Side by side, the page waits only for the slowest part.
+    // "Available today" / "Next available: Friday" (spec §3) — derived
+    // from the weekly schedule + exceptions, not just the manual status
+    // badge shown elsewhere on the card.
+    const [base, offered, work, said, history, visible, availability, reputation] = await Promise.all([
+      this.prisma.provider.findUnique({ where: { id }, include: rest }),
+      read({ services }),
+      read({ portfolios }),
+      read({ reviews }),
+      read({ experiences, educations }),
+      this.prisma.user.findFirst({
+        where: { providers: { some: { id } }, ...visibleOwner() },
         select: { id: true },
-      });
-      if (!visible) throw new NotFoundException('Provider not found');
-    }
+      }),
+      this.availability.summaryForProvider(id),
+      this.reputationMetrics(id),
+    ]);
+    if (!base || !offered || !work || !said || !history) throw new NotFoundException('Provider not found');
+    const provider = { ...base, ...offered, ...work, ...said, ...history };
+    if (provider.userId !== viewerUserId && !visible) throw new NotFoundException('Provider not found');
     // Incomplete profiles (still mid-onboarding) are never shown publicly
     // (spec: "Prevent incomplete provider profiles from being published
     // publicly") — except to the provider themself, who needs to see their
@@ -111,14 +122,7 @@ export class ProvidersService {
     if (provider.onboardingStep !== 'COMPLETED' && provider.userId !== viewerUserId) {
       throw new NotFoundException('Provider not found');
     }
-    // "Available today" / "Next available: Friday" (spec §3) — derived
-    // from the weekly schedule + exceptions, not just the manual status
-    // badge shown elsewhere on the card.
-    const [availability, reputation] = await Promise.all([
-      this.availability.summaryForProvider(id),
-      this.reputationMetrics(id),
-      viewerUserId ? this.interactions.record(viewerUserId, 'VIEW_PROVIDER', 'PROVIDER', id) : undefined,
-    ]);
+    if (viewerUserId) await this.interactions.record(viewerUserId, 'VIEW_PROVIDER', 'PROVIDER', id);
 
     // "Serves your area" / distance (spec §12) — only computed when the
     // caller passed coordinates (e.g. the client's browser geolocation).

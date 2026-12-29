@@ -13,6 +13,7 @@ import { PortfolioGallery } from '@/components/portfolio-gallery';
 import type { PastClientWords } from '@/lib/api';
 import { hasWork } from '@/lib/portfolio';
 import { OfferingPriceLabel } from '@/components/pricing';
+import { Photo } from '@/components/photo';
 import { ProviderContactDetails } from '@/components/provider-contact';
 import { ProviderLocationMap } from '@/components/provider-location-map';
 import { ReportButton } from '@/components/report-button';
@@ -66,7 +67,7 @@ export function ProviderProfileView({ provider, reviewSummary, pastClients = [] 
   return (
     <main className="page-shell pb-28 pt-4 md:pb-16 md:pt-6">
       <header className="flex flex-col overflow-hidden rounded-3xl bg-ink-100 sm:flex-row-reverse sm:items-center">
-        <ProviderPhoto src={avatarUrl} name={name} words={[...services.map((s) => s.title || s.service?.name), provider.description]} className="h-64 shrink-0 sm:h-72 sm:w-72 lg:w-96" />
+        <ProviderPhoto src={avatarUrl} name={name} words={[...services.map((s) => s.title || s.service?.name), provider.description]} first className="h-64 shrink-0 sm:h-72 sm:w-72 lg:w-96" />
         <div className="min-w-0 flex-1 p-5 sm:p-8">
           {categories.length > 0 && (
             <p className="flex flex-wrap gap-x-3 text-sm font-medium text-ink-600">
@@ -181,8 +182,7 @@ export function ProviderProfileView({ provider, reviewSummary, pastClients = [] 
                       {review.images?.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-2">
                           {review.images.map((image: any) => (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img key={image.id} src={image.url} alt={tr('Photo from the client')} loading="lazy" className="h-20 w-20 rounded-lg object-cover" />
+                            <Photo key={image.id} src={image.url} width={160} alt={tr('Photo from the client')} className="h-20 w-20 rounded-lg object-cover" />
                           ))}
                         </div>
                       )}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Maximize2, MoveHorizontal, Play } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
+import { Photo } from '@/components/photo';
 import { Sheet } from '@/components/ui/sheet';
 import { factsOf, OPTION_TEXT, splitMedia, STYLE_TEXT, type PortfolioMedia, type PortfolioProject } from '@/lib/portfolio';
 
@@ -12,7 +13,7 @@ const FIRST = 4;
 /** These need the whole width; the others stand two in a row. */
 const WIDE = ['ALBUM', 'EVENT', 'MENU'];
 
-function Picture({ image, className = '', eager }: { image: PortfolioMedia; className?: string; eager?: boolean }) {
+function Picture({ image, className = '', large }: { image: PortfolioMedia; className?: string; large?: boolean }) {
   if (image.mediaType === 'VIDEO') {
     return (
       <span className={`flex min-h-24 items-center justify-center bg-home-night text-white ${className}`}>
@@ -21,15 +22,14 @@ function Picture({ image, className = '', eager }: { image: PortfolioMedia; clas
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={image.url} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} className={`object-cover ${className}`} />
+    <Photo src={image.url} width={large ? 800 : 480} alt="" draggable={false} className={`object-cover ${className}`} />
   );
 }
 
-function Tile({ image, label, onOpen, className = '', children }: { image: PortfolioMedia; label: string; onOpen: Open; className?: string; children?: ReactNode }) {
+function Tile({ image, label, onOpen, large, className = '', children }: { image: PortfolioMedia; label: string; onOpen: Open; large?: boolean; className?: string; children?: ReactNode }) {
   return (
     <button type="button" onClick={() => onOpen(image)} aria-label={label} className={`relative block w-full overflow-hidden rounded-lg bg-ink-100 focus-visible:z-10 ${className}`}>
-      <Picture image={image} className="h-full w-full" />
+      <Picture image={image} large={large} className="h-full w-full" />
       {children}
     </button>
   );
@@ -45,9 +45,9 @@ function Compare({ before, after, title, onOpen }: { before: PortfolioMedia; aft
   const [place, setPlace] = useState(50);
   return (
     <div className="relative aspect-[4/3] select-none overflow-hidden rounded-xl bg-ink-100">
-      <Picture image={after} className="absolute inset-0 h-full w-full" />
+      <Picture image={after} large className="absolute inset-0 h-full w-full" />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - place}% 0 0)` }}>
-        <Picture image={before} className="h-full w-full" />
+        <Picture image={before} large className="h-full w-full" />
       </div>
       <input
         type="range"
@@ -166,7 +166,7 @@ export function PortfolioCard({ project, actions }: { project: PortfolioProject;
     body = (
       <>
         {pairs.length > 0 && <div className="mb-1.5 space-y-1.5">{pairViews}</div>}
-        <Tile image={cover} label={`${tr('Open')}: ${title}`} onOpen={open} className="aspect-[4/3] !rounded-xl sm:aspect-[16/9]">
+        <Tile image={cover} large label={`${tr('Open')}: ${title}`} onOpen={open} className="aspect-[4/3] !rounded-xl sm:aspect-[16/9]">
           <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-home-night via-home-night/70 to-transparent px-4 pb-4 pt-16 text-left text-white sm:px-5 sm:pb-5">
             <span className="block font-display text-xl font-bold sm:text-2xl">{title}</span>
             {facts.length > 0 && <span className="mt-1 block text-sm text-white/90">{facts.map((fact) => tr(OPTION_TEXT[fact])).join(' · ')}</span>}
@@ -216,7 +216,7 @@ export function PortfolioCard({ project, actions }: { project: PortfolioProject;
         <div className="relative isolate flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-xl bg-home-night p-4 text-white sm:p-5">
           {cover && (
             <button type="button" onClick={() => open(cover)} aria-label={`${tr('Open')}: ${title}`} className="absolute inset-0 -z-10">
-              <Picture image={cover} className="h-full w-full" />
+              <Picture image={cover} large className="h-full w-full" />
               <span className="absolute inset-0 bg-gradient-to-t from-home-night via-home-night/50 to-home-night/10" />
             </button>
           )}
@@ -246,7 +246,7 @@ export function PortfolioCard({ project, actions }: { project: PortfolioProject;
         {pairs.length > 0 ? (
           <div className="space-y-1.5">{pairViews}</div>
         ) : (
-          cover && <Tile image={cover} label={`${tr('Open')}: ${title}`} onOpen={open} className="aspect-[4/3] !rounded-xl" />
+          cover && <Tile image={cover} large label={`${tr('Open')}: ${title}`} onOpen={open} className="aspect-[4/3] !rounded-xl" />
         )}
         <Strip photos={pairs.length > 0 ? photos : rest} title={title} onOpen={open} />
         <div className="mt-3">{words}</div>
@@ -303,8 +303,7 @@ function Viewer({ media, openId, title, repair, onMove }: { media: PortfolioMedi
       {image.mediaType === 'VIDEO' ? (
         <video key={image.id} src={image.url} controls playsInline preload="metadata" aria-label={title} className="max-h-[65dvh] w-full bg-home-night" />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={image.id} src={image.url} alt={image.caption || title} className="mx-auto max-h-[65dvh] w-auto max-w-full object-contain" />
+        <Photo key={image.id} src={image.url} width={1200} first alt={image.caption || title} className="mx-auto max-h-[65dvh] w-auto max-w-full object-contain" />
       )}
     </Sheet>
   );

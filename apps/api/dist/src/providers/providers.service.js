@@ -8,6 +8,9 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProvidersService = void 0;
 const common_1 = require("@nestjs/common");
@@ -15,9 +18,13 @@ const prisma_service_1 = require("../prisma/prisma.service");
 const notifications_service_1 = require("../notifications/notifications.service");
 const availability_service_1 = require("../availability/availability.service");
 const provider_context_service_1 = require("./provider-context.service");
+const provider_review_service_1 = require("./provider-review.service");
+const subscriptions_service_1 = require("../subscriptions/subscriptions.service");
 const interaction_service_1 = require("../personalization/interactions/interaction.service");
 const geo_1 = require("../common/utils/geo");
 const booking_contact_1 = require("../bookings/booking-contact");
+const portfolio_styles_1 = require("../portfolio/portfolio-styles");
+const visible_provider_1 = require("../common/visible-provider");
 const TYPES_WITH_TEAM_ROSTER = ['TEAM', 'AGENCY'];
 const PUBLIC_PROVIDER_INCLUDE = {
     location: true,
@@ -34,7 +41,7 @@ const PUBLIC_PROVIDER_INCLUDE = {
     experiences: { orderBy: [{ position: 'asc' }, { startDate: 'desc' }] },
     educations: { orderBy: [{ position: 'asc' }, { startDate: 'desc' }] },
     portfolios: {
-        include: { images: { orderBy: { position: 'asc' } }, service: true },
+        include: { images: { orderBy: { position: 'asc' } }, service: { include: { category: true } } },
         orderBy: { createdAt: 'desc' },
     },
     reviews: {
@@ -54,12 +61,14 @@ const PUBLIC_PROVIDER_INCLUDE = {
     },
 };
 let ProvidersService = class ProvidersService {
-    constructor(prisma, notifications, availability, interactions, providerContext) {
+    constructor(prisma, notifications, availability, interactions, providerContext, review, subscriptions) {
         this.prisma = prisma;
         this.notifications = notifications;
         this.availability = availability;
         this.interactions = interactions;
         this.providerContext = providerContext;
+        this.review = review;
+        this.subscriptions = subscriptions;
     }
     async getByUserId(userId) {
         const resolved = await this.providerContext.resolveForUser(userId).catch(() => null);
@@ -74,37 +83,31 @@ let ProvidersService = class ProvidersService {
         return provider;
     }
     async getPublicProfile(id, viewerUserId, coords) {
-        const provider = await this.prisma.provider.findUnique({
-            where: { id },
-            include: PUBLIC_PROVIDER_INCLUDE,
-        });
-        if (!provider)
-            throw new common_1.NotFoundException('Provider not found');
-        if (provider.userId !== viewerUserId) {
-            const visibilityRestriction = await this.prisma.accountRestriction.findFirst({
-                where: {
-                    userId: provider.userId,
-                    status: 'ACTIVE',
-                    restrictionType: {
-                        in: ['PROVIDER_VISIBILITY_RESTRICTED', 'TEMPORARY_SUSPENSION', 'PERMANENT_SUSPENSION'],
-                    },
-                    OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-                },
+        const read = (select) => this.prisma.provider.findUnique({ where: { id }, select });
+        const { services, portfolios, reviews, experiences, educations, ...rest } = PUBLIC_PROVIDER_INCLUDE;
+        const [base, offered, work, said, history, visible, availability, reputation] = await Promise.all([
+            this.prisma.provider.findUnique({ where: { id }, include: rest }),
+            read({ services }),
+            read({ portfolios }),
+            read({ reviews }),
+            read({ experiences, educations }),
+            this.prisma.user.findFirst({
+                where: { providers: { some: { id } }, ...(0, visible_provider_1.visibleOwner)() },
                 select: { id: true },
-            });
-            if (visibilityRestriction)
-                throw new common_1.NotFoundException('Provider not found');
-        }
-        if (provider.onboardingStep !== 'COMPLETED' && provider.userId !== viewerUserId) {
-            throw new common_1.NotFoundException('Provider not found');
-        }
-        if (viewerUserId) {
-            await this.interactions.record(viewerUserId, 'VIEW_PROVIDER', 'PROVIDER', id);
-        }
-        const [availability, reputation] = await Promise.all([
+            }),
             this.availability.summaryForProvider(id),
             this.reputationMetrics(id),
         ]);
+        if (!base || !offered || !work || !said || !history)
+            throw new common_1.NotFoundException('Provider not found');
+        const provider = { ...base, ...offered, ...work, ...said, ...history };
+        if (provider.userId !== viewerUserId && !visible)
+            throw new common_1.NotFoundException('Provider not found');
+        if (provider.onboardingStep !== 'COMPLETED' && provider.userId !== viewerUserId) {
+            throw new common_1.NotFoundException('Provider not found');
+        }
+        if (viewerUserId)
+            await this.interactions.record(viewerUserId, 'VIEW_PROVIDER', 'PROVIDER', id);
         let location = {
             distanceKm: null,
             servesQueriedLocation: null,
@@ -125,6 +128,7 @@ let ProvidersService = class ProvidersService {
         const adminVerified = provider.adminBadge?.status === 'ACTIVE' || provider.user.adminBadge?.status === 'ACTIVE';
         return {
             ...publicFields,
+            portfolios: provider.portfolios.map((project) => (0, portfolio_styles_1.withStyle)(project, (0, portfolio_styles_1.onlyCategory)(provider.services))),
             adminVerified,
             ...reputation,
             location: provider.location
@@ -192,19 +196,7 @@ let ProvidersService = class ProvidersService {
             where: {
                 id: { in: unique },
                 onboardingStep: 'COMPLETED',
-                user: {
-                    is: {
-                        accountRestrictions: {
-                            none: {
-                                status: 'ACTIVE',
-                                restrictionType: {
-                                    in: ['PROVIDER_VISIBILITY_RESTRICTED', 'TEMPORARY_SUSPENSION', 'PERMANENT_SUSPENSION'],
-                                },
-                                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-                            },
-                        },
-                    },
-                },
+                user: (0, visible_provider_1.visibleOwner)(),
             },
             select: {
                 id: true,
@@ -359,7 +351,14 @@ let ProvidersService = class ProvidersService {
         });
         if (!provider)
             throw new common_1.NotFoundException('Provider profile not found');
+        const review = provider.onboardingStep === 'COMPLETED' ? null : await this.review.latest(provider.id);
         return {
+            licences: await this.review.licences(provider, await this.review.offeredCategories(provider.id, undefined, true)),
+            review: provider.onboardingStep === 'VERIFICATION'
+                ? { status: 'WAITING', note: null, sentAt: review?.createdAt ?? null }
+                : review?.status === 'REJECTED'
+                    ? { status: 'REJECTED', note: review.decisionNote, sentAt: review.createdAt }
+                    : null,
             providerType: provider.providerType,
             onboardingStep: provider.onboardingStep,
             onboardingCompletedAt: provider.onboardingCompletedAt,
@@ -387,9 +386,12 @@ let ProvidersService = class ProvidersService {
         return this.applyOnboardingChange(provider, {
             providerType: dto.providerType,
             onboardingStep: nextStep,
+        }, async (tx) => {
+            if (isChangingType)
+                await this.review.withdraw(provider.id, tx);
         });
     }
-    async applyOnboardingChange(provider, data) {
+    async applyOnboardingChange(provider, data, alongside) {
         const workspaceData = {};
         const providerType = typeof data.providerType === 'string' ? data.providerType : data.providerType?.set ?? undefined;
         if (providerType)
@@ -401,6 +403,7 @@ let ProvidersService = class ProvidersService {
         return this.prisma.$transaction(async (tx) => {
             const updated = await tx.provider.update({ where: { id: provider.id }, data });
             await tx.workspace.update({ where: { id: provider.workspaceId }, data: workspaceData });
+            await alongside?.(tx, updated);
             return updated;
         });
     }
@@ -427,6 +430,10 @@ let ProvidersService = class ProvidersService {
             teamSize: dto.teamSize ?? provider.teamSize,
             logoUrl: dto.logoUrl ?? provider.logoUrl,
             ...(shouldAdvance ? { onboardingStep: 'SERVICES_SETUP' } : {}),
+        }, async (tx, updated) => {
+            if (updated.onboardingStep === 'VERIFICATION') {
+                await this.review.request(updated, await this.review.offeredCategories(updated.id, tx), tx);
+            }
         });
     }
     async completeOnboarding(userId) {
@@ -446,10 +453,22 @@ let ProvidersService = class ProvidersService {
         if (offeringCount === 0) {
             throw new common_1.BadRequestException('Add at least one service before finishing setup');
         }
-        return this.applyOnboardingChange(provider, {
-            onboardingStep: 'COMPLETED',
-            onboardingCompletedAt: new Date(),
-        });
+        if (provider_review_service_1.REVIEWED_TYPES.includes(provider.providerType)) {
+            if (!provider.representativeName?.trim()) {
+                throw new common_1.BadRequestException('Authorized representative name is required');
+            }
+            if (!provider.registrationNumber?.trim()) {
+                throw new common_1.BadRequestException('Enter your business registration number (TIN) before finishing setup');
+            }
+        }
+        const categories = await this.review.offeredCategories(provider.id);
+        if ((await this.review.missingLicences(provider, categories)).length) {
+            throw new common_1.BadRequestException('Add your permit for electrical work, then finish setup.');
+        }
+        if (await this.review.isNeeded(provider, provider.providerType, categories)) {
+            return this.applyOnboardingChange(provider, { onboardingStep: 'VERIFICATION' }, (tx, updated) => this.review.request(updated, categories, tx));
+        }
+        return this.applyOnboardingChange(provider, { onboardingStep: 'COMPLETED', onboardingCompletedAt: new Date() }, (tx) => this.review.withdraw(provider.id, tx));
     }
     async listTeamMembers(userId) {
         const provider = await this.getOwnProviderRow(userId);
@@ -466,6 +485,10 @@ let ProvidersService = class ProvidersService {
         if (!dto.name && !dto.email && !dto.phone) {
             throw new common_1.BadRequestException('Provide at least a name, email, or phone number for this team member');
         }
+        if (provider.providerType === 'AGENCY' && this.subscriptions) {
+            const used = await this.prisma.providerTeamMember.count({ where: { providerId: provider.id, declinedAt: null } });
+            await this.subscriptions.assertWithinLimit(provider.id, 'max_managed_providers', used);
+        }
         return this.prisma.providerTeamMember.create({
             data: { providerId: provider.id, ...dto },
         });
@@ -475,6 +498,9 @@ let ProvidersService = class ProvidersService {
         const member = await this.prisma.providerTeamMember.findUnique({ where: { id: memberId } });
         if (!member || member.providerId !== provider.id)
             throw new common_1.NotFoundException('Team member not found');
+        if (member.linkedProviderId) {
+            throw new common_1.BadRequestException('Remove this provider on the Managed providers page, so open jobs are checked first');
+        }
         await this.prisma.providerTeamMember.delete({ where: { id: memberId } });
         return { success: true };
     }
@@ -482,10 +508,13 @@ let ProvidersService = class ProvidersService {
 exports.ProvidersService = ProvidersService;
 exports.ProvidersService = ProvidersService = __decorate([
     (0, common_1.Injectable)(),
+    __param(6, (0, common_1.Optional)()),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         notifications_service_1.NotificationsService,
         availability_service_1.AvailabilityService,
         interaction_service_1.InteractionService,
-        provider_context_service_1.ProviderContextService])
+        provider_context_service_1.ProviderContextService,
+        provider_review_service_1.ProviderReviewService,
+        subscriptions_service_1.SubscriptionsService])
 ], ProvidersService);
 //# sourceMappingURL=providers.service.js.map

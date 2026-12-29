@@ -24,10 +24,13 @@ export function ProviderCard({
   provider,
   compare,
   shape = 'auto',
+  first = false,
 }: {
   provider: ProviderSearchItem;
   compare?: CompareSelection;
   shape?: 'auto' | 'tall' | 'row';
+  /** On screen when the page opens, so its photo does not wait. */
+  first?: boolean;
 }) {
   const { t, translateMessage: tr } = useI18n();
   const { formatMoney } = useCurrency();
@@ -43,7 +46,7 @@ export function ProviderCard({
   return (
     <article className={`surface-card-interactive group relative flex h-full overflow-hidden ${look.card} ${selected ? '!border-brand-700 ring-1 ring-brand-700' : ''}`}>
       <div className={`relative shrink-0 ${look.tile}`}>
-        <ProviderPhoto src={provider.avatarUrl} name={name} words={[...(provider.serviceNames ?? []), provider.description, provider.bio]} className="absolute inset-0" />
+        <ProviderPhoto src={provider.avatarUrl} name={name} words={[...(provider.serviceNames ?? []), provider.description, provider.bio]} eager={first} className="absolute inset-0" />
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${look.words}`}>
         <h3 className="card-title line-clamp-2">

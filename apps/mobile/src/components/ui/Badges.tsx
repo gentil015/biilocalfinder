@@ -1,5 +1,5 @@
 import { useI18n } from '@/src/i18n';
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Clock, Star } from '@/src/components/icons';
@@ -38,11 +38,10 @@ export function Avatar({
     );
   }
   return (
-    <Image
-      source={{ uri }}
+    <Photo
+      uri={uri}
+      width={160}
       style={[{ width: size, height: size, borderRadius: size / 2 }, styles.avatar]}
-      contentFit="cover"
-      cachePolicy="memory-disk"
     />
   );
 }

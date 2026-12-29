@@ -11,6 +11,7 @@ import { FaultsService } from './faults/faults.service';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 import { ScheduledTasksService } from './common/services/scheduled-tasks.service';
 import { isAllowedOrigin } from './common/utils/cors';
+import { isLive } from './common/utils/is-live';
 
 // Monitoring integration points (spec §Monitoring — "prepare integration
 // points... do not over-engineer"). Sentry activates only if SENTRY_DSN is
@@ -24,7 +25,10 @@ if (process.env.SENTRY_DSN) {
 }
 
 function assertProductionSecrets() {
-  if (process.env.NODE_ENV !== 'production') return;
+  if (!isLive()) return;
+  if (process.env.NODE_ENV !== 'production') {
+    console.warn('[security] NODE_ENV is not "production" on a live server');
+  }
   const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'CORS_ORIGIN'];
   const missing = required.filter((name) => !process.env[name]);
   if (missing.length) {
@@ -32,7 +36,7 @@ function assertProductionSecrets() {
   }
   for (const name of ['JWT_SECRET', 'JWT_REFRESH_SECRET']) {
     if ((process.env[name] ?? '').startsWith('change-me')) {
-      throw new Error(`${name} still uses the example value`);
+      throw new Error(`${name} still uses the example value; anyone could sign in as anyone`);
     }
     // Warned rather than fatal so a deploy can't take down a running site.
     if ((process.env[name] ?? '').length < 32) {
@@ -83,7 +87,8 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter(app.get(FaultsService)));
   app.setGlobalPrefix('api');
 
-  if (process.env.NODE_ENV !== 'production') {
+  // A list of every address of the API is only for people building it.
+  if (!isLive()) {
     const config = new DocumentBuilder()
       .setTitle('Bii Localfinder API')
       .setDescription('Service marketplace platform API (Phase 1: auth + RBAC)')

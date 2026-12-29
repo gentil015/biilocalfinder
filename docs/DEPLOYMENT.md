@@ -160,7 +160,7 @@ docker compose -f infra/docker/docker-compose.prod.yml logs -f web
 
 Swagger docs are disabled in production (`NODE_ENV=production` in the
 compose file already sets this) — the `main.ts` bootstrap only mounts
-`/api/docs` outside production.
+`/api/docs` on a developer computer only (never on Vercel or in production).
 
 ## 9. Backups
 

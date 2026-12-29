@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'crypto';
 import type { CookieOptions, Request, Response } from 'express';
+import { isLive } from '../common/utils/is-live';
 
 export const ACCESS_COOKIE = 'bii_access';
 export const REFRESH_COOKIE = 'bii_refresh';
@@ -17,7 +18,10 @@ function sameSite(): SameSite {
   if (configured === 'strict' || configured === 'lax' || configured === 'none') {
     return configured;
   }
-  // Vercel hosts the web app and the API on different *.vercel.app subdomains.
+  // The live website and API share biilocalfinder.com, so other websites never
+  // need these cookies.
+  if (process.env.VERCEL_ENV === 'production') return 'lax';
+  // Vercel hosts previews of the web app and the API on different *.vercel.app subdomains.
   // vercel.app is on the Public Suffix List, so those subdomains are separate
   // *sites*: a SameSite=Lax cookie is rejected on the cross-site login fetch,
   // which made sign-in appear to do nothing. Such deployments need
@@ -32,7 +36,7 @@ function sameSite(): SameSite {
 
 function secureCookies(): boolean {
   return (
-    process.env.NODE_ENV === 'production' ||
+    isLive() ||
     process.env.COOKIE_SECURE === 'true' ||
     sameSite() === 'none'
   );

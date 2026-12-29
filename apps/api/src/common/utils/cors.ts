@@ -1,10 +1,18 @@
+import { isLive } from './is-live';
+
+/**
+ * Our own addresses. The API is one of them: Android sends the address it
+ * connects to as the origin of the app's live chat.
+ */
+const OWN_ORIGINS = ['https://biilocalfinder.com', 'https://www.biilocalfinder.com', 'https://api.biilocalfinder.com'];
+
 export function isAllowedOrigin(origin?: string | null): boolean {
   if (!origin) return true;
   const configured = process.env.CORS_ORIGIN?.split(',')
     .map((value) => value.trim())
     .filter(Boolean);
-  if (configured?.includes(origin)) return true;
-  if (process.env.NODE_ENV !== 'production') return true;
+  if (OWN_ORIGINS.includes(origin) || configured?.includes(origin)) return true;
+  if (!isLive()) return true;
   return isOwnVercelPreview(origin);
 }
 

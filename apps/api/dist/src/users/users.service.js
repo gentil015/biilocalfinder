@@ -101,7 +101,7 @@ let UsersService = UsersService_1 = class UsersService {
                 throw new common_1.BadRequestException('Phone number already in use');
         }
         await this.prisma.$transaction(async (tx) => {
-            await tx.user.update({ where: { id }, data: update });
+            await tx.user.update({ where: { id }, data: { ...update, ...(phoneChanged ? { phoneVerified: false } : {}) } });
         });
         if (phoneChanged) {
             await this.audit.log(id, 'USER_PHONE_CHANGED', 'User', id).catch((err) => {
@@ -146,7 +146,9 @@ let UsersService = UsersService_1 = class UsersService {
                         serviceRequests: { include: { quotes: true, booking: true } },
                         bookings: true,
                         reviews: { include: { images: true } },
-                        conversations: { include: { conversation: { include: { messages: true } } } },
+                        conversations: {
+                            include: { conversation: { include: { messages: { where: { deletedAt: null } } } } },
+                        },
                     },
                 },
                 providers: {
@@ -167,6 +169,13 @@ let UsersService = UsersService_1 = class UsersService {
                 ownedWorkspaces: { include: { memberships: true } },
                 workspaceMemberships: true,
                 favorites: true,
+                savedIdeas: true,
+                ideaBoards: { include: { items: true } },
+                eventPlans: { include: { items: true } },
+                homeReminders: true,
+                findSomeoneRequests: { select: { need: true, place: true, name: true, phone: true, createdAt: true } },
+                aiConversations: { include: { messages: { select: { role: true, content: true, createdAt: true } } } },
+                referralCode: true,
                 savedSearches: true,
                 notifications: true,
                 sentMessages: { include: { attachments: true } },
@@ -216,6 +225,13 @@ let UsersService = UsersService_1 = class UsersService {
                 throw new common_1.BadRequestException('The last active admin account cannot be deleted');
             }
         }
+        const providers = await this.erase(id);
+        await this.audit.log(id, 'ACCOUNT_DELETED', 'User', id, { providers }).catch((err) => {
+            this.logger.warn(`Could not audit account deletion ${id}: ${err.message}`);
+        });
+        return { success: true };
+    }
+    async erase(id) {
         const [providers, ownedWorkspaces] = await Promise.all([
             this.prisma.provider.findMany({
                 where: { userId: id },
@@ -266,7 +282,10 @@ let UsersService = UsersService_1 = class UsersService {
         const unusablePasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
         const deletedEmail = `deleted+${id}@deleted.invalid`;
         await this.prisma.$transaction(async (tx) => {
+            await tx.customerNote.deleteMany({ where: { OR: [{ client: { userId: id } }, { authorId: id }, { providerId: { in: providerIds } }] } });
             if (providerIds.length) {
+                await tx.quoteTemplate.deleteMany({ where: { providerId: { in: providerIds } } });
+                await tx.pastClient.deleteMany({ where: { providerId: { in: providerIds } } });
                 await tx.verificationDocument.deleteMany({
                     where: { verification: { providerId: { in: providerIds } } },
                 });
@@ -308,9 +327,25 @@ let UsersService = UsersService_1 = class UsersService {
             await tx.workspaceMembership.deleteMany({ where: { userId: id } });
             await tx.clientProfile.updateMany({ where: { userId: id }, data: { bio: null } });
             await tx.favorite.deleteMany({ where: { userId: id } });
+            await tx.ideaBoard.deleteMany({ where: { userId: id } });
+            await tx.savedIdea.deleteMany({ where: { userId: id } });
+            await tx.eventPlan.deleteMany({ where: { userId: id } });
+            await tx.homeReminder.deleteMany({ where: { userId: id } });
+            await tx.referralCode.deleteMany({ where: { userId: id } });
             await tx.savedSearch.deleteMany({ where: { userId: id } });
             await tx.notificationPreference.deleteMany({ where: { userId: id } });
             await tx.pushSubscription.deleteMany({ where: { userId: id } });
+            await tx.expoPushSubscription.deleteMany({ where: { userId: id } });
+            await tx.notificationOutbox.deleteMany({ where: { userId: id } });
+            await tx.aiBookingDraft.deleteMany({ where: { userId: id } });
+            await tx.aiConversation.deleteMany({ where: { userId: id } });
+            await tx.findSomeoneRequest.deleteMany({ where: { userId: id } });
+            await tx.waitlistEntry.deleteMany({ where: { userId: id } });
+            await tx.analyticsEvent.updateMany({ where: { userId: id }, data: { userId: null, sessionId: null } });
+            await tx.serviceRequest.updateMany({
+                where: { client: { userId: id } },
+                data: { locationId: null, locationNote: null, additionalNotes: null },
+            });
             await tx.notification.deleteMany({ where: { userId: id } });
             await tx.userInteraction.deleteMany({ where: { userId: id } });
             await tx.userInterest.deleteMany({ where: { userId: id } });
@@ -320,7 +355,11 @@ let UsersService = UsersService_1 = class UsersService {
             await tx.passwordResetToken.deleteMany({ where: { userId: id } });
             await tx.contactVerificationCode.deleteMany({ where: { userId: id } });
             await tx.messageAttachment.deleteMany({ where: { message: { senderId: id } } });
-            await tx.message.updateMany({ where: { senderId: id }, data: { body: null } });
+            await tx.message.updateMany({
+                where: { senderId: id },
+                data: { body: null, latitude: null, longitude: null, locationLabel: null },
+            });
+            await tx.messageReaction.deleteMany({ where: { userId: id } });
             await tx.reviewImage.deleteMany({ where: { review: { client: { userId: id } } } });
             await tx.review.updateMany({ where: { client: { userId: id } }, data: { comment: null } });
             await tx.disputeEvidence.deleteMany({
@@ -371,10 +410,7 @@ let UsersService = UsersService_1 = class UsersService {
                 this.logger.warn(`Could not delete account object ${key}: ${err.message}`);
             }
         }
-        await this.audit.log(id, 'ACCOUNT_DELETED', 'User', id, { providers: providerIds.length }).catch((err) => {
-            this.logger.warn(`Could not audit account deletion ${id}: ${err.message}`);
-        });
-        return { success: true };
+        return providerIds.length;
     }
 };
 exports.UsersService = UsersService;

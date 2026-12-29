@@ -23,11 +23,14 @@ const prisma_service_1 = require("../prisma/prisma.service");
 const slugify_1 = require("../common/utils/slugify");
 const register_dto_1 = require("./dto/register.dto");
 const auth_email_templates_1 = require("./auth-email-templates");
+const auth_sms_templates_1 = require("./auth-sms-templates");
 const email_sender_1 = require("../notifications/channels/email-sender");
+const sms_sender_1 = require("../notifications/channels/sms-sender");
 const notifications_service_1 = require("../notifications/notifications.service");
 const terms_constants_1 = require("../legal/terms.constants");
 const country_1 = require("../common/country");
 const phone_1 = require("../common/phone");
+const audit_log_service_1 = require("../common/services/audit-log.service");
 const ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN ?? '15m';
 const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? '30d';
 const REFRESH_EXPIRES_MS = 30 * 24 * 60 * 60 * 1000;
@@ -35,22 +38,31 @@ const PASSWORD_RESET_EXPIRES_MS = Number(process.env.PASSWORD_RESET_EXPIRES_MINU
 const GOOGLE_ONBOARDING_EXPIRES_IN = process.env.GOOGLE_ONBOARDING_EXPIRES_IN ?? '10m';
 const RESET_REQUEST_RESPONSE = {
     success: true,
-    message: 'If that email exists, a reset code has been sent.',
+    message: 'If there is an account, a reset code has been sent.',
 };
 const RESET_REQUEST_MIN_MS = 300;
+const RESET_MAX_ATTEMPTS = 5;
+const RESET_MAX_REQUESTS_PER_HOUR = 5;
+let dummyPasswordHash;
+function getDummyPasswordHash() {
+    dummyPasswordHash ??= bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+    return dummyPasswordHash;
+}
 let AuthService = AuthService_1 = class AuthService {
-    constructor(prisma, jwt, emailSender, notifications) {
+    constructor(prisma, jwt, emailSender, notifications, smsSender, auditLog) {
         this.prisma = prisma;
         this.jwt = jwt;
         this.emailSender = emailSender;
         this.notifications = notifications;
+        this.smsSender = smsSender;
+        this.auditLog = auditLog;
         this.logger = new common_1.Logger(AuthService_1.name);
     }
     async register(dto) {
         if (!register_dto_1.REGISTERABLE_ROLES.includes(dto.role)) {
             throw new common_1.BadRequestException('Invalid role for self-registration');
         }
-        if (dto.termsAccepted !== true || dto.termsVersion !== terms_constants_1.CURRENT_TERMS_VERSION) {
+        if (dto.termsAccepted !== true || !terms_constants_1.ACCEPTED_TERMS_VERSIONS.includes(dto.termsVersion ?? '')) {
             throw new common_1.BadRequestException('You must accept the current Terms and Conditions to register');
         }
         const countryCode = (0, country_1.normalizeCountryCode)(dto.countryCode ?? country_1.DEFAULT_COUNTRY_CODE);
@@ -85,7 +97,7 @@ let AuthService = AuthService_1 = class AuthService {
                     data: {
                         userId: created.id,
                         documentType: terms_constants_1.TERMS_DOCUMENT_TYPE,
-                        version: terms_constants_1.CURRENT_TERMS_VERSION,
+                        version: dto.termsVersion,
                         accountRole: created.role,
                     },
                 });
@@ -149,13 +161,11 @@ let AuthService = AuthService_1 = class AuthService {
         const email = dto.email?.trim().toLowerCase();
         if (!email && !phone)
             throw new common_1.UnauthorizedException('Invalid credentials');
-        const user = await this.prisma.user.findFirst({
-            where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
-        });
-        if (!user || !user.passwordHash)
-            throw new common_1.UnauthorizedException('Invalid credentials');
-        const valid = await bcrypt.compare(dto.password, user.passwordHash);
-        if (!valid)
+        const user = email
+            ? await this.prisma.user.findUnique({ where: { email } })
+            : await this.prisma.user.findFirst({ where: { phone } });
+        const valid = await bcrypt.compare(dto.password, user?.passwordHash ?? (await getDummyPasswordHash()));
+        if (!user || !user.passwordHash || !valid)
             throw new common_1.UnauthorizedException('Invalid credentials');
         await this.assertAccountActive(user.id, user.status);
         const session = await this.issueTokens(user.id, user.email, user.role);
@@ -249,7 +259,7 @@ let AuthService = AuthService_1 = class AuthService {
         return Boolean(dto.role &&
             register_dto_1.REGISTERABLE_ROLES.includes(dto.role) &&
             dto.termsAccepted === true &&
-            dto.termsVersion === terms_constants_1.CURRENT_TERMS_VERSION);
+            terms_constants_1.ACCEPTED_TERMS_VERSIONS.includes(dto.termsVersion ?? ''));
     }
     createGoogleOnboardingToken(identity) {
         return this.jwt.sign({
@@ -264,7 +274,7 @@ let AuthService = AuthService_1 = class AuthService {
     }
     verifyGoogleOnboardingToken(token) {
         try {
-            const payload = this.jwt.verify(token, { secret: this.googleOnboardingSecret() });
+            const payload = this.jwt.verify(token, { secret: this.googleOnboardingSecret(), algorithms: ['HS256'] });
             if (payload.purpose !== 'google_onboarding' || !payload.sub || !payload.email) {
                 throw new common_1.UnauthorizedException('Invalid Google onboarding session');
             }
@@ -414,7 +424,7 @@ let AuthService = AuthService_1 = class AuthService {
         if (!role || !register_dto_1.REGISTERABLE_ROLES.includes(role)) {
             throw new common_1.BadRequestException('Select an account type to continue with Google');
         }
-        if (dto.termsAccepted !== true || dto.termsVersion !== terms_constants_1.CURRENT_TERMS_VERSION) {
+        if (dto.termsAccepted !== true || !terms_constants_1.ACCEPTED_TERMS_VERSIONS.includes(dto.termsVersion ?? '')) {
             throw new common_1.BadRequestException('You must accept the current Terms and Conditions to register');
         }
         const countryCode = (0, country_1.normalizeCountryCode)(dto.countryCode ?? country_1.DEFAULT_COUNTRY_CODE);
@@ -440,7 +450,7 @@ let AuthService = AuthService_1 = class AuthService {
                     data: {
                         userId: created.id,
                         documentType: terms_constants_1.TERMS_DOCUMENT_TYPE,
-                        version: terms_constants_1.CURRENT_TERMS_VERSION,
+                        version: dto.termsVersion,
                         accountRole: created.role,
                     },
                 });
@@ -535,6 +545,7 @@ let AuthService = AuthService_1 = class AuthService {
         try {
             payload = this.jwt.verify(refreshToken, {
                 secret: process.env.JWT_REFRESH_SECRET,
+                algorithms: ['HS256'],
             });
         }
         catch {
@@ -547,11 +558,16 @@ let AuthService = AuthService_1 = class AuthService {
         if (!stored || stored.expiresAt < new Date()) {
             throw new common_1.UnauthorizedException('Refresh token expired or revoked');
         }
-        await this.prisma.refreshToken.update({
-            where: { id: stored.id },
+        const claimed = await this.prisma.refreshToken.updateMany({
+            where: { id: stored.id, revokedAt: null },
             data: { revokedAt: new Date() },
         });
-        const user = await this.prisma.user.findUniqueOrThrow({ where: { id: payload.sub } });
+        if (claimed.count !== 1)
+            throw new common_1.UnauthorizedException('Refresh token expired or revoked');
+        const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+        if (!user)
+            throw new common_1.UnauthorizedException('Invalid refresh token');
+        await this.assertAccountActive(user.id, user.status);
         return this.issueTokens(user.id, user.email, user.role);
     }
     async logout(userId, refreshToken) {
@@ -562,42 +578,42 @@ let AuthService = AuthService_1 = class AuthService {
         });
         return { success: true };
     }
-    async requestPasswordReset(email) {
+    async requestPasswordReset(contact) {
+        const where = this.contactWhere(contact);
         const startedAt = Date.now();
         try {
             const user = await this.prisma.user.findUnique({
-                where: { email },
-                select: { id: true, email: true, firstName: true },
+                where,
+                select: { id: true, email: true, phone: true, firstName: true, locale: true },
             });
-            if (user) {
-                await this.prisma.passwordResetToken.updateMany({
-                    where: { userId: user.id, usedAt: null },
-                    data: { usedAt: new Date() },
-                });
-                const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
-                const token = await this.prisma.passwordResetToken.create({
-                    data: {
-                        userId: user.id,
-                        tokenHash: this.hashResetCode(code),
-                        expiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRES_MS),
-                    },
-                });
+            const smsReady = this.smsSender.isConfigured();
+            const response = contact.email ? RESET_REQUEST_RESPONSE : { ...RESET_REQUEST_RESPONSE, sms: smsReady };
+            const recentRequests = user
+                ? await this.prisma.passwordResetToken.count({
+                    where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+                })
+                : 0;
+            if (user && (user.email || smsReady) && recentRequests < RESET_MAX_REQUESTS_PER_HOUR) {
+                const { id: tokenId, code } = await this.newResetCode(user.id);
                 await this.notifications.notify({
                     userId: user.id,
                     type: 'PASSWORD_RESET_REQUESTED',
                     title: 'Password reset requested',
                     body: 'A password reset was requested for your account.',
                     data: { requestedAt: new Date().toISOString() },
-                    dedupeKey: `password-reset-requested:${token.id}`,
+                    dedupeKey: `password-reset-requested:${tokenId}`,
                 });
                 try {
-                    await this.emailSender.send((0, auth_email_templates_1.passwordResetCodeEmail)(user.email, user.firstName, code));
+                    if (user.email)
+                        await this.emailSender.send((0, auth_email_templates_1.passwordResetCodeEmail)(user.email, user.firstName, code));
+                    else
+                        await this.smsSender.send((0, auth_sms_templates_1.passwordResetCodeSms)(user.phone, user.locale, code));
                 }
                 catch (err) {
-                    this.logger.error(`Password reset email failed for ${user.id}: ${err.message}`);
+                    this.logger.error(`Password reset code not sent to ${user.id}: ${err.message}`);
                 }
             }
-            return RESET_REQUEST_RESPONSE;
+            return response;
         }
         finally {
             const elapsed = Date.now() - startedAt;
@@ -606,24 +622,73 @@ let AuthService = AuthService_1 = class AuthService {
             }
         }
     }
-    async resetPassword(token, newPassword) {
-        const tokenHash = this.hashResetCode(token.trim());
-        const stored = await this.prisma.passwordResetToken.findFirst({
-            where: { tokenHash, usedAt: null, expiresAt: { gt: new Date() } },
-            select: { id: true, userId: true },
+    async newResetCode(userId) {
+        await this.prisma.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } });
+        const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
+        const { id } = await this.prisma.passwordResetToken.create({
+            data: {
+                userId,
+                tokenHash: this.hashResetCode(userId, code),
+                expiresAt: new Date(Date.now() + PASSWORD_RESET_EXPIRES_MS),
+            },
         });
-        if (!stored) {
-            throw new common_1.BadRequestException('This reset code is invalid or has expired.');
+        return { id, code };
+    }
+    async createResetCodeForPhoneAccount(adminId, userId) {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { email: true, phone: true, role: true, status: true },
+        });
+        if (!user)
+            throw new common_1.NotFoundException('User not found');
+        if (user.role === 'ADMIN' || user.email || !user.phone || user.status !== 'ACTIVE') {
+            throw new common_1.BadRequestException('This is only for an active account that has a phone number and no email.');
         }
+        const { id, code } = await this.newResetCode(userId);
+        await this.auditLog.log(adminId, 'PASSWORD_CODE_CREATED', 'User', userId);
+        await this.notifications.notify({
+            userId,
+            type: 'PASSWORD_RESET_REQUESTED',
+            title: 'Password reset requested',
+            body: 'A password reset was requested for your account.',
+            data: { requestedAt: new Date().toISOString() },
+            dedupeKey: `password-reset-requested:${id}`,
+        });
+        return { code, phone: user.phone, minutes: PASSWORD_RESET_EXPIRES_MS / 60_000 };
+    }
+    async resetPassword(contact, code, newPassword) {
+        const invalid = () => new common_1.BadRequestException('This reset code is invalid or has expired.');
+        const user = await this.prisma.user.findUnique({ where: this.contactWhere(contact), select: { id: true, email: true } });
+        if (!user)
+            throw invalid();
+        const stored = await this.prisma.passwordResetToken.findFirst({
+            where: { userId: user.id, usedAt: null, expiresAt: { gt: new Date() } },
+            orderBy: { createdAt: 'desc' },
+            select: { id: true, userId: true, tokenHash: true },
+        });
+        if (!stored)
+            throw invalid();
+        const attempt = await this.prisma.passwordResetToken.updateMany({
+            where: { id: stored.id, usedAt: null, attempts: { lt: RESET_MAX_ATTEMPTS } },
+            data: { attempts: { increment: 1 } },
+        });
+        if (attempt.count !== 1)
+            throw invalid();
+        const expected = Buffer.from(stored.tokenHash, 'hex');
+        const actual = Buffer.from(this.hashResetCode(user.id, code.trim()), 'hex');
+        if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual))
+            throw invalid();
         const passwordHash = await bcrypt.hash(newPassword, 12);
         await this.prisma.$transaction(async (tx) => {
+            const spent = await tx.passwordResetToken.updateMany({
+                where: { id: stored.id, usedAt: null },
+                data: { usedAt: new Date() },
+            });
+            if (spent.count !== 1)
+                throw invalid();
             await tx.user.update({
                 where: { id: stored.userId },
-                data: { passwordHash, emailVerified: true },
-            });
-            await tx.passwordResetToken.update({
-                where: { id: stored.id },
-                data: { usedAt: new Date() },
+                data: { passwordHash, ...(user.email ? { emailVerified: true } : { phoneVerified: true }) },
             });
             await tx.refreshToken.updateMany({
                 where: { userId: stored.userId, revokedAt: null },
@@ -640,9 +705,12 @@ let AuthService = AuthService_1 = class AuthService {
         });
         return { success: true };
     }
+    contactWhere({ email, phone, countryCode }) {
+        return email ? { email } : { phone: (0, phone_1.normalizePhone)(phone, (0, country_1.normalizeCountryCode)(countryCode ?? country_1.DEFAULT_COUNTRY_CODE)) };
+    }
     async issueTokens(userId, email, role) {
         const accessToken = this.jwt.sign({ sub: userId, email, role }, { secret: process.env.JWT_SECRET, expiresIn: ACCESS_EXPIRES_IN });
-        const refreshToken = this.jwt.sign({ sub: userId }, { secret: process.env.JWT_REFRESH_SECRET, expiresIn: REFRESH_EXPIRES_IN });
+        const refreshToken = this.jwt.sign({ sub: userId }, { secret: process.env.JWT_REFRESH_SECRET, expiresIn: REFRESH_EXPIRES_IN, jwtid: crypto.randomUUID() });
         await this.prisma.refreshToken.create({
             data: {
                 userId,
@@ -655,16 +723,17 @@ let AuthService = AuthService_1 = class AuthService {
     hashToken(token) {
         return crypto.createHash('sha256').update(token).digest('hex');
     }
-    hashResetCode(code) {
+    hashResetCode(userId, code) {
         const secret = process.env.PASSWORD_RESET_PEPPER ?? process.env.JWT_SECRET ?? 'insecure-reset-pepper';
-        return crypto.createHmac('sha256', secret).update(code).digest('hex');
+        return crypto.createHmac('sha256', secret).update(`${userId}:${code}`).digest('hex');
     }
 };
 exports.AuthService = AuthService;
 exports.AuthService = AuthService = AuthService_1 = __decorate([
     (0, common_1.Injectable)(),
     __param(2, (0, common_1.Inject)(email_sender_1.EMAIL_SENDER)),
+    __param(4, (0, common_1.Inject)(sms_sender_1.SMS_SENDER)),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        jwt_1.JwtService, Object, notifications_service_1.NotificationsService])
+        jwt_1.JwtService, Object, notifications_service_1.NotificationsService, Object, audit_log_service_1.AuditLogService])
 ], AuthService);
 //# sourceMappingURL=auth.service.js.map

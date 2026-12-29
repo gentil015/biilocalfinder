@@ -21,6 +21,7 @@ const prisma_service_1 = require("../prisma/prisma.service");
 const notifications_service_1 = require("../notifications/notifications.service");
 const audit_log_service_1 = require("../common/services/audit-log.service");
 const storage_interface_1 = require("../files/storage.interface");
+const provider_review_service_1 = require("../providers/provider-review.service");
 const provider_context_service_1 = require("../providers/provider-context.service");
 const provider_fraud_detection_service_1 = require("../trust-safety/provider-fraud-detection.service");
 const verification_constants_1 = require("./verification.constants");
@@ -31,6 +32,7 @@ const TYPE_LABEL = {
     IDENTITY: 'identity',
     BUSINESS: 'business',
     SERVICE: 'service',
+    LICENCE: 'permit',
 };
 const RECORD_INCLUDE = {
     documents: {
@@ -39,13 +41,14 @@ const RECORD_INCLUDE = {
     serviceOffering: { select: { id: true, title: true, service: { select: { name: true } } } },
 };
 let VerificationService = VerificationService_1 = class VerificationService {
-    constructor(prisma, notifications, auditLog, storage, providerContext, providerFraudDetection) {
+    constructor(prisma, notifications, auditLog, storage, providerContext, providerFraudDetection, review) {
         this.prisma = prisma;
         this.notifications = notifications;
         this.auditLog = auditLog;
         this.storage = storage;
         this.providerContext = providerContext;
         this.providerFraudDetection = providerFraudDetection;
+        this.review = review;
         this.logger = new common_1.Logger(VerificationService_1.name);
     }
     async recomputeProvider(db, providerId, now = new Date()) {
@@ -97,7 +100,62 @@ let VerificationService = VerificationService_1 = class VerificationService {
         const { key } = await this.storage.uploadPrivate(file.buffer, file.originalname, mime, `${verification_constants_1.VERIFICATION_DOC_PREFIX}/${provider.id}`);
         return { storageKey: key, mimeType: mime, sizeBytes: file.size, originalName: file.originalname.slice(0, 200) };
     }
+    async documentRows(providerId, documents) {
+        const ownPrefix = `${verification_constants_1.VERIFICATION_DOC_PREFIX}/${providerId}/`;
+        const seen = new Set();
+        for (const { storageKey } of documents) {
+            if (!storageKey.startsWith(ownPrefix) || storageKey.includes('..')) {
+                throw new common_1.BadRequestException('Invalid document reference');
+            }
+            if (seen.has(storageKey))
+                throw new common_1.BadRequestException('The same document was attached twice');
+            seen.add(storageKey);
+        }
+        const [stats, contents] = await Promise.all([
+            Promise.all(documents.map((d) => this.storage.statObject(d.storageKey))),
+            Promise.all(documents.map((d) => this.storage.readPrivate(d.storageKey))),
+        ]);
+        if (stats.some((s) => !s) || contents.some((content) => !content)) {
+            throw new common_1.BadRequestException('One or more documents were not found. Upload them again.');
+        }
+        return documents.map((d, i) => ({
+            documentType: d.documentType,
+            storageKey: d.storageKey,
+            mimeType: stats[i].mimeType,
+            sizeBytes: stats[i].sizeBytes,
+            contentHash: crypto.createHash('sha256').update(contents[i]).digest('hex'),
+        }));
+    }
+    async licencesForReview(providerId, adminId) {
+        const records = await this.prisma.verificationRecord.findMany({
+            where: { providerId, type: 'LICENCE' },
+            include: { documents: true },
+            orderBy: { submittedAt: 'desc' },
+            take: 5,
+        });
+        if (!records.length)
+            return [];
+        await this.auditLog.log(adminId, 'VERIFICATION_DOCUMENTS_VIEWED', 'Provider', providerId, {
+            recordIds: records.map((record) => record.id),
+        });
+        return Promise.all(records.map(async (record) => ({
+            id: record.id,
+            category: record.categorySlug,
+            status: record.status,
+            legalName: record.legalName,
+            referenceNumber: record.referenceNumber,
+            expiresAt: record.expiresAt,
+            submittedAt: record.submittedAt,
+            documents: await Promise.all(record.documents.map(async (d) => ({
+                id: d.id,
+                mimeType: d.mimeType,
+                url: await this.storage.getSignedUrl(d.storageKey, verification_constants_1.SIGNED_URL_TTL_SECONDS),
+            }))),
+        })));
+    }
     async submit(userId, dto, now = new Date()) {
+        if (dto.type === 'LICENCE')
+            throw new common_1.BadRequestException('Send a permit from the permit page');
         const provider = await this.providerFor(userId);
         if (dto.type === 'SERVICE') {
             if (!dto.serviceOfferingId)
@@ -111,29 +169,15 @@ let VerificationService = VerificationService_1 = class VerificationService {
         }
         const offeringId = dto.type === 'SERVICE' ? dto.serviceOfferingId : null;
         const accepted = verification_constants_1.ACCEPTED_DOCUMENTS[dto.type];
-        const ownPrefix = `${verification_constants_1.VERIFICATION_DOC_PREFIX}/${provider.id}/`;
-        const seen = new Set();
         for (const d of dto.documents) {
             if (!accepted.includes(d.documentType)) {
                 throw new common_1.BadRequestException(`${d.documentType} is not accepted for a ${TYPE_LABEL[dto.type]} verification`);
             }
-            if (!d.storageKey.startsWith(ownPrefix) || d.storageKey.includes('..')) {
-                throw new common_1.BadRequestException('Invalid document reference');
-            }
-            if (seen.has(d.storageKey))
-                throw new common_1.BadRequestException('The same document was attached twice');
-            seen.add(d.storageKey);
         }
         if (!dto.documents.some((d) => verification_constants_1.REQUIRED_ANY_OF[dto.type].includes(d.documentType))) {
             throw new common_1.BadRequestException(`Attach at least one of: ${verification_constants_1.REQUIRED_ANY_OF[dto.type].map((t) => t.replace(/_/g, ' ').toLowerCase()).join(', ')}`);
         }
-        const [stats, contents] = await Promise.all([
-            Promise.all(dto.documents.map((d) => this.storage.statObject(d.storageKey))),
-            Promise.all(dto.documents.map((d) => this.storage.readPrivate(d.storageKey))),
-        ]);
-        if (stats.some((s) => !s) || contents.some((content) => !content)) {
-            throw new common_1.BadRequestException('One or more documents were not found. Upload them again.');
-        }
+        const documents = await this.documentRows(provider.id, dto.documents);
         const existing = await this.prisma.verificationRecord.findMany({
             where: { providerId: provider.id, type: dto.type, serviceOfferingId: offeringId },
             select: { status: true, expiresAt: true },
@@ -159,15 +203,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
                         legalName: dto.legalName,
                         referenceNumber: dto.referenceNumber,
                         submitterNote: dto.note,
-                        documents: {
-                            create: dto.documents.map((d, i) => ({
-                                documentType: d.documentType,
-                                storageKey: d.storageKey,
-                                mimeType: stats[i].mimeType,
-                                sizeBytes: stats[i].sizeBytes,
-                                contentHash: crypto.createHash('sha256').update(contents[i]).digest('hex'),
-                            })),
-                        },
+                        documents: { create: documents },
                     },
                     include: RECORD_INCLUDE,
                 });
@@ -192,7 +228,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
         const provider = await this.providerFor(userId);
         const [records, offerings] = await Promise.all([
             this.prisma.verificationRecord.findMany({
-                where: { providerId: provider.id },
+                where: { providerId: provider.id, type: { not: 'LICENCE' } },
                 include: RECORD_INCLUDE,
                 orderBy: { submittedAt: 'desc' },
             }),
@@ -247,6 +283,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
         const where = {
             status: query.status ?? 'PENDING',
             ...(query.type ? { type: query.type } : {}),
+            ...((query.status ?? 'PENDING') === 'PENDING' ? { NOT: { type: 'LICENCE' } } : {}),
         };
         const [items, total] = await this.prisma.$transaction([
             this.prisma.verificationRecord.findMany({
@@ -307,6 +344,10 @@ let VerificationService = VerificationService_1 = class VerificationService {
         });
         return { ...record, documents, documentLinksExpireInSeconds: verification_constants_1.SIGNED_URL_TTL_SECONDS, history, openReports };
     }
+    assertNotLicence(type) {
+        if (type === 'LICENCE')
+            throw new common_1.BadRequestException('Decide on this permit in Provider applications');
+    }
     async loadForDecision(id) {
         const record = await this.prisma.verificationRecord.findUnique({
             where: { id },
@@ -323,6 +364,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
     }
     async approve(id, adminId, dto, now = new Date()) {
         const record = await this.loadForDecision(id);
+        this.assertNotLicence(record.type);
         this.assertTransition(record.status, 'VERIFIED');
         const expiresAt = (0, verification_constants_1.addMonths)(now, dto.validityMonths ?? verification_constants_1.DEFAULT_VALIDITY_MONTHS);
         const updated = await this.prisma.$transaction(async (tx) => {
@@ -378,6 +420,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
     }
     async reject(id, adminId, dto, now = new Date()) {
         const record = await this.loadForDecision(id);
+        this.assertNotLicence(record.type);
         this.assertTransition(record.status, 'REJECTED');
         const updated = await this.prisma.$transaction(async (tx) => {
             const r = await tx.verificationRecord.update({
@@ -419,6 +462,8 @@ let VerificationService = VerificationService_1 = class VerificationService {
                 where: { id },
                 data: { status: 'SUSPENDED', reviewedAt: now, reviewedById: adminId, decisionNote: dto.reason },
             });
+            if (record.type === 'LICENCE')
+                await this.review.hold(record.providerId, record.categorySlug, tx);
             await this.recomputeProvider(tx, record.providerId, now);
             return r;
         });
@@ -537,7 +582,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
     }
     async sweepExpired(now = new Date()) {
         const due = await this.prisma.verificationRecord.findMany({
-            where: { status: 'VERIFIED', expiresAt: { lte: now } },
+            where: { type: { not: 'LICENCE' }, status: 'VERIFIED', expiresAt: { lte: now } },
             include: { provider: { select: { userId: true } } },
         });
         let expired = 0;
@@ -558,6 +603,7 @@ let VerificationService = VerificationService_1 = class VerificationService {
         }
         const soon = await this.prisma.verificationRecord.findMany({
             where: {
+                type: { not: 'LICENCE' },
                 status: 'VERIFIED',
                 expiresAt: { gt: now, lte: (0, verification_constants_1.addDays)(now, verification_constants_1.EXPIRY_REMINDER_DAYS) },
                 expiryReminderSentAt: null,
@@ -601,6 +647,7 @@ exports.VerificationService = VerificationService = VerificationService_1 = __de
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         notifications_service_1.NotificationsService,
         audit_log_service_1.AuditLogService, Object, provider_context_service_1.ProviderContextService,
-        provider_fraud_detection_service_1.ProviderFraudDetectionService])
+        provider_fraud_detection_service_1.ProviderFraudDetectionService,
+        provider_review_service_1.ProviderReviewService])
 ], VerificationService);
 //# sourceMappingURL=verification.service.js.map

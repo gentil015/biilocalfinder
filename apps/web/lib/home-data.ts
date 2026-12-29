@@ -7,9 +7,9 @@ import type { CategoryNode } from '@/lib/categories';
  * HTML a slow phone receives. If the API does not answer in time the page still
  * opens and the browser asks again.
  */
-export async function readPublic<T>(path: string): Promise<T | null> {
+export async function readPublic<T>(path: string, wait = 4000): Promise<T | null> {
   try {
-    const response = await fetch(`${API_URL}/api${path}`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(4000) });
+    const response = await fetch(`${API_URL}/api${path}`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(wait) });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;

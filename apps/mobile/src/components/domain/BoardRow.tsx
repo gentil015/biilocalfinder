@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -22,7 +22,7 @@ export function BoardCover({ board, size }: { board: Pick<Board, 'covers'>; size
   return (
     <View style={[styles.cover, { width: size, height: size, borderRadius: size > 80 ? radius.lg : radius.md, backgroundColor: colors.surfaceMuted }]}>
       {board.covers[0] ? (
-        <Image source={{ uri: board.covers[0] }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" accessible={false} />
+        <Photo uri={board.covers[0]} width={480} style={StyleSheet.absoluteFill} accessible={false} />
       ) : (
         <Images size={size * 0.34} color={colors.textMuted} />
       )}

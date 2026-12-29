@@ -8,55 +8,46 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-var __param = (this && this.__param) || function (paramIndex, decorator) {
-    return function (target, key) { decorator(target, key, paramIndex); }
-};
-var VerificationModule_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.VerificationModule = void 0;
 const common_1 = require("@nestjs/common");
-const bullmq_1 = require("@nestjs/bullmq");
-const bullmq_2 = require("bullmq");
 const notifications_module_1 = require("../notifications/notifications.module");
 const files_module_1 = require("../files/files.module");
 const trust_safety_module_1 = require("../trust-safety/trust-safety.module");
-const verification_constants_1 = require("./verification.constants");
 const verification_service_1 = require("./verification.service");
+const licences_service_1 = require("./licences.service");
 const contact_verification_service_1 = require("./contact-verification.service");
-const verification_sweep_processor_1 = require("./verification-sweep.processor");
 const verification_controller_1 = require("./verification.controller");
-let VerificationModule = VerificationModule_1 = class VerificationModule {
-    constructor(queue) {
-        this.queue = queue;
-        this.logger = new common_1.Logger(VerificationModule_1.name);
+const scheduled_tasks_service_1 = require("../common/services/scheduled-tasks.service");
+let VerificationModule = class VerificationModule {
+    constructor(licences, verification, tasks) {
+        this.licences = licences;
+        this.verification = verification;
+        this.tasks = tasks;
     }
-    async onModuleInit() {
-        try {
-            await this.queue.upsertJobScheduler('verification-daily-sweep', { pattern: '0 2 * * *' }, { name: 'sweep' });
-        }
-        catch (err) {
-            this.logger.error('Could not schedule the daily verification sweep', err);
-        }
+    onModuleInit() {
+        this.tasks.register('permit-sweep', { everyMinutes: 60 }, () => this.licences.sweep());
+        this.tasks.register('verification-sweep', { dailyAtUtc: '02:00' }, () => this.verification.sweepExpired());
     }
 };
 exports.VerificationModule = VerificationModule;
-exports.VerificationModule = VerificationModule = VerificationModule_1 = __decorate([
+exports.VerificationModule = VerificationModule = __decorate([
     (0, common_1.Module)({
         imports: [
             notifications_module_1.NotificationsModule,
             files_module_1.FilesModule,
             trust_safety_module_1.TrustSafetyModule,
-            bullmq_1.BullModule.registerQueue({ name: verification_constants_1.VERIFICATION_QUEUE }),
         ],
-        controllers: [verification_controller_1.ProviderVerificationController, verification_controller_1.ContactVerificationController, verification_controller_1.AdminVerificationController],
+        controllers: [verification_controller_1.ProviderVerificationController, verification_controller_1.ProviderLicencesController, verification_controller_1.ContactVerificationController, verification_controller_1.AdminVerificationController],
         providers: [
             verification_service_1.VerificationService,
+            licences_service_1.LicencesService,
             contact_verification_service_1.ContactVerificationService,
-            verification_sweep_processor_1.VerificationSweepProcessor,
         ],
         exports: [verification_service_1.VerificationService],
     }),
-    __param(0, (0, bullmq_1.InjectQueue)(verification_constants_1.VERIFICATION_QUEUE)),
-    __metadata("design:paramtypes", [bullmq_2.Queue])
+    __metadata("design:paramtypes", [licences_service_1.LicencesService,
+        verification_service_1.VerificationService,
+        scheduled_tasks_service_1.ScheduledTasksService])
 ], VerificationModule);
 //# sourceMappingURL=verification.module.js.map

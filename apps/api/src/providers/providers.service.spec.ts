@@ -70,9 +70,14 @@ describe('ProvidersService — onboarding', () => {
     it('is not found by clients', async () => {
       await expect(service.getPublicProfile('p1', 'client')).rejects.toThrow('Provider not found');
       expect(prisma.user.findFirst.mock.calls[0][0].where).toMatchObject({
-        id: 'owner',
+        providers: { some: { id: 'p1' } },
         status: { notIn: ['SUSPENDED', 'DEACTIVATED'] },
       });
+    });
+
+    it('is still open to its owner', async () => {
+      prisma.provider.findUnique.mockResolvedValue({ ...baseProvider({ onboardingStep: 'COMPLETED' }), id: 'p1', userId: 'owner', location: null, services: [], serviceAreas: [], portfolios: [], reviews: [], user: {} });
+      await expect(service.getPublicProfile('p1', 'owner')).resolves.toMatchObject({ id: 'p1' });
     });
   });
 

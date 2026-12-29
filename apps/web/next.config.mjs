@@ -82,10 +82,19 @@ const nextConfig = {
   poweredByHeader: false,
   experimental: { cpus: 2 },
   images: {
+    // Small copies of uploaded photos, for lib/photo.ts and the mobile app
+    // (src/utils/photo.ts). Installed apps ask for these widths: add new ones,
+    // do not remove any. Few widths and one format, as each new copy counts
+    // towards the monthly allowance.
     remotePatterns: [
-      { protocol: 'http', hostname: 'localhost' },
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: 'br-odd-butterfly-b43yk9wy.storage.c-6.us-east-2.aws.neon.tech', pathname: '/assets/uploads/**' },
     ],
+    deviceSizes: [800, 1200],
+    imageSizes: [160, 480],
+    qualities: [75],
+    formats: ['image/webp'],
+    // An uploaded file never changes; a new photo gets a new name.
+    minimumCacheTTL: 31536000,
   },
   async redirects() {
     // An old group page; its services have their own pages now.

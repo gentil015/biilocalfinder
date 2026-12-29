@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Heart, X } from '@/src/components/icons';
@@ -44,7 +44,7 @@ export function IdeaTile({ idea, ratio = 1, width, onTake }: { idea: Idea; ratio
         style={styles.press}
       >
         <View style={[styles.photo, { aspectRatio: ratio, backgroundColor: colors.surfaceMuted }]}>
-          <Image source={{ uri: idea.url }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} accessible={false} />
+          <Photo uri={idea.url} width={480} style={StyleSheet.absoluteFill} transition={150} accessible={false} />
         </View>
         <Text style={[typography.small, styles.name, { color: colors.text }]} numberOfLines={1}>{name}</Text>
       </Press>

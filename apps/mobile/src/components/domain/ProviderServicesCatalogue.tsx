@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { CalendarClock, ChevronDown, Clock, Search, Sparkles, X } from '@/src/components/icons';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -114,7 +114,7 @@ export function ProviderServicesCatalogue({
               >
                 <View style={styles.cardTop}>
                   {image ? (
-                    <Image source={{ uri: image }} style={styles.image} contentFit="cover" />
+                    <Photo uri={image} width={480} style={styles.image} />
                   ) : (
                     <View style={[styles.image, styles.imagePlaceholder, { backgroundColor: colors.primarySoft }]}>
                       <Sparkles size={20} color={colors.primaryDark} />

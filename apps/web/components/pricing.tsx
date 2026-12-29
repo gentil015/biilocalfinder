@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useI18n } from '@/components/locale-provider';
+import { Photo } from '@/components/photo';
 import { useCurrency } from '@/components/currency-provider';
 import { formatCurrency } from '@/lib/format';
 
@@ -105,8 +106,7 @@ export function ServicePhotos({ images, name }: { images: { id?: string; url: st
     <ul className="mt-6 grid grid-cols-3 gap-2">
       {images.slice(0, 7).map((image, index) => (
         <li key={image.id ?? image.url} className={index === 0 ? 'col-span-3 aspect-[16/9]' : 'aspect-square'}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image.url} alt={`${name}, ${tr('photo')} ${index + 1}`} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" className="h-full w-full rounded-lg bg-ink-100 object-cover" />
+          <Photo src={image.url} width={index === 0 ? 800 : 480} first={index === 0} alt={`${name}, ${tr('photo')} ${index + 1}`} className="h-full w-full rounded-lg bg-ink-100 object-cover" />
         </li>
       ))}
     </ul>

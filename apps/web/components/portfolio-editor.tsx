@@ -1,5 +1,6 @@
 'use client';
 
+import { Photo } from '@/components/photo';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ImagePlus, Play, Plus, X } from 'lucide-react';
 import Link from 'next/link';
@@ -53,8 +54,7 @@ function Slot({ photo, label, accept, multiple, onFiles, onRemove, className = '
           {photo.kind === 'VIDEO' ? (
             <span className="flex h-full w-full items-center justify-center bg-home-night text-white"><Play className="h-7 w-7" aria-hidden="true" /></span>
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo.url} alt={label} className="h-full w-full object-cover" />
+            <Photo src={photo.url} width={480} alt={label} className="h-full w-full object-cover" />
           )}
           <span className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md bg-home-night/85 px-2 py-0.5 text-xs font-semibold text-white empty:hidden">
             {multiple ? '' : label}

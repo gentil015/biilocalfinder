@@ -1,6 +1,6 @@
 import { useI18n } from '@/src/i18n';
 import { BadgeCheck, Star } from '@/src/components/icons';
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Avatar } from '@/src/components/ui/Badges';
@@ -71,7 +71,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
       {photos.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
           {photos.map((uri, i) => (
-            <Image key={`${uri}-${i}`} source={{ uri }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" />
+            <Photo key={`${uri}-${i}`} uri={uri} width={480} style={styles.photo} />
           ))}
         </ScrollView>
       ) : null}

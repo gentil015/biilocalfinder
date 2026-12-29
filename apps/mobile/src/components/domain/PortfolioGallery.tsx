@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Linking, Modal, PanResponder, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,7 +42,7 @@ function Shade() {
   );
 }
 
-function Picture({ image, style, onRatio }: { image: PortfolioMedia; style?: StyleProp<ViewStyle>; onRatio?: (ratio: number) => void }) {
+function Picture({ image, large, style, onRatio }: { image: PortfolioMedia; large?: boolean; style?: StyleProp<ViewStyle>; onRatio?: (ratio: number) => void }) {
   if (image.mediaType === 'VIDEO') {
     return (
       <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: NIGHT }, style]}>
@@ -51,19 +51,20 @@ function Picture({ image, style, onRatio }: { image: PortfolioMedia; style?: Sty
     );
   }
   return (
-    <Image
-      source={{ uri: image.url }}
+    <Photo
+      uri={image.url}
+      width={large ? 800 : 480}
       style={[StyleSheet.absoluteFill, style as object]}
-      contentFit="cover"
-      cachePolicy="memory-disk"
       transition={150}
       onLoad={onRatio && (({ source }) => source.width && source.height && onRatio(source.width / source.height))}
     />
   );
 }
 
-function Tile({ image, label, onOpen, style, children, onRatio }: {
+function Tile({ image, large, label, onOpen, style, children, onRatio }: {
   image: PortfolioMedia;
+  /** Wider than half the screen. */
+  large?: boolean;
   label: string;
   onOpen: Open;
   style?: StyleProp<ViewStyle>;
@@ -74,7 +75,7 @@ function Tile({ image, label, onOpen, style, children, onRatio }: {
   const { colors } = useTheme();
   return (
     <Press accessibilityRole="button" accessibilityLabel={`${t('ui.open')}: ${label}`} onPress={() => onOpen(image)} style={[styles.tile, { backgroundColor: colors.surfaceMuted }, style]}>
-      <Picture image={image} onRatio={onRatio} />
+      <Picture image={image} large={large} onRatio={onRatio} />
       {children}
     </Press>
   );
@@ -124,9 +125,9 @@ function Compare({ before, after, title, onOpen }: { before: PortfolioMedia; aft
         onAccessibilityAction={({ nativeEvent }) => move(place + (nativeEvent.actionName === 'increment' ? 0.2 : -0.2))}
         style={StyleSheet.absoluteFill}
       >
-        <Picture image={after} />
+        <Picture image={after} large />
         <View style={[styles.reveal, { width: width * place }]}>
-          <View style={{ width, height: '100%' }}><Picture image={before} /></View>
+          <View style={{ width, height: '100%' }}><Picture image={before} large /></View>
         </View>
       </View>
       <View pointerEvents="none" style={[styles.line, { left: width * place - 1.5 }]}>
@@ -276,7 +277,7 @@ export function PortfolioCard({ project, actions }: { project: PortfolioProject;
     body = (
       <>
         {pairViews}
-        <Tile image={photos[0]} label={title} onOpen={open} style={styles.poster}>{overlay()}</Tile>
+        <Tile image={photos[0]} large label={title} onOpen={open} style={styles.poster}>{overlay()}</Tile>
         <Strip photos={photos.slice(1)} title={title} onOpen={open} />
         {about || video ? <View style={styles.words}>{about}{video}</View> : null}
       </>
@@ -288,7 +289,7 @@ export function PortfolioCard({ project, actions }: { project: PortfolioProject;
         <View style={[styles.tile, styles.poster, { backgroundColor: NIGHT }]}>
           {cover ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`${t('ui.open')}: ${title}`} onPress={() => open(cover)} style={StyleSheet.absoluteFill}>
-              <Picture image={cover} />
+              <Picture image={cover} large />
             </Pressable>
           ) : null}
           {overlay(true)}
@@ -325,7 +326,7 @@ export function PortfolioCard({ project, actions }: { project: PortfolioProject;
     body = (
       <>
         {pairViews}
-        {pairs.length === 0 && photos[0] ? <Tile image={photos[0]} label={title} onOpen={open} style={styles.wide} /> : null}
+        {pairs.length === 0 && photos[0] ? <Tile image={photos[0]} large label={title} onOpen={open} style={styles.wide} /> : null}
         <Strip photos={pairs.length ? photos : photos.slice(1)} title={title} onOpen={open} />
         {words}
       </>
@@ -377,7 +378,7 @@ function Viewer({ images, openId, title, names, onClose }: {
           style={{ height: pictureHeight, flexGrow: 0 }}
           onMomentumScrollEnd={(event) => setIndex(Math.min(Math.max(Math.round(event.nativeEvent.contentOffset.x / width), 0), images.length - 1))}
           renderItem={({ item }) => (
-            <Image source={{ uri: item.url }} style={{ width, height: pictureHeight }} contentFit="contain" cachePolicy="memory-disk" transition={150} />
+            <Photo uri={item.url} width={1200} style={{ width, height: pictureHeight }} contentFit="contain" transition={150} />
           )}
         />
         <View style={[styles.viewerWords, { paddingBottom: insets.bottom + spacing.xl }]}>

@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { Photo } from '@/src/components/ui/Photo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -77,10 +77,10 @@ export default function IdeaScreen() {
     <Screen scroll={false} padded={false} edges={['top', 'bottom']} contentStyle={styles.fill}>
       <ScrollView contentContainerStyle={styles.page}>
         <View style={[styles.photo, { aspectRatio: ratio, backgroundColor: colors.surfaceMuted }]}>
-          <Image
-            source={{ uri: before && data.beforeUrl ? data.beforeUrl : data.url }}
+          <Photo
+            uri={before && data.beforeUrl ? data.beforeUrl : data.url}
+            width={1200}
             style={StyleSheet.absoluteFill}
-            contentFit="cover"
             transition={150}
             accessibilityLabel={data.title}
             onLoad={({ source }) => {

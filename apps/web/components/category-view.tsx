@@ -9,7 +9,8 @@ import { useCurrency } from '@/components/currency-provider';
 import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { FindSomeone } from '@/components/find-someone';
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/page';
-import { searchApi, type ProviderSearchItem } from '@/lib/api';
+import { ServicePrices } from '@/components/price-guide';
+import { searchApi, type GuidePrice, type ProviderSearchItem } from '@/lib/api';
 import { ServiceLinks } from '@/components/service-list';
 import { trackSearch } from '@/lib/visit';
 import type { ServicePage } from '@/lib/service-pages';
@@ -28,6 +29,7 @@ const ANSWERS = [
   { q: 'What does it cost?', a: 'Each provider sets their own price. Asking is free, and you see the price before you agree to anything.' },
   { q: 'Are the providers checked?', a: 'The Verified mark means our team checked an ID document. We do not test how well someone works, so read the reviews too.' },
   { q: 'How do I pay?', a: 'You agree the price together and pay the provider directly, not on this site.' },
+  { q: 'What if the provider does not come?', a: 'If you booked here, tell us within 7 days. We help you find another provider, for free.' },
   { q: 'What if I find nobody?', a: 'Describe your job. Providers can see it and send you a price.' },
 ];
 
@@ -36,10 +38,12 @@ export function CategoryView({
   page,
   categoryId,
   initialProviders,
+  prices,
 }: {
   page: ServicePage;
   categoryId?: string;
   initialProviders: ProviderSearchItem[] | null;
+  prices: GuidePrice[];
 }) {
   const { translateMessage: tr } = useI18n();
   const to = useLocalPath();
@@ -178,6 +182,8 @@ export function CategoryView({
           ))}
         </ul>
       )}
+
+      <ServicePrices prices={prices} />
 
       <div className="mt-12 grid gap-10 md:mt-16 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14">
         <section aria-labelledby="ask-heading" className="h-fit rounded-3xl bg-ink-100 p-6">

@@ -226,6 +226,9 @@ enum NotificationType {
   PAST_CLIENT_WROTE
   PAST_CLIENT_SHOWN
   APP_FAULT
+  // To admins, and to the provider of the job.
+  PROMISE_ASKED
+  PROMISE_ABOUT_YOU
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -1133,6 +1136,7 @@ model Service {
   serviceRequests  ServiceRequest[]
   portfolios       Portfolio[]
   savedSearches    SavedSearch[]
+  price            ServicePrice?
   homeReminders    HomeReminder[]
 
   @@unique([categoryId, slug])
@@ -1732,6 +1736,7 @@ model Booking {
   statusHistory      BookingStatusHistory[]
   review             Review?
   disputes           Dispute[]
+  promise            PromiseClaim?
   fraudReports       FraudReport[]
   // Planning (team calendar). Null length means "not set": the calendar assumes 2 hours.
   expectedMinutes    Int?
@@ -2809,6 +2814,60 @@ model FindSomeoneRequest {
   @@index([status, createdAt])
   @@index([phone])
   @@map("find_someone_requests")
+}
+
+enum PromiseReason {
+  NO_SHOW
+  CANCELLED
+  BAD_WORK
+}
+
+enum PromiseStatus {
+  NEW
+  WORKING
+  HELPED
+  CLOSED
+}
+
+/// A client whose job went wrong asks us for another provider. One for each booking.
+model PromiseClaim {
+  id        String        @id @default(uuid())
+  bookingId String        @unique
+  reason    PromiseReason
+  note      String?
+  status    PromiseStatus @default(NEW)
+  /// Only admins see it.
+  adminNote String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("promise_claims")
+}
+
+enum GuideUnit {
+  JOB
+  HOUR
+  DAY
+  MONTH
+  PERSON
+}
+
+/// What a service usually costs, in RWF. An admin checks it before it shows.
+model ServicePrice {
+  serviceId    String    @id
+  unit         GuideUnit @default(JOB)
+  low          Int
+  high         Int
+  withoutParts Boolean   @default(false)
+  published    Boolean   @default(false)
+  checkedAt    DateTime  @default(now())
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_prices")
 }
 
 // ---------- AI platform (additive) ----------

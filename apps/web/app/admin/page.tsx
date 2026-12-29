@@ -6,9 +6,10 @@ import { ChevronRight } from 'lucide-react';
 import { adminApi, type AdminDashboardStats } from '@/lib/api';
 import { LoadingBlock, PageHeader, ErrorState } from '@/components/ui/page';
 
-type CountKey = 'peopleToFind' | 'pendingVerifications' | 'pendingProviderApplications' | 'openReports' | 'openDisputes';
+type CountKey = 'openPromises' | 'peopleToFind' | 'pendingVerifications' | 'pendingProviderApplications' | 'openReports' | 'openDisputes';
 
 const QUEUES: { key: CountKey; href: string; label: string }[] = [
+  { key: 'openPromises', href: '/admin/promises', label: 'BII Promise: clients who need another provider' },
   { key: 'peopleToFind', href: '/admin/find-someone', label: 'Visitors waiting for us to find someone' },
   { key: 'openDisputes', href: '/admin/disputes', label: 'Disputes to resolve' },
   { key: 'openReports', href: '/admin/reports', label: 'Reports to check' },

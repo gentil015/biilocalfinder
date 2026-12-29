@@ -8,6 +8,7 @@ import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { HomeHero } from '@/components/home/hero';
 import { IdeaCard, type IdeaList } from '@/components/idea-photos';
 import { TradePicture } from '@/components/trade-picture';
+import { PromiseBand } from '@/components/promise';
 import { ProviderCard } from '@/components/provider-card';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { requestJourney } from '@/components/request-journey';
@@ -173,6 +174,8 @@ export function MarketplaceHome({
             ))}
           </ol>
         </section>
+
+        <PromiseBand />
 
         <section id="verification" aria-labelledby="verification-heading" className="scroll-mt-20 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-14">
           <h2 id="verification-heading" className="font-display text-h1 text-ink-950 max-w-xl">{tr('What we check, and what we do not')}</h2>

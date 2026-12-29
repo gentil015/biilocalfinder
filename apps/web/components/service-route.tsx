@@ -7,6 +7,7 @@ import { SITE_URL, absoluteUrl, pageMetadata } from '@/lib/seo';
 import { loadLocale, translateMessage } from '@/lib/locales';
 import { kinyarwandaPath } from '@/lib/page-language';
 import { serviceData } from '@/lib/service-data';
+import { guidePrices } from '@/lib/price-guide';
 import { SERVICE_PAGES } from '@/lib/service-pages';
 
 type Language = 'en' | 'rw';
@@ -36,7 +37,7 @@ export async function ServiceRoute({ slug, language }: { slug: string; language:
   const page = pageFor(slug);
   const tr = await wordsIn(language);
   const addressOf = (path: string) => absoluteUrl(language === 'rw' ? kinyarwandaPath(path)! : path);
-  const { categoryId, providers } = await serviceData(page);
+  const [{ categoryId, providers }, prices] = await Promise.all([serviceData(page), guidePrices()]);
   const url = addressOf(`/categories/${page.slug}`);
 
   const structuredData = {
@@ -79,7 +80,7 @@ export async function ServiceRoute({ slug, language }: { slug: string; language:
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-      <CategoryView page={page} categoryId={categoryId} initialProviders={providers} />
+      <CategoryView page={page} categoryId={categoryId} initialProviders={providers} prices={prices.filter((price) => price.category.slug === page.category)} />
     </>
   );
 }

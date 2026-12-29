@@ -449,6 +449,7 @@ export const offeringsApi = {
 
 export interface AdminDashboardStats {
   peopleToFind: number;
+  openPromises: number;
   totalUsers: number;
   totalProviders: number;
   verifiedProviders: number;
@@ -2528,4 +2529,70 @@ export const growthApi = {
     authRequest<any>('/referrals/track', { method: 'POST', body: JSON.stringify({ code }) }).catch(() => null),
   referralCode: () => authRequest<any>('/referrals/me/code', { method: 'POST' }),
   referralStats: () => authRequest<any>('/referrals/me/stats'),
+};
+
+export type PromiseReason = 'NO_SHOW' | 'CANCELLED' | 'BAD_WORK';
+export type PromiseStatus = 'NEW' | 'WORKING' | 'HELPED' | 'CLOSED';
+export interface PromiseState {
+  /** What the client can ask for today; empty when it is too early, too late or already asked. */
+  reasons: PromiseReason[];
+  claim: { reason: PromiseReason; status: PromiseStatus; createdAt: string } | null;
+}
+type Contact = { phone: string | null; email: string | null };
+export interface AdminPromise {
+  id: string;
+  reason: PromiseReason;
+  note: string | null;
+  status: PromiseStatus;
+  adminNote: string | null;
+  createdAt: string;
+  timesForProvider: number;
+  booking: {
+    id: string;
+    scheduledAt: string | null;
+    agreedPrice: string;
+    currency: string;
+    client: { user: Contact & { firstName: string; lastName: string } };
+    provider: { id: string; businessName: string; user: Contact };
+    serviceRequest: { title: string; locationNote: string | null; preferredDate: string | null; service: { id: string; name: string } | null };
+  };
+}
+
+export const promiseApi = {
+  find: (bookingId: string) => authRequest<PromiseState>(`/bookings/${bookingId}/promise`),
+  ask: (bookingId: string, data: { reason: PromiseReason; note?: string }) =>
+    authRequest<PromiseState>(`/bookings/${bookingId}/promise`, { method: 'POST', body: JSON.stringify(data) }),
+  list: (done: boolean) => authRequest<AdminPromise[]>(`/admin/promises${done ? '?done=1' : ''}`),
+  change: (id: string, data: { status?: PromiseStatus; adminNote?: string }) =>
+    authRequest<any>(`/admin/promises/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+};
+
+export type GuideUnit = 'JOB' | 'HOUR' | 'DAY' | 'MONTH' | 'PERSON';
+export interface GuidePrice {
+  serviceId: string;
+  name: string;
+  category: { slug: string; name: string };
+  unit: GuideUnit;
+  low: number;
+  high: number;
+  currency: string;
+  withoutParts: boolean;
+  checkedAt: string;
+}
+type PriceSpread = { count: number; low: number; middle: number; high: number } | null;
+export interface AdminGuideService {
+  id: string;
+  name: string;
+  category: { name: string };
+  price: (Pick<GuidePrice, 'unit' | 'low' | 'high' | 'withoutParts' | 'checkedAt'> & { published: boolean }) | null;
+  asked: PriceSpread;
+  agreed: PriceSpread;
+}
+
+export const priceGuideApi = {
+  published: () => request<GuidePrice[]>('/price-guide'),
+  list: () => authRequest<AdminGuideService[]>('/admin/price-guide'),
+  save: (serviceId: string, data: Pick<GuidePrice, 'unit' | 'low' | 'high' | 'withoutParts'> & { published: boolean }) =>
+    authRequest<any>(`/admin/price-guide/${serviceId}`, { method: 'PUT', body: JSON.stringify(data) }),
+  remove: (serviceId: string) => authRequest<any>(`/admin/price-guide/${serviceId}`, { method: 'DELETE' }),
 };

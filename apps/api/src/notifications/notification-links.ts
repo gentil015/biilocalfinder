@@ -82,6 +82,8 @@ export function notificationLink(
   if (type === 'PAST_CLIENT_WROTE') return { href: `${base}/admin/past-clients`, label: 'Check it' };
   if (type === 'APP_FAULT') return { href: `${base}/admin/faults`, label: 'Open the list' };
   if (type === 'PAST_CLIENT_SHOWN' && providerId) return { href: `${base}/providers/${providerId}#reviews`, label: 'Read it' };
+  if (type === 'PROMISE_ASKED') return { href: `${base}/admin/promises`, label: 'Open the list' };
+  if (type === 'PROMISE_ABOUT_YOU' && bookingId) return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };
   if (type === 'FIND_SOMEONE_ASKED') return { href: `${base}/admin/find-someone`, label: 'Open the list' };
   if (type === 'FIRST_REQUEST_TIP') return { href: `${base}/find`, label: 'Find someone' };
   if (type === 'PROVIDER_DEMAND') return { href: `${base}/provider/requests`, label: 'See requests' };

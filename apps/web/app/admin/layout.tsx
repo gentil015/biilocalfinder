@@ -5,11 +5,13 @@ import {
   BarChart3,
   BellRing,
   Bot,
+  Banknote,
   Bug,
   CreditCard,
   Flag,
   FolderTree,
   Globe,
+  HandHeart,
   History,
   Home,
   MessageSquareQuote,
@@ -42,6 +44,7 @@ const ADMIN_NAV: ShellNavGroup[] = [
   {
     title: 'People',
     items: [
+      { label: 'BII Promise', href: '/admin/promises', icon: HandHeart },
       { label: 'People to find', href: '/admin/find-someone', icon: PhoneCall },
       { label: 'Users & providers', href: '/admin/users', icon: Users },
       { label: 'Badges', href: '/admin/verification-badges', icon: BadgeCheck },
@@ -52,6 +55,7 @@ const ADMIN_NAV: ShellNavGroup[] = [
     title: 'Marketplace',
     items: [
       { label: 'Categories & services', href: '/admin/categories', icon: FolderTree },
+      { label: 'Price guide', href: '/admin/price-guide', icon: Banknote },
       { label: 'Plans & prices', href: '/admin/plans', icon: Tag },
       { label: 'Subscriptions & payments', href: '/admin/subscriptions', icon: CreditCard },
       { label: 'Business results', href: '/admin/business', icon: BarChart3 },

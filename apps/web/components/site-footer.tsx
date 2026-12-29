@@ -28,6 +28,7 @@ export function SiteFooter() {
         { href: '/categories', label: 'All services' },
         { href: '/ideas', label: 'Ideas' },
         { href: '/requests/new', label: 'Post a job' },
+        { href: '/promise', label: 'The BII Promise' },
         { href: '/#verification', label: 'How we check providers' },
       ],
     },

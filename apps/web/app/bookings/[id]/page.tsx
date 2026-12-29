@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronDown, Star } from 'lucide-react';
 import { bookingsApi, reviewsApi, ApiError } from '@/lib/api';
+import { BookingPromise } from '@/components/promise';
 import { ReviewForm } from '@/components/review-form';
 import { BookingTools, DownloadPdf } from '@/components/business/booking-tools';
 import { businessApi } from '@/lib/business-api';
@@ -236,8 +237,9 @@ export default function BookingDetailPage() {
 
       {!['REQUESTED', 'QUOTED', 'NEGOTIATING'].includes(booking.status) && (
         <section className="mt-8">
-          <h2 className="card-title">{tr('Is something wrong?')}</h2>
-          <p className="body-text mt-1">
+          <h2 className="section-title mb-3">{tr('Is something wrong?')}</h2>
+          {booking.viewerRole === 'CLIENT' && <BookingPromise booking={booking} />}
+          <p className="body-text">
             {tr('Tell us about the work, the price or how you were treated. You can both explain, and our team reads it. We cannot move or return money.')}
           </p>
           <Link href={`/disputes/new?bookingId=${id}`} className="btn-secondary mt-3">

@@ -191,6 +191,16 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Hari ikitagenda: {fault}', body: 'Fungura urutonde rw’amakosa urebe aho biba.' },
     fr: { title: 'Quelque chose ne marche pas : {fault}', body: 'Ouvrez la liste des pannes pour voir où.' },
   },
+  PROMISE_ASKED: {
+    en: { title: 'BII Promise: a client needs another provider', body: '{serviceName}. Open the list and call them.' },
+    rw: { title: 'Isezerano rya BII: umukiriya akeneye undi utanga serivisi', body: '{serviceName}. Fungura urutonde, umuhamagare.' },
+    fr: { title: 'Promesse BII : un client a besoin d’un autre prestataire', body: '{serviceName}. Ouvrez la liste et appelez-le.' },
+  },
+  PROMISE_ABOUT_YOU: {
+    en: { title: 'Your client has a problem with this job: {serviceName}', body: 'They asked us for help. Write to them, or tell us your side.' },
+    rw: { title: 'Umukiriya wawe afite ikibazo kuri uyu murimo: {serviceName}', body: 'Yadusabye ubufasha. Mwandikire, cyangwa utubwire uko byagenze.' },
+    fr: { title: 'Votre client a un problème avec ce travail : {serviceName}', body: 'Il nous a demandé de l’aide. Écrivez-lui, ou donnez-nous votre version.' },
+  },
   FIND_SOMEONE_ASKED: {
     en: { title: 'Someone needs help: {need}', body: 'They are in {place} and found nobody. Find a person and call them.' },
     rw: { title: 'Hari ukeneye ubufasha: {need}', body: 'Ari {place} kandi nta muntu yabonye. Shaka umuntu, hanyuma umuhamagare.' },
@@ -362,6 +372,14 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
   APP_FAULT: {
     sw: { title: 'Kuna kitu kimeharibika: {fault}', body: 'Fungua orodha ya hitilafu uone inapotokea.' },
     es: { title: 'Algo no funciona: {fault}', body: 'Abre la lista de fallos para ver dónde ocurre.' },
+  },
+  PROMISE_ASKED: {
+    sw: { title: 'Ahadi ya BII: mteja anahitaji mtoa huduma mwingine', body: '{serviceName}. Fungua orodha umpigie simu.' },
+    es: { title: 'Promesa BII: un cliente necesita otro proveedor', body: '{serviceName}. Abre la lista y llámale.' },
+  },
+  PROMISE_ABOUT_YOU: {
+    sw: { title: 'Mteja wako ana tatizo na kazi hii: {serviceName}', body: 'Ametuomba msaada. Mwandikie, au tuambie upande wako.' },
+    es: { title: 'Tu cliente tiene un problema con este trabajo: {serviceName}', body: 'Nos pidió ayuda. Escríbele o cuéntanos tu versión.' },
   },
   FIND_SOMEONE_ASKED: {
     sw: { title: 'Mtu anahitaji msaada: {need}', body: 'Yuko {place} na hakupata mtu. Tafuta mtu kisha umpigie simu.' },

@@ -38,6 +38,7 @@ const ACTIONS: Partial<Record<NotificationType, ActionId[]>> = {
   QUOTE_ACCEPTED: ['booking', 'message'],
   NEW_MESSAGE: ['reply'],
   MESSAGE_UNREAD_REMINDER: ['reply'],
+  CHAT_NO_QUOTE_REMINDER: ['reply'],
   BOOKING_CREATED: ['booking', 'message'],
   BOOKING_UPDATED: ['booking', 'message'],
   BOOKING_RESCHEDULED: ['booking', 'message'],

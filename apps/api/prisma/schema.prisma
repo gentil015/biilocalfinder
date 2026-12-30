@@ -236,6 +236,8 @@ enum NotificationType {
   BOOKING_REGULAR_NO
   BOOKING_REGULAR_STOPPED
   BOOKING_VISIT_PLANNED
+  // To both sides of a chat that has messages but no price.
+  CHAT_NO_QUOTE_REMINDER
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -1611,6 +1613,9 @@ model Conversation {
   serviceRequestId     String?
   providerId           String?
   unreadReminderSentAt DateTime?
+  // "No price yet" goes out once per chat. Also set, without a reminder, on
+  // chats that are older than this reminder.
+  quoteReminderSentAt  DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 

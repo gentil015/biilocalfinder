@@ -55,7 +55,7 @@ export function notificationLink(
     if (workspaceId) return { href: `${base}/dashboard/${workspaceId}/${str(data, 'view') ?? 'managed-providers'}`, label: 'Open' };
   }
 
-  if (conversationId && ['NEW_MESSAGE', 'DISPUTE_RESPONSE', 'MESSAGE_UNREAD_REMINDER'].includes(type)) {
+  if (conversationId && ['NEW_MESSAGE', 'DISPUTE_RESPONSE', 'MESSAGE_UNREAD_REMINDER', 'CHAT_NO_QUOTE_REMINDER'].includes(type)) {
     return { href: `${base}/messages/${conversationId}`, label: 'View message' };
   }
   if (disputeId && ['DISPUTE_OPENED', 'DISPUTE_RESPONSE', 'DISPUTE_UNDER_REVIEW', 'DISPUTE_RESOLVED'].includes(type)) {

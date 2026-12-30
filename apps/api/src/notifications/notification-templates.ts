@@ -146,6 +146,11 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Kugenzura kuracyategereje', body: 'Kugenzura konte yawe ntikurarangira. Ohereza ibisabwa kugira ngo wubake icyizere.' },
     fr: { title: 'Vérification en attente', body: 'La vérification de votre compte est encore incomplète. Envoyez les informations requises.' },
   },
+  CHAT_NO_QUOTE_REMINDER: {
+    en: { title: 'Send your price to {clientName}', body: 'You are talking, but there is no price yet. Send the price, date and place in the chat.' },
+    rw: { title: 'Ohereza {clientName} igiciro', body: 'Muravugana, ariko nta giciro kiratangwa. Ohereza igiciro, itariki n’ahantu mu kiganiro.' },
+    fr: { title: 'Envoyez votre prix à {clientName}', body: 'Vous discutez, mais il n’y a pas encore de prix. Envoyez le prix, la date et le lieu dans la discussion.' },
+  },
   MESSAGE_UNREAD_REMINDER: {
     en: { title: 'Unread messages', body: 'You have unread messages waiting for your reply.' },
     rw: { title: 'Ubutumwa utarasoma', body: 'Ufite ubutumwa utarasoma butegereje igisubizo cyawe.' },
@@ -372,6 +377,10 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
     sw: { title: "Uthibitishaji bado unasubiri", body: "Uthibitishaji wa akaunti yako bado haujakamilika. Wasilisha maelezo yanayohitajika ili kujenga uaminifu." },
     es: { title: "Verificación aún pendiente", body: "La verificación de tu cuenta aún está incompleta. Envíe los detalles requeridos para generar confianza." },
   },
+  CHAT_NO_QUOTE_REMINDER: {
+    sw: { title: 'Tuma bei yako kwa {clientName}', body: 'Mnazungumza, lakini bado hakuna bei. Tuma bei, tarehe na mahali kwenye mazungumzo.' },
+    es: { title: 'Envía tu precio a {clientName}', body: 'Están hablando, pero aún no hay precio. Envía el precio, la fecha y el lugar en el chat.' },
+  },
   MESSAGE_UNREAD_REMINDER: {
     sw: { title: "Ujumbe ambao haujasomwa", body: "Una ujumbe ambao haujasomwa unasubiri jibu lako." },
     es: { title: "Mensajes no leídos", body: "Tienes mensajes sin leer esperando tu respuesta." },
@@ -490,6 +499,15 @@ const NEW_DEVICE: Record<NotificationLocale, string> = {
   es: 'un dispositivo nuevo',
 };
 
+/** A chat without a price, to the client. The provider's words are in COPY. */
+const ASK_FOR_PRICE: Record<NotificationLocale, { title: string; body: string }> = {
+  en: { title: 'No price yet from {providerName}', body: 'Ask for a written price in the chat. When you accept it, your booking is made.' },
+  rw: { title: '{providerName} ntaraguha igiciro', body: 'Musabe igiciro cyanditse mu kiganiro. Nucyemera, gahunda yawe ihita ikorwa.' },
+  fr: { title: 'Pas encore de prix de {providerName}', body: 'Demandez un prix écrit dans la discussion. Quand vous l’acceptez, votre réservation est faite.' },
+  sw: { title: 'Bado hakuna bei kutoka kwa {providerName}', body: 'Omba bei iliyoandikwa kwenye mazungumzo. Ukiikubali, uhifadhi wako unafanyika.' },
+  es: { title: '{providerName} aún no te ha dado un precio', body: 'Pide un precio por escrito en el chat. Cuando lo aceptes, tu reserva queda hecha.' },
+};
+
 /** A new request of someone who cannot wait. */
 const NEEDED_NOW: Record<NotificationLocale, { title: string; body: string }> = {
   en: { title: '{serviceName} needed now', body: '{clientName} needs someone now. Send your price quickly.' },
@@ -503,7 +521,13 @@ export function translateNotification(input: NotificationCopyInput): { title: st
   // An admin wrote this one in full.
   if (input.data?.broadcastId) return { title: input.title, body: input.body };
   const locale = localeOf(input.locale);
-  const entry = input.type === 'NEW_SERVICE_REQUEST' && input.data?.urgent ? NEEDED_NOW[locale] : COPY[input.type]?.[locale] ?? COPY_EXTRA[input.type]?.[locale as 'sw' | 'es'];
+  const special =
+    input.type === 'NEW_SERVICE_REQUEST' && input.data?.urgent
+      ? NEEDED_NOW
+      : input.type === 'CHAT_NO_QUOTE_REMINDER' && input.data?.audience === 'CLIENT'
+        ? ASK_FOR_PRICE
+        : undefined;
+  const entry = special?.[locale] ?? COPY[input.type]?.[locale] ?? COPY_EXTRA[input.type]?.[locale as 'sw' | 'es'];
   if (!entry) return { title: input.title, body: input.body };
   const data = input.data?.deviceName === 'a new device' ? { ...input.data, deviceName: NEW_DEVICE[locale] } : input.data;
   return {

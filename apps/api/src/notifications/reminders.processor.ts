@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from './notifications.service';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
@@ -37,9 +38,10 @@ export class RemindersProcessor implements OnModuleInit {
     const reviewRequests = await this.reviewReminders(now);
     const subscriptions = await this.subscriptionReminders(now);
     const messages = await this.unreadMessageReminders(now);
+    const chatsWithoutPrice = await this.chatsWithoutPrice(now);
     const requests = await this.pendingRequestReminders(now);
     const profiles = await this.accountReminders(now);
-    const result = { pendingResponses, reviewRequests, subscriptions, messages, requests, profiles, at: now.toISOString() };
+    const result = { pendingResponses, reviewRequests, subscriptions, messages, chatsWithoutPrice, requests, profiles, at: now.toISOString() };
     this.logger.log(`Reminders sweep: ${JSON.stringify(result)}`);
     return result;
   }
@@ -307,6 +309,59 @@ export class RemindersProcessor implements OnModuleInit {
     return sent;
   }
 
+  /** People talk, but after a day there is still no written price: tell both, once. */
+  private async chatsWithoutPrice(now: Date) {
+    const due = {
+      quoteReminderSentAt: null,
+      serviceRequest: { status: { in: ['OPEN', 'QUOTED', 'NEGOTIATING'] } },
+      messages: {
+        some: { kind: 'TEXT', deletedAt: null, createdAt: { lte: new Date(now.getTime() - DAY) } },
+        none: { kind: 'PRICE_OFFER' },
+      },
+    } satisfies Prisma.ConversationWhereInput;
+    const chats = await this.prisma.conversation.findMany({
+      where: due,
+      select: {
+        id: true,
+        providerId: true,
+        provider: { select: { userId: true } },
+        serviceRequest: {
+          select: { id: true, providerId: true, client: { select: { userId: true } }, quotes: { select: { providerId: true } } },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+    });
+    let sent = 0;
+    for (const chat of chats) {
+      const claimed = await this.prisma.conversation.updateMany({ where: { ...due, id: chat.id }, data: { quoteReminderSentAt: now } });
+      const request = chat.serviceRequest;
+      if (claimed.count === 0 || !request || !chat.provider) continue;
+      // A price that never made it into the chat is still a price.
+      if (request.quotes.some((quote) => quote.providerId === chat.providerId)) continue;
+      // This provider needs no second reminder about the same request.
+      if (request.providerId === chat.providerId) {
+        await this.prisma.serviceRequest.updateMany({ where: { id: request.id, pendingReminderSentAt: null }, data: { pendingReminderSentAt: now } });
+      }
+      const sides = [
+        { audience: 'CLIENT', userId: request.client.userId, title: 'No price yet', body: 'Ask for a written price in the chat. When you accept it, your booking is made.' },
+        { audience: 'PROVIDER', userId: chat.provider.userId, title: 'Send your price', body: 'You are talking, but there is no price yet. Send the price, date and place in the chat.' },
+      ];
+      await this.notifications.notifyMany(
+        sides.map(({ audience, userId, title, body }) => ({
+          userId,
+          type: 'CHAT_NO_QUOTE_REMINDER' as const,
+          title,
+          body,
+          data: { conversationId: chat.id, audience },
+          eventKey: `conversation:${chat.id}:no-quote:${audience}`,
+        })),
+      );
+      sent++;
+    }
+    return sent;
+  }
+
   private async pendingRequestReminders(now: Date) {
     const cutoff = new Date(now.getTime() - 24 * HOUR);
     const requests = await this.prisma.serviceRequest.findMany({
@@ -314,6 +369,8 @@ export class RemindersProcessor implements OnModuleInit {
         status: 'OPEN',
         createdAt: { lte: cutoff },
         pendingReminderSentAt: null,
+        // The chat has its own reminder; one provider must not get both.
+        NOT: { providerId: { not: null }, conversations: { some: { quoteReminderSentAt: null, messages: { some: { kind: 'TEXT' } } } } },
       },
       include: {
         service: { select: { name: true } },

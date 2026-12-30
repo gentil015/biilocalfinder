@@ -57,6 +57,7 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
     }
     case 'NEW_MESSAGE':
     case 'MESSAGE_UNREAD_REMINDER':
+    case 'CHAT_NO_QUOTE_REMINDER':
     case 'DISPUTE_RESPONSE':
       return conversationId ? `/messages/${conversationId}` : disputeId ? `/disputes/${disputeId}` : fallback;
     case 'NEW_SERVICE_REQUEST':

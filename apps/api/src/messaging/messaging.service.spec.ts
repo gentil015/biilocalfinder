@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { MessagingService } from './messaging.service';
 
 describe('MessagingService.startConversation', () => {
@@ -15,13 +15,15 @@ describe('MessagingService.startConversation', () => {
       user: { findUnique: jest.fn() },
       clientProfile: { findUnique: jest.fn() },
       provider: { findUnique: jest.fn() },
+      serviceRequest: { findFirst: jest.fn().mockResolvedValue({ id: 'req-1' }) },
       conversation: {
-        create: jest.fn(),
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirstOrThrow: jest.fn().mockResolvedValue({ id: 'conv-new' }),
         findFirst: jest.fn(),
         findUnique: jest.fn(),
         update: jest.fn(),
       },
-      conversationParticipant: { findFirst: jest.fn(), findMany: jest.fn(), update: jest.fn() },
+      conversationParticipant: { createMany: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), update: jest.fn() },
       workspaceMembership: { findUnique: jest.fn() },
       message: { create: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn(), count: jest.fn().mockResolvedValue(0) },
       $queryRaw: jest.fn().mockResolvedValue([]),
@@ -36,14 +38,6 @@ describe('MessagingService.startConversation', () => {
     providerContext.getProviderIdsForUser.mockResolvedValue([]);
   });
 
-  /** Both participants on the created thread, as nested `create` would be. */
-  function creationParticipants() {
-    return [
-      { clientId: clientProfileId },
-      { providerId: 'provider-1' },
-    ];
-  }
-
   beforeEach(() => {
     prisma.user.findUnique.mockResolvedValue({ firstName: 'Aline', lastName: 'Mukamana' });
     prisma.clientProfile.findUnique.mockResolvedValue({ id: clientProfileId, userId: clientUserId });
@@ -53,9 +47,8 @@ describe('MessagingService.startConversation', () => {
       businessName: 'BassCulture DJ',
     });
     prisma.conversation.findFirst.mockResolvedValue(null);
-    prisma.conversation.create.mockResolvedValue({ id: 'conv-new' });
     prisma.conversation.findUnique.mockImplementation(({ where }: any) =>
-      Promise.resolve({ id: where.id, participants: [] }),
+      Promise.resolve({ id: where.id, serviceRequestId: 'req-1', participants: [] }),
     );
     prisma.conversationParticipant.findFirst.mockResolvedValue({ id: 'part-1', clientId: clientProfileId });
     prisma.conversationParticipant.findMany.mockResolvedValue([
@@ -70,27 +63,50 @@ describe('MessagingService.startConversation', () => {
     });
   });
 
-  it('creates a conversation with no service request attached', async () => {
-    const result = await service.startConversation(clientUserId, { providerId: 'provider-1' });
+  it('opens the chat of a request the client sent to this provider', async () => {
+    const result = await service.startConversation(clientUserId, { providerId: 'provider-1', requestId: 'req-1' });
 
-    expect(prisma.conversation.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: { participants: { create: creationParticipants() } },
-      }),
+    const { where } = prisma.serviceRequest.findFirst.mock.calls[0][0];
+    expect(where).toMatchObject({ id: 'req-1', clientId: clientProfileId });
+    // A provider who was not asked and sent no price has no chat.
+    expect(where.OR).toEqual([{ providerId: 'provider-1' }, { quotes: { some: { providerId: 'provider-1' } } }]);
+    expect(prisma.conversation.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [{ serviceRequestId: 'req-1', providerId: 'provider-1' }] }),
     );
-    // The whole point: a direct enquiry must not invent a request.
-    expect(prisma.conversation.create.mock.calls[0][0].data.serviceRequestId).toBeUndefined();
+    expect(prisma.conversationParticipant.createMany.mock.calls[0][0].data).toEqual([
+      { conversationId: 'conv-new', clientId: clientProfileId },
+      { conversationId: 'conv-new', providerId: 'provider-1' },
+    ]);
     expect(result.created).toBe(true);
   });
 
-  it('requires both a client participant and that specific provider on the thread', async () => {
-    await service.startConversation(clientUserId, { providerId: 'provider-1' });
+  it('never opens a chat without a request', async () => {
+    prisma.serviceRequest.findFirst.mockResolvedValue(null);
+    await expect(
+      service.startConversation(clientUserId, { providerId: 'provider-1', body: 'Call me' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    // Without a request id only work that is still going on counts.
+    expect(prisma.serviceRequest.findFirst.mock.calls[0][0].where.status.in).not.toContain('CANCELLED');
+    expect(prisma.conversation.createMany).not.toHaveBeenCalled();
+    expect(prisma.message.create).not.toHaveBeenCalled();
+  });
 
-    const where = prisma.conversation.findFirst.mock.calls[0][0].where;
-    expect(where.AND).toEqual([
-      { participants: { some: { clientId: clientProfileId } } },
-      { participants: { some: { providerId: 'provider-1' } } },
-    ]);
+  it('adds nobody twice when two devices open the same chat', async () => {
+    prisma.conversation.createMany.mockResolvedValue({ count: 0 });
+    prisma.conversation.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'conv-other' });
+    const result = await service.startConversation(clientUserId, { providerId: 'provider-1' });
+    expect(result).toMatchObject({ id: 'conv-other', created: false });
+    expect(prisma.conversationParticipant.createMany).not.toHaveBeenCalled();
+  });
+
+  it('lets old chats without a request be read but not written in', async () => {
+    prisma.conversation.findUnique.mockResolvedValue({ id: 'old', serviceRequestId: null, participants: [] });
+    prisma.message.findMany.mockResolvedValue([]);
+    await expect(service.listMessages('old', clientUserId)).resolves.toEqual([]);
+    await expect(service.getConversation('old', clientUserId)).resolves.toMatchObject({ id: 'old' });
+    await expect(service.sendMessage('old', clientUserId, 'Hello')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.uploadAttachment('old', clientUserId, undefined)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.message.create).not.toHaveBeenCalled();
   });
 
   it('posts the opening message and notifies the provider', async () => {
@@ -143,7 +159,7 @@ describe('MessagingService.startConversation', () => {
 
     const result = await service.startConversation(clientUserId, { providerId: 'provider-1' });
 
-    expect(prisma.conversation.create).not.toHaveBeenCalled();
+    expect(prisma.conversation.createMany).not.toHaveBeenCalled();
     expect(result.created).toBe(false);
     expect(result.id).toBe('conv-existing');
   });
@@ -162,26 +178,6 @@ describe('MessagingService.startConversation', () => {
     );
   });
 
-  it('rejects an unknown provider', async () => {
-    prisma.provider.findUnique.mockResolvedValue(null);
-
-    await expect(service.startConversation(clientUserId, { providerId: 'nope' })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-  });
-
-  it('refuses a client messaging their own provider account', async () => {
-    prisma.provider.findUnique.mockResolvedValue({
-      id: 'provider-1',
-      userId: clientUserId,
-      businessName: 'My Own Studio',
-    });
-
-    await expect(service.startConversation(clientUserId, { providerId: 'provider-1' })).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
-    expect(prisma.conversation.create).not.toHaveBeenCalled();
-  });
 });
 describe('MessagingService.assertParticipant without a workspace context', () => {
   let service: MessagingService;
@@ -258,7 +254,7 @@ describe('MessagingService attachments', () => {
         ]),
         update: jest.fn(),
       },
-      conversation: { findUnique: jest.fn(), update: jest.fn() },
+      conversation: { findUnique: jest.fn().mockResolvedValue({ serviceRequestId: 'req-1' }), update: jest.fn() },
       workspaceMembership: { findUnique: jest.fn() },
       message: {
         create: jest.fn().mockResolvedValue({
@@ -382,16 +378,21 @@ describe('MessagingService conversation events', () => {
   beforeEach(() => {
     prisma = {
       clientProfile: { findUnique: jest.fn() },
+      serviceRequest: { findUnique: jest.fn().mockResolvedValue({ clientId: 'client-1' }) },
       conversation: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'conv-1' }),
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirstOrThrow: jest.fn().mockResolvedValue({ id: 'conv-2' }),
         findUnique: jest.fn().mockResolvedValue({ id: 'conv-1', serviceRequestId: 'request-1' }),
         update: jest.fn(),
       },
       conversationParticipant: {
+        createMany: jest.fn(),
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
       },
       message: { create: jest.fn().mockResolvedValue({ id: 'event-1', kind: 'PRICE_OFFER' }) },
-      $transaction: jest.fn((ops: any[]) => Promise.all(ops)),
+      $transaction: jest.fn((ops: any) => (Array.isArray(ops) ? Promise.all(ops) : ops(prisma))),
     };
     registry = { emitToRoom: jest.fn() };
     service = new MessagingService(
@@ -410,6 +411,7 @@ describe('MessagingService conversation events', () => {
 
     const result = await service.createConversationEvent({
       requestId: 'request-1',
+      providerId: 'provider-1',
       senderId: 'competing-provider-user',
       kind: 'PRICE_OFFER' as any,
     });
@@ -425,6 +427,7 @@ describe('MessagingService conversation events', () => {
 
     const result = await service.createConversationEvent({
       requestId: 'request-1',
+      providerId: 'provider-1',
       senderId: 'client-user-1',
       kind: 'PRICE_OFFER' as any,
       quoteId: 'quote-1',
@@ -436,6 +439,24 @@ describe('MessagingService conversation events', () => {
         data: expect.objectContaining({ kind: 'PRICE_OFFER', quoteId: 'quote-1' }),
       }),
     );
+  });
+
+  it('gives a provider who answers an open request their own chat', async () => {
+    prisma.clientProfile.findUnique.mockResolvedValue({ id: 'client-1' });
+    prisma.conversationParticipant.findFirst.mockResolvedValue({ id: 'part-1' });
+    prisma.conversation.findFirst.mockResolvedValue(null);
+
+    const result = await service.createConversationEvent({
+      requestId: 'request-1',
+      providerId: 'provider-2',
+      senderId: 'provider-user-2',
+      kind: 'PRICE_OFFER' as any,
+    });
+
+    expect(result?.conversationId).toBe('conv-2');
+    expect(prisma.conversation.createMany.mock.calls[0][0].data).toEqual([
+      { serviceRequestId: 'request-1', providerId: 'provider-2' },
+    ]);
   });
 });
 
@@ -608,7 +629,7 @@ describe('MessagingService reliable sending', () => {
           { client: null, provider: { userId: 'provider-user-1' } },
         ]),
       },
-      conversation: { findUnique: jest.fn(), update: jest.fn() },
+      conversation: { findUnique: jest.fn().mockResolvedValue({ serviceRequestId: 'req-1' }), update: jest.fn() },
       message: {
         create: jest.fn().mockResolvedValue(saved()),
         findUnique: jest.fn().mockResolvedValue(null),

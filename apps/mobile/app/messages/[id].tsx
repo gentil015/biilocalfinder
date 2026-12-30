@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowDown, Copy, Flag, Languages, MoreVertical, Pencil, Phone, Reply, Search, Trash2, X } from '@/src/components/icons';
+import { ArrowDown, Copy, Flag, Languages, MoreVertical, Pencil, Phone, Reply, Search, ShieldCheck, Trash2, X } from '@/src/components/icons';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ChatBubble } from '@/src/components/chat/ChatBubble';
 import { ChatComposer, quickPhrases, type AssistMode } from '@/src/components/chat/ChatComposer';
 import { PriceAgreementCard, PriceOfferCard } from '@/src/components/domain/ChatPriceCards';
+import { HireCheck } from '@/src/components/domain/HireCheck';
+import { SendQuoteSheet } from '@/src/components/domain/SendQuoteSheet';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
@@ -32,6 +34,7 @@ import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ChatMessage } from '@/src/types/api';
+import { offerStatus } from '@/src/utils/offer-status';
 import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/src/utils/format';
 
 export default function ChatScreen() {
@@ -73,6 +76,7 @@ function Thread({ id }: { id: string | undefined }) {
   const [assistResult, setAssistResult] = useState<Awaited<ReturnType<typeof messagingApi.assist>> | null>(null);
   const [assistError, setAssistError] = useState<string | null>(null);
   const [atBottom, setAtBottom] = useState(true);
+  const [quoting, setQuoting] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const stick = useRef(true);
 
@@ -282,7 +286,21 @@ function Thread({ id }: { id: string | undefined }) {
 
   const selectedMine = Boolean(selected && selected.senderId === user?.id);
   const selectedText = selected?.latitude == null ? selected?.body?.trim() : '';
+  // Chats from before every chat belonged to a request: to read only.
+  const readOnly = Boolean(conversation.data) && !requestId;
+  // The request with its prices and booking as they are now; a card in the
+  // chat only keeps what was true when it was sent.
+  const deal = negotiation.data;
+  const role = deal?.viewerRole ?? (isProvider ? 'PROVIDER' : 'CLIENT');
+  const canQuote =
+    role === 'PROVIDER' &&
+    ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status ?? '') &&
+    !deal?.quotes?.some((quote) => quote.status === 'PENDING' && offerStatus(quote, null, role).status !== 'EXPIRED');
+  // Once there is a booking, the reasons to book are old news.
+  const notBooked = ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status ?? conversation.data?.serviceRequest?.status ?? '');
+  const lastBookingCard = messages.filter(({ kind }) => kind === 'PRICE_AGREEMENT' || kind === 'BOOKING_CONFIRMED').pop()?.id;
   const canEdit =
+    !readOnly &&
     selectedMine && Boolean(selectedText) && Date.now() - new Date(selected!.createdAt).getTime() < EDIT_WINDOW_MS;
 
   return (
@@ -367,6 +385,12 @@ function Thread({ id }: { id: string | undefined }) {
           </View>
         ) : null}
 
+        {notBooked ? (
+          <View style={[styles.bookHere, { backgroundColor: colors.primarySoft }]}>
+            <ShieldCheck size={16} color={colors.text} />
+            <Text style={[typography.caption, styles.quoteText, { color: colors.text }]}>{t('core.bookHere')}</Text>
+          </View>
+        ) : null}
         <View style={styles.messages}>
           <ScrollView
             ref={scrollRef}
@@ -412,13 +436,10 @@ function Thread({ id }: { id: string | undefined }) {
               grouped.map(({ message, separator }) => {
                 const mine = message.senderId === user?.id;
                 const { queued } = message;
-                const pendingRevision = message.quoteRevision?.status === 'PENDING' ? message.quoteRevision : null;
-                const offerPending =
-                  pendingRevision != null || (!message.quoteRevision && message.quote?.status === 'PENDING');
-                const canAct =
-                  !mine && offerPending && (pendingRevision ? pendingRevision.proposedBy !== user?.role : user?.role === 'CLIENT');
-                const bookingConfirmed =
-                  message.kind === 'BOOKING_CONFIRMED' || negotiation.data?.booking?.status === 'CONFIRMED';
+                const quote = deal?.quotes?.find((item) => item.id === message.quote?.id) ?? message.quote;
+                const quoteRevision = quote?.revisions?.find((item) => item.id === message.quoteRevision?.id) ?? message.quoteRevision;
+                const offer = quote ? offerStatus(quote, quoteRevision, role) : null;
+                const canAnswer = !mine && !readOnly && Boolean(offer?.canAnswer);
                 const translation = translations[message.id];
                 const translated = translation?.source === message.body ? translation?.text : undefined;
                 const read = Boolean(partnerReadAt && message.createdAt <= partnerReadAt);
@@ -428,24 +449,25 @@ function Thread({ id }: { id: string | undefined }) {
                     {separator ? (
                       <Text style={[typography.caption, styles.separator, { color: colors.textMuted }]}>{separator}</Text>
                     ) : null}
-                    {message.kind === 'PRICE_OFFER' ? (
+                    {message.kind === 'PRICE_OFFER' && offer ? (
                       <PriceOfferCard
-                        message={message}
+                        message={{ quote, quoteRevision }}
+                        status={offer.status}
                         mine={mine}
-                        canAccept={canAct}
-                        canSuggest={canAct}
+                        canAccept={canAnswer}
+                        canSuggest={canAnswer}
                         busy={acceptOffer.isPending || suggestPrice.isPending}
                         onAccept={() => acceptOffer.mutate(message)}
-                        onSuggest={(price, conditions) => suggestPrice.mutate({ message, price, conditions })}
+                        onSuggest={(price, conditions) => suggestPrice.mutate({ message: { ...message, quoteRevision }, price, conditions })}
                       />
                     ) : null}
                     {message.kind === 'PRICE_AGREEMENT' || message.kind === 'BOOKING_CONFIRMED' ? (
                       <PriceAgreementCard
                         message={message}
-                        agreement={negotiation.data?.agreement ?? message.agreement}
+                        agreement={deal?.agreement ?? message.agreement}
                         mine={mine}
-                        confirmed={bookingConfirmed}
-                        canConfirm={!bookingConfirmed && negotiation.data?.booking?.status === 'ACCEPTED'}
+                        place={quote?.place}
+                        booking={message.id === lastBookingCard ? deal?.booking : null}
                         busy={confirmBooking.isPending}
                         onConfirm={() => confirmBooking.mutate()}
                       />
@@ -619,7 +641,46 @@ function Thread({ id }: { id: string | undefined }) {
           </View>
         ) : null}
 
-        <ChatComposer
+        {conversation.data?.hire ? (
+          <HireCheck
+            conversationId={conversation.data.id}
+            hire={conversation.data.hire}
+            name={title}
+            request={deal?.request}
+            offered={deal?.quotes?.find((quote) => quote.providerId === conversation.data?.providerId && quote.status === 'PENDING')?.price}
+            onChanged={() => void invalidatePricing()}
+          />
+        ) : null}
+        {canQuote && deal?.request && !conversation.data?.hire ? (
+          <>
+            <View style={[styles.quoteBar, { backgroundColor: colors.primarySoft }]}>
+              <Text style={[typography.small, styles.quoteText, { color: colors.text }]}>{t('core.quoteReady')}</Text>
+              <Button label={t('core.sendQuote')} size="sm" onPress={() => setQuoting(true)} />
+            </View>
+            <SendQuoteSheet
+              request={deal.request}
+              visible={quoting}
+              onClose={() => setQuoting(false)}
+              onSent={() => {
+                setQuoting(false);
+                stick.current = true;
+                void invalidatePricing();
+              }}
+            />
+          </>
+        ) : null}
+        {readOnly ? (
+          <Card style={styles.oldChat}>
+            <Text style={[typography.body, { color: colors.text }]}>{t('core.oldChat')}</Text>
+            {!isProvider && conversation.data?.provider?.id ? (
+              <Button
+                label={t('core.askPrice')}
+                fullWidth
+                onPress={() => router.push({ pathname: '/request/new', params: { providerId: conversation.data!.provider!.id } })}
+              />
+            ) : null}
+          </Card>
+        ) : <ChatComposer
           body={draft}
           onBody={changeDraft}
           isProvider={isProvider}
@@ -641,7 +702,7 @@ function Thread({ id }: { id: string | undefined }) {
               (saved) => saved && closeContext(),
             );
           }}
-        />
+        />}
       </KeyboardAvoidingView>
 
       <BottomSheet visible={Boolean(selected)} title={t('core.chatOptions')} onClose={() => setSelected(null)}>
@@ -667,16 +728,18 @@ function Thread({ id }: { id: string | undefined }) {
                 );
               })}
             </View>
-            <MenuRow
-              icon={<Reply size={20} color={colors.primary} />}
-              label={t('core.chatReply')}
-              onPress={() => {
-                if (editing) setDraft('');
-                setEditing(null);
-                setReplyTo(selected);
-                setSelected(null);
-              }}
-            />
+            {readOnly ? null : (
+              <MenuRow
+                icon={<Reply size={20} color={colors.primary} />}
+                label={t('core.chatReply')}
+                onPress={() => {
+                  if (editing) setDraft('');
+                  setEditing(null);
+                  setReplyTo(selected);
+                  setSelected(null);
+                }}
+              />
+            )}
             {selected.body?.trim() ? (
               <MenuRow
                 icon={<Copy size={20} color={colors.primary} />}
@@ -793,6 +856,10 @@ function Thread({ id }: { id: string | undefined }) {
 }
 
 const styles = StyleSheet.create({
+  bookHere: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  quoteBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginHorizontal: 12, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16 },
+  quoteText: { flex: 1, minWidth: 0 },
+  oldChat: { gap: 12, marginBottom: 12 },
   root: { flex: 1, paddingHorizontal: 0, paddingVertical: 0 },
   header: { paddingHorizontal: 12, paddingTop: 8 },
   headerActions: { flexDirection: 'row', gap: 6 },

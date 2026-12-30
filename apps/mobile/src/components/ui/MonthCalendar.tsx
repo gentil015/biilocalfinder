@@ -17,24 +17,24 @@ export function monthDays(year: number, month: number): (string | null)[] {
   return [...Array<null>(before).fill(null), ...Array.from({ length: count }, (_, day) => isoDate(new Date(year, month, day + 1)))];
 }
 
-/** One month to pick a day from; days that are past cannot be pressed. */
-export function MonthCalendar({ value, onChange }: { value: string; onChange: (day: string) => void }) {
+/** One month to pick a day from. Without `from` and `to`: today and later. */
+export function MonthCalendar({ value, from, to, onChange }: { value: string; from?: string; to?: string; onChange: (day: string) => void }) {
   const { t, date } = useI18n();
   const { colors } = useTheme();
   const today = isoDate(new Date());
+  const earliest = from ?? today;
   const now = new Date();
-  const [offset, setOffset] = useState(() => {
-    const chosen = value > today ? new Date(`${value}T00:00:00`) : now;
-    return (chosen.getFullYear() - now.getFullYear()) * 12 + chosen.getMonth() - now.getMonth();
-  });
+  const monthsAway = (day: string) => (Number(day.slice(0, 4)) - now.getFullYear()) * 12 + Number(day.slice(5, 7)) - 1 - now.getMonth();
+  const outside = (day: string) => day < earliest || (to !== undefined && day > to);
+  const [offset, setOffset] = useState(() => (value && !outside(value) ? monthsAway(value) : 0));
   const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]}>
       <View style={styles.head}>
-        <IconButton icon={<ChevronLeft size={20} />} label={t('core.monthBefore')} disabled={offset <= 0} onPress={() => setOffset(offset - 1)} />
+        <IconButton icon={<ChevronLeft size={20} />} label={t('core.monthBefore')} disabled={offset <= monthsAway(earliest)} onPress={() => setOffset(offset - 1)} />
         <Text style={[typography.bodyStrong, styles.month, { color: colors.text }]}>{date(first, { month: 'long', year: 'numeric' })}</Text>
-        <IconButton icon={<ChevronRight size={20} />} label={t('core.monthAfter')} disabled={offset >= MONTHS_AHEAD} onPress={() => setOffset(offset + 1)} />
+        <IconButton icon={<ChevronRight size={20} />} label={t('core.monthAfter')} disabled={offset >= (to ? monthsAway(to) : MONTHS_AHEAD)} onPress={() => setOffset(offset + 1)} />
       </View>
       <View style={styles.days}>
         {Array.from({ length: 7 }, (_, index) => (
@@ -49,13 +49,13 @@ export function MonthCalendar({ value, onChange }: { value: string; onChange: (d
               key={day}
               accessibilityRole="button"
               accessibilityLabel={date(`${day}T00:00:00`, { dateStyle: 'full' })}
-              accessibilityState={{ selected: day === value, disabled: day < today }}
-              disabled={day < today}
+              accessibilityState={{ selected: day === value, disabled: outside(day) }}
+              disabled={outside(day)}
               onPress={() => onChange(day)}
               style={[styles.place, styles.day]}
             >
               <View style={[styles.round, day === value && { backgroundColor: colors.night }]}>
-                <Text style={[typography.body, { color: day === value ? colors.white : colors.text }, day < today && styles.past]}>{Number(day.slice(8))}</Text>
+                <Text style={[typography.body, { color: day === value ? colors.white : colors.text }, outside(day) && styles.past]}>{Number(day.slice(8))}</Text>
               </View>
             </Pressable>
           ) : (

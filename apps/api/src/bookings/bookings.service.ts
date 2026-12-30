@@ -2,12 +2,13 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { MessageKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { refreshChatCards } from '../messaging/refresh-cards';
 import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { BookingStateMachine } from './booking-state-machine';
-import { bookingAllowsContact } from './booking-contact';
+import { contactThroughJob } from './booking-contact';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
 import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 
@@ -25,6 +26,7 @@ const BOOKING_INCLUDE = {
   },
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
   agreement: true,
+  quote: { select: { place: true } },
 };
 
 @Injectable()
@@ -70,9 +72,7 @@ export class BookingsService {
     const booking = await this.prisma.booking.findUnique({ where: { id }, include: BOOKING_INCLUDE });
     if (!booking) throw new NotFoundException('Booking not found');
     const { role } = await this.assertParticipant(booking, userId);
-    const contact = bookingAllowsContact(booking.status)
-      ? await this.contactForBooking(booking, role)
-      : null;
+    const contact = await contactThroughJob(this.prisma, { id }, role);
     // The client should know who will come. Only the name: the share the agency
     // pays is between the agency and the provider.
     const passed = await this.prisma.jobDelegation.findFirst({
@@ -133,6 +133,7 @@ export class BookingsService {
           },
         }).catch(() => undefined);
       }
+      await refreshChatCards(tx, booking.serviceRequestId);
       return b;
     });
 
@@ -229,7 +230,8 @@ export class BookingsService {
     });
   }
 
-  async updateStatus(id: string, userId: string, dto: UpdateBookingStatusDto) {
+  /** `quiet`: the caller tells the other side itself. */
+  async updateStatus(id: string, userId: string, dto: UpdateBookingStatusDto, { quiet = false } = {}) {
     const booking = await this.prisma.booking.findUnique({ where: { id } });
     if (!booking) throw new NotFoundException('Booking not found');
     const { role } = await this.assertParticipant(booking, userId);
@@ -301,7 +303,7 @@ export class BookingsService {
       if (dto.note) data.note = dto.note;
       if (updated.cancelledAt) data.cancelledAt = updated.cancelledAt;
     }
-    await this.notifications.notify({
+    if (!quiet) await this.notifications.notify({
       userId: otherUserId,
       type,
       title,
@@ -314,12 +316,15 @@ export class BookingsService {
     if (dto.status === 'CONFIRMED') {
       await this.messaging.createConversationEvent({
         requestId: booking.serviceRequestId,
+        providerId: booking.providerId,
         senderId: userId,
         kind: MessageKind.BOOKING_CONFIRMED,
         quoteId: booking.quoteId,
         ...(booking.agreementId ? { agreementId: booking.agreementId } : {}),
         body: null,
       });
+    } else {
+      await refreshChatCards(this.prisma, booking.serviceRequestId);
     }
 
     if (dto.status === 'CANCELLED') {
@@ -339,37 +344,7 @@ export class BookingsService {
     return updated;
   }
 
-  private async contactForBooking(
-    booking: { providerId: string; clientId: string },
-    viewerRole: 'CLIENT' | 'PROVIDER',
-  ) {
-    if (viewerRole === 'CLIENT') {
-      const provider = await this.prisma.provider.findUnique({
-        where: { id: booking.providerId },
-        select: {
-          phone: true,
-          user: { select: { email: true, phone: true } },
-        },
-      });
-      if (!provider) return null;
-      return {
-        phone: provider.phone ?? provider.user.phone ?? null,
-        email: provider.user.email ?? null,
-      };
-    }
-
-    const client = await this.prisma.clientProfile.findUnique({
-      where: { id: booking.clientId },
-      select: { user: { select: { email: true, phone: true } } },
-    });
-    if (!client) return null;
-    return {
-      phone: client.user.phone ?? null,
-      email: client.user.email ?? null,
-    };
-  }
-
-  private async assertParticipant(
+  async assertParticipant(
     booking: { clientId: string; providerId: string; assignedMembershipId?: string | null },
     userId: string,
   ): Promise<{ role: 'CLIENT' | 'PROVIDER' }> {

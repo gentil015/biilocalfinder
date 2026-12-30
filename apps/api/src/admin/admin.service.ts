@@ -78,6 +78,32 @@ export class AdminService {
     };
   }
 
+  /**
+   * How far the chats that started in this period came. Every number counts
+   * chats, so each step is a part of the one before. Chats from before every
+   * chat belonged to a request are left out. A job that people only confirmed
+   * later was not booked here, so it and its price are counted apart.
+   */
+  async chatJourney(query: BusinessAnalyticsQueryDto) {
+    const days = Number(query.days) || 30;
+    const since = new Date(Date.now() - days * DAY_MS);
+    const [row] = await this.prisma.$queryRaw<{ chats: number; quotes: number; bookings: number; completed: number; confirmedLater: number }[]>`
+      SELECT
+        COUNT(*)::int AS "chats",
+        COUNT(*) FILTER (WHERE b."confirmedLater" IS NOT TRUE AND EXISTS (
+          SELECT 1 FROM quotes q WHERE q."requestId" = c."serviceRequestId" AND q."providerId" = c."providerId"
+        ))::int AS "quotes",
+        COUNT(*) FILTER (WHERE NOT b."confirmedLater")::int AS "bookings",
+        COUNT(*) FILTER (WHERE NOT b."confirmedLater" AND b.status = 'COMPLETED')::int AS "completed",
+        COUNT(*) FILTER (WHERE b."confirmedLater" AND b.status = 'COMPLETED')::int AS "confirmedLater"
+      FROM conversations c
+      LEFT JOIN bookings b ON b."serviceRequestId" = c."serviceRequestId" AND b."providerId" = c."providerId"
+      WHERE c."serviceRequestId" IS NOT NULL
+        AND c."createdAt" >= ${since}
+        AND EXISTS (SELECT 1 FROM messages m WHERE m."conversationId" = c.id)`;
+    return { days, ...row };
+  }
+
   async businessAnalytics(query: BusinessAnalyticsQueryDto) {
     const days = Number(query.days) || 30;
     const now = new Date();

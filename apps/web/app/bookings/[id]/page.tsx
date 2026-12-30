@@ -131,6 +131,9 @@ export default function BookingDetailPage() {
         </div>
       )}
 
+      {booking.confirmedLater && (
+        <p className="mb-5 rounded-2xl bg-ink-100 px-4 py-3 text-md text-ink-700">{tr('Confirmed later: this job was not booked here first. You both said that it was done.')}</p>
+      )}
       <OnTheWay booking={booking} name={counterpart} onChanged={load} />
 
       <BookingTimeline
@@ -162,6 +165,12 @@ export default function BookingDetailPage() {
                 : t('booking.page.dateNotSet')}
             </dd>
           </div>
+          {(booking.quote?.place || booking.serviceRequest?.locationNote) && (
+            <div className="border-t border-ink-200 pt-4 sm:col-span-2">
+              <dt className="text-sm text-ink-600">{tr('Place')}</dt>
+              <dd className="wrap-anywhere mt-0.5 text-ink-900">{booking.quote?.place || booking.serviceRequest.locationNote}</dd>
+            </div>
+          )}
           {(booking.agreement?.conditions || booking.status === 'ACCEPTED') && (
             <div className="border-t border-ink-200 pt-4 sm:col-span-2">
               <dt className="text-sm text-ink-600">{t('pricing.conditions')}</dt>

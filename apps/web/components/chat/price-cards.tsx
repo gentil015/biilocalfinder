@@ -1,12 +1,39 @@
 'use client';
 
 import { useState } from 'react';
+import { CalendarDays, MapPin } from 'lucide-react';
+import Link from '@/components/link';
+import { bookingStatusMeta } from '@/components/booking-flow';
 import { useI18n } from '@/components/locale-provider';
 import { useMoneyLabel } from '@/components/pricing';
 import { FieldLabel } from '@/components/ui/field-label';
+import { OFFER_LABELS, type OfferStatus } from '@/lib/offer-status';
+
+/** When and where: part of every price, so nobody has to scroll back for it. */
+function WhenAndWhere({ date, place }: { date?: string | null; place?: string | null }) {
+  const { translateMessage: tr, formats } = useI18n();
+  if (!date && !place) return null;
+  return (
+    <dl className="mt-3 space-y-1.5 text-sm text-ink-900">
+      {date && (
+        <div className="flex items-start gap-2">
+          <dt><CalendarDays className="mt-0.5 h-4 w-4 text-ink-600" aria-hidden="true" /><span className="sr-only">{tr('Date')}</span></dt>
+          <dd>{formats.date(date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</dd>
+        </div>
+      )}
+      {place && (
+        <div className="flex items-start gap-2">
+          <dt><MapPin className="mt-0.5 h-4 w-4 text-ink-600" aria-hidden="true" /><span className="sr-only">{tr('Place')}</span></dt>
+          <dd className="wrap-anywhere">{place}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
 
 export function PriceOfferCard({
   message,
+  status,
   canAccept,
   canSuggest,
   busy,
@@ -14,13 +41,14 @@ export function PriceOfferCard({
   onSuggest,
 }: {
   message: any;
+  status: OfferStatus;
   canAccept: boolean;
   canSuggest: boolean;
   busy: boolean;
   onAccept: () => void;
   onSuggest: (price: string, note: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, translateMessage: tr } = useI18n();
   const money = useMoneyLabel();
   const [suggesting, setSuggesting] = useState(false);
   const [price, setPrice] = useState('');
@@ -29,15 +57,21 @@ export function PriceOfferCard({
   const quote = message.quote;
   const priceValue = revision?.price ?? quote?.price;
   const currency = quote?.currency ?? null;
-  const conditions = revision?.message || quote?.description || t('pricing.noConditions');
+  const conditions = revision?.message || quote?.description || '';
 
   return (
     <div className="w-full max-w-sm rounded-lg border border-brand-200 bg-surface p-4 shadow-xs">
-      <p className="label">{t('pricing.servicePriceOffer')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="label">{t('pricing.servicePriceOffer')}</p>
+        <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${status === 'WAITING' ? 'bg-sun text-home-night' : status === 'ACCEPTED' ? 'bg-success-50 text-success-700' : 'bg-ink-100 text-ink-700'}`}>
+          {tr(OFFER_LABELS[status])}
+        </span>
+      </div>
       <p className="mt-1.5 font-display text-2xl font-bold tabular text-ink-950">
         {priceValue != null ? money(priceValue, currency) : t('pricing.priceUnavailable')}
       </p>
-      <p className="mt-2 whitespace-pre-line text-sm text-ink-600">{conditions}</p>
+      <WhenAndWhere date={revision?.proposedDate ?? quote?.proposedDate} place={quote?.place} />
+      {conditions && <p className="wrap-anywhere mt-2 whitespace-pre-line text-sm text-ink-600">{conditions}</p>}
       {(canAccept || canSuggest) && (
         <div className="mt-3 space-y-3 border-t border-ink-200 pt-3">
           <div className="flex flex-wrap gap-2">
@@ -102,33 +136,44 @@ export function PriceOfferCard({
 
 export function PriceAgreementCard({
   agreement,
-  confirmed,
-  canConfirm,
+  place,
+  booking,
   busy,
   onConfirm,
 }: {
   agreement: any;
-  confirmed: boolean;
-  canConfirm: boolean;
+  place?: string | null;
+  /** Only on the newest booking card, so one chat never shows two different states. */
+  booking: { id: string; status: string; scheduledAt?: string | null } | null;
   busy: boolean;
   onConfirm: () => void;
 }) {
   const { t } = useI18n();
+  const { translateMessage: tr } = useI18n();
   const money = useMoneyLabel();
+  const cancelled = booking?.status === 'CANCELLED';
   return (
-    <div className="w-full max-w-sm rounded-lg border border-success-200 bg-success-50 p-4 shadow-xs">
-      <p className="label text-success-700">{confirmed ? t('pricing.bookingConfirmed') : t('pricing.priceAgreed')}</p>
+    <div className={`w-full max-w-sm rounded-lg border p-4 shadow-xs ${cancelled ? 'border-ink-200 bg-ink-50' : 'border-success-200 bg-success-50'}`}>
+      <p className={`label ${cancelled ? 'text-ink-700' : 'text-success-700'}`}>
+        {booking && booking.status !== 'ACCEPTED' ? t(bookingStatusMeta(booking.status).label) : t('pricing.priceAgreed')}
+      </p>
       <p className="mt-1.5 text-sm font-semibold text-ink-600">{t('pricing.finalAmount')}</p>
       <p className="font-display text-2xl font-bold tabular text-ink-950">
         {money(agreement?.finalPrice, agreement?.currency)}
       </p>
-      <p className="mt-2 whitespace-pre-line text-sm text-ink-600">
-        {agreement?.conditions || t('pricing.noConditions')}
-      </p>
-      {canConfirm && !confirmed && (
-        <button type="button" disabled={busy} onClick={onConfirm} className="btn-primary btn-sm mt-3 w-full">
-          {t('pricing.confirmBooking')}
-        </button>
+      <WhenAndWhere date={booking?.scheduledAt} place={place} />
+      {agreement?.conditions && (
+        <p className="wrap-anywhere mt-2 whitespace-pre-line text-sm text-ink-600">{agreement.conditions}</p>
+      )}
+      {booking && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {booking.status === 'ACCEPTED' && (
+            <button type="button" disabled={busy} onClick={onConfirm} className="btn-primary btn-sm">
+              {t('pricing.confirmBooking')}
+            </button>
+          )}
+          <Link href={`/bookings/${booking.id}`} className="btn-secondary btn-sm">{tr('Open booking')}</Link>
+        </div>
       )}
     </div>
   );

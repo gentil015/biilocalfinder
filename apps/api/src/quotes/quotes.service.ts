@@ -8,6 +8,7 @@ import {
 import { MessageKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { refreshChatCards } from '../messaging/refresh-cards';
 import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ALLOWED_DOCUMENT_MIME_TYPES, MAX_UPLOAD_BYTES, STORAGE_SERVICE, StorageService } from '../files/storage.interface';
@@ -133,6 +134,7 @@ export class QuotesService {
         currency: dto.currency ?? request.serviceOffering?.currency ?? undefined,
         estimatedDuration: dto.estimatedDuration,
         proposedDate: dto.proposedDate ? new Date(dto.proposedDate) : undefined,
+        place: dto.place?.trim() || undefined,
         description: dto.description,
         materials: dto.materials,
         includedItems: dto.includedItems ?? [],
@@ -167,6 +169,7 @@ export class QuotesService {
     });
     await this.messaging.createConversationEvent({
       requestId: dto.requestId,
+      providerId: provider.id,
       senderId: providerUserId,
       kind: MessageKind.PRICE_OFFER,
       quoteId: quote.id,
@@ -298,6 +301,7 @@ export class QuotesService {
     });
     await this.messaging.createConversationEvent({
       requestId: quote.requestId,
+      providerId: quote.providerId,
       senderId: userId,
       kind: MessageKind.PRICE_OFFER,
       quoteId,
@@ -331,7 +335,9 @@ export class QuotesService {
     }
 
     if (action === 'reject') {
-      return this.prisma.quoteRevision.update({ where: { id: revisionId }, data: { status: 'REJECTED' } });
+      const rejected = await this.prisma.quoteRevision.update({ where: { id: revisionId }, data: { status: 'REJECTED' } });
+      await refreshChatCards(this.prisma, revision.quote.requestId);
+      return rejected;
     }
 
     // Accept: this revision's price becomes the quote's price; any other
@@ -372,6 +378,7 @@ export class QuotesService {
       });
       await this.messaging.createConversationEvent({
         requestId: revision.quote.requestId,
+        providerId: revision.quote.providerId,
         senderId: userId,
         kind: MessageKind.PRICE_OFFER,
         quoteId: revision.quoteId,
@@ -383,7 +390,8 @@ export class QuotesService {
     return updatedRevision;
   }
 
-  async accept(quoteId: string, userId: string, dto: AcceptQuoteDto = {}) {
+  /** `confirmedLater`: the work is already done, and the caller tells both sides itself. */
+  async accept(quoteId: string, userId: string, dto: AcceptQuoteDto = {}, { confirmedLater = false } = {}) {
     const quote = await this.getQuoteOrThrow(quoteId);
     const { role } = await this.assertQuoteParticipant(quote, userId);
     await this.assertBookingAllowed(userId);
@@ -493,6 +501,7 @@ export class QuotesService {
             excludedItems: quote.excludedItems,
             estimatedDuration: agreedDuration,
             proposedDate: agreedDate?.toISOString() ?? null,
+            place: quote.place,
             offerNote: agreedRevision?.message ?? null,
           },
           clientUserId: clientProfile.userId,
@@ -515,6 +524,7 @@ export class QuotesService {
           agreedPrice,
           currency: quote.currency,
           scheduledAt: agreedDate ?? undefined,
+          confirmedLater,
         },
       });
       await tx.bookingStatusHistory.create({
@@ -527,8 +537,11 @@ export class QuotesService {
         },
       });
 
+      // The other providers' chats also show that their price was not chosen.
+      await refreshChatCards(tx, quote.requestId);
       conversationEvent = await this.messaging.createConversationEvent({
         requestId: quote.requestId,
+        providerId: quote.providerId,
         senderId: userId,
         kind: MessageKind.PRICE_AGREEMENT,
         quoteId: quote.id,
@@ -549,6 +562,8 @@ export class QuotesService {
         userId,
       );
     }
+
+    if (confirmedLater) return booking;
 
     const provider = await this.prisma.provider.findUniqueOrThrow({
       where: { id: quote.providerId },
@@ -592,6 +607,7 @@ export class QuotesService {
     await this.assertClientOwnsRequest(quote.requestId, clientUserId);
     if (quote.status !== 'PENDING') throw new BadRequestException('Quote is not pending');
     const updated = await this.prisma.quote.update({ where: { id: quoteId }, data: { status: 'REJECTED' } });
+    await refreshChatCards(this.prisma, quote.requestId);
 
     await this.notifications.notify({
       userId: await this.providerUserId(quote.providerId),

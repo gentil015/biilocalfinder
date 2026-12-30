@@ -89,7 +89,7 @@ export default function BookingScreen() {
       ),
   });
   const chat = useMutation({
-    mutationFn: (providerId: string) => messagingApi.createConversation(providerId),
+    mutationFn: (providerId: string) => messagingApi.createConversation(providerId, booking.data?.requestId ?? booking.data?.serviceRequestId),
     onSuccess: (conversation) => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } }),
   });
 
@@ -142,6 +142,7 @@ export default function BookingScreen() {
         <Text style={[typography.body, { color: colors.textSecondary }]}>{otherSide}</Text>
       </View>
 
+      {data.confirmedLater ? <Notice message={t('core.hireLater')} tone="info" /> : null}
       <OnTheWay booking={data} name={otherSide} />
       <JobJourney
         state={state}
@@ -192,8 +193,8 @@ export default function BookingScreen() {
 
       <Card>
         <Fact icon={<CalendarDays size={20} color={colors.textMuted} />} label={t(day ? 'core.date' : isProvider ? 'core.day' : 'core.dayAsked')} value={day ?? askedDay ?? t('core.dateNotSet')} note={!day && askedDay && ['agreed', 'ready'].includes(state.stage) ? t('core.agreeTime') : undefined} />
-        {data.serviceRequest?.locationNote ? (
-          <Fact icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.place')} value={data.serviceRequest.locationNote} />
+        {data.quote?.place || data.serviceRequest?.locationNote ? (
+          <Fact icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.place')} value={(data.quote?.place || data.serviceRequest?.locationNote)!} />
         ) : null}
         <Fact
           icon={<Wallet size={20} color={colors.textMuted} />}

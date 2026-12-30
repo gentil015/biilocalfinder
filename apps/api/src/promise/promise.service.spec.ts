@@ -21,6 +21,10 @@ describe('promiseReasons', () => {
     expect(promiseReasons(job({ status: 'CANCELLED', cancelledAt: day(-1) }), now)).toEqual(['CANCELLED']);
   });
 
+  it('does not cover a job that was only confirmed later', () => {
+    expect(promiseReasons(job({ status: 'COMPLETED', completedAt: day(-1), confirmedLater: true }), now)).toEqual([]);
+  });
+
   it('is only for a price that was accepted', () => {
     for (const status of ['REQUESTED', 'QUOTED', 'NEGOTIATING']) expect(promiseReasons(job({ status }), now)).toEqual([]);
   });

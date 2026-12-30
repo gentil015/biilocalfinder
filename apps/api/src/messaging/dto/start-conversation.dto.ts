@@ -6,6 +6,11 @@ export class StartConversationDto {
   @IsUUID()
   providerId: string;
 
+  @ApiPropertyOptional({ description: 'The request to talk about. Without it, the job with this provider that is still open.' })
+  @IsOptional()
+  @IsUUID()
+  requestId?: string;
+
   @ApiPropertyOptional({
     description:
       'Optional opening message. When omitted an empty thread is created so the provider can be notified without pushing a message the client did not write.',

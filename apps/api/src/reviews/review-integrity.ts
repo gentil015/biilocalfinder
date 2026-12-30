@@ -7,7 +7,7 @@
 // themselves. So the strong badge additionally needs a reviewer whose email
 // was verified by a one-time code, and a few softer patterns are
 // recorded as admin-only flags for the moderation queue.
-export type IntegrityFlag = 'NEW_ACCOUNT' | 'UNVERIFIED_CONTACT' | 'FAST_COMPLETION';
+export type IntegrityFlag = 'NEW_ACCOUNT' | 'UNVERIFIED_CONTACT' | 'FAST_COMPLETION' | 'CONFIRMED_LATER';
 
 export const NEW_ACCOUNT_DAYS = 7;
 export const FAST_COMPLETION_MINUTES = 60;
@@ -19,6 +19,8 @@ export interface ReviewAssessmentInput {
   emailVerified: boolean;
   bookingCreatedAt: Date;
   bookingCompletedAt: Date | null;
+  /** The two sides only said afterwards that the job was done. */
+  confirmedLater?: boolean;
   now: Date;
 }
 
@@ -35,14 +37,16 @@ export function assessReview(input: ReviewAssessmentInput): ReviewAssessment {
 
   if (!contactVerified) flags.push('UNVERIFIED_CONTACT');
   if (input.now.getTime() - input.reviewerCreatedAt.getTime() < NEW_ACCOUNT_DAYS * DAY) flags.push('NEW_ACCOUNT');
-  if (
+  if (input.confirmedLater) {
+    flags.push('CONFIRMED_LATER');
+  } else if (
     input.bookingCompletedAt &&
     input.bookingCompletedAt.getTime() - input.bookingCreatedAt.getTime() < FAST_COMPLETION_MINUTES * 60 * 1000
   ) {
     flags.push('FAST_COMPLETION');
   }
 
-  return { verifiedBooking: input.bookingCompleted && contactVerified, flags };
+  return { verifiedBooking: input.bookingCompleted && contactVerified && !input.confirmedLater, flags };
 }
 
 // Last day a client may still review a completed booking.

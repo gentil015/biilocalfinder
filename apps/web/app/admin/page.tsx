@@ -4,6 +4,7 @@ import Link from '@/components/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { adminApi, type AdminDashboardStats } from '@/lib/api';
+import { ChatJourney } from '@/components/chat-journey';
 import { LoadingBlock, PageHeader, ErrorState } from '@/components/ui/page';
 
 type CountKey = 'openPromises' | 'peopleToFind' | 'pendingVerifications' | 'pendingProviderApplications' | 'openReports' | 'openDisputes';
@@ -57,6 +58,8 @@ export default function AdminHomePage() {
               ))}
             </ul>
           </section>
+
+          <ChatJourney />
 
           <section aria-labelledby="market-heading">
             <div className="flex items-baseline justify-between gap-4">

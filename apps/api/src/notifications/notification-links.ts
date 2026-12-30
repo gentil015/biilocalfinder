@@ -55,13 +55,13 @@ export function notificationLink(
     if (workspaceId) return { href: `${base}/dashboard/${workspaceId}/${str(data, 'view') ?? 'managed-providers'}`, label: 'Open' };
   }
 
-  if (conversationId && ['NEW_MESSAGE', 'DISPUTE_RESPONSE', 'MESSAGE_UNREAD_REMINDER'].includes(type)) {
+  if (conversationId && ['NEW_MESSAGE', 'DISPUTE_RESPONSE', 'MESSAGE_UNREAD_REMINDER', 'CHAT_NO_QUOTE_REMINDER', 'HIRE_ASKED', 'HIRE_CLAIMED', 'HIRE_DENIED'].includes(type)) {
     return { href: `${base}/messages/${conversationId}`, label: 'View message' };
   }
   if (disputeId && ['DISPUTE_OPENED', 'DISPUTE_RESPONSE', 'DISPUTE_UNDER_REVIEW', 'DISPUTE_RESOLVED'].includes(type)) {
     return { href: `${base}/disputes/${disputeId}`, label: 'View dispute' };
   }
-  if (bookingId && ['QUOTE_ACCEPTED', 'BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_PENDING_RESPONSE_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'BOOKING_ON_THE_WAY', 'BOOKING_ARRIVED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
+  if (bookingId && ['QUOTE_ACCEPTED', 'BOOKING_CREATED', 'BOOKING_UPDATED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'BOOKING_PENDING_RESPONSE_REMINDER', 'BOOKING_CANCELLED', 'BOOKING_RESCHEDULED', 'BOOKING_STARTED', 'BOOKING_ON_THE_WAY', 'BOOKING_ARRIVED', 'HIRE_CONFIRMED', 'PAYMENT_INITIATED', 'PAYMENT_PENDING', 'PAYMENT_SUCCEEDED', 'PAYMENT_FAILED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
     return { href: `${base}/bookings/${bookingId}`, label: 'View booking' };
   }
   if (requestId && ['NEW_SERVICE_REQUEST', 'NEW_QUOTE', 'QUOTE_ACCEPTED', 'QUOTE_REJECTED', 'QUOTE_UPDATED', 'SERVICE_REQUEST_SUBMITTED', 'SERVICE_REQUEST_PENDING_REMINDER'].includes(type)) {

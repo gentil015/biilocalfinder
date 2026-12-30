@@ -1,6 +1,8 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { isNow, kigaliToday } from '../common/kigali-day';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { refreshChatCards } from '../messaging/refresh-cards';
 import { NotificationsService } from '../notifications/notifications.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ServiceOfferingsService } from '../service-offerings/service-offerings.service';
@@ -39,11 +41,14 @@ const REQUEST_INCLUDE = {
     },
   },
   attributeSnapshots: true,
-  conversation: { select: { id: true, participants: { select: { clientId: true, providerId: true } } } },
-} as const;
+  conversations: {
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, participants: { select: { clientId: true, providerId: true } } },
+  },
+} satisfies Prisma.ServiceRequestInclude;
 
 type WithConversation = {
-  conversation?: { id: string; participants: { clientId: string | null; providerId: string | null }[] } | null;
+  conversations?: { id: string; participants: { clientId: string | null; providerId: string | null }[] }[];
 };
 
 /**
@@ -55,13 +60,15 @@ function withConversationId<T extends WithConversation>(
   request: T,
   viewer: { clientId?: string; providerIds?: string[] },
 ) {
-  const { conversation, ...rest } = request;
-  const mine = conversation?.participants.some(
-    (p) =>
-      (!!viewer.clientId && p.clientId === viewer.clientId) ||
-      (!!p.providerId && !!viewer.providerIds?.includes(p.providerId)),
+  const { conversations = [], ...rest } = request;
+  const mine = conversations.find((conversation) =>
+    conversation.participants.some(
+      (p) =>
+        (!!viewer.clientId && p.clientId === viewer.clientId) ||
+        (!!p.providerId && !!viewer.providerIds?.includes(p.providerId)),
+    ),
   );
-  return { ...rest, conversationId: mine ? conversation!.id : null };
+  return { ...rest, conversationId: mine?.id ?? null };
 }
 
 // A request can still take quotes (new ones, or negotiation on existing
@@ -202,6 +209,7 @@ export class ServiceRequestsService {
       await this.prisma.conversation.create({
         data: {
           serviceRequestId: request.id,
+          providerId,
           participants: {
             create: [{ clientId: clientProfile.id }, { providerId }],
           },
@@ -492,6 +500,7 @@ export class ServiceRequestsService {
         where: { requestId: id, status: 'PENDING' },
         data: { status: 'REJECTED' },
       }),
+      refreshChatCards(this.prisma, id),
     ]);
 
     if (providerIds.length > 0) {

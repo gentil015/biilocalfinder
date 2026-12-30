@@ -35,8 +35,8 @@ import { WorkspaceScoped } from '../common/workspace/workspace-scoped.decorator'
 export class MessagingController {
   constructor(private messagingService: MessagingService) {}
 
-  // Direct enquiry: opens (or reuses) the client's thread with a provider
-  // without posting a service request first.
+  // Opens the client's chat with a provider about a service request. There is
+  // no chat without a request.
   @Post('conversations')
   startConversation(@CurrentUser() user: { id: string }, @Body() dto: StartConversationDto) {
     return this.messagingService.startConversation(user.id, dto);

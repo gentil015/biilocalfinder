@@ -3,7 +3,7 @@
 import { Avatar } from '@/components/ui/avatar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowDown, Copy, Languages, MoreVertical, Pencil, Phone, Reply, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowDown, Copy, Languages, MoreVertical, Pencil, Phone, Reply, ShieldCheck, Trash2, WifiOff, X } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 import { BackButton } from '@/components/back-button';
 import { ReportButton } from '@/components/report-button';
@@ -13,9 +13,13 @@ import { ChatSheet, SheetRow } from '@/components/chat/chat-sheet';
 import { Composer, quickPhrases } from '@/components/chat/composer';
 import { MessageBubble, Reactions } from '@/components/chat/message-bubble';
 import { PriceAgreementCard, PriceOfferCard, agreementFromMessage } from '@/components/chat/price-cards';
+import { HireCheck } from '@/components/chat/hire-check';
 import { useChatThread } from '@/components/chat/use-chat-thread';
+import { SendQuoteForm } from '@/components/send-quote-form';
+import Link from '@/components/link';
 import { ApiError, bookingsApi, messagingApi, quotesApi, requestsApi } from '@/lib/api';
 import { EDIT_WINDOW_MS, REACTIONS, messagePreview } from '@/lib/chat';
+import { offerStatus } from '@/lib/offer-status';
 import { formatBusinessName, formatDisplayName } from '@/lib/format';
 
 /** Same calendar day as `d`, ignoring time of day. */
@@ -60,8 +64,10 @@ function Thread({ id }: { id: string }) {
   const { user } = useSession();
   const [conversation, setConversation] = useState<any>(null);
   const [conversationError, setConversationError] = useState(false);
-  const [booking, setBooking] = useState<{ id: string; status: string } | null>(null);
-  const [agreement, setAgreement] = useState<any>(null);
+  // The request with its prices and booking as they are now; a card in the
+  // chat only keeps what was true when it was sent.
+  const [deal, setDeal] = useState<any>(null);
+  const [quoting, setQuoting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [body, setBody] = useState('');
@@ -90,9 +96,8 @@ function Thread({ id }: { id: string }) {
           setConversationError(false);
           const requestId = data?.serviceRequest?.id;
           if (!requestId) return;
-          const negotiation = await requestsApi.negotiation(requestId).catch(() => null);
-          setBooking(negotiation?.booking ? { id: negotiation.booking.id, status: negotiation.booking.status } : null);
-          setAgreement(negotiation?.agreement ?? null);
+          const now = await requestsApi.negotiation(requestId).catch(() => null);
+          if (now) setDeal(now);
         })
         .catch(() => setConversationError(true)),
     [id],
@@ -152,6 +157,17 @@ function Thread({ id }: { id: string }) {
       : formatDisplayName(`${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim());
     return { id: profile.id, name: name || tr('Conversation'), avatarUrl: profile.avatarUrl };
   }, [conversation, messages, user?.id, tr]);
+  // Chats from before every chat belonged to a request: to read only.
+  const readOnly = !!conversation && !conversation.serviceRequest;
+  const booking = deal?.booking ?? null;
+  const role = deal?.viewerRole ?? (isProvider ? 'PROVIDER' : 'CLIENT');
+  const canQuote =
+    role === 'PROVIDER' &&
+    ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status) &&
+    !deal.quotes.some((quote: any) => quote.status === 'PENDING' && offerStatus(quote, null, role).status !== 'EXPIRED');
+  // Once there is a booking, the reasons to book are old news.
+  const notBooked = ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status ?? conversation?.serviceRequest?.status);
+  const lastBookingCard = messages.filter((m) => m.kind === 'PRICE_AGREEMENT' || m.kind === 'BOOKING_CONFIRMED').pop()?.id;
   const online = !!counterpart?.id && thread.onlineIds.has(counterpart.id);
 
   // Sent messages and the ones still on their way are one list to the reader.
@@ -260,6 +276,7 @@ function Thread({ id }: { id: string }) {
 
   const selectedMine = selected?.senderId === user?.id;
   const canEdit =
+    !readOnly &&
     selectedMine &&
     selected?.kind === 'TEXT' &&
     !!selected.body?.trim() &&
@@ -315,6 +332,13 @@ function Thread({ id }: { id: string }) {
             {tr('Try again')}
           </button>
         </div>
+      )}
+
+      {notBooked && (
+        <p role="note" className="mt-2 flex shrink-0 items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-ink-900">
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {tr('Book here to get a written price, dispute support and the right to leave a review.')}
+        </p>
       )}
 
       {thread.offline && (
@@ -386,6 +410,10 @@ function Thread({ id }: { id: string }) {
                     const card = m.kind && m.kind !== 'TEXT';
                     const read = !!partnerReadAt && m.createdAt <= partnerReadAt;
                     const translation = translations[m.id];
+                    const quote = deal?.quotes.find((q: any) => q.id === m.quote?.id) ?? m.quote;
+                    const revision = quote?.revisions?.find((r: any) => r.id === m.quoteRevision?.id) ?? m.quoteRevision;
+                    const state = quote ? offerStatus(quote, revision, role) : null;
+                    const canAnswer = !mine && !readOnly && !!state?.canAnswer;
                     return (
                       <li key={m.id} id={`message-${m.id}`} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                         <div
@@ -393,32 +421,33 @@ function Thread({ id }: { id: string }) {
                             mine ? 'items-end' : 'items-start'
                           }`}
                         >
-                          {m.kind === 'PRICE_OFFER' && (m.quote || m.quoteRevision) ? (
+                          {m.kind === 'PRICE_OFFER' && state ? (
                             <PriceOfferCard
-                              message={m}
-                              canAccept={!mine && m.quote?.status === 'PENDING'}
-                              canSuggest={!mine && m.quote?.status === 'PENDING'}
+                              message={{ id: m.id, quote, quoteRevision: revision }}
+                              status={state.status}
+                              canAccept={canAnswer}
+                              canSuggest={canAnswer}
                               busy={busy}
                               onAccept={() =>
-                                void offer(() => quotesApi.accept(m.quote.id, m.quoteRevision?.id), t('pricing.errorOffer'))
+                                void offer(() => quotesApi.accept(quote.id, revision?.id), t('pricing.errorOffer'))
                               }
                               onSuggest={(price, note) =>
                                 void offer(async () => {
-                                  if (m.quoteRevision?.status === 'PENDING') {
-                                    await quotesApi.rejectRevision(m.quoteRevision.id);
+                                  if (revision?.status === 'PENDING') {
+                                    await quotesApi.rejectRevision(revision.id);
                                   }
-                                  await quotesApi.proposeRevision(m.quote.id, {
+                                  await quotesApi.proposeRevision(quote.id, {
                                     price: Number(price),
                                     message: note.trim() || undefined,
                                   });
                                 }, t('pricing.errorSuggestion'))
                               }
                             />
-                          ) : (m.kind === 'PRICE_AGREEMENT' && (m.agreement || agreement)) || m.kind === 'BOOKING_CONFIRMED' ? (
+                          ) : (m.kind === 'PRICE_AGREEMENT' && (m.agreement || deal?.agreement)) || m.kind === 'BOOKING_CONFIRMED' ? (
                             <PriceAgreementCard
-                              agreement={agreementFromMessage(m) ?? agreement}
-                              confirmed={m.kind === 'BOOKING_CONFIRMED' || booking?.status === 'CONFIRMED'}
-                              canConfirm={m.kind === 'PRICE_AGREEMENT' && booking?.status === 'ACCEPTED'}
+                              agreement={agreementFromMessage(m) ?? deal?.agreement}
+                              place={quote?.place}
+                              booking={m.id === lastBookingCard ? booking : null}
                               busy={busy}
                               onConfirm={() =>
                                 booking &&
@@ -647,7 +676,44 @@ function Thread({ id }: { id: string }) {
         </div>
       )}
 
-      <Composer
+      {conversation?.hire && counterpart && (
+        <HireCheck
+          conversationId={id}
+          hire={conversation.hire}
+          name={counterpart.name}
+          request={deal?.request}
+          offered={deal?.quotes?.find((quote: any) => quote.providerId === conversation.provider?.id && quote.status === 'PENDING')?.price}
+          onChanged={() => void Promise.all([thread.refresh(true), loadConversation()])}
+        />
+      )}
+      {canQuote && !conversation?.hire && (
+        <div className="mt-2 flex shrink-0 items-center justify-between gap-3 rounded-lg bg-brand-50 px-4 py-2">
+          <p className="text-md text-ink-900">{tr('Ready to give a price? The client can accept it here.')}</p>
+          <button type="button" className="btn-primary shrink-0" onClick={() => setQuoting(true)}>{tr('Send quote')}</button>
+        </div>
+      )}
+      {quoting && canQuote && (
+        <ChatSheet title={tr('Send quote')} onClose={() => setQuoting(false)}>
+          <SendQuoteForm
+            inChat
+            request={deal.request}
+            onSent={() => {
+              setQuoting(false);
+              stick.current = true;
+              void Promise.all([thread.refresh(true), loadConversation()]);
+            }}
+          />
+        </ChatSheet>
+      )}
+
+      {readOnly ? (
+        <div className="surface-card mt-2 shrink-0 p-4" role="note">
+          <p className="text-md text-ink-700">{tr('This is an old chat. You can read it, but not write in it.')}</p>
+          {!isProvider && conversation.provider?.id && (
+            <Link href={`/requests/new?providerId=${conversation.provider.id}`} className="btn-primary mt-3 w-full">{tr('Ask for a price')}</Link>
+          )}
+        </div>
+      ) : <Composer
         body={body}
         onBody={changeBody}
         isProvider={isProvider}
@@ -672,7 +738,7 @@ function Thread({ id }: { id: string }) {
             if (saved) closeContext();
           });
         }}
-      />
+      />}
 
       {selected && (
         <ChatSheet title={tr(confirmDelete ? 'Delete this message?' : 'Message options')} onClose={() => setSelected(null)}>
@@ -721,16 +787,18 @@ function Thread({ id }: { id: string }) {
                   );
                 })}
               </div>
-              <SheetRow
-                icon={<Reply className="h-5 w-5" />}
-                label={tr('Reply')}
-                onClick={() => {
-                  if (editing) setBody('');
-                  setEditing(null);
-                  setReplyTo(selected);
-                  setSelected(null);
-                }}
-              />
+              {!readOnly && (
+                <SheetRow
+                  icon={<Reply className="h-5 w-5" />}
+                  label={tr('Reply')}
+                  onClick={() => {
+                    if (editing) setBody('');
+                    setEditing(null);
+                    setReplyTo(selected);
+                    setSelected(null);
+                  }}
+                />
+              )}
               {selected.body?.trim() && (
                 <SheetRow
                   icon={<Copy className="h-5 w-5" />}

@@ -455,6 +455,16 @@ export const offeringsApi = {
   getPublic: (id: string) => request<any>(`/service-offerings/${id}`, undefined, true),
 };
 
+/** Chats that started in the last `days`, and how far they came. */
+export interface AdminChatJourney {
+  days: number;
+  chats: number;
+  quotes: number;
+  bookings: number;
+  completed: number;
+  confirmedLater: number;
+}
+
 export interface AdminDashboardStats {
   peopleToFind: number;
   openPromises: number;
@@ -821,6 +831,7 @@ export const aiApi = {
 
 export const adminApi = {
   dashboard: () => authRequest<AdminDashboardStats>('/admin/dashboard'),
+  chatJourney: (days: number) => authRequest<AdminChatJourney>(`/admin/chat-journey?days=${days}`),
   business: (days: number) => authRequest<AdminBusinessAnalytics>(`/admin/business?days=${days}`),
   users: (params: { search?: string; role?: AdminUser['role']; status?: AdminUser['status']; page?: number }) => {
     const query = new URLSearchParams();
@@ -1771,6 +1782,7 @@ export const quotesApi = {
     currency?: string;
     estimatedDuration?: string;
     proposedDate?: string;
+    place?: string;
     description?: string;
     materials?: string;
     includedItems?: string[];
@@ -2135,12 +2147,15 @@ export interface UploadedMessageAttachment {
 export const messagingApi = {
   conversations: () => authRequest<any[]>('/conversations'),
   conversation: (conversationId: string) => authRequest<any>(`/conversations/${conversationId}`),
-  /** Direct enquiry — opens or reuses the thread with this provider, no request needed. */
-  startConversation: (providerId: string, body?: string) =>
-    authRequest<any>('/conversations', {
-      method: 'POST',
-      body: JSON.stringify({ providerId, ...(body?.trim() ? { body: body.trim() } : {}) }),
-    }),
+  /** The chat about a request. Without `requestId`: the open job with this provider, or an error 409. */
+  startConversation: (providerId: string, requestId?: string) =>
+    authRequest<any>('/conversations', { method: 'POST', body: JSON.stringify({ providerId, requestId }) }),
+  /** The client: did you hire this provider? Price and day only with a yes. */
+  answerHire: (conversationId: string, answer: { hired: boolean; price?: number; doneOn?: string }) =>
+    authRequest<{ ok: true }>(`/conversations/${conversationId}/hire`, { method: 'POST', body: JSON.stringify(answer) }),
+  /** The provider: did you do this job? */
+  confirmHire: (conversationId: string, yes: boolean) =>
+    authRequest<{ bookingId: string | null }>(`/conversations/${conversationId}/hire/confirm`, { method: 'POST', body: JSON.stringify({ yes }) }),
   /** Everything that changed since the cursor; without one, the latest messages. */
   updates: (conversationId: string, since?: string) =>
     authRequest<{ cursor: string; reset: boolean; partnerLastReadAt: string | null; messages: any[] }>(

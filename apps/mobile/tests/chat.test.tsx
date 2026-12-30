@@ -4,9 +4,11 @@ import ChatScreen from '@/app/messages/[id]';
 import { fromPixels, mergeMessages, messagePreview, toPixels } from '@/src/features/messaging/chat';
 import { I18nProvider } from '@/src/i18n';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
+import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { ApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
+import { isoDate } from '@/src/utils/format';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
@@ -37,10 +39,17 @@ jest.mock('@/src/services/api/endpoints/messaging', () => ({
     updates: jest.fn(),
     sendMessage: jest.fn(),
     deleteMessage: jest.fn(),
+    answerHire: jest.fn(() => Promise.resolve({ ok: true })),
+    confirmHire: jest.fn(() => Promise.resolve({ bookingId: 'b1' })),
     markRead: jest.fn(() => Promise.resolve({ success: true })),
   },
 }));
 
+jest.mock('@/src/services/api/endpoints/requests', () => ({
+  requestsApi: { negotiation: jest.fn(), createQuote: jest.fn(), acceptQuote: jest.fn(), updateBookingStatus: jest.fn() },
+}));
+
+const requests = requestsApi as jest.Mocked<typeof requestsApi>;
 const api = messagingApi as jest.Mocked<typeof messagingApi>;
 const message = (id: string, over = {}) => ({
   id,
@@ -62,7 +71,7 @@ const updates = (messages: any[] = [], over = {}) => ({
 });
 const tick = () => act(async () => void (await jest.advanceTimersByTimeAsync(4_100)));
 
-async function open(contactPhone?: string) {
+async function open(contactPhone?: string, over = {}) {
   api.conversation.mockResolvedValue({
     id: 'conv-1',
     createdAt: '',
@@ -70,6 +79,8 @@ async function open(contactPhone?: string) {
     contactPhone,
     participants: [{ id: 'me' }, { id: 'provider-user', firstName: 'Eric' }],
     provider: { id: 'p1', businessName: 'Impera Plumbing' },
+    serviceRequestId: 'r1',
+    ...over,
   });
   await render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })}>
@@ -87,6 +98,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   api.updates.mockResolvedValue(updates());
+  requests.negotiation.mockRejectedValue(new ApiError(404, 'none'));
   useAuthStore.setState({ user: { id: 'me', role: 'CLIENT' } as any });
 });
 afterEach(() => {
@@ -104,6 +116,51 @@ describe('phone chat', () => {
     expect(screen.getByText('Text m2')).toBeTruthy();
     expect(screen.getAllByText('Text m1')).toHaveLength(1);
     expect(api.markRead).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows an old chat without a request, but nothing to write in', async () => {
+    api.updates.mockResolvedValueOnce(updates([message('m1')], { reset: true }));
+    await open(undefined, { serviceRequestId: null });
+    expect(screen.getByText('Text m1')).toBeTruthy();
+    expect(screen.getByText(/This is an old chat/)).toBeTruthy();
+    expect(screen.getByLabelText('Ask for a price')).toBeTruthy();
+    expect(screen.queryByLabelText('Type a message')).toBeNull();
+    expect(screen.queryByPlaceholderText(/message/i)).toBeNull();
+  });
+
+  it('says why to book here, until there is a booking', async () => {
+    const note = /^Book here to get a written price, dispute support/;
+    await open(undefined, { serviceRequest: { id: 'r1', title: 'Leak', status: 'OPEN' } });
+    expect(screen.getByText(note)).toBeTruthy();
+    await screen.unmount();
+    await open(undefined, { serviceRequest: { id: 'r1', title: 'Leak', status: 'BOOKED' } });
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it('asks the client once if they hired this provider, with price and day', async () => {
+    await open(undefined, { hire: { step: 'ASK' } });
+    expect(screen.getByText('Did you hire Impera Plumbing?')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Yes, it is done'));
+    await fireEvent.press(screen.getByLabelText('Send'));
+    expect(screen.getByText('Write the price and choose the day.')).toBeTruthy();
+    expect(api.answerHire).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getAllByLabelText(/What did you pay/)[0], '20000');
+    await fireEvent.press(screen.getByLabelText('Pick a day'));
+    const today = new Date();
+    await fireEvent.press(screen.getByLabelText(new Intl.DateTimeFormat('en', { dateStyle: 'full' }).format(today)));
+    await fireEvent.press(screen.getByLabelText('Send'));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(50)));
+    expect(api.answerHire).toHaveBeenCalledWith('conv-1', { hired: true, price: 20000, doneOn: isoDate(today) });
+  });
+
+  it('lets the provider confirm the price and day of the client', async () => {
+    useAuthStore.setState({ user: { id: 'me', role: 'PROVIDER' } as any });
+    await open(undefined, { hire: { step: 'CONFIRM', price: '20000', currency: 'RWF', doneOn: '2026-12-20T00:00:00.000Z' } });
+    expect(screen.getByText('Did you work for Eric?')).toBeTruthy();
+    expect(screen.getByText(/20,000.*Dec 20, 2026|20,000.*20 Dec 2026/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Yes, this is right'));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(50)));
+    expect(api.confirmHire).toHaveBeenCalledWith('conv-1', true);
   });
 
   it('keeps an offline message and sends it once, with the same id, when back', async () => {
@@ -161,6 +218,71 @@ describe('phone chat', () => {
     await screen.unmount();
     await open('+250 788 000 000');
     await waitFor(() => expect(screen.getByLabelText('Call Impera Plumbing')).toBeTruthy());
+  });
+});
+
+describe('booking inside the chat', () => {
+  const REQUEST = '82b47a19-2db0-4898-b02b-d329dfca4d37';
+  const price = { id: 'q1', price: 45000, currency: 'RWF', status: 'PENDING', proposedDate: '2027-02-10T00:00:00.000Z', place: 'Kimironko, blue gate', revisions: [] };
+  const deal = (over = {}) => ({
+    viewerRole: 'CLIENT', quotes: [price], booking: null, agreement: null,
+    request: { id: REQUEST, title: 'Fix a pipe', status: 'QUOTED', preferredDate: '2099-02-10T00:00:00.000Z', locationNote: 'Kimironko' }, ...over,
+  }) as any;
+  const card = (id: string, kind: string, over = {}) => message(id, { kind, body: null, quote: price, ...over });
+
+  it('shows the provider a price form that already knows the day and place', async () => {
+    useAuthStore.setState({ user: { id: 'me', role: 'PROVIDER' } as any });
+    requests.negotiation.mockResolvedValue(deal({ viewerRole: 'PROVIDER', quotes: [] }));
+    requests.createQuote.mockResolvedValue({} as any);
+    await open();
+    await fireEvent.press(screen.getByLabelText('Send quote'));
+    await fireEvent.changeText(screen.getAllByLabelText(/^Your price/).pop()!, '45000');
+    requests.negotiation.mockResolvedValue(deal({ viewerRole: 'PROVIDER' }));
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('Send offer'));
+      await jest.advanceTimersByTimeAsync(100);
+    });
+    expect(requests.createQuote).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId: REQUEST, price: 45000, proposedDate: '2099-02-10', place: 'Kimironko' }),
+    );
+    // One price at a time: the button goes away while this one waits.
+    expect(screen.queryByLabelText('Send quote')).toBeNull();
+  });
+
+  it('lets the client accept the price with its day and place', async () => {
+    requests.negotiation.mockResolvedValue(deal());
+    requests.acceptQuote.mockResolvedValue({} as any);
+    api.updates.mockResolvedValueOnce(updates([card('m1', 'PRICE_OFFER')], { reset: true }));
+    await open();
+    expect(screen.getByText('Waiting for an answer')).toBeTruthy();
+    expect(screen.getByText('Kimironko, blue gate')).toBeTruthy();
+    expect(screen.queryByLabelText('Send quote')).toBeNull();
+    await act(async () => void (await fireEvent.press(screen.getByLabelText('Accept price'))));
+    expect(requests.acceptQuote).toHaveBeenCalledWith('q1', undefined);
+  });
+
+  it('shows the booking as it is now, on the newest card only', async () => {
+    const agreement = { id: 'a1', finalPrice: 45000, currency: 'RWF' };
+    requests.negotiation.mockResolvedValue(
+      deal({ quotes: [{ ...price, status: 'ACCEPTED' }], agreement, booking: { id: 'b1', status: 'IN_PROGRESS', scheduledAt: '2027-02-12T00:00:00.000Z' } }),
+    );
+    api.updates.mockResolvedValueOnce(
+      updates([card('m1', 'PRICE_OFFER'), card('m2', 'PRICE_AGREEMENT', { agreement }), card('m3', 'BOOKING_CONFIRMED', { agreement })], { reset: true }),
+    );
+    await open();
+    expect(screen.getByText('Accepted')).toBeTruthy();
+    expect(screen.queryByLabelText('Accept price')).toBeNull();
+    expect(screen.queryByLabelText('Confirm booking')).toBeNull();
+    expect(screen.getAllByLabelText('Open booking')).toHaveLength(1);
+    expect(screen.getByText(/progress/i)).toBeTruthy();
+    // The provider finishes the job: no new message, only a changed card.
+    requests.negotiation.mockResolvedValue(deal({ agreement, booking: { id: 'b1', status: 'COMPLETED' } }));
+    api.updates.mockResolvedValue(updates([card('m3', 'BOOKING_CONFIRMED', { agreement, updatedAt: '2026-12-24T10:00:00.000Z' })]));
+    await tick();
+    expect(screen.getByText(/completed/i)).toBeTruthy();
+    const asked = requests.negotiation.mock.calls.length;
+    await tick();
+    expect(requests.negotiation.mock.calls.length).toBe(asked);
   });
 });
 

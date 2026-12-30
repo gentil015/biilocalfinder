@@ -10,7 +10,7 @@ const COMPANY = {
 } satisfies Prisma.ProviderDefaultArgs;
 const CLIENT = { select: { userId: true, user: PERSON } } satisfies Prisma.ClientProfileDefaultArgs;
 const JOB = {
-  select: { title: true, service: { select: { name: true } }, client: CLIENT, conversation: { select: { id: true } } },
+  select: { title: true, service: { select: { name: true } }, client: CLIENT, conversations: { select: { id: true, providerId: true } } },
 } satisfies Prisma.ServiceRequestDefaultArgs;
 
 type Company = Prisma.ProviderGetPayload<typeof COMPANY>;
@@ -62,7 +62,7 @@ export class NotificationContextService {
       });
       if (!booking) return {};
       return {
-        ...this.job(booking.serviceRequest),
+        ...this.job(booking.serviceRequest, booking.provider),
         ...this.other(userId, booking.provider, booking.client),
         ...(type === 'NEW_REVIEW' && booking.review ? { reviewerName: firstName(booking.client), rating: booking.review.rating } : {}),
       };
@@ -72,7 +72,7 @@ export class NotificationContextService {
         where: { id: id('quoteId') },
         select: { provider: COMPANY, request: JOB },
       });
-      return quote ? { ...this.job(quote.request), ...this.other(userId, quote.provider, quote.request.client) } : {};
+      return quote ? { ...this.job(quote.request, quote.provider), ...this.other(userId, quote.provider, quote.request.client) } : {};
     }
     if (id('requestId')) {
       const request = await this.prisma.serviceRequest.findUnique({ where: { id: id('requestId') }, ...JOB });
@@ -103,8 +103,10 @@ export class NotificationContextService {
     };
   }
 
-  private job(request: Job): Data {
-    return { serviceName: request.service?.name ?? request.title, chatId: request.conversation?.id };
+  /** Without a provider the chat is only known when the request has a single one. */
+  private job(request: Job, provider?: Company): Data {
+    const chats = provider ? request.conversations.filter((chat) => chat.providerId === provider.id) : request.conversations;
+    return { serviceName: request.service?.name ?? request.title, chatId: chats.length === 1 ? chats[0].id : undefined };
   }
 
   /** The other side of the job. */

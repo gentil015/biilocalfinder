@@ -248,7 +248,7 @@ export class BusinessToolsService {
       where: { providerId: provider.id, clientId },
       select: {
         id: true, status: true, agreedPrice: true, currency: true, scheduledAt: true, completedAt: true, clientPaidAt: true, createdAt: true,
-        serviceRequest: { select: { title: true, service: { select: { name: true } }, conversation: { select: { id: true } } } },
+        serviceRequest: { select: { title: true, service: { select: { name: true } }, conversations: { where: { providerId: provider.id }, select: { id: true } } } },
         review: { select: { rating: true, comment: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -274,7 +274,7 @@ export class BusinessToolsService {
       name: fullName(client.user),
       avatarUrl: client.user.avatarUrl,
       contact: mayContact ? { phone: client.user.phone, email: client.user.email } : null,
-      conversationId: bookings.find((booking) => booking.serviceRequest.conversation)?.serviceRequest.conversation?.id ?? null,
+      conversationId: bookings.flatMap((booking) => booking.serviceRequest.conversations)[0]?.id ?? null,
       bookings: bookings.map(({ serviceRequest, agreedPrice, ...booking }) => ({
         ...booking,
         agreedPrice: Number(agreedPrice),

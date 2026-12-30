@@ -83,14 +83,15 @@ export function useChatThread({
 
   const receive = useCallback(
     (incoming: any[], replace = false) => {
-      const known = new Set(messagesRef.current.map((message) => message.id));
+      const known = new Map(messagesRef.current.map((message) => [message.id, message.updatedAt ?? '']));
       applyMessages(replace ? incoming : mergeMessages(messagesRef.current, incoming));
       const confirmed = new Set(incoming.map((message) => message.clientMessageId).filter(Boolean));
       if (outboxRef.current.some((item) => confirmed.has(item.clientMessageId))) {
         applyOutbox((items) => items.filter((item) => !confirmed.has(item.clientMessageId)));
       }
       markRead();
-      return incoming.some((message) => message.kind !== 'TEXT' && !known.has(message.id));
+      // A new card, or one whose price or booking moved on.
+      return incoming.some((message) => message.kind !== 'TEXT' && (message.updatedAt ?? '') > (known.get(message.id) ?? ''));
     },
     [applyMessages, applyOutbox, markRead],
   );

@@ -14,9 +14,9 @@ import { AddTeamMemberDto } from './dto/add-team-member.dto';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { coversPoint, haversineKm } from '../common/utils/geo';
 import { Prisma, Provider, ProviderOnboardingStep, ProviderType } from '@prisma/client';
-import { BOOKING_CONTACT_VISIBLE_STATUSES } from '../bookings/booking-contact';
+import { OPEN_JOB_STATUSES, contactThroughJob } from '../bookings/booking-contact';
 import { onlyCategory, withStyle } from '../portfolio/portfolio-styles';
-import { visibleOwner } from '../common/visible-provider';
+import { publicProviderFields, visibleOwner } from '../common/visible-provider';
 
 // Only TEAM and AGENCY profiles keep a roster (spec: TEAM "allow team
 // members to be added later", AGENCY "manage or invite multiple providers
@@ -141,16 +141,10 @@ export class ProvidersService {
     }
 
     const {
-      registrationNumber,
-      representativeName,
-      phone: _phone,
       responseRate: _storedResponseRate,
       responseTimeMinutes: _storedResponseTimeMinutes,
       ...publicFields
-    } = provider;
-    void registrationNumber;
-    void representativeName;
-    void _phone;
+    } = publicProviderFields(provider);
     void _storedResponseRate;
     void _storedResponseTimeMinutes;
     const adminVerified =
@@ -163,19 +157,6 @@ export class ProvidersService {
       // vice versa.
       adminVerified,
       ...reputation,
-      // Exact home/workshop coordinates and the street address are not part
-      // of a public marketplace profile. The map still works at roughly
-      // neighbourhood precision (~1 km at two decimal places).
-      location: provider.location
-        ? {
-            id: provider.location.id,
-            label: provider.location.label,
-            city: provider.location.city,
-            country: provider.location.country,
-            latitude: Math.round(provider.location.latitude * 100) / 100,
-            longitude: Math.round(provider.location.longitude * 100) / 100,
-          }
-        : null,
       serviceAreas: provider.serviceAreas.map((area) => ({
         ...area,
         latitude: Math.round(area.latitude * 100) / 100,
@@ -187,44 +168,21 @@ export class ProvidersService {
   }
 
   // Contact details are deliberately absent from the public profile. A client
-  // receives them only after the provider has accepted a quote and a booking
-  // exists; provider-side team members can always read their own contact card.
+  // sees them here only while a job with an accepted price is still to be done;
+  // after that they stay on the page of that booking. A new job starts with a
+  // request, not with a call.
   async getContactForViewer(id: string, viewerUserId: string) {
     const provider = await this.prisma.provider.findUnique({
       where: { id },
-      select: {
-        id: true,
-        phone: true,
-        user: { select: { email: true, phone: true } },
-      },
+      select: { phone: true, user: { select: { email: true, phone: true } } },
     });
     if (!provider) throw new NotFoundException('Provider not found');
-
-    const isProviderSide = await this.providerContext.userHasAccessToProvider(viewerUserId, id);
-    if (!isProviderSide) {
-      const clientProfile = await this.prisma.clientProfile.findUnique({
-        where: { userId: viewerUserId },
-        select: { id: true },
-      });
-      if (!clientProfile) throw new ForbiddenException('Only clients with an accepted booking can view contact details');
-
-      const booking = await this.prisma.booking.findFirst({
-        where: {
-          providerId: id,
-          clientId: clientProfile.id,
-          status: { in: [...BOOKING_CONTACT_VISIBLE_STATUSES] },
-        },
-        select: { id: true },
-      });
-      if (!booking) {
-        throw new ForbiddenException('Contact details unlock after a booking is accepted');
-      }
+    if (await this.providerContext.userHasAccessToProvider(viewerUserId, id)) {
+      return { phone: provider.phone ?? provider.user.phone ?? null, email: provider.user.email ?? null };
     }
-
-    return {
-      phone: provider.phone ?? provider.user.phone ?? null,
-      email: provider.user.email ?? null,
-    };
+    const contact = await contactThroughJob(this.prisma, { providerId: id, client: { userId: viewerUserId }, status: { in: [...OPEN_JOB_STATUSES] } }, 'CLIENT');
+    if (!contact) throw new ForbiddenException('Contact details unlock after a booking is accepted');
+    return contact;
   }
 
   // Side-by-side comparison (spec §11) — 2 to 3 providers, the fields a

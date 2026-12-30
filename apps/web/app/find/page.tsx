@@ -5,7 +5,7 @@ import { trackSearch } from '@/lib/visit';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from '@/components/link';
-import { ArrowRight, Check, FilePlus2, LocateFixed, MapPin, MessageCircle, Search, Send, X } from 'lucide-react';
+import { ArrowRight, Check, FilePlus2, LocateFixed, MapPin, Search, Send, X } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
@@ -16,7 +16,6 @@ import {
   ApiError,
   bookingAssistApi,
   findForMeApi,
-  messagingApi,
   type FindForMeProvider,
   type FindForMeResult,
 } from '@/lib/api';
@@ -64,13 +63,11 @@ function ProviderMatch({
   connecting,
   disabled,
   onConnect,
-  onMessage,
 }: {
   provider: FindForMeProvider;
   connecting: boolean;
   disabled: boolean;
   onConnect: () => void;
-  onMessage: () => void;
 }) {
   const { translateMessage: tr } = useI18n();
   const reasons = REASONS.filter((reason) => provider.matchReasons?.includes(reason)).slice(0, 3);
@@ -87,10 +84,6 @@ function ProviderMatch({
           <Send className="h-3.5 w-3.5" aria-hidden="true" />
           {connecting ? tr('Preparing your request…') : tr('Connect me')}
         </button>
-        <button type="button" onClick={onMessage} disabled={disabled} className="btn-secondary btn-sm">
-          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          {tr('Message')}
-        </button>
         <Link href={`/providers/${provider.id}`} className="btn-secondary btn-sm">
           {tr('View profile')}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -98,20 +91,6 @@ function ProviderMatch({
       </div>
     </li>
   );
-}
-
-function buildIntro(provider: FindForMeProvider, result: FindForMeResult, latest: string) {
-  const service = result.serviceLabel || 'a service';
-  const place = result.criteria.find((chip) => chip.key === 'location')?.value;
-  const request = latest.trim().replace(/[.!?]+$/, '');
-  return [
-    `Hello ${provider.businessName},`,
-    `I found your services on BII LocalFinder. I am looking for ${service.toLowerCase()}${place ? ` in ${place}` : ''}.`,
-    request ? `My request: ${request}.` : '',
-    'Could you share your availability and a quotation?',
-  ]
-    .filter(Boolean)
-    .join(' ');
 }
 
 function FindForMe() {
@@ -128,10 +107,6 @@ function FindForMe() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [contact, setContact] = useState<FindForMeProvider | null>(null);
-  const [intro, setIntro] = useState('');
-  const [sending, setSending] = useState(false);
-  const [contactError, setContactError] = useState<string | null>(null);
   const [connectingId, setConnectingId] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
@@ -203,30 +178,6 @@ function FindForMe() {
       },
       { timeout: 8000 },
     );
-  }
-
-  function openContact(provider: FindForMeProvider) {
-    if (!user) {
-      router.push(`/login?next=${encodeURIComponent('/find')}`);
-      return;
-    }
-    setContact(provider);
-    setContactError(null);
-    setIntro(buildIntro(provider, result!, turns.filter((t) => t.role === 'user').at(-1)?.text ?? ''));
-  }
-
-  async function startChat() {
-    if (!contact || sending) return;
-    setSending(true);
-    setContactError(null);
-    try {
-      const conversation = await messagingApi.startConversation(contact.id, intro);
-      setContact(null);
-      router.push(`/messages/${conversation.id}`);
-    } catch (err) {
-      setContactError(err instanceof ApiError ? err.message : tr('Could not open the conversation. Try again.'));
-      setSending(false);
-    }
   }
 
   // Everything the client typed, so a refinement ("cheaper") never replaces the
@@ -429,7 +380,6 @@ function FindForMe() {
                       connecting={connectingId === provider.id}
                       disabled={connectingId !== null}
                       onConnect={() => void connect(provider)}
-                      onMessage={() => openContact(provider)}
                     />
                   ))}
                 </ul>
@@ -447,7 +397,6 @@ function FindForMe() {
                       connecting={connectingId === provider.id}
                       disabled={connectingId !== null}
                       onConnect={() => void connect(provider)}
-                      onMessage={() => openContact(provider)}
                     />
                   ))}
                 </ul>
@@ -514,60 +463,6 @@ function FindForMe() {
           </section>
         )}
       </div>
-
-      {contact && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-home-forest/60 p-3 sm:items-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="contact-provider-title"
-        >
-          <div className="w-full max-w-lg rounded-lg bg-surface p-4 shadow-xl sm:p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 id="contact-provider-title" className="font-display text-lg font-bold text-ink-950">
-                  {tr('Message')} {contact.businessName}
-                </h2>
-                <p className="mt-1 text-sm text-ink-600">
-                  {tr('Edit the suggested introduction before sending. Nothing is sent until you open the chat and choose to send.')}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => !sending && setContact(null)}
-                aria-label={tr('Close')}
-                className="btn-secondary h-8 w-8 shrink-0 !px-0"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <label htmlFor="find-intro" className="field-label mt-4">
-              {tr('Suggested introduction')}
-            </label>
-            <textarea
-              id="find-intro"
-              rows={5}
-              value={intro}
-              onChange={(event) => setIntro(event.target.value)}
-              maxLength={5000}
-              className="mt-1 w-full"
-            />
-            {contactError && (
-              <p className="error-text mt-2" role="alert">
-                {contactError}
-              </p>
-            )}
-            <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-secondary btn-sm" disabled={sending} onClick={() => setContact(null)}>
-                {tr('Cancel')}
-              </button>
-              <button type="button" className="btn-primary btn-sm" disabled={sending || !intro.trim()} onClick={() => void startChat()}>
-                {sending ? tr('Opening chat…') : tr('Open chat')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

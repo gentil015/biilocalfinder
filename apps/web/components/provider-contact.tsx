@@ -48,7 +48,7 @@ export function ProviderContactDetails({ providerId }: { providerId: string }) {
   if (!contact?.phone && !contact?.email) {
     return (
       <AtAGlanceRow icon={Lock} label={tr('Contact')}>
-        {tr('Send a message here first.')}
+        {tr('You see the number after you accept a price here.')}
       </AtAGlanceRow>
     );
   }

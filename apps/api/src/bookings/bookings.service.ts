@@ -79,6 +79,12 @@ export class BookingsService {
       where: { bookingId: id, status: 'ACCEPTED' },
       select: { provider: { select: { id: true, businessName: true, verificationStatus: true } } },
     });
+    // The regular booking this job belongs to, or the last one that started from it.
+    const regular = await this.prisma.regularBooking.findFirst({
+      where: booking.regularId ? { id: booking.regularId } : { firstBookingId: id },
+      select: { id: true, every: true, status: true, startAt: true, nextAt: true, price: true, currency: true, firstBookingId: true },
+      orderBy: { createdAt: 'desc' },
+    });
     // The provider's own planning is not the client's business.
     const { branchId, expectedMinutes, clientPaidAt, ...shared } = booking;
     return {
@@ -87,6 +93,7 @@ export class BookingsService {
       viewerRole: role,
       contact,
       doneBy: passed?.provider ?? null,
+      regular,
     };
   }
 
@@ -229,7 +236,8 @@ export class BookingsService {
     });
   }
 
-  async updateStatus(id: string, userId: string, dto: UpdateBookingStatusDto) {
+  /** `quiet`: the caller tells the other side itself. */
+  async updateStatus(id: string, userId: string, dto: UpdateBookingStatusDto, { quiet = false } = {}) {
     const booking = await this.prisma.booking.findUnique({ where: { id } });
     if (!booking) throw new NotFoundException('Booking not found');
     const { role } = await this.assertParticipant(booking, userId);
@@ -301,7 +309,7 @@ export class BookingsService {
       if (dto.note) data.note = dto.note;
       if (updated.cancelledAt) data.cancelledAt = updated.cancelledAt;
     }
-    await this.notifications.notify({
+    if (!quiet) await this.notifications.notify({
       userId: otherUserId,
       type,
       title,
@@ -369,7 +377,7 @@ export class BookingsService {
     };
   }
 
-  private async assertParticipant(
+  async assertParticipant(
     booking: { clientId: string; providerId: string; assignedMembershipId?: string | null },
     userId: string,
   ): Promise<{ role: 'CLIENT' | 'PROVIDER' }> {

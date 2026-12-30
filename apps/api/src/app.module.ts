@@ -53,6 +53,7 @@ import { BookingAssistModule } from './booking-assist/booking-assist.module';
 import { SearchAssistModule } from './search-assist/search-assist.module';
 import { CustomerAssistModule } from './customer-assist/customer-assist.module';
 import { FindForMeModule } from './find-for-me/find-for-me.module';
+import { RegularModule } from './regular/regular.module';
 import { VoiceModule } from './voice/voice.module';
 import { TrustSafetyModule } from './trust-safety/trust-safety.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
@@ -139,6 +140,7 @@ function parseRedisUrl(url: string) {
     // Find For Me: conversational discovery that runs the real marketplace
     // search and returns actual providers, with conversational refinement.
     FindForMeModule,
+    RegularModule,
     VoiceModule,
     // AI marketplace navigation: "Ask BII Assistant" guides a client from a
     // plain-language question to the right service and real providers.

@@ -206,31 +206,6 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: '{providerName} yahageze', body: 'Ari aho akazi kari.' },
     fr: { title: '{providerName} est arrivé(e)', body: 'La personne est sur le lieu du travail.' },
   },
-  BOOKING_REGULAR_ASKED: {
-    en: { title: '{person} wants you regularly', body: '{serviceName}. See the days and answer.' },
-    rw: { title: '{person} arashaka ko umukorera buri gihe', body: '{serviceName}. Reba iminsi usubize.' },
-    fr: { title: '{person} veut vous réserver régulièrement', body: '{serviceName}. Regardez les jours et répondez.' },
-  },
-  BOOKING_REGULAR_YES: {
-    en: { title: '{person} said yes', body: '{serviceName}. First visit: {when}.' },
-    rw: { title: '{person} yabyemeye', body: '{serviceName}. Bwa mbere: {when}.' },
-    fr: { title: '{person} a dit oui', body: '{serviceName}. Première visite : {when}.' },
-  },
-  BOOKING_REGULAR_NO: {
-    en: { title: '{person} cannot come regularly', body: 'You can still ask for one job, or find someone else.' },
-    rw: { title: '{person} ntashobora kuza buri gihe', body: 'Ushobora gusaba akazi kamwe, cyangwa ugashaka undi.' },
-    fr: { title: '{person} ne peut pas venir régulièrement', body: 'Vous pouvez demander un seul travail, ou trouver quelqu’un d’autre.' },
-  },
-  BOOKING_REGULAR_STOPPED: {
-    en: { title: 'A regular booking stopped', body: '{serviceName}, {person}. No new visits will be booked.' },
-    rw: { title: 'Akazi ka buri gihe kahagaze', body: '{serviceName}, {person}. Nta yindi minsi izongerwaho.' },
-    fr: { title: 'Une réservation régulière est arrêtée', body: '{serviceName}, {person}. Aucune nouvelle visite ne sera réservée.' },
-  },
-  BOOKING_VISIT_PLANNED: {
-    en: { title: 'Next visit: {when}', body: '{serviceName}, {person}. You can still move it or skip it.' },
-    rw: { title: 'Ubutaha: {when}', body: '{serviceName}, {person}. Ushobora kuyimura cyangwa kuyisimbuka.' },
-    fr: { title: 'Prochaine visite : {when}', body: '{serviceName}, {person}. Vous pouvez encore la déplacer ou la sauter.' },
-  },
   HOME_REMINDER: {
     en: { title: 'Time for: {reminderTitle}', body: 'You asked us to remind you. Find someone to do it.' },
     rw: { title: 'Igihe kirageze: {reminderTitle}', body: 'Wadusabye kukwibutsa. Shaka umuntu ubikora.' },
@@ -444,26 +419,6 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
   BOOKING_ARRIVED: {
     sw: { title: '{providerName} amefika', body: 'Yuko mahali pa kazi.' },
     es: { title: '{providerName} ha llegado', body: 'Está en el lugar del trabajo.' },
-  },
-  BOOKING_REGULAR_ASKED: {
-    sw: { title: '{person} anakuhitaji mara kwa mara', body: '{serviceName}. Tazama siku kisha ujibu.' },
-    es: { title: '{person} te quiere de forma regular', body: '{serviceName}. Mira los días y responde.' },
-  },
-  BOOKING_REGULAR_YES: {
-    sw: { title: '{person} amekubali', body: '{serviceName}. Mara ya kwanza: {when}.' },
-    es: { title: '{person} dijo que sí', body: '{serviceName}. Primera visita: {when}.' },
-  },
-  BOOKING_REGULAR_NO: {
-    sw: { title: '{person} hawezi kuja mara kwa mara', body: 'Bado unaweza kuomba kazi moja, au kutafuta mwingine.' },
-    es: { title: '{person} no puede venir de forma regular', body: 'Puedes pedir un solo trabajo o buscar a otra persona.' },
-  },
-  BOOKING_REGULAR_STOPPED: {
-    sw: { title: 'Kazi ya mara kwa mara imesimama', body: '{serviceName}, {person}. Hakuna ziara mpya zitakazowekwa.' },
-    es: { title: 'Una reserva regular terminó', body: '{serviceName}, {person}. No se reservarán más visitas.' },
-  },
-  BOOKING_VISIT_PLANNED: {
-    sw: { title: 'Ziara ijayo: {when}', body: '{serviceName}, {person}. Bado unaweza kuihamisha au kuiruka.' },
-    es: { title: 'Próxima visita: {when}', body: '{serviceName}, {person}. Todavía puedes moverla o saltarla.' },
   },
   HOME_REMINDER: {
     sw: { title: 'Wakati umefika: {reminderTitle}', body: 'Ulituomba tukukumbushe. Tafuta mtu wa kuifanya.' },

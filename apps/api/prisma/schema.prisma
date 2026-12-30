@@ -231,11 +231,6 @@ enum NotificationType {
   PROMISE_ABOUT_YOU
   BOOKING_ON_THE_WAY
   BOOKING_ARRIVED
-  BOOKING_REGULAR_ASKED
-  BOOKING_REGULAR_YES
-  BOOKING_REGULAR_NO
-  BOOKING_REGULAR_STOPPED
-  BOOKING_VISIT_PLANNED
   // To both sides of a chat that has messages but no price.
   CHAT_NO_QUOTE_REMINDER
   // "Did you hire this provider?" and the answers.
@@ -671,7 +666,6 @@ model ClientProfile {
   reviews         Review[]
   conversations   ConversationParticipant[]
   notesAboutMe    CustomerNote[]
-  regularBookings RegularBooking[]
 
   @@map("client_profiles")
 }
@@ -872,7 +866,6 @@ model Provider {
   jobsPassedOn             JobDelegation[]               @relation("DelegationAgency")
   jobsReceived             JobDelegation[]               @relation("DelegationProvider")
   homeReminders            HomeReminder[]
-  regularBookings          RegularBooking[]
   chats                    Conversation[]
 
   @@index([verificationStatus])
@@ -1169,7 +1162,6 @@ model Service {
   savedSearches    SavedSearch[]
   price            ServicePrice?
   homeReminders    HomeReminder[]
-  regularBookings  RegularBooking[]
 
   @@unique([categoryId, slug])
   @@index([categoryId])
@@ -1816,19 +1808,14 @@ model Booking {
   // done. Allows a review, but not the BII Promise or the verified mark.
   confirmedLater     Boolean                @default(false)
 
-  branch      Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  branch      Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
   delegations JobDelegation[]
-  // Set on the visits of a regular booking.
-  regularId   String?
-  regular     RegularBooking?  @relation("RegularVisits", fields: [regularId], references: [id], onDelete: SetNull)
-  regulars    RegularBooking[] @relation("RegularFirst")
 
   @@index([clientId])
   @@index([providerId])
   @@index([status])
   @@index([assignedMembershipId])
   @@index([providerId, scheduledAt])
-  @@index([regularId])
   @@map("bookings")
 }
 
@@ -3364,49 +3351,4 @@ model AdminLoginCode {
 
   @@index([userId, createdAt])
   @@map("admin_login_codes")
-}
-
-enum RegularEvery {
-  WEEK
-  TWO_WEEKS
-  MONTH
-}
-
-enum RegularStatus {
-  ASKED
-  ACTIVE
-  DECLINED
-  ENDED
-}
-
-/// The same work with the same person. Each visit is an ordinary booking.
-/// The migration also allows only one open row per client, provider and service.
-model RegularBooking {
-  id             String        @id @default(uuid())
-  clientId       String
-  providerId     String
-  serviceId      String
-  firstBookingId String
-  every          RegularEvery
-  status         RegularStatus @default(ASKED)
-  startAt        DateTime
-  // The next visit that is not a booking yet.
-  nextAt         DateTime
-  price          Decimal       @db.Decimal(12, 2)
-  currency       String        @default("RWF")
-  answeredAt     DateTime?
-  endedAt        DateTime?
-  createdAt      DateTime      @default(now())
-
-  client       ClientProfile @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  provider     Provider      @relation(fields: [providerId], references: [id], onDelete: Cascade)
-  service      Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  firstBooking Booking       @relation("RegularFirst", fields: [firstBookingId], references: [id], onDelete: Cascade)
-  visits       Booking[]     @relation("RegularVisits")
-
-  @@index([status, nextAt])
-  @@index([clientId])
-  @@index([providerId])
-  @@index([firstBookingId])
-  @@map("regular_bookings")
 }

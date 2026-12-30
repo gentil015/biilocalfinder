@@ -8,7 +8,7 @@ import {
   useAudioRecorder,
   type RecordingOptions,
 } from 'expo-audio';
-import { Pause, Play, Send, Trash2 } from '@/src/components/icons';
+import { Check, Pause, Play, Send, Trash2 } from '@/src/components/icons';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Text } from '@/src/components/ui/Typography';
 import { clock, type OutboxFile } from '@/src/features/messaging/chat';
@@ -35,10 +35,15 @@ export function VoiceRecorder({
   onSend,
   onCancel,
   onError,
+  maxMs = MAX_VOICE_MS,
+  doneLabel,
 }: {
   onSend: (voice: OutboxFile) => void;
   onCancel: () => void;
   onError: (message: string) => void;
+  maxMs?: number;
+  /** Shown in place of “Send”, where the recording is not sent to a person. */
+  doneLabel?: string;
 }) {
   const { t } = useI18n();
   const { colors, typography, hit } = useTheme();
@@ -87,7 +92,7 @@ export function VoiceRecorder({
       if (!startedAt.current) return;
       const now = Date.now() - startedAt.current;
       setElapsed(now);
-      if (now >= MAX_VOICE_MS) void finishRef.current(true);
+      if (now >= maxMs) void finishRef.current(true);
     }, 250);
     return () => {
       closed = true;
@@ -114,8 +119,8 @@ export function VoiceRecorder({
         <Text style={[typography.bodyStrong, { color: colors.danger }]}>{clock(elapsed)}</Text>
       </View>
       <IconButton
-        icon={<Send size={18} />}
-        label={t('core.chatSendVoice')}
+        icon={doneLabel ? <Check size={20} /> : <Send size={18} />}
+        label={doneLabel ?? t('core.chatSendVoice')}
         variant="primary"
         size={hit.min}
         disabled={!ready}

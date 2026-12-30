@@ -28,3 +28,13 @@ jest.mock('@/src/components/icons', () => {
     { get: (target, name) => (name in target ? target[name] : typeof name === 'string' && /^[A-Z]/.test(name) ? Icon : undefined) },
   );
 });
+
+// No microphone or speaker in tests.
+jest.mock('expo-audio', () => ({
+  requestRecordingPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false })),
+  setAudioModeAsync: jest.fn(() => Promise.resolve()),
+  useAudioRecorder: () => ({ prepareToRecordAsync: jest.fn(), record: jest.fn(), stop: jest.fn(), uri: null }),
+  useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn(), seekTo: jest.fn() }),
+  useAudioPlayerStatus: () => ({ playing: false, duration: 0, currentTime: 0 }),
+}));
+jest.mock('@/src/services/api/endpoints/voice', () => ({ voiceApi: { enabled: jest.fn(() => Promise.resolve(false)), toText: jest.fn() } }));

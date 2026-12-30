@@ -9,6 +9,7 @@ import { GuideAmount } from '@/components/price-guide';
 import { ApiError, offeringsApi, priceGuideApi, type GuidePrice, providersApi, requestsApi, servicesApi } from '@/lib/api';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { FieldLabel } from '@/components/ui/field-label';
+import { SpeakKinyarwanda } from '@/components/speak-kinyarwanda';
 import { useI18n } from '@/components/locale-provider';
 import { PageHeader, ErrorState } from '@/components/ui/page';
 import { useAuth } from '@/components/auth-provider';
@@ -351,6 +352,13 @@ function NewServiceRequestForm() {
             aria-describedby={errors.description ? 'description-error' : undefined}
           />
           {errorFor('description')}
+          <SpeakKinyarwanda
+            boxId="description"
+            className="mt-2"
+            value={form.description}
+            maxLength={DESCRIPTION_MAX}
+            onChange={(description) => update({ description })}
+          />
           {form.photoUrl && (
             <div className="relative mt-3 w-fit">
               {/* eslint-disable-next-line @next/next/no-img-element */}

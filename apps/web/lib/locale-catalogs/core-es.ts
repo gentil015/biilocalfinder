@@ -1879,4 +1879,12 @@ export const CORE_COPY: Record<string, string> = {
   "Check your internet. You are still logged in.": "Revisa tu internet. Tu sesión sigue abierta.",
   "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.": "Demasiadas contraseñas incorrectas. Espera 15 minutos o usa «¿Olvidaste tu contraseña?».",
   "Too many tries. Wait one minute, then try again.": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+  "Speak Kinyarwanda": "Habla en kiñaruanda",
+  "Speak again": "Habla otra vez",
+  "Writing your words…": "Escribiendo tus palabras…",
+  "Done speaking": "He terminado de hablar",
+  "Say the service, the place and the day. For example:": "Di el servicio, el lugar y el día. Por ejemplo:",
+  "Read your words and correct them. The computer can hear a word wrong.": "Lee tus palabras y corrígelas. El ordenador puede oír mal una palabra.",
+  "We did not hear any words. Speak near the phone and try again.": "No hemos oído ninguna palabra. Habla cerca del teléfono e inténtalo de nuevo.",
+  "We cannot listen now. Try again in a minute, or type your words.": "Ahora no podemos escuchar. Inténtalo en un minuto o escribe.",
 };

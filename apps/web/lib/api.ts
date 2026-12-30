@@ -1684,6 +1684,16 @@ export interface FindForMeResult {
   exact: boolean;
 }
 
+export const voiceApi = {
+  enabled: () => request<{ enabled: boolean }>('/voice').then((answer) => answer.enabled),
+  /** Kinyarwanda speech to text. The recording is not kept. */
+  toText: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<{ text: string }>('/voice/text', { method: 'POST', body: form });
+  },
+};
+
 export const findForMeApi = {
   search: (data: {
     message: string;

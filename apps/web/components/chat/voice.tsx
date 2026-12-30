@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pause, Play, Send, Trash2 } from 'lucide-react';
+import { Check, Pause, Play, Send, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 import { clock, type OutboxFile } from '@/lib/chat';
 
@@ -23,10 +23,14 @@ export function VoiceRecorder({
   onSend,
   onCancel,
   onError,
+  maxMs = MAX_VOICE_MS,
+  sendLabel = 'Send voice message',
 }: {
   onSend: (voice: OutboxFile) => void;
   onCancel: () => void;
   onError: (message: string) => void;
+  maxMs?: number;
+  sendLabel?: string;
 }) {
   const { translateMessage: tr } = useI18n();
   const [elapsed, setElapsed] = useState(0);
@@ -80,7 +84,7 @@ export function VoiceRecorder({
         timer = setInterval(() => {
           const now = Date.now() - startedAt.current;
           setElapsed(now);
-          if (now >= MAX_VOICE_MS) finish(true);
+          if (now >= maxMs) finish(true);
         }, 250);
       })
       .catch(() => {
@@ -96,7 +100,7 @@ export function VoiceRecorder({
       recorder.current = null;
       release();
     };
-  }, [finish]);
+  }, [finish, maxMs]);
 
   return (
     <div className="flex items-center gap-2" role="group" aria-label={tr('Voice message')}>
@@ -117,10 +121,10 @@ export function VoiceRecorder({
         type="button"
         disabled={!ready}
         onClick={() => finish(true)}
-        aria-label={tr('Send voice message')}
+        aria-label={tr(sendLabel)}
         className="btn-primary h-11 w-11 shrink-0 !px-0"
       >
-        <Send className="h-4 w-4" aria-hidden="true" />
+        {sendLabel === 'Send voice message' ? <Send className="h-4 w-4" aria-hidden="true" /> : <Check className="h-5 w-5" aria-hidden="true" />}
       </button>
     </div>
   );

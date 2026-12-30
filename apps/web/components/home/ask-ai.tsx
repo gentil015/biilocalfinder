@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Mic, MicOff, Search, Sparkles } from 'lucide-react';
 import { HeroSearch } from '@/components/home/hero-search';
 import { useI18n } from '@/components/locale-provider';
+import { SpeakKinyarwanda, useCanSpeakKinyarwanda } from '@/components/speak-kinyarwanda';
 import { useDictation } from '@/components/use-dictation';
 import { interactionsApi, isLoggedIn } from '@/lib/api';
 
@@ -57,6 +58,8 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
   const [text, setText] = useState('');
   const [touched, setTouched] = useState(false);
   const { supported, listening, error, toggle } = useDictation(locale, setText);
+  // Browsers do not know Kinyarwanda; our own speech server does.
+  const ownSpeech = useCanSpeakKinyarwanda() && locale === 'rw';
   const examples = EXAMPLES.map((example) => tr(example.text));
   const shown = useTypedExamples(examples, mode === 'ai' && !touched && !text);
   const [pointed, setPointed] = useState<number | null>(null);
@@ -110,7 +113,8 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
             <textarea
               ref={box}
               id={id}
-              rows={2}
+              // Spoken words must all be in sight to be checked.
+              rows={text.length > 50 ? Math.min(7, Math.ceil(text.length / 22)) : 2}
               maxLength={500}
               value={text}
               placeholder={shown.text}
@@ -123,9 +127,21 @@ export function AskAi({ onTopic }: { onTopic?: (service: RegExp | null) => void 
               }}
               className="mt-1 !min-h-[4.5rem] w-full resize-none !border-0 !bg-transparent !px-0 !py-1 font-display !text-xl font-semibold !leading-snug placeholder:font-normal placeholder:text-ink-500 !shadow-none !outline-none !ring-0 sm:!text-2xl"
             />
+            {ownSpeech && (
+              <SpeakKinyarwanda
+                boxId={id}
+                className="mb-3"
+                value={text}
+                maxLength={500}
+                onChange={(words) => {
+                  setTouched(true);
+                  setText(words);
+                }}
+              />
+            )}
             {error && <p className="error-text mb-2" role="alert">{tr(error)}</p>}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              {supported ? (
+              {supported && !ownSpeech ? (
                 <button
                   type="button"
                   onClick={() => {

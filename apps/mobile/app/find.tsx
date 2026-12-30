@@ -34,6 +34,7 @@ import { Chip } from '@/src/components/ui/Chip';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice } from '@/src/components/ui/Notice';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { SpeakKinyarwanda } from '@/src/components/domain/SpeakKinyarwanda';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { Screen } from '@/src/components/ui/Screen';
 import { prepareRequest, requestFromSearch } from '@/src/features/find/connect';
@@ -294,6 +295,7 @@ export default function FindForMeScreen() {
                     { color: colors.text, backgroundColor: colors.surfaceAlt, borderColor: colors.border },
                   ]}
                 />
+                <SpeakKinyarwanda value={message} onChange={setMessage} maxLength={500} />
                 <View style={styles.composerMeta}>
                   <View style={styles.locationSlot}>
                     <Chip

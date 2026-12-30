@@ -705,6 +705,14 @@ export const enCore = {
   "jobPhone.title": "New jobs on your phone",
   "jobPhone.body": "We send new jobs by WhatsApp or SMS to the number in your account. You answer from there. Not at night.",
   "auth.tooManyPasswords": "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.",
+  "core.speakRw": "Speak Kinyarwanda",
+  "core.speakAgain": "Speak again",
+  "core.speakReading": "Writing your words…",
+  "core.speakDone": "Done speaking",
+  "core.speakHow": "Say the service, the place and the day. For example:",
+  "core.speakCheck": "Read your words and correct them. The computer can hear a word wrong.",
+  "core.speakNothing": "We did not hear any words. Speak near the phone and try again.",
+  "core.speakAway": "We cannot listen now. Try again in a minute, or type your words.",
 } as const;
 
 export const rwCore = {
@@ -1410,6 +1418,14 @@ export const rwCore = {
   "jobPhone.title": "Akazi gashya kuri telefoni yawe",
   "jobPhone.body": "Twohereza akazi gashya kuri WhatsApp cyangwa SMS kuri nimero iri muri konti yawe. Usubiza uhereye aho. Si nijoro.",
   "auth.tooManyPasswords": "Ijambo ry’ibanga ritari ryo ryanditswe inshuro nyinshi. Tegereza iminota 15, cyangwa ukoreshe “Wibagiwe ijambo ry’ibanga?”.",
+  "core.speakRw": "Vuga mu Kinyarwanda",
+  "core.speakAgain": "Ongera uvuge",
+  "core.speakReading": "Turandika amagambo yawe…",
+  "core.speakDone": "Narangije kuvuga",
+  "core.speakHow": "Vuga serivisi, ahantu n’umunsi. Urugero:",
+  "core.speakCheck": "Soma amagambo yawe uyakosore. Mudasobwa ishobora kumva ijambo nabi.",
+  "core.speakNothing": "Nta magambo twumvise. Vugira hafi ya telefoni wongere ugerageze.",
+  "core.speakAway": "Ntidushobora kumva ubu. Ongera ugerageze mu munota umwe, cyangwa wandike.",
 } as const;
 
 export const frCore = {
@@ -2115,6 +2131,14 @@ export const frCore = {
   "jobPhone.title": "Nouveaux travaux sur votre téléphone",
   "jobPhone.body": "Nous envoyons les nouveaux travaux par WhatsApp ou SMS au numéro de votre compte. Vous répondez de là. Pas la nuit.",
   "auth.tooManyPasswords": "Trop de mots de passe faux. Attendez 15 minutes, ou utilisez « Mot de passe oublié ».",
+  "core.speakRw": "Parler en kinyarwanda",
+  "core.speakAgain": "Parler à nouveau",
+  "core.speakReading": "Nous écrivons vos mots…",
+  "core.speakDone": "J’ai fini de parler",
+  "core.speakHow": "Dites le service, le lieu et le jour. Par exemple :",
+  "core.speakCheck": "Lisez vos mots et corrigez-les. L’ordinateur peut mal entendre un mot.",
+  "core.speakNothing": "Nous n’avons entendu aucun mot. Parlez près du téléphone et réessayez.",
+  "core.speakAway": "Nous ne pouvons pas écouter maintenant. Réessayez dans une minute, ou écrivez.",
 } as const;
 
 export const swCore = {
@@ -2820,6 +2844,14 @@ export const swCore = {
   "jobPhone.title": "Kazi mpya kwenye simu yako",
   "jobPhone.body": "Tunatuma kazi mpya kwa WhatsApp au SMS kwa namba iliyo kwenye akaunti yako. Unajibu kutoka hapo. Si usiku.",
   "auth.tooManyPasswords": "Nenosiri lisilo sahihi limeandikwa mara nyingi. Subiri dakika 15, au tumia “Umesahau nenosiri”.",
+  "core.speakRw": "Zungumza Kinyarwanda",
+  "core.speakAgain": "Zungumza tena",
+  "core.speakReading": "Tunaandika maneno yako…",
+  "core.speakDone": "Nimemaliza kuzungumza",
+  "core.speakHow": "Taja huduma, mahali na siku. Kwa mfano:",
+  "core.speakCheck": "Soma maneno yako na uyasahihishe. Kompyuta inaweza kusikia neno vibaya.",
+  "core.speakNothing": "Hatukusikia maneno yoyote. Zungumza karibu na simu ujaribu tena.",
+  "core.speakAway": "Hatuwezi kusikiliza sasa. Jaribu tena baada ya dakika moja, au andika.",
 } as const;
 
 export const esCore = {
@@ -3525,4 +3557,12 @@ export const esCore = {
   "jobPhone.title": "Trabajos nuevos en tu teléfono",
   "jobPhone.body": "Enviamos trabajos nuevos por WhatsApp o SMS al número de tu cuenta. Respondes desde ahí. No de noche.",
   "auth.tooManyPasswords": "Demasiadas contraseñas incorrectas. Espera 15 minutos o usa «¿Olvidaste tu contraseña?».",
+  "core.speakRw": "Habla en kiñaruanda",
+  "core.speakAgain": "Habla otra vez",
+  "core.speakReading": "Escribiendo tus palabras…",
+  "core.speakDone": "He terminado de hablar",
+  "core.speakHow": "Di el servicio, el lugar y el día. Por ejemplo:",
+  "core.speakCheck": "Lee tus palabras y corrígelas. El ordenador puede oír mal una palabra.",
+  "core.speakNothing": "No hemos oído ninguna palabra. Habla cerca del teléfono e inténtalo de nuevo.",
+  "core.speakAway": "Ahora no podemos escuchar. Inténtalo en un minuto o escribe.",
 } as const;

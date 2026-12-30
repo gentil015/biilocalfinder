@@ -63,7 +63,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         'expo-audio',
         {
-          microphonePermission: 'Record a voice message to send in a chat.',
+          microphonePermission: 'Record a voice message for a chat, or speak instead of typing.',
           enableBackgroundPlayback: false,
         },
       ],

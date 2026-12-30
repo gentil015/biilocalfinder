@@ -38,6 +38,11 @@ export class AdminController {
     return this.adminService.dashboard();
   }
 
+  @Get('chat-journey')
+  chatJourney(@Query() query: BusinessAnalyticsQueryDto) {
+    return this.adminService.chatJourney(query);
+  }
+
   @Get('business')
   business(@Query() query: BusinessAnalyticsQueryDto) {
     return this.adminService.businessAnalytics(query);

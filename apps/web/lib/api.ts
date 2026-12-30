@@ -455,6 +455,16 @@ export const offeringsApi = {
   getPublic: (id: string) => request<any>(`/service-offerings/${id}`, undefined, true),
 };
 
+/** Chats that started in the last `days`, and how far they came. */
+export interface AdminChatJourney {
+  days: number;
+  chats: number;
+  quotes: number;
+  bookings: number;
+  completed: number;
+  confirmedLater: number;
+}
+
 export interface AdminDashboardStats {
   peopleToFind: number;
   openPromises: number;
@@ -821,6 +831,7 @@ export const aiApi = {
 
 export const adminApi = {
   dashboard: () => authRequest<AdminDashboardStats>('/admin/dashboard'),
+  chatJourney: (days: number) => authRequest<AdminChatJourney>(`/admin/chat-journey?days=${days}`),
   business: (days: number) => authRequest<AdminBusinessAnalytics>(`/admin/business?days=${days}`),
   users: (params: { search?: string; role?: AdminUser['role']; status?: AdminUser['status']; page?: number }) => {
     const query = new URLSearchParams();

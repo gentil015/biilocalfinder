@@ -952,6 +952,7 @@ export const adminProviderApplicationsApi = {
   list: (status?: 'PENDING' | 'APPROVED' | 'REJECTED') =>
     authRequest<any[]>(`/admin/provider-applications${status ? `?status=${status}` : ''}`),
   getOne: (id: string) => authRequest<any>(`/admin/provider-applications/${id}`),
+  makeProvider: (userId: string) => authRequest<any>(`/admin/provider-applications/users/${userId}`, { method: 'POST' }),
   approve: (id: string, note?: string, licences?: { id: string; expiresOn: string }[]) =>
     authRequest<any>(`/admin/provider-applications/${id}/approve`, {
       method: 'POST',

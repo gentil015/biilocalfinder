@@ -439,6 +439,16 @@ export interface BookingItem {
   currency?: string;
   /** Not booked here before the work. */
   confirmedLater?: boolean;
+  /** The latest regular booking of these two for this work. */
+  regular?: {
+    id: string;
+    every: 'WEEK' | 'TWO_WEEKS' | 'MONTH';
+    status: 'ASKED' | 'ACTIVE' | 'DECLINED' | 'ENDED';
+    nextAt: string;
+    nextBookingId?: string | null;
+    price: string | number;
+    currency?: string;
+  } | null;
   scheduledAt?: string | null;
   onTheWayAt?: string | null;
   arriveBy?: string | null;

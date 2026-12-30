@@ -11,6 +11,7 @@ import { BookingStateMachine } from './booking-state-machine';
 import { contactThroughJob } from './booking-contact';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
 import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
+import { NEXT_VISIT, withNextVisit } from '../regular/next-visit';
 
 const BOOKING_INCLUDE = {
   serviceRequest: { include: { service: true } },
@@ -79,6 +80,12 @@ export class BookingsService {
       where: { bookingId: id, status: 'ACCEPTED' },
       select: { provider: { select: { id: true, businessName: true, verificationStatus: true } } },
     });
+    // The latest regular booking of these two for this work, so it is the same on each of its visits.
+    const regular = await this.prisma.regularBooking.findFirst({
+      where: { clientId: booking.clientId, providerId: booking.providerId, serviceId: booking.serviceRequest.serviceId },
+      select: { id: true, every: true, status: true, startAt: true, nextAt: true, price: true, currency: true, visits: NEXT_VISIT },
+      orderBy: { createdAt: 'desc' },
+    });
     // The provider's own planning is not the client's business.
     const { branchId, expectedMinutes, clientPaidAt, ...shared } = booking;
     return {
@@ -87,6 +94,7 @@ export class BookingsService {
       viewerRole: role,
       contact,
       doneBy: passed?.provider ?? null,
+      regular: regular && withNextVisit(regular),
     };
   }
 

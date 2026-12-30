@@ -5,6 +5,7 @@ import { ClipboardList, Plus } from '@/src/components/icons';
 import { GuestPrompt } from '@/src/components/domain/GuestPrompt';
 import { HowItWorks } from '@/src/components/domain/HowItWorks';
 import { JobCard } from '@/src/components/domain/JobCard';
+import { RegularList } from '@/src/components/domain/RegularBooking';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
 import { SectionHeader } from '@/src/components/ui/Card';
@@ -61,7 +62,9 @@ export default function MyJobsScreen() {
             <HowItWorks />
           </>
         ) : (
-          GROUPS.map(([group, label]) => {
+          <>
+          <RegularList side="CLIENT" />
+          {GROUPS.map(([group, label]) => {
             const items = jobs.groups[group];
             if (!items.length) return null;
             const shown = group === 'past' && !allPast ? items.slice(0, FIRST_PAST) : items;
@@ -76,7 +79,8 @@ export default function MyJobsScreen() {
                 ) : null}
               </View>
             );
-          })
+          })}
+          </>
         )}
       </View>
     </Screen>

@@ -8,6 +8,9 @@ describe('jobsIn', () => {
   it.each([
     ['plumber', 'home-services-plumbing'],
     ["umufundi w'amazi", 'home-services-plumbing'],
+    ['umuplombiye', 'home-services-plumbing'],
+    ['ndashaka umupulombiye i Kicukiro', 'home-services-plumbing'],
+    ['abaplombiye', 'home-services-plumbing'],
     ['Électricien à Kigali', 'home-services-electrical'],
     ['l’électricité', 'home-services-electrical'],
     ['cleaner', 'home-services-cleaning'],

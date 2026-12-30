@@ -47,7 +47,7 @@ const STOPWORDS = new Set([
 // writes "umufundi w'amazi" or "plombier" still retrieves plumbing candidates.
 // Only the expansion terms are matched; the original words are kept too.
 const CONCEPTS: Array<{ triggers: string[]; expand: string[] }> = [
-  { triggers: ['plumb', 'plumber', 'plomberie', 'plombier', 'leak', 'pipe', 'tap', 'sink', 'toilet', 'drain', 'drainage', 'water', 'amazi', 'umuyoboro', 'robinet', 'fuite', 'agua', 'fontanero', 'bomba', 'maji'], expand: ['plumbing', 'pipe', 'leak', 'water', 'drain'] },
+  { triggers: ['plumb', 'plumber', 'plomberie', 'plombier', 'umuplomb', 'abaplomb', 'umupulomb', 'abapulomb', 'leak', 'pipe', 'tap', 'sink', 'toilet', 'drain', 'drainage', 'water', 'amazi', 'umuyoboro', 'robinet', 'fuite', 'agua', 'fontanero', 'bomba', 'maji'], expand: ['plumbing', 'pipe', 'leak', 'water', 'drain'] },
   { triggers: ['electric', 'electrical', 'electricity', 'wiring', 'wire', 'socket', 'light', 'umuriro', 'courant', 'electricite', 'electricidad', 'umeme', 'stima'], expand: ['electrical', 'electric', 'wiring', 'light'] },
   { triggers: ['clean', 'cleaning', 'cleaner', 'housekeeping', 'maid', 'isuku', 'menage', 'limpieza', 'usafi'], expand: ['cleaning', 'clean'] },
   { triggers: ['carpenter', 'carpentry', 'wood', 'woodwork', 'furniture', 'imbaho', 'menuiserie', 'menuisier', 'carpintero', 'useremala'], expand: ['carpentry', 'wood', 'furniture'] },

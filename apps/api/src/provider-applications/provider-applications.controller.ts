@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseEnumPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseEnumPipe, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ProviderApplicationStatus } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -48,6 +48,11 @@ export class AdminProviderApplicationsController {
     status?: ProviderApplicationStatus,
   ) {
     return this.service.listForReview(status);
+  }
+
+  @Post('users/:userId')
+  makeProvider(@CurrentUser() admin: { id: string }, @Param('userId', ParseUUIDPipe) userId: string) {
+    return this.service.makeProvider(userId, admin.id);
   }
 
   @Get(':id')

@@ -284,6 +284,21 @@ describe('ProviderApplicationsService', () => {
       expect(tx.provider.create).toHaveBeenCalledTimes(waits ? 0 : 1);
     });
 
+    it('lets an admin change a client who signed up by mistake', async () => {
+      prisma.user.findUnique.mockResolvedValue({ id: userId, role: 'CLIENT', status: 'ACTIVE', firstName: 'Ana', lastName: 'Uwase', phone: '+250788000222' });
+      await service.makeProvider(userId, 'admin-1');
+      expect(prisma.providerApplication.create.mock.calls[0][0].data).toMatchObject({ userId, providerType: 'INDIVIDUAL', businessName: 'Ana Uwase', phone: '+250788000222' });
+      expect(tx.provider.create).toHaveBeenCalledTimes(1);
+      expect(auditLog.log).toHaveBeenCalledWith('admin-1', 'PROVIDER_APPLICATION_APPROVED', 'ProviderApplication', 'app-1', expect.anything());
+      expect(notifications.notify).toHaveBeenCalledWith(expect.objectContaining({ userId, title: 'You can now offer your services' }));
+    });
+
+    it('does not change someone who already is a provider', async () => {
+      prisma.user.findUnique.mockResolvedValue({ id: userId, role: 'PROVIDER', status: 'ACTIVE', firstName: 'Ana', lastName: 'Uwase' });
+      await expect(service.makeProvider(userId, 'admin-1')).rejects.toBeInstanceOf(ConflictException);
+      expect(tx.provider.create).not.toHaveBeenCalled();
+    });
+
     it('asks a business for its registration number', async () => {
       await expect(service.submit(userId, { ...validDto, registrationNumber: ' ' })).rejects.toBeInstanceOf(
         BadRequestException,

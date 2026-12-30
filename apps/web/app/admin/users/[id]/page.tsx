@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from '@/components/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowRight, BadgeCheck, Building2, CalendarDays, ExternalLink, FileCheck2, Mail, MailCheck, MapPin, Pencil, Phone, ShieldCheck, ShieldOff, Star, Trash2, Users, Wallet } from 'lucide-react';
-import { adminApi, ApiError, type AdminProviderDetail, type AdminUserDetail } from '@/lib/api';
+import { adminApi, adminProviderApplicationsApi, ApiError, type AdminProviderDetail, type AdminUserDetail } from '@/lib/api';
 import { BackButton } from '@/components/back-button';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState, LoadingBlock, PageHeader, Panel, StatCard } from '@/components/ui/page';
@@ -514,7 +514,7 @@ export default function AdminUserDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'status' | 'delete' | 'code' | null>(null);
+  const [busy, setBusy] = useState<'status' | 'delete' | 'code' | 'provider' | null>(null);
   const [code, setCode] = useState<{ code: string; phone: string; minutes: number } | null>(null);
 
   const load = () => {
@@ -573,6 +573,28 @@ export default function AdminUserDetailPage() {
     }
   }
 
+  async function makeProvider() {
+    if (!data) return;
+    const ok = await confirm({
+      title: `Make ${data.firstName} ${data.lastName} a provider?`,
+      body: 'Ask them first. They become an individual provider and keep the same login and requests. Clients see them after they add their services, prices and place. You cannot undo this here.',
+      confirmLabel: 'Make this person a provider',
+    });
+    if (!ok) return;
+    setBusy('provider');
+    setError(null);
+    setNotice(null);
+    try {
+      await adminProviderApplicationsApi.makeProvider(data.id);
+      setNotice(`${data.firstName} ${data.lastName} is now a provider. Ask them to log in and add their services.`);
+      load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not change this account');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function makePasswordCode() {
     if (!data) return;
     const ok = await confirm({
@@ -594,15 +616,16 @@ export default function AdminUserDetailPage() {
 
   async function deleteAccount() {
     if (!data) return;
+    const contact = data.email || data.phone || data.firstName;
     const ok = await confirm({
       title: 'Delete this account?',
-      body: `Deleting deactivates the account and removes personal details, while keeping booking and payment history. This cannot be undone. Type ${data.email} to confirm.`,
+      body: `Deleting deactivates the account and removes personal details, while keeping booking and payment history. This cannot be undone. Type ${contact} to confirm.`,
       confirmLabel: 'Delete account',
       destructive: true,
       requireText: {
-        label: 'Account email',
-        expected: data.email,
-        hint: 'Type the exact email shown on this account.',
+        label: data.email ? 'Account email' : 'Account phone or name',
+        expected: contact,
+        hint: `Type exactly: ${contact}`,
       },
     });
     if (!ok) return;
@@ -652,7 +675,7 @@ export default function AdminUserDetailPage() {
 
       <PageHeader
         title={`${data.firstName} ${data.lastName}`}
-        description={`${data.email}${data.phone ? ` · ${data.phone}` : ''} · joined ${formatDate(data.createdAt)}`}
+        description={[data.email, data.phone, `joined ${formatDate(data.createdAt)}`].filter(Boolean).join(' · ')}
         actions={
           <>
             <span className="flex items-center gap-2">
@@ -706,8 +729,19 @@ export default function AdminUserDetailPage() {
             <Panel title="Provider profile">
               <EmptyState
                 icon={Users}
-                title="This is a client account"
-                body="They have not been approved as a provider. Review their application below if they applied."
+                title={isAdmin ? 'This is an admin account' : 'This is a client account'}
+                body={
+                  pendingApplications.length > 0
+                    ? 'They asked to become a provider. Review their application below.'
+                    : isAdmin ? 'Admins cannot be providers.' : 'Did they want to offer services? Ask them, then change the account here.'
+                }
+                action={
+                  data.role === 'CLIENT' && data.status === 'ACTIVE' && pendingApplications.length === 0 ? (
+                    <button type="button" onClick={() => void makeProvider()} disabled={busy !== null} className="btn-primary">
+                      {busy === 'provider' ? 'Changing…' : 'Make this person a provider'}
+                    </button>
+                  ) : undefined
+                }
               />
             </Panel>
           )}

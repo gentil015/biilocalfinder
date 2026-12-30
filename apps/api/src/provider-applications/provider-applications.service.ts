@@ -67,7 +67,7 @@ export class ProviderApplicationsService {
    * to setup, which asks for a permit where the work needs one, exactly
    * like a new account that signs up as a provider.
    */
-  async submit(userId: string, dto: SubmitProviderApplicationDto) {
+  async submit(userId: string, dto: SubmitProviderApplicationDto, adminId: string | null = null) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, role: true, status: true },
@@ -125,12 +125,12 @@ export class ProviderApplicationsService {
       throw err;
     }
 
-    await this.auditLog.log(userId, 'PROVIDER_APPLICATION_SUBMITTED', 'ProviderApplication', application.id, {
+    await this.auditLog.log(adminId ?? userId, 'PROVIDER_APPLICATION_SUBMITTED', 'ProviderApplication', application.id, {
       providerType: dto.providerType,
     });
 
     if (needsTypeReview(dto.providerType)) return application;
-    await this.promote(application, null);
+    await this.promote(application, adminId, adminId ? 'Changed by an admin' : undefined, false);
     return this.findOne(application.id);
   }
 
@@ -145,6 +145,15 @@ export class ProviderApplicationsService {
   }
 
   // ---------- Admin side ----------
+
+  /** For someone who signed up as a client by mistake: the same steps as if
+   * they had asked themselves. They still add their services and prices. */
+  async makeProvider(userId: string, adminId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true, phone: true } });
+    if (!user) throw new NotFoundException('Account not found');
+    const businessName = `${user.firstName} ${user.lastName}`.trim();
+    return this.submit(userId, { providerType: 'INDIVIDUAL', businessName, phone: user.phone ?? undefined }, adminId);
+  }
 
   async listForReview(status?: 'PENDING' | 'APPROVED' | 'REJECTED') {
     return this.prisma.providerApplication.findMany({
@@ -320,7 +329,7 @@ export class ProviderApplicationsService {
 
   /** Turns the applicant's client account into a provider account. A null
    * reviewer means the rule let them through without a person deciding. */
-  private async promote(application: Application, reviewerId: string | null, note?: string) {
+  private async promote(application: Application, reviewerId: string | null, note?: string, asked = true) {
     const id = application.id;
     const user = await this.prisma.user.findUnique({
       where: { id: application.userId },
@@ -413,7 +422,7 @@ export class ProviderApplicationsService {
     await this.notifications.notify({
       userId: user.id,
       type: 'NEW_MESSAGE',
-      title: reviewerId ? 'Your provider application was approved' : 'You can now offer your services',
+      title: reviewerId && asked ? 'Your provider application was approved' : 'You can now offer your services',
       body: 'Add your services and the place where you work. Then clients can find you.',
       data: { providerId: provider.id },
     });

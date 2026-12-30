@@ -659,7 +659,7 @@
 
   /* Inside a card an empty state is a sentence, not a second card. */
   .surface-card .empty-state {
-    @apply border-0 bg-transparent p-0;
+    @apply rounded-none border-0 bg-transparent p-0;
   }
 
   .surface-card .empty-state > span[aria-hidden] {

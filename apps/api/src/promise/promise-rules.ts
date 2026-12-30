@@ -9,11 +9,14 @@ export interface PromiseBooking {
   scheduledAt: Date | null;
   completedAt: Date | null;
   cancelledAt: Date | null;
+  /** Not booked here before the work, so we promised nothing. */
+  confirmedLater?: boolean;
   serviceRequest: { preferredDate: Date | null };
 }
 
 /** What a client can ask the promise for today. */
 export function promiseReasons(booking: PromiseBooking, now = new Date()): PromiseReason[] {
+  if (booking.confirmedLater) return [];
   const recent = (day: Date | null) => !day || now.getTime() - day.getTime() <= PROMISE_DAYS * DAY;
   const day = booking.scheduledAt ?? booking.serviceRequest.preferredDate;
   switch (booking.status) {

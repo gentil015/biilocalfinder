@@ -20,6 +20,7 @@ type RawConversation = {
   updatedAt: string;
   unreadCount?: number;
   contactPhone?: string | null;
+  hire?: ConversationItem['hire'];
   serviceRequest?: { id: string; title: string } | null;
   provider?: { id: string; businessName?: string; avatarUrl?: string | null; user?: { avatarUrl?: string | null } | null } | null;
   client?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null; user?: { firstName?: string; lastName?: string; avatarUrl?: string | null } | null } | null;
@@ -79,6 +80,7 @@ function normalizeConversation(raw: RawConversation): ConversationItem {
     provider,
     unreadCount: raw.unreadCount ?? 0,
     ...(raw.contactPhone ? { contactPhone: raw.contactPhone } : {}),
+    ...(raw.hire ? { hire: raw.hire } : {}),
   };
 }
 
@@ -100,6 +102,12 @@ export const messagingApi = {
     });
     return { ...normalizeConversation(raw), created: raw.created, message: raw.message };
   },
+  /** The client: did you hire this provider? Price and day only with a yes. */
+  answerHire: (id: string, answer: { hired: boolean; price?: number; doneOn?: string }) =>
+    apiRequest<{ ok: true }>(`/conversations/${id}/hire`, { method: 'POST', body: JSON.stringify(answer) }),
+  /** The provider: did you do this job? */
+  confirmHire: (id: string, yes: boolean) =>
+    apiRequest<{ bookingId: string | null }>(`/conversations/${id}/hire/confirm`, { method: 'POST', body: JSON.stringify({ yes }) }),
   /** Everything that changed since the cursor; without one, the latest messages. */
   updates: (id: string, since?: string) =>
     apiRequest<{ cursor: string; reset: boolean; partnerLastReadAt: string | null; messages: ChatMessage[] }>(

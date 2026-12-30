@@ -7,6 +7,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pres
 import { ChatBubble } from '@/src/components/chat/ChatBubble';
 import { ChatComposer, quickPhrases, type AssistMode } from '@/src/components/chat/ChatComposer';
 import { PriceAgreementCard, PriceOfferCard } from '@/src/components/domain/ChatPriceCards';
+import { HireCheck } from '@/src/components/domain/HireCheck';
 import { SendQuoteSheet } from '@/src/components/domain/SendQuoteSheet';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -632,7 +633,17 @@ function Thread({ id }: { id: string | undefined }) {
           </View>
         ) : null}
 
-        {canQuote && deal?.request ? (
+        {conversation.data?.hire ? (
+          <HireCheck
+            conversationId={conversation.data.id}
+            hire={conversation.data.hire}
+            name={title}
+            request={deal?.request}
+            offered={deal?.quotes?.find((quote) => quote.providerId === conversation.data?.providerId && quote.status === 'PENDING')?.price}
+            onChanged={() => void invalidatePricing()}
+          />
+        ) : null}
+        {canQuote && deal?.request && !conversation.data?.hire ? (
           <>
             <View style={[styles.quoteBar, { backgroundColor: colors.primarySoft }]}>
               <Text style={[typography.small, styles.quoteText, { color: colors.text }]}>{t('core.quoteReady')}</Text>

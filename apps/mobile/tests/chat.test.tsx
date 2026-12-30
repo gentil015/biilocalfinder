@@ -8,6 +8,7 @@ import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { ApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
+import { isoDate } from '@/src/utils/format';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
@@ -38,6 +39,8 @@ jest.mock('@/src/services/api/endpoints/messaging', () => ({
     updates: jest.fn(),
     sendMessage: jest.fn(),
     deleteMessage: jest.fn(),
+    answerHire: jest.fn(() => Promise.resolve({ ok: true })),
+    confirmHire: jest.fn(() => Promise.resolve({ bookingId: 'b1' })),
     markRead: jest.fn(() => Promise.resolve({ success: true })),
   },
 }));
@@ -123,6 +126,32 @@ describe('phone chat', () => {
     expect(screen.getByLabelText('Ask for a price')).toBeTruthy();
     expect(screen.queryByLabelText('Type a message')).toBeNull();
     expect(screen.queryByPlaceholderText(/message/i)).toBeNull();
+  });
+
+  it('asks the client once if they hired this provider, with price and day', async () => {
+    await open(undefined, { hire: { step: 'ASK' } });
+    expect(screen.getByText('Did you hire Impera Plumbing?')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Yes, it is done'));
+    await fireEvent.press(screen.getByLabelText('Send'));
+    expect(screen.getByText('Write the price and choose the day.')).toBeTruthy();
+    expect(api.answerHire).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getAllByLabelText(/What did you pay/)[0], '20000');
+    await fireEvent.press(screen.getByLabelText('Pick a day'));
+    const today = new Date();
+    await fireEvent.press(screen.getByLabelText(new Intl.DateTimeFormat('en', { dateStyle: 'full' }).format(today)));
+    await fireEvent.press(screen.getByLabelText('Send'));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(50)));
+    expect(api.answerHire).toHaveBeenCalledWith('conv-1', { hired: true, price: 20000, doneOn: isoDate(today) });
+  });
+
+  it('lets the provider confirm the price and day of the client', async () => {
+    useAuthStore.setState({ user: { id: 'me', role: 'PROVIDER' } as any });
+    await open(undefined, { hire: { step: 'CONFIRM', price: '20000', currency: 'RWF', doneOn: '2026-12-20T00:00:00.000Z' } });
+    expect(screen.getByText('Did you work for Eric?')).toBeTruthy();
+    expect(screen.getByText(/20,000.*Dec 20, 2026|20,000.*20 Dec 2026/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Yes, this is right'));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(50)));
+    expect(api.confirmHire).toHaveBeenCalledWith('conv-1', true);
   });
 
   it('keeps an offline message and sends it once, with the same id, when back', async () => {

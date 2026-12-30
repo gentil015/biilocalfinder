@@ -330,6 +330,7 @@ export interface QuoteRevision {
 }
 
 export interface PriceQuoteDetail {
+  providerId?: string;
   id: string;
   price: number;
   currency?: string | null;
@@ -436,6 +437,8 @@ export interface BookingItem {
   status: BookingStatus;
   agreedPrice: number;
   currency?: string;
+  /** Not booked here before the work. */
+  confirmedLater?: boolean;
   scheduledAt?: string | null;
   onTheWayAt?: string | null;
   arriveBy?: string | null;
@@ -485,6 +488,15 @@ export interface ConversationItem {
   unreadCount?: number;
   /** Only present once the two sides have an accepted booking. */
   contactPhone?: string | null;
+  /** "Did you hire this provider?", when this person has something to answer or wait for. */
+  hire?: HireQuestion | null;
+}
+
+export interface HireQuestion {
+  step: 'ASK' | 'WAIT' | 'CONFIRM';
+  price?: string | number | null;
+  currency?: string;
+  doneOn?: string | null;
 }
 
 export interface ChatMessage {

@@ -390,7 +390,8 @@ export class QuotesService {
     return updatedRevision;
   }
 
-  async accept(quoteId: string, userId: string, dto: AcceptQuoteDto = {}) {
+  /** `confirmedLater`: the work is already done, and the caller tells both sides itself. */
+  async accept(quoteId: string, userId: string, dto: AcceptQuoteDto = {}, { confirmedLater = false } = {}) {
     const quote = await this.getQuoteOrThrow(quoteId);
     const { role } = await this.assertQuoteParticipant(quote, userId);
     await this.assertBookingAllowed(userId);
@@ -523,6 +524,7 @@ export class QuotesService {
           agreedPrice,
           currency: quote.currency,
           scheduledAt: agreedDate ?? undefined,
+          confirmedLater,
         },
       });
       await tx.bookingStatusHistory.create({
@@ -560,6 +562,8 @@ export class QuotesService {
         userId,
       );
     }
+
+    if (confirmedLater) return booking;
 
     const provider = await this.prisma.provider.findUniqueOrThrow({
       where: { id: quote.providerId },

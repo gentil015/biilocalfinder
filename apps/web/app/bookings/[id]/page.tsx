@@ -131,6 +131,9 @@ export default function BookingDetailPage() {
         </div>
       )}
 
+      {booking.confirmedLater && (
+        <p className="mb-5 rounded-2xl bg-ink-100 px-4 py-3 text-md text-ink-700">{tr('Confirmed later: this job was not booked here first. You both said that it was done.')}</p>
+      )}
       <OnTheWay booking={booking} name={counterpart} onChanged={load} />
 
       <BookingTimeline

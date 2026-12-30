@@ -238,6 +238,20 @@ enum NotificationType {
   BOOKING_VISIT_PLANNED
   // To both sides of a chat that has messages but no price.
   CHAT_NO_QUOTE_REMINDER
+  // "Did you hire this provider?" and the answers.
+  HIRE_ASKED
+  HIRE_CLAIMED
+  HIRE_CONFIRMED
+  HIRE_DENIED
+}
+
+enum HireCheckStatus {
+  ASKED // waiting for the client
+  YES // the client says yes, waiting for the provider
+  NO
+  CONFIRMED // both say yes: there is a completed booking
+  DENIED // the provider says no
+  CLOSED // never asked
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -1621,12 +1635,32 @@ model Conversation {
 
   serviceRequest ServiceRequest?           @relation(fields: [serviceRequestId], references: [id])
   provider       Provider?                 @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  hireCheck      HireCheck?
   participants   ConversationParticipant[]
   messages       Message[]
 
   @@unique([serviceRequestId, providerId])
   @@index([providerId])
   @@map("conversations")
+}
+
+/// People talked but never booked here. The client is asked once if they hired
+/// this provider; if both say yes, the job becomes a completed booking.
+model HireCheck {
+  id             String          @id @default(uuid())
+  conversationId String          @unique
+  status         HireCheckStatus @default(ASKED)
+  // In the client's words.
+  price          Decimal?        @db.Decimal(12, 2)
+  currency       String          @default("RWF")
+  doneOn         DateTime?
+  createdAt      DateTime        @default(now())
+  answeredAt     DateTime?
+  confirmedAt    DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("hire_checks")
 }
 
 model ConversationParticipant {
@@ -1778,6 +1812,9 @@ model Booking {
   // The provider's own note that the client paid them. The platform never
   // handles this money; this only feeds the receipt and the monthly report.
   clientPaidAt       DateTime?
+  // Not booked here before the work: both sides said afterwards that it was
+  // done. Allows a review, but not the BII Promise or the verified mark.
+  confirmedLater     Boolean                @default(false)
 
   branch      Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
   delegations JobDelegation[]

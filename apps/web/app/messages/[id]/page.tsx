@@ -13,6 +13,7 @@ import { ChatSheet, SheetRow } from '@/components/chat/chat-sheet';
 import { Composer, quickPhrases } from '@/components/chat/composer';
 import { MessageBubble, Reactions } from '@/components/chat/message-bubble';
 import { PriceAgreementCard, PriceOfferCard, agreementFromMessage } from '@/components/chat/price-cards';
+import { HireCheck } from '@/components/chat/hire-check';
 import { useChatThread } from '@/components/chat/use-chat-thread';
 import { SendQuoteForm } from '@/components/send-quote-form';
 import Link from '@/components/link';
@@ -666,7 +667,17 @@ function Thread({ id }: { id: string }) {
         </div>
       )}
 
-      {canQuote && (
+      {conversation?.hire && counterpart && (
+        <HireCheck
+          conversationId={id}
+          hire={conversation.hire}
+          name={counterpart.name}
+          request={deal?.request}
+          offered={deal?.quotes?.find((quote: any) => quote.providerId === conversation.provider?.id && quote.status === 'PENDING')?.price}
+          onChanged={() => void Promise.all([thread.refresh(true), loadConversation()])}
+        />
+      )}
+      {canQuote && !conversation?.hire && (
         <div className="mt-2 flex shrink-0 items-center justify-between gap-3 rounded-lg bg-brand-50 px-4 py-2">
           <p className="text-md text-ink-900">{tr('Ready to give a price? The client can accept it here.')}</p>
           <button type="button" className="btn-primary shrink-0" onClick={() => setQuoting(true)}>{tr('Send quote')}</button>

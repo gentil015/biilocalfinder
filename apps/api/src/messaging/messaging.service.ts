@@ -1,3 +1,4 @@
+import { hireQuestion } from '../hire/hire-rules';
 import {
   BadRequestException,
   ConflictException,
@@ -283,11 +284,13 @@ export class MessagingService {
     const viewer = await this.assertParticipant(conversationId, userId);
     const conversation = await this.prisma.conversation.findUnique({
       where: { id: conversationId },
-      include: CONVERSATION_INCLUDE,
+      include: { ...CONVERSATION_INCLUDE, hireCheck: true },
     });
     if (!conversation) throw new NotFoundException('Conversation not found');
+    const { hireCheck, ...shared } = conversation;
     return {
-      ...conversation,
+      ...shared,
+      hire: hireQuestion(hireCheck, conversation.serviceRequest?.status, viewer.clientId ? 'CLIENT' : 'PROVIDER'),
       provider: providerFromParticipants(conversation),
       contactPhone: await this.contactPhone(conversation, viewer),
       unreadCount: await this.unreadCount(conversationId, userId, viewer.lastReadAt),

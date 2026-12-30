@@ -146,6 +146,26 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: 'Kugenzura kuracyategereje', body: 'Kugenzura konte yawe ntikurarangira. Ohereza ibisabwa kugira ngo wubake icyizere.' },
     fr: { title: 'Vérification en attente', body: 'La vérification de votre compte est encore incomplète. Envoyez les informations requises.' },
   },
+  HIRE_ASKED: {
+    en: { title: 'Did you hire {providerName}?', body: 'Tell us in the chat. When they confirm it, you can leave a review.' },
+    rw: { title: 'Wahaye {providerName} akazi?', body: 'Tubwire mu kiganiro. Nabyemeza, uzashobora gutanga igitekerezo.' },
+    fr: { title: 'Avez-vous engagé {providerName} ?', body: 'Dites-le dans la discussion. Après sa confirmation, vous pourrez laisser un avis.' },
+  },
+  HIRE_CLAIMED: {
+    en: { title: 'Did you work for {clientName}?', body: '{clientName} says that you did this job. Confirm it, and they can leave you a review.' },
+    rw: { title: 'Wakoreye {clientName}?', body: '{clientName} avuga ko wakoze aka kazi. Byemeze, kugira ngo agutangeho igitekerezo.' },
+    fr: { title: 'Avez-vous travaillé pour {clientName} ?', body: '{clientName} dit que vous avez fait ce travail. Confirmez, et vous pourrez recevoir son avis.' },
+  },
+  HIRE_CONFIRMED: {
+    en: { title: '{providerName} confirmed the job', body: 'You can leave a review now.' },
+    rw: { title: '{providerName} yemeje akazi', body: 'Ubu ushobora gutanga igitekerezo.' },
+    fr: { title: '{providerName} a confirmé le travail', body: 'Vous pouvez laisser un avis maintenant.' },
+  },
+  HIRE_DENIED: {
+    en: { title: '{providerName} did not confirm the job', body: 'If this is not right, write to them in the chat.' },
+    rw: { title: '{providerName} ntiyemeje akazi', body: 'Niba atari byo, mwandikire mu kiganiro.' },
+    fr: { title: '{providerName} n’a pas confirmé le travail', body: 'Si ce n’est pas juste, écrivez-lui dans la discussion.' },
+  },
   CHAT_NO_QUOTE_REMINDER: {
     en: { title: 'Send your price to {clientName}', body: 'You are talking, but there is no price yet. Send the price, date and place in the chat.' },
     rw: { title: 'Ohereza {clientName} igiciro', body: 'Muravugana, ariko nta giciro kiratangwa. Ohereza igiciro, itariki n’ahantu mu kiganiro.' },
@@ -376,6 +396,22 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
   VERIFICATION_PENDING_REMINDER: {
     sw: { title: "Uthibitishaji bado unasubiri", body: "Uthibitishaji wa akaunti yako bado haujakamilika. Wasilisha maelezo yanayohitajika ili kujenga uaminifu." },
     es: { title: "Verificación aún pendiente", body: "La verificación de tu cuenta aún está incompleta. Envíe los detalles requeridos para generar confianza." },
+  },
+  HIRE_ASKED: {
+    sw: { title: 'Je, ulimpa {providerName} kazi?', body: 'Tuambie kwenye mazungumzo. Akithibitisha, unaweza kuandika maoni.' },
+    es: { title: '¿Contrataste a {providerName}?', body: 'Dínoslo en el chat. Cuando lo confirme, podrás dejar una reseña.' },
+  },
+  HIRE_CLAIMED: {
+    sw: { title: 'Je, ulimfanyia {clientName} kazi?', body: '{clientName} anasema ulifanya kazi hii. Thibitisha, ili aweze kukuandikia maoni.' },
+    es: { title: '¿Trabajaste para {clientName}?', body: '{clientName} dice que hiciste este trabajo. Confírmalo y podrá dejarte una reseña.' },
+  },
+  HIRE_CONFIRMED: {
+    sw: { title: '{providerName} amethibitisha kazi', body: 'Sasa unaweza kuandika maoni.' },
+    es: { title: '{providerName} confirmó el trabajo', body: 'Ya puedes dejar una reseña.' },
+  },
+  HIRE_DENIED: {
+    sw: { title: '{providerName} hakuthibitisha kazi', body: 'Kama si sahihi, mwandikie kwenye mazungumzo.' },
+    es: { title: '{providerName} no confirmó el trabajo', body: 'Si no es correcto, escríbele en el chat.' },
   },
   CHAT_NO_QUOTE_REMINDER: {
     sw: { title: 'Tuma bei yako kwa {clientName}', body: 'Mnazungumza, lakini bado hakuna bei. Tuma bei, tarehe na mahali kwenye mazungumzo.' },

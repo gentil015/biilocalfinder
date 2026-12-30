@@ -142,6 +142,7 @@ export default function BookingScreen() {
         <Text style={[typography.body, { color: colors.textSecondary }]}>{otherSide}</Text>
       </View>
 
+      {data.confirmedLater ? <Notice message={t('core.hireLater')} tone="info" /> : null}
       <OnTheWay booking={data} name={otherSide} />
       <JobJourney
         state={state}

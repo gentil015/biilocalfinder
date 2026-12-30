@@ -45,6 +45,7 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
       return '/admin/faults';
     case 'PROMISE_ASKED':
       return '/admin/promises';
+    case 'HIRE_CONFIRMED':
     case 'PROMISE_ABOUT_YOU':
       return bookingId ? `/bookings/${bookingId}` : fallback;
     case 'FIND_SOMEONE_ASKED':
@@ -58,6 +59,9 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
     case 'NEW_MESSAGE':
     case 'MESSAGE_UNREAD_REMINDER':
     case 'CHAT_NO_QUOTE_REMINDER':
+    case 'HIRE_ASKED':
+    case 'HIRE_CLAIMED':
+    case 'HIRE_DENIED':
     case 'DISPUTE_RESPONSE':
       return conversationId ? `/messages/${conversationId}` : disputeId ? `/disputes/${disputeId}` : fallback;
     case 'NEW_SERVICE_REQUEST':

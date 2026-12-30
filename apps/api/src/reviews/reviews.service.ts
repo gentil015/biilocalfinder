@@ -76,6 +76,7 @@ export class ReviewsService {
       emailVerified: clientProfile.user.emailVerified,
       bookingCreatedAt: booking.createdAt,
       bookingCompletedAt: booking.completedAt,
+      confirmedLater: booking.confirmedLater,
       now,
     });
 

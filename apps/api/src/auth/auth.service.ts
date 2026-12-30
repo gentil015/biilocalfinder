@@ -65,7 +65,7 @@ const ADMIN_CODE_EXPIRES_MS = 10 * 60 * 1000;
 const ADMIN_CODE_MAX_ATTEMPTS = 5;
 const ADMIN_CODES_PER_HOUR = 10;
 
-/** "du•••@gmail.com": enough to know which inbox to open. */
+/** "ke•••@example.com": enough to know which inbox to open. */
 const maskEmail = (email: string) => email.replace(/^(.{1,2})[^@]*/, '$1•••');
 
 // Compared against when no account matches, so "unknown address" costs the

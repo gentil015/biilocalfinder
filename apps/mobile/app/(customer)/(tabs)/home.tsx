@@ -7,6 +7,8 @@ import { HowItWorks } from '@/src/components/domain/HowItWorks';
 import { IdeaTile } from '@/src/components/domain/IdeaTile';
 import { JobCard } from '@/src/components/domain/JobCard';
 import { PhotoBanners, type PhotoBanner } from '@/src/components/domain/PhotoBanners';
+import { PricesLink } from '@/src/components/domain/PriceGuide';
+import { PromiseBand } from '@/src/components/domain/Promise';
 import { ProviderTile } from '@/src/components/domain/ProviderTile';
 import { TradePicture } from '@/src/components/domain/TradeTile';
 import { Avatar } from '@/src/components/ui/Badges';
@@ -167,6 +169,8 @@ export default function CustomerHomeScreen() {
 
       <View style={[styles.side, styles.now]}>
         {jobs.length === 0 && !clientJobs.isLoading ? <HowItWorks /> : null}
+        <PromiseBand />
+        <PricesLink />
         {guest ? null : <AlertsCard />}
       </View>
 

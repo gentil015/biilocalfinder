@@ -4,6 +4,7 @@ import { CalendarDays, ChevronRight, FileText, Tag, Users } from '@/src/componen
 import { useMemo, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
+import { UsualPrice } from '@/src/components/domain/PriceGuide';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { ServiceCard } from '@/src/components/domain/ServiceCard';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
@@ -128,6 +129,7 @@ export default function ServiceDetailScreen() {
               fullWidth
             />
           </View>
+          <UsualPrice serviceId={id} />
 
           <View style={styles.section}>
             <SectionHeader

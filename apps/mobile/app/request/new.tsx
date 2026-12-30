@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { ArrowLeft, CalendarDays, Check, ChevronDown, ImagePlus, LocateFixed, Send, X } from '@/src/components/icons';
+import { UsualPrice } from '@/src/components/domain/PriceGuide';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
 import { Chip } from '@/src/components/ui/Chip';
@@ -322,6 +323,7 @@ export default function NewRequestScreen() {
             {offeringId ? <Check size={20} color={colors.success} /> : <ChevronDown size={20} color={colors.textMuted} />}
           </Pressable>
           {problem('service')}
+          <UsualPrice short serviceId={serviceId} />
         </View>
 
         <View style={styles.field} {...at('description')}>

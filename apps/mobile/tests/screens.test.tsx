@@ -25,6 +25,8 @@ jest.mock('@/src/hooks/queries', () => ({
   ),
 }));
 const mockCreate = jest.fn();
+jest.mock('@/src/services/api/endpoints/price-guide', () => ({ priceGuideApi: { published: jest.fn().mockResolvedValue([]) } }));
+jest.mock('@/src/services/api/endpoints/promise', () => ({ promiseApi: { find: jest.fn().mockResolvedValue({ reasons: [], claim: null }) } }));
 jest.mock('@/src/services/api/endpoints/requests', () => ({
   requestsApi: {
     create: (dto: unknown) => mockCreate(dto),

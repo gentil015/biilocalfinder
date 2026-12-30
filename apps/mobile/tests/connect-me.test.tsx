@@ -17,6 +17,8 @@ jest.mock('@/src/stores/app.store', () => ({ useAppStore: (pick: (state: unknown
 jest.mock('@/src/hooks/useLocation', () => ({ useCurrentLocation: () => ({ location: null, loading: false, error: null, refresh: jest.fn() }) }));
 
 const mockFind = jest.fn();
+jest.mock('@/src/services/api/endpoints/price-guide', () => ({ priceGuideApi: { published: jest.fn().mockResolvedValue([]) } }));
+jest.mock('@/src/services/api/endpoints/promise', () => ({ promiseApi: { find: jest.fn().mockResolvedValue({ reasons: [], claim: null }) } }));
 jest.mock('@/src/services/api/endpoints/discovery', () => ({ discoveryApi: { findForMe: (dto: unknown) => mockFind(dto) } }));
 const mockSuggest = jest.fn();
 jest.mock('@/src/services/api/endpoints/parity-customer', () => ({ parityCustomerApi: { suggestBooking: (dto: unknown) => mockSuggest(dto) } }));

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowDown, Copy, Flag, Languages, MoreVertical, Pencil, Phone, Reply, Search, Trash2, X } from '@/src/components/icons';
+import { ArrowDown, Copy, Flag, Languages, MoreVertical, Pencil, Phone, Reply, Search, ShieldCheck, Trash2, X } from '@/src/components/icons';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ChatBubble } from '@/src/components/chat/ChatBubble';
@@ -296,6 +296,8 @@ function Thread({ id }: { id: string | undefined }) {
     role === 'PROVIDER' &&
     ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status ?? '') &&
     !deal?.quotes?.some((quote) => quote.status === 'PENDING' && offerStatus(quote, null, role).status !== 'EXPIRED');
+  // Once there is a booking, the reasons to book are old news.
+  const notBooked = ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status ?? conversation.data?.serviceRequest?.status ?? '');
   const lastBookingCard = messages.filter(({ kind }) => kind === 'PRICE_AGREEMENT' || kind === 'BOOKING_CONFIRMED').pop()?.id;
   const canEdit =
     !readOnly &&
@@ -383,6 +385,12 @@ function Thread({ id }: { id: string | undefined }) {
           </View>
         ) : null}
 
+        {notBooked ? (
+          <View style={[styles.bookHere, { backgroundColor: colors.primarySoft }]}>
+            <ShieldCheck size={16} color={colors.text} />
+            <Text style={[typography.caption, styles.quoteText, { color: colors.text }]}>{t('core.bookHere')}</Text>
+          </View>
+        ) : null}
         <View style={styles.messages}>
           <ScrollView
             ref={scrollRef}
@@ -848,6 +856,7 @@ function Thread({ id }: { id: string | undefined }) {
 }
 
 const styles = StyleSheet.create({
+  bookHere: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginTop: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
   quoteBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginHorizontal: 12, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16 },
   quoteText: { flex: 1, minWidth: 0 },
   oldChat: { gap: 12, marginBottom: 12 },

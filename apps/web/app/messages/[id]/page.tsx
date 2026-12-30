@@ -3,7 +3,7 @@
 import { Avatar } from '@/components/ui/avatar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowDown, Copy, Languages, MoreVertical, Pencil, Phone, Reply, Trash2, WifiOff, X } from 'lucide-react';
+import { ArrowDown, Copy, Languages, MoreVertical, Pencil, Phone, Reply, ShieldCheck, Trash2, WifiOff, X } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 import { BackButton } from '@/components/back-button';
 import { ReportButton } from '@/components/report-button';
@@ -165,6 +165,8 @@ function Thread({ id }: { id: string }) {
     role === 'PROVIDER' &&
     ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status) &&
     !deal.quotes.some((quote: any) => quote.status === 'PENDING' && offerStatus(quote, null, role).status !== 'EXPIRED');
+  // Once there is a booking, the reasons to book are old news.
+  const notBooked = ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(deal?.request?.status ?? conversation?.serviceRequest?.status);
   const lastBookingCard = messages.filter((m) => m.kind === 'PRICE_AGREEMENT' || m.kind === 'BOOKING_CONFIRMED').pop()?.id;
   const online = !!counterpart?.id && thread.onlineIds.has(counterpart.id);
 
@@ -330,6 +332,13 @@ function Thread({ id }: { id: string }) {
             {tr('Try again')}
           </button>
         </div>
+      )}
+
+      {notBooked && (
+        <p role="note" className="mt-2 flex shrink-0 items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-ink-900">
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {tr('Book here to get a written price, dispute support and the right to leave a review.')}
+        </p>
       )}
 
       {thread.offline && (

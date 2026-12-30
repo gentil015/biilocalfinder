@@ -753,6 +753,7 @@ export const enCore = {
   "core.hireConfirmBody": "The client says: {price}, on {day}.",
   "core.hireConfirmYes": "Yes, this is right",
   "core.hireLater": "Confirmed later: this job was not booked here first. You both said that it was done.",
+  "core.bookHere": "Book here to get a written price, dispute support and the right to leave a review.",
 } as const;
 
 export const rwCore = {
@@ -1506,6 +1507,7 @@ export const rwCore = {
   "core.hireConfirmBody": "Umukiriya avuga: {price}, ku wa {day}.",
   "core.hireConfirmYes": "Yego, ni byo",
   "core.hireLater": "Byemejwe nyuma: aka kazi ntikabanje gusabirwa hano. Mwembi mwavuze ko karangiye.",
+  "core.bookHere": "Fata gahunda hano, ubone igiciro cyanditse, ubufasha igihe havutse ikibazo, n’uburenganzira bwo gutanga igitekerezo.",
 } as const;
 
 export const frCore = {
@@ -2259,6 +2261,7 @@ export const frCore = {
   "core.hireConfirmBody": "Le client dit : {price}, le {day}.",
   "core.hireConfirmYes": "Oui, c’est juste",
   "core.hireLater": "Confirmé après : ce travail n’a pas été réservé ici d’abord. Vous avez tous les deux dit qu’il est fait.",
+  "core.bookHere": "Réservez ici pour avoir un prix écrit, de l’aide en cas de problème et le droit de laisser un avis.",
 } as const;
 
 export const swCore = {
@@ -3012,6 +3015,7 @@ export const swCore = {
   "core.hireConfirmBody": "Mteja anasema: {price}, tarehe {day}.",
   "core.hireConfirmYes": "Ndiyo, ni sahihi",
   "core.hireLater": "Imethibitishwa baadaye: kazi hii haikuhifadhiwa hapa kwanza. Nyote mlisema imekamilika.",
+  "core.bookHere": "Hifadhi hapa ili upate bei iliyoandikwa, msaada tatizo likitokea na haki ya kuandika maoni.",
 } as const;
 
 export const esCore = {
@@ -3765,4 +3769,5 @@ export const esCore = {
   "core.hireConfirmBody": "El cliente dice: {price}, el {day}.",
   "core.hireConfirmYes": "Sí, es correcto",
   "core.hireLater": "Confirmado después: este trabajo no se reservó aquí primero. Los dos dijeron que se hizo.",
+  "core.bookHere": "Reserva aquí para tener un precio por escrito, ayuda si hay un problema y el derecho a dejar una reseña.",
 } as const;

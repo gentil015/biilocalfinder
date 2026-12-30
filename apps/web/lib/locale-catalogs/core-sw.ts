@@ -1929,4 +1929,5 @@ export const CORE_COPY: Record<string, string> = {
   'Yes, this is right': 'Ndiyo, ni sahihi',
   'Confirmed later: this job was not booked here first. You both said that it was done.': 'Imethibitishwa baadaye: kazi hii haikuhifadhiwa hapa kwanza. Nyote mlisema imekamilika.',
   'You see the number after you accept a price here.': 'Utaona nambari baada ya kukubali bei hapa.',
+  'Book here to get a written price, dispute support and the right to leave a review.': 'Hifadhi hapa ili upate bei iliyoandikwa, msaada tatizo likitokea na haki ya kuandika maoni.',
 };

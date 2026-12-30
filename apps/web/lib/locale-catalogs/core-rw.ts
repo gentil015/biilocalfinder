@@ -1936,4 +1936,5 @@ export const CORE_COPY: Record<string, string> = {
   'Yes, this is right': 'Yego, ni byo',
   'Confirmed later: this job was not booked here first. You both said that it was done.': 'Byemejwe nyuma: aka kazi ntikabanje gusabirwa hano. Mwembi mwavuze ko karangiye.',
   'You see the number after you accept a price here.': 'Nimero uyibona umaze kwemera igiciro hano.',
+  'Book here to get a written price, dispute support and the right to leave a review.': 'Fata gahunda hano, ubone igiciro cyanditse, ubufasha igihe havutse ikibazo, n’uburenganzira bwo gutanga igitekerezo.',
 };

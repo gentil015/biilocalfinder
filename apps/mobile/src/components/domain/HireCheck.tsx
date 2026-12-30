@@ -133,7 +133,7 @@ export function HireCheck({
 }
 
 const styles = StyleSheet.create({
-  bar: { borderRadius: radius.lg, padding: spacing.md, gap: spacing.xs },
+  bar: { marginHorizontal: 12, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xs },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   form: { gap: spacing.md },
   day: { gap: spacing.xs },

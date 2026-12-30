@@ -128,6 +128,15 @@ describe('phone chat', () => {
     expect(screen.queryByPlaceholderText(/message/i)).toBeNull();
   });
 
+  it('says why to book here, until there is a booking', async () => {
+    const note = /^Book here to get a written price, dispute support/;
+    await open(undefined, { serviceRequest: { id: 'r1', title: 'Leak', status: 'OPEN' } });
+    expect(screen.getByText(note)).toBeTruthy();
+    await screen.unmount();
+    await open(undefined, { serviceRequest: { id: 'r1', title: 'Leak', status: 'BOOKED' } });
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
   it('asks the client once if they hired this provider, with price and day', async () => {
     await open(undefined, { hire: { step: 'ASK' } });
     expect(screen.getByText('Did you hire Impera Plumbing?')).toBeTruthy();

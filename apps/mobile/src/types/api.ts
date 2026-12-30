@@ -483,7 +483,7 @@ export interface ConversationItem {
     lastReadAt?: string | null;
   }>;
   lastMessage?: ChatMessage | null;
-  serviceRequest?: { id: string; title: string } | null;
+  serviceRequest?: { id: string; title: string; status?: string } | null;
   provider?: { id: string; businessName?: string; avatarUrl?: string | null } | null;
   unreadCount?: number;
   /** Only present once the two sides have an accepted booking. */

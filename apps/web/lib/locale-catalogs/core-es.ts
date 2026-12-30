@@ -1929,4 +1929,5 @@ export const CORE_COPY: Record<string, string> = {
   'Yes, this is right': 'Sí, es correcto',
   'Confirmed later: this job was not booked here first. You both said that it was done.': 'Confirmado después: este trabajo no se reservó aquí primero. Los dos dijeron que se hizo.',
   'You see the number after you accept a price here.': 'Verás el número después de aceptar un precio aquí.',
+  'Book here to get a written price, dispute support and the right to leave a review.': 'Reserva aquí para tener un precio por escrito, ayuda si hay un problema y el derecho a dejar una reseña.',
 };

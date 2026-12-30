@@ -41,9 +41,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       permissions: [
         'ACCESS_COARSE_LOCATION',
         'ACCESS_FINE_LOCATION',
-        'READ_MEDIA_IMAGES',
         'POST_NOTIFICATIONS',
         'VIBRATE',
+      ],
+      // People pick photos one by one with the phone's own picker, which needs no
+      // permission. Google Play refuses apps that ask for all photos without need.
+      blockedPermissions: [
+        'android.permission.READ_MEDIA_IMAGES',
+        'android.permission.READ_MEDIA_VIDEO',
+        'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
       ],
     },
     web: {

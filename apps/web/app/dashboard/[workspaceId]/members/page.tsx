@@ -1,7 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/locale-provider';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { use, useEffect, useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import {

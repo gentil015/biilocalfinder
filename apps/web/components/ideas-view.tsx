@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Images } from 'lucide-react';
 import { IdeaWall, type IdeaList } from '@/components/idea-photos';

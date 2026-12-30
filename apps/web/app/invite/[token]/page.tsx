@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import {

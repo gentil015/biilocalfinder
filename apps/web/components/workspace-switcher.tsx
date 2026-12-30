@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Check, ChevronDown, LogOut, Menu, HelpCircle, Loader2, Mail, Settings, Store, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';

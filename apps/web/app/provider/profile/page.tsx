@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { CheckCircle2, Images, ImagePlus, X } from 'lucide-react';
 import { providersApi, ApiError } from '@/lib/api';
 import { PageHeader, Panel, LoadingBlock } from '@/components/ui/page';

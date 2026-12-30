@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ChevronRight, Search } from 'lucide-react';
 import { businessApi, type Customer } from '@/lib/business-api';
 import { formatCurrency } from '@/lib/format';

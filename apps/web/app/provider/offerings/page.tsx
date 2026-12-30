@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Clock, Package, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ApiError, offeringsApi, subscriptionsApi, getActiveWorkspaceId } from '@/lib/api';
 import { PriceFields, needsAmount, type PriceType } from '@/components/price-fields';

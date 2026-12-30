@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowRight, BadgeCheck, Building2, CalendarDays, ExternalLink, FileCheck2, Mail, MailCheck, MapPin, Pencil, Phone, ShieldCheck, ShieldOff, Star, Trash2, Users, Wallet } from 'lucide-react';
 import { adminApi, ApiError, type AdminProviderDetail, type AdminUserDetail } from '@/lib/api';

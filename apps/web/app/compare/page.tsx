@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Check, Star } from 'lucide-react';
 import { providersApi, ApiError } from '@/lib/api';
 import { VerificationLabel } from '@/components/verification-badge';

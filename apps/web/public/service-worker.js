@@ -1,56 +1,108 @@
-// BII LocalFinder PWA service worker.
-// Preserves the existing push handlers and adds conservative offline support:
-// navigations are network-first with an offline page fallback, static assets
-// are stale-while-revalidate. API/auth/AI responses are never cached.
-const CACHE = 'bii-pwa-v3';
-const OFFLINE_URL = '/offline';
-const PRECACHE = [OFFLINE_URL, '/icon.svg', '/icon-192.png', '/icon-512.png', '/badge-96.png'];
+// BII LocalFinder service worker: alerts, a page for when there is no internet,
+// and less data. Answers of the API are never kept here; the jobs that can be
+// read without internet are saved by lib/offline-jobs.ts.
+const SHELL = 'bii-shell-v4';
+const STATIC = 'bii-static-v1';
+// Pictures are not asked for again, so a changed picture needs a new number here.
+const PHOTOS = 'bii-photos-v1';
+const SETTINGS = 'bii-settings';
+const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()),
+    caches
+      .open(SHELL)
+      .then((cache) => cache.addAll([OFFLINE_URL, '/icon-192.png', '/badge-96.png'].map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener('activate', (event) => {
+  const wanted = [SHELL, STATIC, PHOTOS, SETTINGS];
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => !wanted.includes(key)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
+
+// ---------- Low data: lib/low-data.ts writes the choice, this file keeps to it ----------
+
+let lowData;
+function isLowData() {
+  lowData ??= caches
+    .open(SETTINGS)
+    .then((cache) => cache.match('/low-data'))
+    .then((saved) => (saved ? saved.text() : ''))
+    .then((text) => text === '1')
+    .catch(() => false);
+  return lowData;
+}
+self.addEventListener('message', (event) => {
+  if (event.data === 'low-data-changed') lowData = undefined;
+});
+
+/** The next smaller size that next.config allows. */
+const SMALLER = { 480: '160', 800: '480', 1200: '480' };
+/** Stands in for a picture that is only decoration. */
+const PLAIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#3A3C41"/></svg>';
+
+async function picture(req, url) {
+  const cache = await caches.open(PHOTOS);
+  const kept = await cache.match(req);
+  if (kept) return kept;
+
+  let wanted = req;
+  if (await isLowData()) {
+    if (url.pathname.startsWith('/images/rooms/')) return new Response(PLAIN, { headers: { 'Content-Type': 'image/svg+xml' } });
+    const smaller = SMALLER[url.searchParams.get('w')];
+    if (smaller) {
+      url.searchParams.set('w', smaller);
+      // The picture service picks the lightest format from "accept".
+      wanted = new Request(url.href, { headers: { accept: req.headers.get('accept') || '*/*' } });
+      const keptSmall = await cache.match(wanted);
+      if (keptSmall) return keptSmall;
+    }
+  }
+  const res = await fetch(wanted);
+  if (res.ok) void keep(cache, wanted, res.clone(), 150);
+  return res;
+}
+
+async function file(req) {
+  const cache = await caches.open(STATIC);
+  const kept = await cache.match(req);
+  if (kept) return kept;
+  const res = await fetch(req);
+  if (res.ok) void keep(cache, req, res.clone(), 200);
+  return res;
+}
+
+/** The oldest ones go first, so an old phone does not fill up. */
+async function keep(cache, req, res, most) {
+  try {
+    await cache.put(req, res);
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - most)).map((key) => cache.delete(key)));
+  } catch {
+    // No room left on the phone: it still works, only without a copy.
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
-    return;
+    event.respondWith(fetch(req).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()));
+  } else if (url.pathname.startsWith('/_next/static/')) {
+    // The name of these files changes when they change.
+    event.respondWith(file(req));
+  } else if (url.pathname === '/_next/image' || url.pathname.startsWith('/images/')) {
+    event.respondWith(picture(req, url));
   }
-
-  const staticAsset =
-    url.pathname.startsWith('/_next/static/') ||
-    /\.(?:js|css|png|svg|jpg|jpeg|webp|woff2?|ico)$/.test(url.pathname);
-  if (!staticAsset) return;
-
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            void caches.open(CACHE).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    }),
-  );
 });
 
 self.addEventListener('push', (event) => {

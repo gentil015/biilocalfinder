@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { CalendarDays, MapPin, Phone } from 'lucide-react';
 import { getActiveWorkspaceRole } from '@/lib/api';
 import { businessApi, type AgencyJob, type AgencyJobs } from '@/lib/business-api';

@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Clock, LoaderCircle, XCircle } from 'lucide-react';
 import { subscriptionsApi } from '@/lib/api';

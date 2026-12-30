@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@/components/locale-provider';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { CheckCircle2, Clock, Search, ShieldCheck, XCircle, AlertCircle } from 'lucide-react';
 import { ApiError, categoriesApi, providerApplicationsApi } from '@/lib/api';
 import { useAuth } from '@/components/auth-provider';

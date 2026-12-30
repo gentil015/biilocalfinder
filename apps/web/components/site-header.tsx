@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ChevronRight, LayoutDashboard, LogOut, Menu, Plus, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
@@ -47,6 +47,7 @@ const MENU_EXTRA: NavLink[] = [
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/become-a-provider', label: 'Offer your services' },
   { href: '/settings/languages', label: 'Language' },
+  { href: '/settings/app', label: 'App and data' },
   { href: '/assistant', label: 'Help' },
 ];
 

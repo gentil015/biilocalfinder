@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useId, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';

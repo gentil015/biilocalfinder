@@ -182,6 +182,12 @@ const THEME_BOOTSTRAP = `
     if (dark) root.classList.add('dark');
     root.style.colorScheme = dark ? 'dark' : 'light';
   } catch (e) {}
+  // Browsers offer "add to home screen" once, maybe before React runs: lib/install.ts.
+  addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    window.biiInstall = event;
+    dispatchEvent(new Event('bii-install'));
+  });
 })();
 `;
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUp, Bookmark, CalendarDays, ChevronRight, FileText, Flag, Languages, MapPin, MessageSquare, Search, Send, Sparkles, Star, Store, ToggleLeft, UserCog, Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react';
 import {

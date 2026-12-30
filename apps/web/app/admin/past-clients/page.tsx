@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Phone } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 import { pastClientsApi, type AdminPastClient } from '@/lib/api';

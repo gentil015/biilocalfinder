@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ShieldCheck } from 'lucide-react';
 import { reportsApi, trustReportsApi, ApiError } from '@/lib/api';
 import { PageHeader, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';

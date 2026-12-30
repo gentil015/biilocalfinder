@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowRight, Briefcase } from 'lucide-react';
 import { adminProviderApplicationsApi } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';

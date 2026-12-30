@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Plus, Scale } from 'lucide-react';
 import { disputesApi, ApiError } from '@/lib/api';
 import { JobRow } from '@/components/jobs-tabs';

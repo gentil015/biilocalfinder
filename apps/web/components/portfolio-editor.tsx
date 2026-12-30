@@ -3,7 +3,7 @@
 import { Photo } from '@/components/photo';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ImagePlus, Play, Plus, X } from 'lucide-react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useI18n } from '@/components/locale-provider';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet } from '@/components/ui/sheet';

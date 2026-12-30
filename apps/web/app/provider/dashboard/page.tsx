@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ChevronRight, Plus } from 'lucide-react';
 import { bookingsApi, messagingApi, providerAnalyticsApi, providerInsightsApi, providerOnboardingApi, requestsApi, type ProviderAnalyticsSummary, type ProviderLicence } from '@/lib/api';
 import { onboardingStepPath } from '@/lib/onboarding';

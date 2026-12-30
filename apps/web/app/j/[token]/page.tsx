@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { CalendarDays, CheckCircle2, MapPin, Wallet } from 'lucide-react';
 import { use, useEffect, useState } from 'react';
 import { useI18n } from '@/components/locale-provider';

@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Loader2, Mail, Users } from 'lucide-react';
 import { workspacesApi, type WorkspaceMembershipSummary } from '@/lib/api';

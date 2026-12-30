@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Bookmark, Search, Trash2 } from 'lucide-react';
 import { savedSearchesApi, ApiError } from '@/lib/api';
 import { PageHeader, EmptyState, LoadingBlock, ErrorState } from '@/components/ui/page';

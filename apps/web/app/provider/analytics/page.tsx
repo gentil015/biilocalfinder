@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowRight, Eye, Search, TrendingUp } from 'lucide-react';
 import { providerAnalyticsApi, ProviderAnalyticsSummary } from '@/lib/api';
 import { ErrorState, LoadingBlock, PageHeader, Panel } from '@/components/ui/page';

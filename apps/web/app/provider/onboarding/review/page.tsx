@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
 import { Clock } from 'lucide-react';
 import { onboardingStepPath } from '@/lib/onboarding';

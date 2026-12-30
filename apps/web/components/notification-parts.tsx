@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import {
   BadgeCheck, Bell, BellRing, CalendarCheck, CreditCard, Images, Lightbulb, Lock, MessageCircle, PhoneCall, ReceiptText, Sparkles, Star, type LucideIcon,
 } from 'lucide-react';

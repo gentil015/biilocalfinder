@@ -47,6 +47,11 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'any',
       },
     ],
+    // Shown by Android in its install window.
+    screenshots: [
+      { src: '/images/install/home.webp', sizes: '780x1688', type: 'image/webp', form_factor: 'narrow', label: 'Find a provider near you' },
+      { src: '/images/install/services.webp', sizes: '780x1688', type: 'image/webp', form_factor: 'narrow', label: 'Browse by service' },
+    ],
     shortcuts: [
       { name: 'Find a provider', short_name: 'Find', url: '/search', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },
       { name: 'Help', short_name: 'Help', url: '/assistant', icons: [{ src: '/icon-192.png', sizes: '192x192' }] },

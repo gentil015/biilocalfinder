@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { CalendarDays, Inbox, MapPin } from 'lucide-react';
 import { requestsApi, ApiError } from '@/lib/api';
 import { REQUEST_STAGES, requestStage, type RequestStage } from '@/lib/provider-requests';

@@ -4,7 +4,7 @@ import { track } from '@/lib/visit';
 import { keepFriendCode } from '@/lib/friend-code';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { authApi, ApiError } from '@/lib/api';
 import { AuthShell } from '@/components/auth-shell';
 import { FormError, PasswordField, RoleChoice, SubmitButton } from '@/components/auth-fields';

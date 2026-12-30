@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
 import { providerOnboardingApi } from '@/lib/api';
 import { PermitForm, PermitStatus } from '@/components/permit-form';

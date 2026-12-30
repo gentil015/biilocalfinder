@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Globe, Lock } from 'lucide-react';
 import { requestsApi, quotesApi, ApiError } from '@/lib/api';
 import { QuoteThread } from '@/components/quote-thread';

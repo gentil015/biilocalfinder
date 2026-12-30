@@ -1,7 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/locale-provider';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ContactVerificationPanel } from '@/components/contact-verification-panel';
 import { useAuth } from '@/components/auth-provider';
 import { PageHeader } from '@/components/ui/page';

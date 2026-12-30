@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Bookmark, List, LocateFixed, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
 import {
   searchApi,

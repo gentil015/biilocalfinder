@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { accountContact } from '@/lib/account-contact';
 import { authApi, ApiError } from '@/lib/api';
 import { SUPPORT_PHONE } from '@/lib/seo';

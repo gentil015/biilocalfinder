@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { accountContact } from '@/lib/account-contact';
 import { authApi, ApiError } from '@/lib/api';

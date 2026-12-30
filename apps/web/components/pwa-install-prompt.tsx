@@ -1,42 +1,36 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
+import { forgetInstallEvent, installEvent, isIos, onAskToInstall, useInstallState } from '@/lib/install';
 import { useDialogA11y } from '@/components/ui/use-dialog-a11y';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
 
 const DISMISS_KEY = 'bii-install-dismissed-at';
 const DISMISS_DAYS = 14;
 const SHOW_DELAY_MS = 3000;
 
-function isStandalone() {
-  if (typeof window === 'undefined') return false;
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
+const isPhone = () => isIos() || /android|mobile/i.test(navigator.userAgent);
+
+/** A first visit is for looking around; the question comes with the second. */
+function cameBack() {
+  try {
+    if (!window.sessionStorage.getItem('bii-visit')) {
+      window.sessionStorage.setItem('bii-visit', '1');
+      window.localStorage.setItem('bii-visits', String(Number(window.localStorage.getItem('bii-visits')) + 1));
+    }
+    return Number(window.localStorage.getItem('bii-visits')) > 1;
+  } catch {
+    return false;
+  }
 }
 
-function isIosDevice() {
-  if (typeof navigator === 'undefined') return false;
-  return (
-    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  );
-}
-
-function isMobileDevice() {
-  if (typeof navigator === 'undefined') return false;
-  return (
-    isIosDevice() ||
-    /android|mobile/i.test(navigator.userAgent) ||
-    (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent))
-  );
+function rememberAsked() {
+  try {
+    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+  } catch {
+    // Without storage it asks again on another visit.
+  }
 }
 
 function wasRecentlyDismissed() {
@@ -51,98 +45,49 @@ function wasRecentlyDismissed() {
 }
 
 /**
- * Asks phone users to install the marketplace as an app. Chromium fires
- * `beforeinstallprompt`, which we defer until the visitor taps our own button;
- * iOS Safari has no such event, so it gets the Share → Add to Home Screen
- * instructions instead. Dismissals are remembered for two weeks.
+ * Offers to put the website on the home screen: by itself on a phone, from the
+ * second visit, and any time from "App and data". Chrome has an install
+ * question we can open; an iPhone has not, so it shows the two steps.
  */
 export function PwaInstallPrompt() {
   const { translateMessage: tr } = useI18n();
-  const deferredRef = useRef<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
-  const [ios, setIos] = useState(false);
-  const dialogRef = useDialogA11y<HTMLDivElement>(visible, () => {
-    setVisible(false);
-    try {
-      window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {
-      // Ignore unavailable storage.
-    }
-  });
+  const state = useInstallState();
+  const ios = state === 'ios';
+  const dialogRef = useDialogA11y<HTMLDivElement>(visible, dismiss);
 
   useEffect(() => {
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker.register('/service-worker.js').catch(() => {});
     }
-
-    if (isStandalone() || wasRecentlyDismissed() || !isMobileDevice()) return;
-
-    const timers: number[] = [];
-    const scheduleShow = () => {
-      timers.push(
-        window.setTimeout(() => {
-          if (!isStandalone() && !wasRecentlyDismissed()) {
-            setIos(isIosDevice());
-            setVisible(true);
-          }
-        }, SHOW_DELAY_MS),
-      );
-    };
-
-    const onBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      deferredRef.current = event as BeforeInstallPromptEvent;
-      scheduleShow();
-    };
-
-    const onInstalled = () => {
-      deferredRef.current = null;
-      setVisible(false);
-      try {
-        window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-      } catch {
-        // Storage can be unavailable in private mode; hiding is enough.
-      }
-    };
-
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-
-    // iOS never fires beforeinstallprompt, so offer manual instructions.
-    if (isIosDevice()) scheduleShow();
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-      timers.forEach((timer) => window.clearTimeout(timer));
-    };
+    return onAskToInstall(() => setVisible(true));
   }, []);
+
+  useEffect(() => {
+    if (state === 'installed') return setVisible(false);
+    if (!cameBack() || state === 'no' || !isPhone() || wasRecentlyDismissed()) return;
+    const timer = window.setTimeout(() => setVisible(true), SHOW_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [state]);
 
   function dismiss() {
     setVisible(false);
-    try {
-      window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {
-      // Ignore unavailable storage.
-    }
+    rememberAsked();
   }
 
   async function install() {
-    const prompt = deferredRef.current;
-    if (!prompt) return;
-    await prompt.prompt();
-    const choice = await prompt.userChoice;
-    deferredRef.current = null;
-    if (choice.outcome === 'accepted') {
-      setVisible(false);
-    } else {
-      dismiss();
-    }
+    const event = installEvent();
+    if (!event) return;
+    await event.prompt();
+    await event.userChoice;
+    // The browser lets us ask one time only.
+    dismiss();
+    forgetInstallEvent();
   }
 
   if (!visible) return null;
 
-  const canInstall = Boolean(deferredRef.current);
+  const canInstall = state === 'ready';
 
   return (
     <div

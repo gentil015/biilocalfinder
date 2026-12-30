@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { usePathname } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';

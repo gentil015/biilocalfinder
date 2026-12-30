@@ -2,6 +2,7 @@
 
 import Link from '@/components/link';
 import { useState } from 'react';
+import { Zap } from 'lucide-react';
 import { AskAi } from '@/components/home/ask-ai';
 import { useI18n } from '@/components/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
@@ -31,6 +32,10 @@ export function HomeHero({ firstName, providers }: { firstName?: string; provide
           {tr('Real people across Rwanda. See their prices and reviews, then ask. It is free for clients.')}
         </p>
         <AskAi onTopic={setTopic} />
+        <Link href="/requests/new?now=1" className="btn-secondary mt-4">
+          <Zap className="h-5 w-5" aria-hidden="true" />
+          {tr('I need someone now')}
+        </Link>
         <p className="mt-3 flex flex-wrap items-center gap-x-2 text-md text-ink-600">
           {tr('Not sure who to ask?')}
           <Link href="/requests/new" className="text-link">

@@ -7,6 +7,7 @@ import { Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-nati
 import { ArrowLeft, CalendarDays, ImagePlus, MapPin, MessageCircle, Phone, Star, Wallet, X } from '@/src/components/icons';
 import { AgainCard } from '@/src/components/domain/AgainCard';
 import { JobJourney, useJobWords } from '@/src/components/domain/JobJourney';
+import { OnTheWay } from '@/src/components/domain/OnTheWay';
 import { BookingPromise } from '@/src/components/domain/Promise';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { Button } from '@/src/components/ui/Button';
@@ -30,6 +31,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
 import type { TranslationKey } from '@/src/i18n';
 import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/src/utils/format';
+import { travelDay } from '@/src/utils/now';
 import { jobState, type JobStage } from '@/src/utils/job-journey';
 
 const MAX_PHOTOS = 5;
@@ -69,7 +71,11 @@ export default function BookingScreen() {
   const money = useMoneyLabel();
   const jobWords = useJobWords();
   const [cancelOpen, setCancelOpen] = useState(false);
-  const booking = useQuery({ queryKey: ['booking', id], queryFn: () => requestsApi.booking(id) });
+  const booking = useQuery({ queryKey: ['booking', id], queryFn: () => requestsApi.booking(id),
+    // A client who waits sees "on the way" without pulling the page down.
+    refetchInterval: ({ state: { data: job } }) =>
+      job?.viewerRole === 'CLIENT' && job.status === 'CONFIRMED' && !job.arrivedAt && travelDay(job.scheduledAt) ? 30_000 : false,
+  });
   const review = useQuery({ queryKey: ['booking-review', id], queryFn: () => requestsApi.bookingReview(id) });
 
   const move = useMutation({
@@ -136,6 +142,7 @@ export default function BookingScreen() {
         <Text style={[typography.body, { color: colors.textSecondary }]}>{otherSide}</Text>
       </View>
 
+      <OnTheWay booking={data} name={otherSide} />
       <JobJourney
         state={state}
         title={providerWords ? t(providerWords[0]) : words.title}

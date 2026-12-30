@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { isNow, kigaliToday } from '../common/kigali-day';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
@@ -9,6 +10,9 @@ import { ProviderMatchingService } from './provider-matching.service';
 import { CreateServiceRequestDto } from './dto/create-service-request.dto';
 import { LICENSED_CATEGORIES } from '../providers/provider-review.service';
 import { isAllowedLeafCategorySlug } from '../categories/allowed-categories';
+
+/** Open "now" requests one client can have at the same time. */
+const MOST_NOW = 3;
 
 const REQUEST_INCLUDE = {
   service: { include: { category: true } },
@@ -146,6 +150,14 @@ export class ServiceRequestsService {
       ? await this.offerings.validateAttributeValues(service.categoryId, dto.attributeValues, { partial: true })
       : [];
 
+    // Providers must be able to trust "now", so nobody sends it all day long.
+    if (dto.urgent) {
+      const open = await this.prisma.serviceRequest.count({
+        where: { clientId: clientProfile.id, urgent: true, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60_000) }, status: { in: [...ACCEPTING_STATUSES] } },
+      });
+      if (open >= MOST_NOW) throw new BadRequestException('You already asked for someone now. Look at your requests, or choose another day.');
+    }
+
     const title = dto.title?.trim() || selectedOffering?.title || service.name;
     const description =
       dto.description?.trim() ||
@@ -161,8 +173,9 @@ export class ServiceRequestsService {
         isPublic: !!providerId && dto.isPublic === true,
         title,
         description,
-        preferredDate: new Date(dto.preferredDate),
-        preferredTime: dto.preferredTime,
+        urgent: dto.urgent === true,
+        preferredDate: new Date(dto.urgent ? kigaliToday() : dto.preferredDate),
+        preferredTime: dto.urgent ? undefined : dto.preferredTime,
         budgetMin: dto.budgetMin,
         budgetMax: dto.budgetMax,
         additionalNotes: dto.additionalNotes,
@@ -200,9 +213,9 @@ export class ServiceRequestsService {
         await this.notifications.notify({
           userId: provider.userId,
           type: 'NEW_SERVICE_REQUEST',
-          title: 'New service request',
+          title: request.urgent ? `Someone needs ${service.name} now` : 'New service request',
           body: title,
-          data: { requestId: request.id },
+          data: { requestId: request.id, serviceName: service.name, ...(request.urgent ? { urgent: true } : {}) },
           eventKey: `request:${request.id}:new:${provider.userId}`,
           dedupeKey: `request:${request.id}:new:${provider.userId}`,
         });
@@ -316,7 +329,10 @@ export class ServiceRequestsService {
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
-    return requests.map((request) => withConversationId(request, { providerIds: [provider.id] }));
+    // Someone who waits now comes first; the others keep their order.
+    return requests
+      .sort((a, b) => Number(isNow(b)) - Number(isNow(a)))
+      .map((request) => withConversationId(request, { providerIds: [provider.id] }));
   }
 
   async declineForProvider(id: string, providerUserId: string) {

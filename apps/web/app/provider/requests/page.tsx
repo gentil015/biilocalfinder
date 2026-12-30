@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from '@/components/link';
-import { CalendarDays, Inbox, MapPin } from 'lucide-react';
+import { CalendarDays, Inbox, MapPin, Zap } from 'lucide-react';
 import { requestsApi, ApiError } from '@/lib/api';
 import { REQUEST_STAGES, requestStage, type RequestStage } from '@/lib/provider-requests';
+import { needsNow } from '@/lib/now';
 import { formatCurrency } from '@/lib/format';
 import { useI18n } from '@/components/locale-provider';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -99,6 +100,7 @@ export default function IncomingRequestsPage() {
               return (
                 <li key={r.id} className="surface-card p-5">
                   <Link href={href} className="group block">
+                    {stage === 'new' && needsNow(r) && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1 text-sm font-semibold text-home-night"><Zap className="h-4 w-4" aria-hidden="true" />{tr('Needs someone now')}</p>}
                     <h2 className="card-title group-hover:underline">{r.title}</h2>
                     {clientName && <p className="mt-0.5 text-sm text-ink-600">{t('provider.requests.client', { name: clientName })}</p>}
                     {r.description && <p className="mt-2 line-clamp-3 text-md text-ink-800">{r.description}</p>}

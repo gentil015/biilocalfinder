@@ -30,6 +30,7 @@ import { Text } from '@/src/components/ui/Typography';
 import { useBookings, useConversations, useIncomingRequests, useLicences, useOfferings, useProviderProfile, useNotifications } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
 import { useAuthStore } from '@/src/stores/auth.store';
+import { needsNow } from '@/src/utils/now';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, spacing, typography } from '@/src/theme/metrics';
 import { formatBusinessName, formatServiceTitle } from '@/src/utils/format';
@@ -73,7 +74,7 @@ export default function ProviderHomeScreen() {
     .map((request) => ({
       id: request.id,
       title: formatServiceTitle(request.title),
-      detail: line(request.client?.firstName, request.locationNote ?? request.location?.city, day(request.preferredDate)),
+      detail: line(needsNow(request) ? t('core.needsNow') : null, request.client?.firstName, request.locationNote ?? request.location?.city, day(request.preferredDate)),
       action: t('core.sendPrice'),
       onPress: () => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } }),
     }));

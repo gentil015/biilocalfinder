@@ -88,6 +88,7 @@ export interface RequestForMatching {
   providerId: string | null;
   isPublic: boolean;
   status: string;
+  urgent: boolean;
   preferredDate: Date | null;
   budgetMin: Prisma.Decimal | null;
   budgetMax: Prisma.Decimal | null;
@@ -228,8 +229,9 @@ export class ProviderMatchingService {
     if (toNotify.length > 0) {
       await this.notifications.notifyMany(
         toNotify.map((match) => {
-          const title =
-            match.matchType === 'EXACT_SERVICE'
+          const title = request.urgent
+            ? `Someone needs ${request.service.name} now`
+            : match.matchType === 'EXACT_SERVICE'
               ? `New ${request.service.name} request matches your service`
               : 'New request related to your services';
           const preview = request.title.trim().slice(0, 140);
@@ -248,6 +250,7 @@ export class ProviderMatchingService {
               matchType: match.matchType,
               matchScore: match.score,
               matchReasons: match.reasons,
+              ...(request.urgent ? { urgent: true } : {}),
               distanceKm: match.distanceKm,
               preferredDate,
               budgetMin: request.budgetMin != null ? Number(request.budgetMin) : null,
@@ -390,6 +393,7 @@ export class ProviderMatchingService {
         providerId: true,
         isPublic: true,
         status: true,
+        urgent: true,
         preferredDate: true,
         budgetMin: true,
         budgetMax: true,

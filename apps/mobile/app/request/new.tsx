@@ -58,6 +58,8 @@ type Params = Partial<
     | 'prepared'
     /** The part of an event this request is for. */
     | 'planItemId'
+    /** '1' when the client needs someone now. */
+    | 'now'
     | 'draft',
     string
   >
@@ -120,11 +122,14 @@ export default function NewRequestScreen() {
   // saved one, and every value that will be sent is shown.
   const prepared = params.prepared === '1';
   const [place, setPlace] = useState(((prepared || params.draft) && params.locationLabel) || saved?.label || params.locationLabel || '');
-  const [day, setDay] = useState(params.preferredDate ?? '');
+  const [day, setDay] = useState(params.now === '1' ? dayFromNow(0) : params.preferredDate ?? '');
+  const [urgent, setUrgent] = useState(params.now === '1');
   const [time, setTime] = useState(params.preferredTime ?? '');
   const today = dayFromNow(0);
   const tomorrow = dayFromNow(1);
   const [pickingDay, setPickingDay] = useState(false);
+  // A saved page opened on another day is no longer "now".
+  const now = urgent && day === today;
   const otherDay = Boolean(day) && day !== today && day !== tomorrow;
   const [budgetMin, setBudgetMin] = useState(digits(params.budgetMin));
   const [budgetMax, setBudgetMax] = useState(digits(params.budgetMax));
@@ -180,7 +185,8 @@ export default function NewRequestScreen() {
         locationNote: place.trim(),
         locationId: params.locationId,
         preferredDate: day,
-        preferredTime: time || undefined,
+        preferredTime: now ? undefined : time || undefined,
+        urgent: now || undefined,
         budgetMin: amount(budgetMin),
         budgetMax: amount(budgetMax),
         additionalNotes: params.additionalNotes || params.notes || undefined,
@@ -239,6 +245,7 @@ export default function NewRequestScreen() {
       locationLabel: place,
       preferredDate: day,
       preferredTime: time,
+      now: now ? '1' : '',
       budgetMin,
       budgetMax,
     });
@@ -275,8 +282,9 @@ export default function NewRequestScreen() {
     }
   };
 
-  const pickDay = (value: string) => {
+  const pickDay = (value: string, soon = false) => {
     setDay(value);
+    setUrgent(soon);
     setPickingDay(false);
     clear('day');
   };
@@ -411,7 +419,8 @@ export default function NewRequestScreen() {
           {label(t('core.when'))}
           <View style={styles.dayChoices}>
             {[
-              { key: 'today', name: t('core.today'), selected: day === today, press: () => pickDay(today) },
+              { key: 'now', name: t('core.askNow'), selected: now, press: () => pickDay(today, true) },
+              { key: 'today', name: t('core.today'), selected: day === today && !now, press: () => pickDay(today) },
               { key: 'tomorrow', name: t('core.tomorrow'), selected: day === tomorrow, press: () => pickDay(tomorrow) },
               {
                 key: 'other',
@@ -437,11 +446,12 @@ export default function NewRequestScreen() {
               </Pressable>
             ))}
           </View>
-          {pickingDay ? <MonthCalendar value={day} onChange={pickDay} /> : null}
+          {pickingDay ? <MonthCalendar value={day} onChange={(value) => pickDay(value)} /> : null}
+          {now ? <Notice message={t('core.nowNote')} /> : null}
           {problem('day')}
         </View>
 
-        {day ? (
+        {day && !now ? (
           <View style={styles.field}>
             {label(t('core.timeOptional'))}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>

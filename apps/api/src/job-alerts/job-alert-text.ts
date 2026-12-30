@@ -3,6 +3,8 @@ import { localeOf, type NotificationLocale } from '../notifications/notification
 type Texts = {
   /** The day when the client gave none. */
   soon: string;
+  /** The client cannot wait. */
+  now: string;
   sms: (service: string, where: string, link: string) => string;
   askPrice: (service: string) => string;
   sent: (price: string, service: string) => string;
@@ -21,6 +23,7 @@ type Texts = {
 const TEXT: Record<NotificationLocale, Texts> = {
   en: {
     soon: 'day to agree',
+    now: 'NOW',
     sms: (service, where, link) => `BII: new job. ${service}, ${where}. Say yes with your price, or no: ${link}`,
     askPrice: (service) => `Good. What is your price in RWF for ${service}? Write only the number, for example 45000.`,
     sent: (price, service) => `Sent. The client sees your price of ${price} for ${service}. We tell you when they answer.`,
@@ -34,6 +37,7 @@ const TEXT: Record<NotificationLocale, Texts> = {
   },
   rw: {
     soon: 'umunsi muzawumvikanaho',
+    now: 'NONAHA',
     sms: (service, where, link) => `BII: akazi gashya. ${service}, ${where}. Emera utange igiciro, cyangwa wange: ${link}`,
     askPrice: (service) => `Ni byiza. Igiciro cyawe ni angahe mu mafaranga (RWF) kuri ${service}? Andika umubare gusa, urugero 45000.`,
     sent: (price, service) => `Byoherejwe. Umukiriya abona igiciro cyawe cya ${price} kuri ${service}. Tuzakubwira nasubiza.`,
@@ -47,6 +51,7 @@ const TEXT: Record<NotificationLocale, Texts> = {
   },
   fr: {
     soon: 'jour à convenir',
+    now: 'MAINTENANT',
     sms: (service, where, link) => `BII: nouveau travail. ${service}, ${where}. Donnez votre prix ou refusez: ${link}`,
     askPrice: (service) => `Bien. Quel est votre prix en RWF pour ${service} ? Écrivez seulement le nombre, par exemple 45000.`,
     sent: (price, service) => `Envoyé. Le client voit votre prix de ${price} pour ${service}. Nous vous dirons quand il répond.`,
@@ -60,6 +65,7 @@ const TEXT: Record<NotificationLocale, Texts> = {
   },
   sw: {
     soon: 'siku ya kukubaliana',
+    now: 'SASA',
     sms: (service, where, link) => `BII: kazi mpya. ${service}, ${where}. Kubali na utoe bei yako, au kataa: ${link}`,
     askPrice: (service) => `Vizuri. Bei yako ni kiasi gani kwa RWF kwa ${service}? Andika nambari tu, kwa mfano 45000.`,
     sent: (price, service) => `Imetumwa. Mteja anaona bei yako ya ${price} kwa ${service}. Tutakuambia akijibu.`,
@@ -73,6 +79,7 @@ const TEXT: Record<NotificationLocale, Texts> = {
   },
   es: {
     soon: 'día por acordar',
+    now: 'AHORA',
     sms: (service, where, link) => `BII: nuevo trabajo. ${service}, ${where}. Acepta con tu precio o rechaza: ${link}`,
     askPrice: (service) => `Bien. ¿Cuál es tu precio en RWF para ${service}? Escribe solo el número, por ejemplo 45000.`,
     sent: (price, service) => `Enviado. El cliente ve tu precio de ${price} para ${service}. Te avisamos cuando responda.`,

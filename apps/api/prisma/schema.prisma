@@ -229,6 +229,8 @@ enum NotificationType {
   // To admins, and to the provider of the job.
   PROMISE_ASKED
   PROMISE_ABOUT_YOU
+  BOOKING_ON_THE_WAY
+  BOOKING_ARRIVED
 }
 
 // Groups NotificationType values for preference purposes — spec §10 asks
@@ -1414,6 +1416,8 @@ model ServiceRequest {
   description           String
   preferredDate         DateTime?
   preferredTime         String?
+  // "I need someone now". Shown as such for one day (see isNow).
+  urgent                Boolean              @default(false)
   budgetMin             Decimal?             @db.Decimal(12, 2)
   budgetMax             Decimal?             @db.Decimal(12, 2)
   additionalNotes       String?
@@ -1727,6 +1731,10 @@ model Booking {
   reviewFollowUpSentAt          DateTime?
   completedAt                   DateTime?
   cancelledAt                   DateTime?
+  // The provider's own words, never a position from their phone.
+  onTheWayAt                    DateTime?
+  arriveBy                      DateTime?
+  arrivedAt                     DateTime?
   assignedMembershipId          String?
   assignedAt                    DateTime?
   assignedById                  String?

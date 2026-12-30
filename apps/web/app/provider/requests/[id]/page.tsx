@@ -4,7 +4,8 @@ import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from '@/components/link';
-import { Globe, Lock } from 'lucide-react';
+import { Globe, Lock, Zap } from 'lucide-react';
+import { needsNow } from '@/lib/now';
 import { requestsApi, quotesApi, ApiError } from '@/lib/api';
 import { QuoteThread } from '@/components/quote-thread';
 import { SendQuoteForm } from '@/components/send-quote-form';
@@ -100,6 +101,7 @@ export default function ProviderRequestDetailPage() {
         back={{ href: '/provider/requests', label: tr('All requests') }}
       />
 
+      {['OPEN', 'QUOTED', 'NEGOTIATING'].includes(request.status) && needsNow(request) && <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1 text-sm font-semibold text-home-night"><Zap className="h-4 w-4" aria-hidden="true" />{tr('Needs someone now')}</p>}
       <section className="surface-card" aria-labelledby="job-heading">
         <div className="p-5">
           <h2 id="job-heading" className="card-title">{t('provider.requestDetail.details')}</h2>

@@ -37,6 +37,7 @@ import { useI18n, type TranslationKey } from '@/src/i18n';
 import { queryKeys, useQuotes, useRequest } from '@/src/hooks/queries';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
+import { needsNow } from '@/src/utils/now';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius as radiusTokens, spacing } from '@/src/theme/metrics';
 import { formatDate, formatMoney, formatTime, humanize } from '@/src/utils/format';
@@ -475,7 +476,7 @@ export default function ProviderRequestDetailScreen() {
               <FactTile
                 icon={<CalendarDays size={17} color={colors.primaryDark} />}
                 label={t('requests.simple.when')}
-                value={`${formatDate(data.preferredDate)}${data.preferredTime ? ` · ${formatTime(data.preferredTime)}` : ''}`}
+                value={needsNow(data) ? t('core.askNow') : `${formatDate(data.preferredDate)}${data.preferredTime ? ` · ${formatTime(data.preferredTime)}` : ''}`}
               />
               <FactTile
                 icon={<MapPin size={17} color={colors.primaryDark} />}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/link';
 import { ChevronRight, Plus } from 'lucide-react';
+import { needsNow } from '@/lib/now';
 import { bookingsApi, messagingApi, providerAnalyticsApi, providerInsightsApi, providerOnboardingApi, requestsApi, type ProviderAnalyticsSummary, type ProviderLicence } from '@/lib/api';
 import { onboardingStepPath } from '@/lib/onboarding';
 import { requestStage } from '@/lib/provider-requests';
@@ -100,7 +101,7 @@ export default function ProviderHomePage() {
       : []),
     ...requests.map((r) => ({
       id: r.id,
-      kind: tr('New request'),
+      kind: tr(needsNow(r) ? 'Needs someone now' : 'New request'),
       href: `/provider/requests/${r.id}`,
       title: formatServiceTitle(r.title),
       detail: [r.client?.user?.firstName, r.locationNote, r.preferredDate && formats.date(r.preferredDate)].filter(Boolean).join(' · '),

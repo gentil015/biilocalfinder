@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger, NotFoundException, OnM
 import { JobAlert, JobAlertStatus } from '@prisma/client';
 import { createHmac, randomInt, timingSafeEqual } from 'crypto';
 import { emailWebBaseUrl } from '../common/utils/email-web-url';
+import { isNow } from '../common/kigali-day';
 import { isE164 } from '../common/phone';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { SMS_SENDER, SmsSender } from '../notifications/channels/sms-sender';
@@ -34,6 +35,8 @@ const REQUEST = {
     description: true,
     preferredDate: true,
     preferredTime: true,
+    urgent: true,
+    createdAt: true,
     locationNote: true,
     budgetMin: true,
     budgetMax: true,
@@ -118,7 +121,7 @@ export class JobAlertsService implements OnModuleInit {
       to: alert.phone,
       name: process.env.WHATSAPP_JOB_TEMPLATE!,
       language: META_LANGUAGE[language] ?? language,
-      values: [request.service.name, areaOnly(request.locationNote), readableDay(request) ?? jobAlertText(language).soon],
+      values: [request.service.name, areaOnly(request.locationNote), isNow(request) ? jobAlertText(language).now : (readableDay(request) ?? jobAlertText(language).soon)],
       buttons: [`accept:${alert.id}`, `decline:${alert.id}`],
     });
     await this.prisma.jobAlert.update({ where: { id: alert.id }, data: { channel: 'WHATSAPP', messageId: providerMessageId ?? alert.id } });
@@ -141,7 +144,7 @@ export class JobAlertsService implements OnModuleInit {
     if (request.providerId !== alert.providerId && forJob >= limit('JOB_SMS_PER_REQUEST', 5)) {
       return { status: 'SKIPPED', error: 'request-sms-limit' };
     }
-    const where = [areaOnly(request.locationNote).slice(0, 25), readableDay(request)].filter(Boolean).join(', ');
+    const where = [areaOnly(request.locationNote).slice(0, 25), isNow(request) ? jobAlertText(locale).now : readableDay(request)].filter(Boolean).join(', ');
     const body = plainSms(jobAlertText(locale).sms(request.service.name.slice(0, 30), where, this.link(alert)));
     const { providerMessageId } = await this.sms.send({ to: alert.phone, body });
     await this.prisma.jobAlert.update({ where: { id: alert.id }, data: { channel: 'SMS', messageId: providerMessageId ?? alert.id } });

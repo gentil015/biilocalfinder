@@ -17,7 +17,7 @@ interface AssignedMember {
   id: string;
   userId: string;
   role: WorkspaceMemberRole;
-  user: { firstName: string; lastName: string; email: string };
+  user: { firstName: string; lastName: string };
 }
 
 export function WorkspaceAssignment({
@@ -116,8 +116,7 @@ export function WorkspaceAssignment({
     return (
       <Panel title={tr('Who does this job')} className="mt-6">
         <p className="text-sm text-ink-700">
-          {assignedMembership.user.firstName} {assignedMembership.user.lastName}{' '}
-          <span className="text-ink-500">({assignedMembership.user.email})</span>
+          {assignedMembership.user.firstName} {assignedMembership.user.lastName}
         </p>
       </Panel>
     );

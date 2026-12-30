@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
+import { bookingAllowsContact } from '../bookings/booking-contact';
 import { BookingsService } from '../bookings/bookings.service';
 import { QuotesService } from '../quotes/quotes.service';
 import { fullName } from './business-tools.service';
@@ -143,10 +144,11 @@ export class DocumentsService {
     const quote = await this.prisma.quote.findUniqueOrThrow({
       where: { id: quoteId },
       include: {
+        booking: { select: { status: true } },
         request: { select: { title: true, service: { select: { name: true } }, client: { select: { user: { select: { firstName: true, lastName: true } } } } } },
       },
     });
-    const { sheet, doc, t, day } = await this.start(quote.providerId, userId, 'offer', quoteId, null);
+    const { sheet, doc, t, day } = await this.start(quote.providerId, userId, 'offer', quoteId, null, bookingAllowsContact(quote.booking?.status));
     sheet.row(t.client, fullName(quote.request.client.user));
     sheet.row(t.job, quote.request.title);
     sheet.row(t.service, quote.request.service.name);
@@ -197,6 +199,7 @@ export class DocumentsService {
     kind: 'offer' | 'summary' | 'receipt',
     id: string,
     branch: { name: string; address: string | null; phone: string | null } | null,
+    showPhone = true,
   ) {
     const [provider, reader, { rules }] = await Promise.all([
       this.prisma.provider.findUniqueOrThrow({
@@ -216,7 +219,7 @@ export class DocumentsService {
     const address = branch?.address ?? provider.location?.addressLine ?? provider.location?.city;
     const details = [
       ...(branch ? [`${t.branch}: ${branch.name}`] : []),
-      [address, branch?.phone ?? provider.phone].filter(Boolean).join('  |  '),
+      [address, showPhone ? branch?.phone ?? provider.phone : null].filter(Boolean).join('  |  '),
       ...(provider.registrationNumber ? [`${t.registration}: ${provider.registrationNumber}`] : []),
     ].filter(Boolean);
     const branded = rules.some((rule) => rule.key === 'branded_documents' && rule.allowed);

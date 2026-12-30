@@ -35,7 +35,7 @@ const REQUEST_INCLUDE = {
       id: true,
       userId: true,
       role: true,
-      user: { select: { firstName: true, lastName: true, email: true } },
+      user: { select: { firstName: true, lastName: true } },
     },
   },
   attributeSnapshots: true,

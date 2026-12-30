@@ -4,7 +4,7 @@ const text: LegalText = {
   title: 'Sera ya Faragha',
   intro: 'Ukurasa huu unasema BII LocalFinder inajua nini kukuhusu, kwa nini, nani anaweza kuona, na jinsi ya kufuta. Ni kwa tovuti na programu ya simu.',
   updated: 'Imesasishwa',
-  date: '28 Desemba 2026',
+  date: '30 Desemba 2026',
   contents: 'Kwenye ukurasa huu',
   language: 'Soma kwa',
   write: 'Tuandikie',
@@ -57,6 +57,7 @@ const text: LegalText = {
       items: [
         'Vercel inaendesha tovuti na kuhesabu wanaotembelea. Kampuni nyingine zinahifadhi data na faili zetu, zinatuma barua pepe zetu na kutuambia kuhusu hitilafu.',
         'Google inatumika kwa kuingia na kwa arifa za Android. Expo inatuma arifa za programu. Kampuni ya kivinjari chako inatuma arifa za kivinjari.',
+        'Tukikutumia SMS au ujumbe wa WhatsApp, Twilio au Meta (WhatsApp) wanautuma. Wanapata namba yako ya simu na ujumbe. Ujumbe wa kazi mpya hauna kamwe jina wala namba ya mteja.',
         'Mapbox inatafuta mahali. Picha za ramani zinatoka OpenStreetMap au ramani ya simu yako. Viwango vya fedha vinatoka kwenye huduma ya viwango. Kampuni hizi zinaweza kuona anwani yako ya intaneti.',
         'Ukilipia mpango mtandaoni, kampuni ya malipo inapokea malipo. Hatuoni wala kuhifadhi namba ya kadi yako.',
       ],

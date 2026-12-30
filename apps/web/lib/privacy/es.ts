@@ -4,7 +4,7 @@ const text: LegalText = {
   title: 'Política de privacidad',
   intro: 'Esta página dice qué sabe BII LocalFinder de ti, por qué, quién puede verlo y cómo borrarlo. Vale para la web y la aplicación.',
   updated: 'Última actualización',
-  date: '28 de diciembre de 2026',
+  date: '30 de diciembre de 2026',
   contents: 'En esta página',
   language: 'Leer en',
   write: 'Escríbenos',
@@ -57,6 +57,7 @@ const text: LegalText = {
       items: [
         'Vercel hace funcionar la web y cuenta las visitas. Otras empresas guardan nuestra base de datos y archivos, envían nuestros correos y nos avisan de fallos.',
         'Google se usa para entrar y para las alertas en Android. Expo envía las alertas de la aplicación. La empresa de tu navegador envía las alertas del navegador.',
+        'Si te enviamos un SMS o un mensaje de WhatsApp, lo envía Twilio o Meta (WhatsApp). Reciben tu número y el mensaje. Un mensaje sobre un trabajo nuevo nunca lleva el nombre ni el número del cliente.',
         'Mapbox encuentra lugares. Las imágenes del mapa vienen de OpenStreetMap o del mapa de tu teléfono. Los tipos de cambio vienen de un servicio de tipos. Estas empresas pueden ver tu dirección de internet.',
         'Si pagas un plan en línea, una empresa de pagos cobra el pago. No vemos ni guardamos el número de tu tarjeta.',
       ],

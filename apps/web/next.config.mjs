@@ -61,6 +61,7 @@ const PRIVATE_ROUTES = [
   '/disputes/:path*',
   '/forgot-password',
   '/invite/:path*',
+  '/j/:path*',
   '/login',
   '/messages',
   '/messages/:path*',

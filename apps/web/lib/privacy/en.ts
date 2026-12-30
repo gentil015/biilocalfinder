@@ -6,7 +6,7 @@ const text: LegalText = {
   title: 'Privacy Policy',
   intro: 'This page says what BII LocalFinder knows about you, why, who can see it, and how to delete it. It is for the website and the app.',
   updated: 'Last updated',
-  date: '28 December 2026',
+  date: '30 December 2026',
   contents: 'On this page',
   language: 'Read in',
   write: 'Write to us',
@@ -59,6 +59,7 @@ const text: LegalText = {
       items: [
         'Vercel runs the website and counts visits. Other companies keep our database and files, send our emails and tell us about faults.',
         'Google is used for sign-in and for alerts on Android. Expo sends the app alerts. Your browser’s company sends the browser alerts.',
+        'If we send you an SMS or a WhatsApp message, Twilio or Meta (WhatsApp) sends it. They get your phone number and the message. A message about a new job never has the name or number of the client.',
         'Mapbox finds places. Map pictures come from OpenStreetMap or your phone’s map. Exchange rates come from a rates service. These companies can see your internet address.',
         'If you pay for a plan online, a payment company takes the payment. We do not see or keep your card number.',
       ],

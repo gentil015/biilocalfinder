@@ -260,6 +260,19 @@ export default function NotificationsScreen() {
               onPress={() => phoneSetup.mutate()}
             />
           </Card>
+          {settings.data?.jobPhoneAvailable ? (
+            <Card>
+              <SectionHeader title={t('jobPhone.title')} subtitle={t('jobPhone.body')} />
+              <View style={styles.prefRow}>
+                <Text style={[typography.small, { color: colors.textSecondary }]}>{t('jobPhone.title')}</Text>
+                <Switch
+                  accessibilityLabel={t('jobPhone.title')}
+                  value={Boolean(settings.data.jobPhoneAlerts)}
+                  onValueChange={(value) => updateSettings.mutate({ jobPhoneAlerts: value })}
+                />
+              </View>
+            </Card>
+          ) : null}
           <Card>
             <SectionHeader title={t('notifications.quietHours')} subtitle={t("ui.non-urgent-channels-are-delayed")} />
             <View style={styles.prefRow}>

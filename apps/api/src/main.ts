@@ -70,7 +70,15 @@ async function bootstrap() {
     scheduledTasks.onRequest();
     next();
   });
-  app.use(json({ limit: '1mb' }));
+  app.use(
+    json({
+      limit: '1mb',
+      // Meta signs the exact bytes, so the check needs them unparsed.
+      verify: (req: any, _res, body) => {
+        if (req.originalUrl?.startsWith('/api/webhooks/whatsapp')) req.rawBody = body;
+      },
+    }),
+  );
   app.use(urlencoded({ extended: true, limit: '1mb' }));
   app.enableCors({
     origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),

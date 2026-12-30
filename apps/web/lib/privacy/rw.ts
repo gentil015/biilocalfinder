@@ -4,7 +4,7 @@ const text: LegalText = {
   title: 'Politiki y’ubuzima bwite',
   intro: 'Uru rupapuro ruvuga amakuru BII LocalFinder ikumenyaho, impamvu iyakoresha, abashobora kuyabona n’uko wayasiba. Rureba urubuga na porogaramu yo kuri telefoni.',
   updated: 'Ryavuguruwe ku wa',
-  date: '28 Ukuboza 2026',
+  date: '30 Ukuboza 2026',
   contents: 'Ibiri kuri uru rupapuro',
   language: 'Soma mu',
   write: 'Twandikire',
@@ -57,6 +57,7 @@ const text: LegalText = {
       items: [
         'Vercel ikoresha urubuga ikanabara abarusura. Ibindi bigo bibika ububiko bw’amakuru n’amafayilo, byohereza imeyili zacu kandi bitumenyesha amakosa.',
         'Google ikoreshwa mu kwinjira no mu imenyesha rya Android. Expo yohereza imenyesha rya porogaramu. Ikigo cya mushakisha yawe cyohereza imenyesha ryayo.',
+        'Iyo tukwoherereje SMS cyangwa ubutumwa bwa WhatsApp, bwoherezwa na Twilio cyangwa Meta (WhatsApp). Babona nimero yawe n’ubutumwa. Ubutumwa bw’akazi gashya ntibugira izina cyangwa nimero by’umukiriya.',
         'Mapbox ishaka ahantu. Amashusho y’ikarita ava kuri OpenStreetMap cyangwa ku ikarita ya telefoni yawe. Ibiciro by’amafaranga y’amahanga biva kuri serivisi ibitanga. Ibi bigo bishobora kubona aderesi yawe ya interineti.',
         'Iyo wishyuye ifatabuguzi kuri interineti, ikigo cy’ubwishyu ni cyo cyakira amafaranga. Ntitubona kandi ntitubika nimero y’ikarita yawe.',
       ],

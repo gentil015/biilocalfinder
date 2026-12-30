@@ -702,6 +702,8 @@ export const enCore = {
   "guide.checked": "Checked:",
   "guide.usualShort": "Usual price in Kigali:",
   "guide.ask": "Ask for a price",
+  "jobPhone.title": "New jobs on your phone",
+  "jobPhone.body": "We send new jobs by WhatsApp or SMS to the number in your account. You answer from there. Not at night.",
 } as const;
 
 export const rwCore = {
@@ -1404,6 +1406,8 @@ export const rwCore = {
   "guide.checked": "Byagenzuwe:",
   "guide.usualShort": "Igiciro gisanzwe i Kigali:",
   "guide.ask": "Saba igiciro",
+  "jobPhone.title": "Akazi gashya kuri telefoni yawe",
+  "jobPhone.body": "Twohereza akazi gashya kuri WhatsApp cyangwa SMS kuri nimero iri muri konti yawe. Usubiza uhereye aho. Si nijoro.",
 } as const;
 
 export const frCore = {
@@ -2106,6 +2110,8 @@ export const frCore = {
   "guide.checked": "Vérifié :",
   "guide.usualShort": "Prix habituel à Kigali :",
   "guide.ask": "Demander un prix",
+  "jobPhone.title": "Nouveaux travaux sur votre téléphone",
+  "jobPhone.body": "Nous envoyons les nouveaux travaux par WhatsApp ou SMS au numéro de votre compte. Vous répondez de là. Pas la nuit.",
 } as const;
 
 export const swCore = {
@@ -2808,6 +2814,8 @@ export const swCore = {
   "guide.checked": "Ilikaguliwa:",
   "guide.usualShort": "Bei ya kawaida Kigali:",
   "guide.ask": "Omba bei",
+  "jobPhone.title": "Kazi mpya kwenye simu yako",
+  "jobPhone.body": "Tunatuma kazi mpya kwa WhatsApp au SMS kwa namba iliyo kwenye akaunti yako. Unajibu kutoka hapo. Si usiku.",
 } as const;
 
 export const esCore = {
@@ -3510,4 +3518,6 @@ export const esCore = {
   "guide.checked": "Revisado:",
   "guide.usualShort": "Precio habitual en Kigali:",
   "guide.ask": "Pedir precio",
+  "jobPhone.title": "Trabajos nuevos en tu teléfono",
+  "jobPhone.body": "Enviamos trabajos nuevos por WhatsApp o SMS al número de tu cuenta. Respondes desde ahí. No de noche.",
 } as const;

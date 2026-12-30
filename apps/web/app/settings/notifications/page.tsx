@@ -118,6 +118,21 @@ export default function NotificationSettingsPage() {
         <PushSubscribeButton />
       </Panel>
 
+      {settings?.jobPhoneAvailable && (
+        <Panel
+          title={tr('New jobs on your phone')}
+          description={tr('We send new jobs by WhatsApp or SMS to the number in your account. You answer from there. Not at night.')}
+          className="mb-6"
+        >
+          <Switch
+            checked={!!settings.jobPhoneAlerts}
+            label={tr('New jobs on your phone')}
+            onClick={() => void saveSettings({ jobPhoneAlerts: !settings.jobPhoneAlerts })}
+            disabled={savingSettings}
+          />
+        </Panel>
+      )}
+
       <Panel
         title={t('notifications.quietHours')}
         description={t('notifications.quietHoursDescription')}

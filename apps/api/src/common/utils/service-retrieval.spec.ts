@@ -41,8 +41,8 @@ describe('service-retrieval', () => {
     expect(result.length).toBeLessThanOrEqual(60);
   });
 
-  it('understands a Kinyarwanda plumbing phrase through concept expansion', () => {
-    const result = rankServiceCandidates(bigCatalog(), "ndashaka umufundi w'amazi kunyereza umuyoboro");
+  it.each(["ndashaka umufundi w'amazi kunyereza umuyoboro", 'ndashaka umuplombiye'])('understands a Kinyarwanda plumbing phrase through concept expansion: %s', (phrase) => {
+    const result = rankServiceCandidates(bigCatalog(), phrase);
     const keys = result.map((s) => s.key);
     expect(keys.some((key) => key.startsWith('home-services-plumbing/'))).toBe(true);
   });

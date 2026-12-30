@@ -5,7 +5,7 @@
  */
 const WORDS: [categories: string[], words: string][] = [
   [['home-services-cleaning'], 'clean*, laundry, housekeep*, maid, maids, isuku, gusukura, gukubura, menage, nettoy*, limpi*, usafi, msafishaji, kusafisha'],
-  [['home-services-plumbing'], 'plumb*, plumm*, plumer*, plomb*, fontaner*, pipe, pipes, leak*, tap, taps, toilet*, sink, sinks, drain*, water, amazi, umusarani, ubwiherero, eau, robinet*, fuite*, tuyau*, agua, fuga, fugas, grifo*, maji, bomba, mabomba, choo'],
+  [['home-services-plumbing'], 'plumb*, plumm*, plumer*, plomb*, umuplomb*, abaplomb*, umupulomb*, abapulomb*, fontaner*, pipe, pipes, leak*, tap, taps, toilet*, sink, sinks, drain*, water, amazi, umusarani, ubwiherero, eau, robinet*, fuite*, tuyau*, agua, fuga, fugas, grifo*, maji, bomba, mabomba, choo'],
   [['home-services-electrical'], 'electri*, elektri*, wiring, wire, wires, socket*, light, lights, lighting, bulb*, breaker*, solar, power, amashanyarazi, umuriro, amatara, courant, umeme, stima'],
   [['home-services-painting'], 'paint*, peint*, pintor*, pintur*, irangi, amarangi, gusiga amarangi, rangi'],
   [['events-event-planning'], 'event plan*, wedding plan*, party plan*, conference plan*, launch plan*, planner*, event organi*, organisateur*, organizador*, gutegura ibirori, gutegura ubukwe, mpangaji*'],

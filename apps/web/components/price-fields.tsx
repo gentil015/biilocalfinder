@@ -12,18 +12,19 @@ const PRICE_TYPES: { value: PriceType; label: string }[] = [
   { value: 'CUSTOM_QUOTE', label: 'Agree with the client' },
 ];
 
+/** The ways to charge that have an amount. */
+export const AMOUNT_TYPES = PRICE_TYPES.filter(({ value }) => value !== 'CUSTOM_QUOTE');
+
 export const needsAmount = (type: PriceType) => type !== 'CUSTOM_QUOTE';
 
 /** How a provider charges and how much. Used when adding and editing a service. */
 export function PriceFields({
-  id = 'service-price',
   type,
   amount,
   currency = 'RWF',
   onType,
   onAmount,
 }: {
-  id?: string;
   type: PriceType;
   amount: string;
   currency?: string;
@@ -45,7 +46,7 @@ export function PriceFields({
         <label className="block text-sm font-semibold text-ink-900">
           <span className="mb-1.5 block">{tr('Price')} ({currency})</span>
           <input
-            id={id}
+            id="service-price"
             type="number"
             inputMode="numeric"
             min={1}

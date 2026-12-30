@@ -1,27 +1,24 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ImagePlus, LocateFixed, MapPin, X } from 'lucide-react';
 import {
   ApiError,
-  categoriesApi,
   filesApi,
   locationsApi,
   offeringsApi,
   providerOnboardingApi,
   providersApi,
-  servicesApi,
+  subscriptionsApi,
   type GeocodeResult,
   type ProviderOnboardingState,
 } from '@/lib/api';
 import { DynamicAttributeForm } from '@/components/attributes/dynamic-attribute-form';
 import { useI18n } from '@/components/locale-provider';
 import { LocationPickerMap } from '@/components/location-picker-map';
-import { PriceFields, needsAmount, type PriceType } from '@/components/price-fields';
 import { FieldLabel } from '@/components/ui/field-label';
-import { ServiceMissing } from '@/components/service-missing';
-import { SearchablePicker } from '@/components/ui/searchable-picker';
+import { ServiceChooser, useServiceChoice } from '@/components/service-chooser';
 
 const MAX_PHOTOS = 8;
 /** Kigali: where the map opens for someone who prefers to place the pin by hand. */
@@ -41,8 +38,8 @@ interface Place {
 }
 
 /**
- * Adding a service: what it is and what it costs. Anything the category
- * insists on is asked up front; everything else waits under "Add more".
+ * Adding services: tick what you do, with a price if you have one. Anything the
+ * trade insists on is asked up front; details can be added for one service.
  * During sign-up it also asks where the provider works, then finishes setup.
  */
 export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
@@ -51,12 +48,9 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
   // Someone who left setup after adding a service only has the place left.
   const needsService = !setup?.hasActiveOffering;
 
-  const [services, setServices] = useState<any[] | null>(null);
-  const [serviceId, setServiceId] = useState('');
-  const [attributes, setAttributes] = useState<any[]>([]);
-  const [answers, setAnswers] = useState<Record<string, unknown>>({});
-  const [priceType, setPriceType] = useState<PriceType>('FIXED');
-  const [amount, setAmount] = useState('');
+  const [slots, setSlots] = useState<number | null>(null);
+  const [taken, setTaken] = useState<string[]>([]);
+  const choice = useServiceChoice({ slots, taken });
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -65,36 +59,20 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
   const typedPlace = useRef('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // If finishing setup fails after the service was saved, do not add it twice.
-  const created = useRef(false);
+  // If a later step fails after a service was saved, do not add it twice.
+  const created = useRef(new Set<string>());
+  const needsPermit = useRef(false);
 
   useEffect(() => {
     if (!needsService) return;
-    servicesApi.list().then(setServices).catch(() => setServices([]));
+    // Both only help; the form works without them.
+    subscriptionsApi.usage().then((usage) => setSlots(usage?.remainingServiceSlots ?? null)).catch(() => undefined);
+    offeringsApi.mine().then((list) => setTaken(list.map((offering) => offering.serviceId))).catch(() => undefined);
   }, [needsService]);
 
-  const categoryId = services?.find((service) => service.id === serviceId)?.categoryId;
-  useEffect(() => {
-    setAnswers({});
-    setAttributes([]);
-    if (!categoryId) return;
-    let cancelled = false;
-    categoriesApi
-      .attributes(categoryId)
-      .then((list) => !cancelled && setAttributes(list))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [categoryId]);
-
-  const options = useMemo(
-    () => (services ?? []).map((s) => ({ value: s.id, label: s.name, group: s.category?.name })),
-    [services],
-  );
-  const required = attributes.filter((attribute) => attribute.isRequired);
-  const optional = attributes.filter((attribute) => !attribute.isRequired);
-  const answer = (id: string, value: unknown) => setAnswers((prev) => ({ ...prev, [id]: value }));
+  // Details are about one service, so they are asked only when one is picked.
+  const alone = choice.picked.length === 1;
+  const optional = alone ? (choice.questions[choice.trades[0]] ?? []).filter((question) => !question.isRequired) : [];
 
   async function addPhotos(files: File[]) {
     setError(null);
@@ -112,11 +90,9 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
   }
 
   function problem(): string | null {
-    if (needsService && !created.current) {
-      if (!serviceId) return tr('Choose a service.');
-      if (needsAmount(priceType) && !(Number(amount) > 0)) return tr('Enter a price above zero.');
-      const missing = required.find((a) => answers[a.id] == null || answers[a.id] === '');
-      if (missing) return `${tr('Please answer:')} ${missing.name}`;
+    if (needsService) {
+      const missing = choice.problem(tr);
+      if (missing) return missing;
     }
     if (setup && !place && typedPlace.current.trim().length < 2) return tr('Tell us where you work.');
     return null;
@@ -128,7 +104,6 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
     setError(message);
     if (message) return;
     setSaving(true);
-    let needsPermit = false;
     let base = place;
     if (setup && !base) {
       // Many people type "Kigali" and press Finish. Look it up for them.
@@ -143,18 +118,18 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
       setPlace(base);
     }
     try {
-      if (needsService && !created.current) {
+      for (const offering of needsService ? choice.offerings() : []) {
+        if (created.current.has(offering.serviceId)) continue;
         const saved = await offeringsApi.create({
-          serviceId,
-          priceType,
-          basePrice: needsAmount(priceType) ? Number(amount) : null,
-          description: description.trim() || undefined,
-          duration: duration.trim() || undefined,
-          images: photos.filter((p) => !p.uploading).map(({ storageKey, url }) => ({ storageKey, url })),
-          attributeValues: answers,
+          ...offering,
+          ...(alone && {
+            description: description.trim() || undefined,
+            duration: duration.trim() || undefined,
+            images: photos.filter((p) => !p.uploading).map(({ storageKey, url }) => ({ storageKey, url })),
+          }),
         });
-        created.current = true;
-        needsPermit = saved.needsPermit;
+        created.current.add(offering.serviceId);
+        needsPermit.current ||= !!saved.needsPermit;
       }
       if (setup && base) {
         await providersApi.setLocation({
@@ -170,7 +145,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
         }
         await providerOnboardingApi.complete();
       }
-      router.push(setup ? '/provider/dashboard' : needsPermit ? '/provider/permit' : '/provider/offerings');
+      router.push(setup ? '/provider/dashboard' : needsPermit.current ? '/provider/permit' : '/provider/offerings');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : tr('Could not save. Try again.'));
       setSaving(false);
@@ -181,24 +156,9 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
     <form onSubmit={submit} noValidate className="surface-card space-y-6 p-5 sm:p-6">
       {needsService && (
         <>
-          <div>
-            <FieldLabel htmlFor="service" label={tr('Which service?')} />
-            <SearchablePicker
-              id="service"
-              options={options}
-              findMore={servicesApi.idsFor}
-              value={serviceId}
-              onChange={setServiceId}
-              placeholder={services ? tr('Choose a service') : tr('Loading services…')}
-              searchPlaceholder={tr('Search services…')}
-              emptyLabel={tr('No matching service')}
-            />
-            <ServiceMissing />
-          </div>
+          <ServiceChooser choice={choice} />
 
-          <PriceFields type={priceType} amount={amount} onType={setPriceType} onAmount={setAmount} />
-          <DynamicAttributeForm attributes={required} values={answers} onChange={answer} />
-
+          {alone && (
           <details className="group rounded-lg border border-ink-200">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-md font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
               {tr('Add photos and details (optional)')}
@@ -224,7 +184,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
                   onChange={(event) => setDuration(event.target.value)}
                 />
               </div>
-              <DynamicAttributeForm attributes={optional} values={answers} onChange={answer} />
+              <DynamicAttributeForm attributes={optional} values={choice.answers} onChange={choice.answer} />
               <div>
                 <p className="mb-2 text-sm font-semibold text-ink-900">{tr('Photos')} ({photos.length}/{MAX_PHOTOS})</p>
                 <ul className="grid grid-cols-4 gap-2">
@@ -265,6 +225,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
               </div>
             </div>
           </details>
+          )}
         </>
       )}
 
@@ -276,7 +237,7 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
         </div>
       )}
       <button type="submit" disabled={saving || photos.some((p) => p.uploading)} className="btn-primary min-h-12 w-full">
-        {tr(saving ? 'Saving…' : setup ? 'Finish' : 'Add service')}
+        {tr(saving ? 'Saving…' : setup ? 'Finish' : choice.picked.length > 1 ? 'Add these services' : 'Add service')}
       </button>
     </form>
   );

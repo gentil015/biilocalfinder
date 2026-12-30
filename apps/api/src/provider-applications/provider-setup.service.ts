@@ -54,7 +54,7 @@ export class ProviderSetupService {
         type: 'SYSTEM_ANNOUNCEMENT',
         title: 'Your page is online',
         body: 'We finished your setup with what you told us. Check your services and prices, and add photos of your work.',
-        data: { setupDone: true, page: '/provider/services', providerId: provider.id },
+        data: { setupDone: true, link: '/provider/offerings', providerId: provider.id },
       });
     }
     return { providerId: provider.id, online };

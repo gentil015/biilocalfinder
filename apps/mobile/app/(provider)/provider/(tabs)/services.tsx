@@ -1,28 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2, X } from '@/src/components/icons';
-import { useEffect, useState } from 'react';
+import { Pencil, Plus, Trash2 } from '@/src/components/icons';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
 import { resolvePricingMode, PricingModeCards, pricingModeLabelKey, usePricingLabel } from '@/src/components/domain/Pricing';
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
+import { AddServicesSheet } from '@/src/components/domain/AddServicesSheet';
+import { AttributeFields, missingAnswer, readAttributes, type AttributeValues } from '@/src/components/domain/AttributeFields';
 import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
-import { Chip } from '@/src/components/ui/Chip';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
 import { FieldLabel } from '@/src/components/ui/FieldLabel';
 import { FormInput } from '@/src/components/ui/FormInput';
-import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Screen } from '@/src/components/ui/Screen';
-import { SearchBar } from '@/src/components/ui/SearchBar';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/src/components/ui/States';
 import { useToast } from '@/src/components/ui/Toast';
@@ -38,18 +37,6 @@ import type { OfferingItem, ServiceWithCategory } from '@/src/types/api';
 
 type Values = z.infer<typeof offeringFormSchema>;
 type NoticeState = { message: string; tone: NoticeTone } | null;
-type AttributeType = 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'PRICE' | 'SELECT' | 'MULTI_SELECT';
-type AttributeValues = Record<string, unknown>;
-
-interface CategoryAttribute {
-  id: string;
-  name: string;
-  description?: string | null;
-  type: AttributeType;
-  isRequired?: boolean;
-  options?: string[] | null;
-}
-
 const emptyValues: Values = { serviceId: '', pricingMode: 'FIXED', basePrice: '', duration: '' };
 
 function attributeValuesFromOffering(value: unknown): AttributeValues {
@@ -88,14 +75,11 @@ export default function ProviderServicesScreen() {
   const { t } = useI18n();
   const pricingLabel = usePricingLabel();
   const { showToast } = useToast();
-  const [showForm, setShowForm] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [notice, setNotice] = useState<NoticeState>(null);
   const [attributeValues, setAttributeValues] = useState<AttributeValues>({});
-  const [serviceQuery, setServiceQuery] = useState('');
-  const [serviceResults, setServiceResults] = useState<ServiceWithCategory[]>([]);
-  const [serviceSearching, setServiceSearching] = useState(false);
   const [selectedService, setSelectedService] = useState<ServiceWithCategory | null>(null);
   const offerings = useOfferings();
   const queryClient = useQueryClient();
@@ -120,30 +104,7 @@ export default function ProviderServicesScreen() {
     queryFn: () => discoveryApi.categoryAttributes(selectedCategoryId!),
     enabled: Boolean(selectedCategoryId),
   });
-  const attributes = ((attributesQuery.data ?? []) as CategoryAttribute[]).filter(
-    (attribute) => typeof attribute?.id === 'string' && typeof attribute?.name === 'string' && typeof attribute?.type === 'string',
-  );
-
-  useEffect(() => {
-    if (!showForm || editingId) return;
-    let cancelled = false;
-    const q = serviceQuery.trim();
-    setServiceSearching(q.length >= 2);
-    const timer = setTimeout(async () => {
-      try {
-        const res = await discoveryApi.searchServices({ q: q.length >= 2 ? q : undefined, limit: 20 });
-        if (!cancelled) setServiceResults(res?.items ?? []);
-      } catch {
-        if (!cancelled) setServiceResults([]);
-      } finally {
-        if (!cancelled) setServiceSearching(false);
-      }
-    }, q.length >= 2 ? 250 : 0);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [serviceQuery, showForm, editingId]);
+  const attributes = readAttributes(attributesQuery.data);
 
   const invalidate = async () => queryClient.invalidateQueries({ queryKey: queryKeys.offerings });
   const reportError = (error: unknown) => {
@@ -151,20 +112,6 @@ export default function ProviderServicesScreen() {
     setNotice({ message, tone: 'error' });
     showToast(message, 'error');
   };
-  const create = useMutation({
-    mutationFn: (values: Values) => providerApi.createOffering(toDto(values, attributeValues)),
-    onSuccess: async (saved) => {
-      await invalidate();
-      reset(emptyValues);
-      setAttributeValues({});
-      setShowForm(false);
-      if (saved.needsPermit) return router.push('/provider/permit');
-      const message = t('provider.services.createdSuccess');
-      setNotice({ message, tone: 'success' });
-      showToast(message, 'success');
-    },
-    onError: reportError,
-  });
   const update = useMutation({
     mutationFn: ({ id, values }: { id: string; values: Values }) => providerApi.updateOffering(id, toDto(values, attributeValues)),
     onSuccess: async () => {
@@ -172,7 +119,6 @@ export default function ProviderServicesScreen() {
       reset(emptyValues);
       setAttributeValues({});
       setEditingId(null);
-      setShowForm(false);
       const message = t('provider.services.updatedSuccess');
       setNotice({ message, tone: 'success' });
       showToast(message, 'success');
@@ -205,32 +151,17 @@ export default function ProviderServicesScreen() {
     reset(emptyValues);
     setAttributeValues({});
     setSelectedService(null);
-    setServiceQuery('');
-    setServiceResults([]);
     setEditingId(null);
-    setShowForm(false);
     setNotice(null);
   };
   const openCreate = () => {
-    reset(emptyValues);
-    setAttributeValues({});
-    setSelectedService(null);
-    setServiceQuery('');
-    setServiceResults([]);
-    setEditingId(null);
     setNotice(null);
-    setShowForm(true);
+    setAdding(true);
   };
-  const selectService = (service: ServiceWithCategory) => {
-    setSelectedService(service);
-    setValue('serviceId', service.id, { shouldValidate: true, shouldDirty: true });
-    if (!watch('title')) setValue('title', service.name);
-    setAttributeValues({});
-  };
-  const clearSelectedService = () => {
-    setSelectedService(null);
-    setValue('serviceId', '', { shouldValidate: true, shouldDirty: true });
-    setAttributeValues({});
+  const closeAdding = () => {
+    setAdding(false);
+    // The plan has less room now.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.subscriptionUsage });
   };
   const openEdit = (offering: OfferingItem) => {
     reset({
@@ -255,21 +186,11 @@ export default function ProviderServicesScreen() {
           } as ServiceWithCategory)
         : null,
     );
-    setServiceQuery('');
-    setServiceResults([]);
     setEditingId(offering.id);
     setNotice(null);
-    setShowForm(true);
-  };
-  const hasAttributeValue = (attribute: CategoryAttribute) => {
-    const value = attributeValues[attribute.id];
-    if (attribute.type === 'BOOLEAN') return typeof value === 'boolean';
-    if (Array.isArray(value)) return value.length > 0;
-    if (typeof value === 'string') return value.trim().length > 0;
-    return value !== undefined && value !== null;
   };
   const submit = handleSubmit((values) => {
-    const missing = attributes.find((attribute) => attribute.isRequired && !hasAttributeValue(attribute));
+    const missing = missingAnswer(attributes, attributeValues);
     if (missing) {
       setNotice({ message: t('provider.services.requiredAttribute', { name: missing.name }), tone: 'error' });
       return;
@@ -279,118 +200,12 @@ export default function ProviderServicesScreen() {
       return;
     }
     if (editingId) update.mutate({ id: editingId, values });
-    else create.mutate(values);
   });
   const cardStyle = {
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: borderWidth.thin,
     borderRadius: radius.lg,
-  };
-
-  const setAttribute = (id: string, value: unknown) =>
-    setAttributeValues((current) => ({ ...current, [id]: value }));
-  const renderAttribute = (attribute: CategoryAttribute) => {
-    const value = attributeValues[attribute.id];
-    const requirement = attribute.isRequired ? t('common.required') : t('common.optional');
-    const options = Array.isArray(attribute.options) ? attribute.options.map(String) : [];
-    const caption = attribute.description ? (
-      <Text style={[typography.caption, { color: colors.textMuted }]}>{attribute.description}</Text>
-    ) : null;
-    if (attribute.type === 'BOOLEAN') {
-      return (
-        <View key={attribute.id} style={{ gap: spacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-            <View style={{ flex: 1 }}>
-              <FieldLabel
-                label={attribute.name}
-                required={attribute.isRequired}
-                optional={!attribute.isRequired}
-              />
-            </View>
-            <Switch
-              value={value === true}
-              accessibilityLabel={`${attribute.name}, ${requirement}`}
-              onValueChange={(next) => setAttribute(attribute.id, next)}
-              trackColor={{ true: colors.primary, false: colors.borderStrong }}
-              thumbColor={colors.white}
-            />
-          </View>
-          {caption}
-        </View>
-      );
-    }
-    if (attribute.type === 'SELECT' || attribute.type === 'MULTI_SELECT') {
-      const selected = attribute.type === 'SELECT' ? value : Array.isArray(value) ? value.map(String) : [];
-      return (
-        <View key={attribute.id} style={{ gap: spacing.sm }}>
-          <FieldLabel
-            label={attribute.name}
-            required={attribute.isRequired}
-            optional={!attribute.isRequired}
-          />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {attribute.type === 'MULTI_SELECT' ? (
-              <Chip
-                  label={t('provider.services.notSet')}
-                tone="neutral"
-                selected={!Array.isArray(value) || value.length === 0}
-                onPress={() => setAttribute(attribute.id, [])}
-              />
-            ) : (
-              <Chip
-                  label={t('provider.services.notSet')}
-                tone="neutral"
-                selected={value === undefined || value === null || value === ''}
-                onPress={() => setAttribute(attribute.id, undefined)}
-              />
-            )}
-            {options.map((option) => (
-              <Chip
-                key={option}
-                label={option}
-                tone="neutral"
-                selected={
-                  attribute.type === 'SELECT'
-                    ? selected === option
-                    : (selected as string[]).includes(option)
-                }
-                onPress={() => {
-                  if (attribute.type === 'SELECT') setAttribute(attribute.id, option);
-                  else {
-                    const current = Array.isArray(value) ? value.map(String) : [];
-                    setAttribute(
-                      attribute.id,
-                      current.includes(option) ? current.filter((item) => item !== option) : [...current, option],
-                    );
-                  }
-                }}
-              />
-            ))}
-          </View>
-          {caption}
-        </View>
-      );
-    }
-    return (
-      <View key={attribute.id} style={{ gap: spacing.xs }}>
-        <Input
-          label={attribute.name}
-          required={attribute.isRequired}
-          optional={!attribute.isRequired}
-          value={value === undefined || value === null ? '' : String(value)}
-          onChangeText={(text) =>
-            setAttribute(
-              attribute.id,
-              attribute.type === 'TEXT' ? text : text === '' ? undefined : Number(text),
-            )
-          }
-          keyboardType={attribute.type === 'TEXT' ? 'default' : 'numeric'}
-          placeholder={attribute.description ?? undefined}
-        />
-        {caption}
-      </View>
-    );
   };
 
   return (
@@ -401,9 +216,9 @@ export default function ProviderServicesScreen() {
         subtitle={t('provider.services.subtitle')}
         action={
           <IconButton
-            icon={showForm ? <X size={20} /> : <Plus size={20} />}
-            label={showForm ? t('provider.services.closeForm') : t('provider.services.addService')}
-            onPress={() => (showForm ? closeForm() : openCreate())}
+            icon={<Plus size={20} />}
+            label={t('provider.services.addService')}
+            onPress={openCreate}
           />
         }
       >
@@ -529,15 +344,29 @@ export default function ProviderServicesScreen() {
         </View>
       </View>
 
+      {adding ? (
+        <AddServicesSheet
+          taken={(offerings.data ?? []).map((offering) => offering.serviceId)}
+          onSaved={() => void invalidate()}
+          onClose={closeAdding}
+          onDone={(needsPermit) => {
+            closeAdding();
+            void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding });
+            if (needsPermit) return router.push('/provider/permit');
+            showToast(t('provider.services.createdSuccess'), 'success');
+          }}
+        />
+      ) : null}
+
       <BottomSheet
-        visible={showForm}
-        title={t(editingId ? 'provider.services.editOffering' : 'provider.services.newOffering')}
+        visible={editingId !== null}
+        title={t('provider.services.editOffering')}
         onClose={closeForm}
         footer={
           <Button
-            label={t(editingId ? 'provider.services.saveChanges' : 'provider.services.createOffering')}
+            label={t('provider.services.saveChanges')}
             onPress={submit}
-            loading={create.isPending || update.isPending}
+            loading={update.isPending}
             fullWidth
           />
         }
@@ -554,59 +383,8 @@ export default function ProviderServicesScreen() {
                     {selectedService.category.parent?.name ? `${selectedService.category.parent.name} · ` : ''}{selectedService.category.name}
                   </Text>
                 ) : null}
-                {!editingId ? (
-                  <Pressable onPress={clearSelectedService} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
-                    <Text style={[typography.caption, { color: colors.primaryDark, fontWeight: '700' }]}>{t('common.change')}</Text>
-                  </Pressable>
-                ) : null}
               </View>
-            ) : (
-              <View style={{ gap: spacing.sm }}>
-                <SearchBar outlined
-                  value={serviceQuery}
-                  onChangeText={setServiceQuery}
-                  placeholder={t('provider.services.searchPlaceholder')}
-                />
-                <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  {serviceQuery.trim().length < 2
-                    ? t('provider.services.popularHint')
-                    : serviceSearching
-                      ? t('common.searching')
-                      : t('provider.services.pickHint')}
-                </Text>
-                {serviceSearching && serviceResults.length === 0 ? <ListSkeleton rows={2} /> : null}
-                <View style={{ gap: spacing.xs }}>
-                  {serviceResults.map((service) => (
-                    <Pressable
-                      key={service.id}
-                      onPress={() => selectService(service)}
-                      accessibilityRole="button"
-                      style={({ pressed }) => ({
-                        borderWidth: borderWidth.thin,
-                        borderColor: colors.border,
-                        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-                        borderRadius: radius.md,
-                        paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.sm,
-                        gap: 2,
-                      })}
-                    >
-                      <Text style={[typography.bodyStrong, { color: colors.text }]}>{service.name}</Text>
-                      <Text style={[typography.caption, { color: colors.textMuted }]}>
-                        {service.category?.parent?.name ? `${service.category.parent.name} · ` : ''}
-                        {service.category?.name ?? t('provider.services.serviceFallback')}
-                        {typeof (service as any).providerCount === 'number' && (service as any).providerCount > 0
-                          ? ` · ${(service as any).providerCount}`
-                          : ''}
-                      </Text>
-                    </Pressable>
-                  ))}
-                  {!serviceSearching && serviceResults.length === 0 ? (
-                    <Text style={[typography.caption, { color: colors.textMuted }]}>{t('provider.services.emptySearch')}</Text>
-                  ) : null}
-                </View>
-              </View>
-            )}
+            ) : null}
             {errors.serviceId?.message ? <Notice message={errors.serviceId.message} tone="error" /> : null}
           </View>
 
@@ -615,7 +393,11 @@ export default function ProviderServicesScreen() {
               <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('provider.services.attributesTitle')}</Text>
               {attributesQuery.isError ? <Notice message={t('provider.services.attributeLoadError')} tone="error" /> : null}
               {attributesQuery.isLoading ? <ListSkeleton rows={2} /> : null}
-              {attributes.length ? attributes.map(renderAttribute) : null}
+              <AttributeFields
+                attributes={attributes}
+                values={attributeValues}
+                onChange={(id, value) => setAttributeValues((current) => ({ ...current, [id]: value }))}
+              />
               {!attributesQuery.isLoading && !attributesQuery.isError && attributes.length === 0 ? (
                 <Text style={[typography.caption, { color: colors.textMuted }]}>
                   {t('provider.services.noAttributesRequired')}

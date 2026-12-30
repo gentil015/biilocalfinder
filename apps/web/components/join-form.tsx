@@ -2,30 +2,26 @@
 
 import Link from '@/components/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ImagePlus, UserRound, X } from 'lucide-react';
 import { AlertsCard } from '@/components/alerts-card';
-import { DynamicAttributeForm } from '@/components/attributes/dynamic-attribute-form';
 import { PasswordField } from '@/components/auth-fields';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
-import { needsAmount, PriceFields, type PriceType } from '@/components/price-fields';
 import { PlaceInput } from '@/components/service-input';
 import { FieldLabel } from '@/components/ui/field-label';
 import { LoadingBlock } from '@/components/ui/page';
-import { ServiceMissing } from '@/components/service-missing';
-import { SearchablePicker } from '@/components/ui/searchable-picker';
+import { ServiceChooser, useServiceChoice } from '@/components/service-chooser';
 import {
   ApiError,
   authApi,
-  categoriesApi,
   filesApi,
   locationsApi,
   offeringsApi,
   portfolioApi,
   providerOnboardingApi,
   providersApi,
-  servicesApi,
+  subscriptionsApi,
 } from '@/lib/api';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
 import { track } from '@/lib/visit';
@@ -49,12 +45,9 @@ export function JoinForm() {
   const [ready, setReady] = useState(false);
   const [form, setForm] = useState({ firstName: '', lastName: '', business: '', phone: '', email: '', password: '', place: '' });
   const [terms, setTerms] = useState(false);
-  const [services, setServices] = useState<any[] | null>(null);
-  const [serviceId, setServiceId] = useState('');
-  const [attributes, setAttributes] = useState<any[]>([]);
-  const [answers, setAnswers] = useState<Record<string, unknown>>({});
-  const [priceType, setPriceType] = useState<PriceType>('STARTING_FROM');
-  const [amount, setAmount] = useState('');
+  const [slots, setSlots] = useState<number | null>(null);
+  const choice = useServiceChoice({ slots });
+  const { price } = choice;
   const [face, setFace] = useState<Photo | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +55,7 @@ export function JoinForm() {
   const [step, setStep] = useState<string | null>(null);
   const [done, setDone] = useState<{ providerId: string; lostPhotos: number } | null>(null);
   // What is saved already, so trying again never saves it twice.
-  const saved = useRef({ busy: false, account: false, offering: false, faceUrl: '', projectId: '', photos: new Set<string>() });
+  const saved = useRef({ busy: false, account: false, offerings: new Set<string>(), faceUrl: '', projectId: '', photos: new Set<string>() });
   const update = useCallback((patch: Partial<typeof form>) => setForm((now) => ({ ...now, ...patch })), []);
 
   // Someone who already has an account continues where they are.
@@ -90,39 +83,27 @@ export function JoinForm() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     const [firstName = '', ...rest] = (given.get('name') ?? '').trim().split(/\s+/);
     update({ firstName, lastName: rest.join(' '), place: given.get('place') ?? '' });
-    if (given.get('service')) setServiceId(given.get('service')!);
-    if (Number(given.get('price')) > 0) setAmount(String(Number(given.get('price'))));
+    const amount = Number(given.get('price'));
+    if (given.get('service')) price(given.get('service')!, { amount: amount > 0 ? String(amount) : '' });
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [update]);
 
   useEffect(() => {
-    servicesApi.list().then(setServices).catch(() => setServices([]));
-  }, []);
-  const service = services?.find((item) => item.id === serviceId);
-  const categoryId = service?.categoryId;
-  useEffect(() => {
-    setAnswers({});
-    setAttributes([]);
-    if (!categoryId) return;
-    let cancelled = false;
-    categoriesApi
-      .attributes(categoryId)
-      .then((list) => !cancelled && setAttributes(list.filter((attribute: any) => attribute.isRequired)))
+    // Only helps to say the limit early; the form works without it.
+    subscriptionsApi
+      .plans('INDIVIDUAL')
+      .then((plans) => setSlots(plans.find((plan) => plan.isDefault)?.maxServices ?? null))
       .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [categoryId]);
-  const options = useMemo(() => (services ?? []).map((item) => ({ value: item.id, label: item.name, group: item.category?.name })), [services]);
+  }, []);
 
   const guest = !saved.current.account;
   function problem(): string | null {
     if (!form.firstName.trim() || !form.lastName.trim()) return tr('Enter your first name and last name.');
     if (form.phone.replace(/\D/g, '').length < 9) return tr('Enter your phone number.');
     if (guest && form.password.length < 8) return tr('Use a password with 8 or more characters.');
-    if (!service) return tr('Choose a service.');
-    if (needsAmount(priceType) && !(Number(amount) > 0)) return tr('Enter a price above zero.');
-    const missing = attributes.find((item) => answers[item.id] == null || answers[item.id] === '');
-    if (missing) return `${tr('Please answer:')} ${missing.name}`;
+    const missing = choice.problem(tr);
+    if (missing) return missing;
     if (!form.place.trim()) return tr('Tell us where you work.');
     if (guest && !terms) return tr('Accept the Terms to continue.');
     return null;
@@ -170,9 +151,10 @@ export function JoinForm() {
         phone: form.phone.trim(),
         logoUrl: now.faceUrl || undefined,
       });
-      if (!now.offering) {
-        await offeringsApi.create({ serviceId, priceType, basePrice: needsAmount(priceType) ? Number(amount) : null, attributeValues: answers });
-        now.offering = true;
+      for (const offering of choice.offerings()) {
+        if (now.offerings.has(offering.serviceId)) continue;
+        await offeringsApi.create(offering);
+        now.offerings.add(offering.serviceId);
       }
       const label = form.place.trim();
       await providersApi.setLocation({ latitude: place.latitude, longitude: place.longitude, city: place.city || label, label });
@@ -183,7 +165,7 @@ export function JoinForm() {
         setStep(`${tr('Adding your photos…')} ${index + 1}/${photos.length}`);
         try {
           const { key, url } = await filesApi.uploadImage(photo.file);
-          if (!now.projectId) now.projectId = (await portfolioApi.create({ title: service.name, serviceId })).id;
+          if (!now.projectId) now.projectId = (await portfolioApi.create({ title: choice.picked[0].name, serviceId: choice.picked[0].id })).id;
           await portfolioApi.addImage(now.projectId, { url, storageKey: key });
           now.photos.add(photo.url);
         } catch {
@@ -292,22 +274,7 @@ export function JoinForm() {
 
         <section className="surface-card space-y-5 p-5 sm:p-6">
           <h2 className="section-title">{tr('Your work')}</h2>
-          <div>
-            <FieldLabel htmlFor="service" label={tr('Which service?')} />
-            <SearchablePicker
-              id="service"
-              options={options}
-              findMore={servicesApi.idsFor}
-              value={serviceId}
-              onChange={setServiceId}
-              placeholder={services ? tr('Choose a service') : tr('Loading services…')}
-              searchPlaceholder={tr('Search services…')}
-              emptyLabel={tr('No matching service')}
-            />
-            <ServiceMissing />
-          </div>
-          <PriceFields type={priceType} amount={amount} onType={setPriceType} onAmount={setAmount} />
-          <DynamicAttributeForm attributes={attributes} values={answers} onChange={(id, value) => setAnswers((now) => ({ ...now, [id]: value }))} />
+          <ServiceChooser choice={choice} />
           <div>
             <FieldLabel htmlFor="place" label={tr('Where do you work from?')} />
             <PlaceInput id="place" value={form.place} onChange={(place) => update({ place })} />

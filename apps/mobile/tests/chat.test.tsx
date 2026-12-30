@@ -62,7 +62,7 @@ const updates = (messages: any[] = [], over = {}) => ({
 });
 const tick = () => act(async () => void (await jest.advanceTimersByTimeAsync(4_100)));
 
-async function open(contactPhone?: string) {
+async function open(contactPhone?: string, over = {}) {
   api.conversation.mockResolvedValue({
     id: 'conv-1',
     createdAt: '',
@@ -70,6 +70,8 @@ async function open(contactPhone?: string) {
     contactPhone,
     participants: [{ id: 'me' }, { id: 'provider-user', firstName: 'Eric' }],
     provider: { id: 'p1', businessName: 'Impera Plumbing' },
+    serviceRequestId: 'r1',
+    ...over,
   });
   await render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })}>
@@ -104,6 +106,16 @@ describe('phone chat', () => {
     expect(screen.getByText('Text m2')).toBeTruthy();
     expect(screen.getAllByText('Text m1')).toHaveLength(1);
     expect(api.markRead).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows an old chat without a request, but nothing to write in', async () => {
+    api.updates.mockResolvedValueOnce(updates([message('m1')], { reset: true }));
+    await open(undefined, { serviceRequestId: null });
+    expect(screen.getByText('Text m1')).toBeTruthy();
+    expect(screen.getByText(/This is an old chat/)).toBeTruthy();
+    expect(screen.getByLabelText('Ask for a price')).toBeTruthy();
+    expect(screen.queryByLabelText('Type a message')).toBeNull();
+    expect(screen.queryByPlaceholderText(/message/i)).toBeNull();
   });
 
   it('keeps an offline message and sends it once, with the same id, when back', async () => {

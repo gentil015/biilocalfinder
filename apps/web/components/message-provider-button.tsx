@@ -8,12 +8,12 @@ import { useI18n } from '@/components/locale-provider';
 import { useAuth } from '@/components/auth-provider';
 
 /**
- * "Send a message" on a provider profile. Opens (or reuses) a direct
- * conversation thread with that provider and takes the client straight to
- * the chat — deliberately *not* a service request, so no booking is needed.
+ * Opens the chat with a provider. A chat belongs to a service request, so a
+ * client without an open job with this provider gets the request form first.
  */
 export function MessageProviderButton({
   providerId,
+  requestId,
   providerName,
   className,
   label = 'Send a message',
@@ -21,6 +21,7 @@ export function MessageProviderButton({
   iconOnly = false,
 }: {
   providerId: string;
+  requestId?: string;
   providerName?: string;
   className?: string;
   label?: string;
@@ -37,20 +38,22 @@ export function MessageProviderButton({
 
   async function launch() {
     if (loading || pending) return;
+    const askFirst = `/requests/new?providerId=${providerId}`;
     if (!user) {
-      // Send the visitor back to this profile after signing in instead of
-      // dropping them on the home page with no memory of what they wanted.
-      const current = `${window.location.pathname}${window.location.search}`;
-      router.push(`/login?next=${encodeURIComponent(current)}`);
+      router.push(askFirst);
       return;
     }
 
     setPending(true);
     setError(null);
     try {
-      const conversation = await messagingApi.startConversation(providerId);
+      const conversation = await messagingApi.startConversation(providerId, requestId);
       router.push(`/messages/${conversation.id}`);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        router.push(askFirst);
+        return;
+      }
       setError(
         err instanceof ApiError
           ? err.message

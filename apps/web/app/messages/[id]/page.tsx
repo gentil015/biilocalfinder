@@ -14,6 +14,7 @@ import { Composer, quickPhrases } from '@/components/chat/composer';
 import { MessageBubble, Reactions } from '@/components/chat/message-bubble';
 import { PriceAgreementCard, PriceOfferCard, agreementFromMessage } from '@/components/chat/price-cards';
 import { useChatThread } from '@/components/chat/use-chat-thread';
+import Link from '@/components/link';
 import { ApiError, bookingsApi, messagingApi, quotesApi, requestsApi } from '@/lib/api';
 import { EDIT_WINDOW_MS, REACTIONS, messagePreview } from '@/lib/chat';
 import { formatBusinessName, formatDisplayName } from '@/lib/format';
@@ -152,6 +153,8 @@ function Thread({ id }: { id: string }) {
       : formatDisplayName(`${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim());
     return { id: profile.id, name: name || tr('Conversation'), avatarUrl: profile.avatarUrl };
   }, [conversation, messages, user?.id, tr]);
+  // Chats from before every chat belonged to a request: to read only.
+  const readOnly = !!conversation && !conversation.serviceRequest;
   const online = !!counterpart?.id && thread.onlineIds.has(counterpart.id);
 
   // Sent messages and the ones still on their way are one list to the reader.
@@ -260,6 +263,7 @@ function Thread({ id }: { id: string }) {
 
   const selectedMine = selected?.senderId === user?.id;
   const canEdit =
+    !readOnly &&
     selectedMine &&
     selected?.kind === 'TEXT' &&
     !!selected.body?.trim() &&
@@ -647,7 +651,14 @@ function Thread({ id }: { id: string }) {
         </div>
       )}
 
-      <Composer
+      {readOnly ? (
+        <div className="surface-card mt-2 shrink-0 p-4" role="note">
+          <p className="text-md text-ink-700">{tr('This is an old chat. You can read it, but not write in it.')}</p>
+          {!isProvider && conversation.provider?.id && (
+            <Link href={`/requests/new?providerId=${conversation.provider.id}`} className="btn-primary mt-3 w-full">{tr('Ask for a price')}</Link>
+          )}
+        </div>
+      ) : <Composer
         body={body}
         onBody={changeBody}
         isProvider={isProvider}
@@ -672,7 +683,7 @@ function Thread({ id }: { id: string }) {
             if (saved) closeContext();
           });
         }}
-      />
+      />}
 
       {selected && (
         <ChatSheet title={tr(confirmDelete ? 'Delete this message?' : 'Message options')} onClose={() => setSelected(null)}>
@@ -721,16 +732,18 @@ function Thread({ id }: { id: string }) {
                   );
                 })}
               </div>
-              <SheetRow
-                icon={<Reply className="h-5 w-5" />}
-                label={tr('Reply')}
-                onClick={() => {
-                  if (editing) setBody('');
-                  setEditing(null);
-                  setReplyTo(selected);
-                  setSelected(null);
-                }}
-              />
+              {!readOnly && (
+                <SheetRow
+                  icon={<Reply className="h-5 w-5" />}
+                  label={tr('Reply')}
+                  onClick={() => {
+                    if (editing) setBody('');
+                    setEditing(null);
+                    setReplyTo(selected);
+                    setSelected(null);
+                  }}
+                />
+              )}
               {selected.body?.trim() && (
                 <SheetRow
                   icon={<Copy className="h-5 w-5" />}

@@ -92,10 +92,11 @@ export const messagingApi = {
     normalizeConversation(await apiRequest<RawConversation>(`/conversations/${id}`)),
   messages: (id: string, query: MessageQuery = {}) =>
     apiRequest<ChatMessage[]>(`/conversations/${id}/messages${toQueryString({ ...query })}`),
-  createConversation: async (providerId: string, body?: string) => {
+  /** The chat about a request. Without `requestId`: the open job with this provider, or an error 409. */
+  createConversation: async (providerId: string, requestId?: string) => {
     const raw = await apiRequest<RawConversation & { created: boolean; message?: ChatMessage }>('/conversations', {
       method: 'POST',
-      body: JSON.stringify({ providerId, ...(body ? { body } : {}) }),
+      body: JSON.stringify({ providerId, requestId }),
     });
     return { ...normalizeConversation(raw), created: raw.created, message: raw.message };
   },

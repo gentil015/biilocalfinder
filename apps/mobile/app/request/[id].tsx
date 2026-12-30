@@ -95,7 +95,7 @@ export default function RequestScreen() {
     onError: failed,
   });
   const chat = useMutation({
-    mutationFn: async (providerId: string) => (await messagingApi.createConversation(providerId)).id,
+    mutationFn: async (providerId: string) => (await messagingApi.createConversation(providerId, id)).id,
     onSuccess: (conversationId) => router.push({ pathname: '/messages/[id]', params: { id: conversationId } }),
     onError: failed,
   });

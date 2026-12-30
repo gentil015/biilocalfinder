@@ -2135,12 +2135,9 @@ export interface UploadedMessageAttachment {
 export const messagingApi = {
   conversations: () => authRequest<any[]>('/conversations'),
   conversation: (conversationId: string) => authRequest<any>(`/conversations/${conversationId}`),
-  /** Direct enquiry — opens or reuses the thread with this provider, no request needed. */
-  startConversation: (providerId: string, body?: string) =>
-    authRequest<any>('/conversations', {
-      method: 'POST',
-      body: JSON.stringify({ providerId, ...(body?.trim() ? { body: body.trim() } : {}) }),
-    }),
+  /** The chat about a request. Without `requestId`: the open job with this provider, or an error 409. */
+  startConversation: (providerId: string, requestId?: string) =>
+    authRequest<any>('/conversations', { method: 'POST', body: JSON.stringify({ providerId, requestId }) }),
   /** Everything that changed since the cursor; without one, the latest messages. */
   updates: (conversationId: string, since?: string) =>
     authRequest<{ cursor: string; reset: boolean; partnerLastReadAt: string | null; messages: any[] }>(

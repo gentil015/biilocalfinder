@@ -322,6 +322,7 @@ export class BookingsService {
     if (dto.status === 'CONFIRMED') {
       await this.messaging.createConversationEvent({
         requestId: booking.serviceRequestId,
+        providerId: booking.providerId,
         senderId: userId,
         kind: MessageKind.BOOKING_CONFIRMED,
         quoteId: booking.quoteId,

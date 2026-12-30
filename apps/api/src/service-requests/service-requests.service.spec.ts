@@ -54,13 +54,15 @@ describe('ServiceRequestsService', () => {
   describe('conversation visibility', () => {
     const request = (providerId: string) => ({
       id: 'r1',
-      conversation: {
-        id: 'c1',
-        participants: [
-          { clientId: 'client-1', providerId: null },
-          { clientId: null, providerId },
-        ],
-      },
+      conversations: [
+        {
+          id: 'c1',
+          participants: [
+            { clientId: 'client-1', providerId: null },
+            { clientId: null, providerId },
+          ],
+        },
+      ],
     });
 
     it('links a provider to the thread they are part of', async () => {

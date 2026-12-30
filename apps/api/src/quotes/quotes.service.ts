@@ -167,6 +167,7 @@ export class QuotesService {
     });
     await this.messaging.createConversationEvent({
       requestId: dto.requestId,
+      providerId: provider.id,
       senderId: providerUserId,
       kind: MessageKind.PRICE_OFFER,
       quoteId: quote.id,
@@ -298,6 +299,7 @@ export class QuotesService {
     });
     await this.messaging.createConversationEvent({
       requestId: quote.requestId,
+      providerId: quote.providerId,
       senderId: userId,
       kind: MessageKind.PRICE_OFFER,
       quoteId,
@@ -372,6 +374,7 @@ export class QuotesService {
       });
       await this.messaging.createConversationEvent({
         requestId: revision.quote.requestId,
+        providerId: revision.quote.providerId,
         senderId: userId,
         kind: MessageKind.PRICE_OFFER,
         quoteId: revision.quoteId,
@@ -529,6 +532,7 @@ export class QuotesService {
 
       conversationEvent = await this.messaging.createConversationEvent({
         requestId: quote.requestId,
+        providerId: quote.providerId,
         senderId: userId,
         kind: MessageKind.PRICE_AGREEMENT,
         quoteId: quote.id,

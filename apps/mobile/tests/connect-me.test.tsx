@@ -22,8 +22,6 @@ jest.mock('@/src/services/api/endpoints/promise', () => ({ promiseApi: { find: j
 jest.mock('@/src/services/api/endpoints/discovery', () => ({ discoveryApi: { findForMe: (dto: unknown) => mockFind(dto) } }));
 const mockSuggest = jest.fn();
 jest.mock('@/src/services/api/endpoints/parity-customer', () => ({ parityCustomerApi: { suggestBooking: (dto: unknown) => mockSuggest(dto) } }));
-const mockChat = jest.fn();
-jest.mock('@/src/services/api/endpoints/messaging', () => ({ messagingApi: { createConversation: (...args: unknown[]) => mockChat(...args) } }));
 const mockCreate = jest.fn();
 jest.mock('@/src/services/api/endpoints/requests', () => ({ requestsApi: { create: (dto: unknown) => mockCreate(dto) } }));
 const mockServices = [{ id: 's-wedding', name: 'Wedding photography' }, { id: 's-event', name: 'Event photography' }];
@@ -111,7 +109,8 @@ describe('connect me', () => {
       },
     });
     expect(mockCreate).not.toHaveBeenCalled();
-    expect(mockChat).not.toHaveBeenCalled();
+    // A chat only comes with the request.
+    expect(screen.queryByLabelText('Message')).toBeNull();
   });
 
   it("uses the client's own words when the AI is unavailable", async () => {

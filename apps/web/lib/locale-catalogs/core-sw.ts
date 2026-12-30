@@ -1907,4 +1907,7 @@ export const CORE_COPY: Record<string, string> = {
   "Could not update booking": "Imeshindikana kubadilisha",
   "You already asked for someone now. Look at your requests, or choose another day.": "Tayari umeomba mtu sasa. Tazama maombi yako, au chagua siku nyingine.",
   "You just told the client. Wait a minute to change the time.": "Umemwambia mteja sasa hivi. Subiri dakika moja kubadilisha muda.",
+  "This is an old chat. You can read it, but not write in it.": "Haya ni mazungumzo ya zamani. Unaweza kuyasoma, lakini huwezi kuandika.",
+  "Send a request first. The chat with this provider opens with it.": "Tuma ombi kwanza. Mazungumzo na mtoa huduma huyu hufunguka pamoja nalo.",
+  "This old chat is closed for new messages. Send a request to talk to this provider.": "Mazungumzo haya ya zamani hayapokei ujumbe mpya. Tuma ombi ili uzungumze na mtoa huduma huyu.",
 };

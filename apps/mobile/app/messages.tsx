@@ -148,10 +148,10 @@ export default function MessagesScreen() {
           !isProvider ? (
             <IconButton
               icon={<Plus size={20} />}
-              label={t('messaging.new')}
+              label={t('core.newJob')}
               variant="primary"
               size={hit.min}
-              onPress={() => router.push('/messages/new')}
+              onPress={() => router.push('/request/new')}
             />
           ) : undefined
         }

@@ -3,6 +3,7 @@
  * website. Merged into the dictionaries in ./messages.
  */
 export const enCore = {
+  "core.oldChat": "This is an old chat. You can read it, but not write in it.",
   "core.home": "Home",
   "core.search": "Search",
   "core.myJobs": "My jobs",
@@ -733,6 +734,7 @@ export const enCore = {
 } as const;
 
 export const rwCore = {
+  "core.oldChat": "Iki ni ikiganiro cya kera. Ushobora kugisoma, ariko ntushobora kucyandikamo.",
   "core.home": "Ahabanza",
   "core.search": "Shakisha",
   "core.myJobs": "Imirimo yanjye",
@@ -1463,6 +1465,7 @@ export const rwCore = {
 } as const;
 
 export const frCore = {
+  "core.oldChat": "Ceci est une ancienne discussion. Vous pouvez la lire, mais pas y écrire.",
   "core.home": "Accueil",
   "core.search": "Rechercher",
   "core.myJobs": "Mes demandes",
@@ -2193,6 +2196,7 @@ export const frCore = {
 } as const;
 
 export const swCore = {
+  "core.oldChat": "Haya ni mazungumzo ya zamani. Unaweza kuyasoma, lakini huwezi kuandika.",
   "core.home": "Nyumbani",
   "core.search": "Tafuta",
   "core.myJobs": "Kazi zangu",
@@ -2923,6 +2927,7 @@ export const swCore = {
 } as const;
 
 export const esCore = {
+  "core.oldChat": "Este es un chat antiguo. Puedes leerlo, pero no escribir en él.",
   "core.home": "Inicio",
   "core.search": "Buscar",
   "core.myJobs": "Mis trabajos",

@@ -1270,9 +1270,9 @@ async function main() {
     // A message thread on quoted/active requests.
     if (scenario.kind !== 'CANCELLED') {
       const conversation = await prisma.conversation.upsert({
-        where: { serviceRequestId: request.id },
+        where: { serviceRequestId_providerId: { serviceRequestId: request.id, providerId } },
         update: {},
-        create: { serviceRequestId: request.id, createdAt, updatedAt: createdAt },
+        create: { serviceRequestId: request.id, providerId, createdAt, updatedAt: createdAt },
       });
       await prisma.conversationParticipant.upsert({
         where: { conversationId_clientId_providerId: { conversationId: conversation.id, clientId: client.profileId, providerId } },

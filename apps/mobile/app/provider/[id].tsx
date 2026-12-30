@@ -67,7 +67,9 @@ export default function ProviderScreen() {
   const chat = useMutation({
     mutationFn: () => messagingApi.createConversation(id),
     onSuccess: (conversation) => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } }),
-    onError: (error) => setNotice(toApiError(error).message),
+    // A chat belongs to a request: without an open job, the request comes first.
+    onError: (error) =>
+      toApiError(error).status === 409 ? router.push({ pathname: '/request/new', params: { providerId: id } }) : setNotice(toApiError(error).message),
   });
 
   // Back from signing in to message this provider: open the chat, once.

@@ -89,7 +89,7 @@ export default function BookingScreen() {
       ),
   });
   const chat = useMutation({
-    mutationFn: (providerId: string) => messagingApi.createConversation(providerId),
+    mutationFn: (providerId: string) => messagingApi.createConversation(providerId, booking.data?.requestId ?? booking.data?.serviceRequestId),
     onSuccess: (conversation) => router.push({ pathname: '/messages/[id]', params: { id: conversation.id } }),
   });
 

@@ -8,6 +8,7 @@ import { ApiError, quotesApi } from '@/lib/api';
 import { businessApi } from '@/lib/business-api';
 import { DownloadPdf } from '@/components/business/booking-tools';
 import { StatusBadge } from '@/components/status-badge';
+import { MessageProviderButton } from '@/components/message-provider-button';
 import { FieldLabel } from '@/components/ui/field-label';
 
 export function QuoteThread({
@@ -127,7 +128,12 @@ export function QuoteThread({
           </div>
         )}
 
-        <DownloadPdf label="Download as PDF" download={() => businessApi.quotePdf(quote.id)} />
+        <div className="flex flex-wrap gap-2">
+          {viewerRole === 'CLIENT' && (
+            <MessageProviderButton providerId={quote.providerId} requestId={quote.requestId} providerName={quote.provider?.businessName} label="Message" />
+          )}
+          <DownloadPdf label="Download as PDF" download={() => businessApi.quotePdf(quote.id)} />
+        </div>
 
         {quote.revisions?.length > 0 && (
           <div className="border-t border-ink-200 pt-4">

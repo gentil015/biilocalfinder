@@ -5,7 +5,6 @@ import {
   Image as ImageIcon,
   LocateFixed,
   MapPin,
-  MessageCircle,
   Search,
   Send,
   Smartphone,
@@ -41,7 +40,6 @@ import { prepareRequest, requestFromSearch } from '@/src/features/find/connect';
 import { FIND_EXAMPLES } from '@/src/features/find/examples';
 import { useCurrentLocation } from '@/src/hooks/useLocation';
 import { discoveryApi, type FindForMeProvider, type FindForMeResult } from '@/src/services/api/endpoints/discovery';
-import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -62,20 +60,6 @@ const REASONS: Record<string, TranslationKey> = {
   'Available now': 'find.reasonAvailable',
   'Verified provider': 'find.reasonVerified',
 };
-
-function buildIntro(provider: FindForMeProvider, result: FindForMeResult, latest: string) {
-  const service = result.serviceLabel || 'a service';
-  const place = result.criteria.find((chip) => chip.key === 'location')?.value;
-  const request = latest.trim().replace(/[.!?]+$/, '');
-  return [
-    `Hello ${provider.businessName},`,
-    `I found your services on BII Localfinder. I am looking for ${service.toLowerCase()}${place ? ` in ${place}` : ''}.`,
-    request ? `My request: ${request}.` : '',
-    'Could you share your availability and a quotation?',
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
 
 function ProviderSkeleton() {
   return (
@@ -107,7 +91,6 @@ export default function FindForMeScreen() {
   const [result, setResult] = useState<FindForMeResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [contacting, setContacting] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
 
   const activeLocation = currentLocation.location;
@@ -180,26 +163,8 @@ export default function FindForMeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handedOver]);
 
-  async function contact(provider: FindForMeProvider) {
-    if (!result || contacting || connecting) return;
-    if (!user) {
-      router.push({ pathname: '/login', params: { messageProviderId: provider.id } });
-      return;
-    }
-    setContacting(provider.id);
-    setError(null);
-    try {
-      const conversation = await messagingApi.createConversation(provider.id, buildIntro(provider, result, latestQuery));
-      router.push(`/messages/${conversation.id}`);
-    } catch (err) {
-      setError(toApiError(err).message || t('find.contactError'));
-    } finally {
-      setContacting(null);
-    }
-  }
-
   async function connect(provider: FindForMeProvider) {
-    if (!result || connecting || contacting) return;
+    if (!result || connecting) return;
     setConnecting(provider.id);
     setError(null);
     try {
@@ -243,18 +208,8 @@ export default function FindForMeScreen() {
           fullWidth
           icon={<Send size={16} />}
           loading={connecting === provider.id}
-          disabled={Boolean(connecting || contacting)}
+          disabled={Boolean(connecting)}
           onPress={() => void connect(provider)}
-        />
-        <Button
-          label={t('find.message')}
-          variant="secondary"
-          size="sm"
-          fullWidth
-          icon={<MessageCircle size={16} color={colors.primaryDark} />}
-          loading={contacting === provider.id}
-          disabled={Boolean(connecting || contacting)}
-          onPress={() => void contact(provider)}
         />
       </View>
     );

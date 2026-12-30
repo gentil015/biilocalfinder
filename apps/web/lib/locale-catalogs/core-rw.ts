@@ -1914,4 +1914,7 @@ export const CORE_COPY: Record<string, string> = {
   "Could not update booking": "Ntitwashoboye guhindura",
   "You already asked for someone now. Look at your requests, or choose another day.": "Wamaze gusaba umuntu nonaha. Reba ibyo wasabye, cyangwa uhitemo undi munsi.",
   "You just told the client. Wait a minute to change the time.": "Umaze kubwira umukiriya. Tegereza umunota umwe kugira ngo uhindure igihe.",
+  "This is an old chat. You can read it, but not write in it.": "Iki ni ikiganiro cya kera. Ushobora kugisoma, ariko ntushobora kucyandikamo.",
+  "Send a request first. The chat with this provider opens with it.": "Banza wohereze ubusabe. Ikiganiro n'uyu utanga serivisi gifungukana na bwo.",
+  "This old chat is closed for new messages. Send a request to talk to this provider.": "Iki kiganiro cya kera ntikicyakira ubutumwa bushya. Ohereza ubusabe kugira ngo uvugane n'uyu utanga serivisi.",
 };

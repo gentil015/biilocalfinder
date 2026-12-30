@@ -282,7 +282,10 @@ function Thread({ id }: { id: string | undefined }) {
 
   const selectedMine = Boolean(selected && selected.senderId === user?.id);
   const selectedText = selected?.latitude == null ? selected?.body?.trim() : '';
+  // Chats from before every chat belonged to a request: to read only.
+  const readOnly = Boolean(conversation.data) && !requestId;
   const canEdit =
+    !readOnly &&
     selectedMine && Boolean(selectedText) && Date.now() - new Date(selected!.createdAt).getTime() < EDIT_WINDOW_MS;
 
   return (
@@ -619,7 +622,18 @@ function Thread({ id }: { id: string | undefined }) {
           </View>
         ) : null}
 
-        <ChatComposer
+        {readOnly ? (
+          <Card style={styles.oldChat}>
+            <Text style={[typography.body, { color: colors.text }]}>{t('core.oldChat')}</Text>
+            {!isProvider && conversation.data?.provider?.id ? (
+              <Button
+                label={t('core.askPrice')}
+                fullWidth
+                onPress={() => router.push({ pathname: '/request/new', params: { providerId: conversation.data!.provider!.id } })}
+              />
+            ) : null}
+          </Card>
+        ) : <ChatComposer
           body={draft}
           onBody={changeDraft}
           isProvider={isProvider}
@@ -641,7 +655,7 @@ function Thread({ id }: { id: string | undefined }) {
               (saved) => saved && closeContext(),
             );
           }}
-        />
+        />}
       </KeyboardAvoidingView>
 
       <BottomSheet visible={Boolean(selected)} title={t('core.chatOptions')} onClose={() => setSelected(null)}>
@@ -667,16 +681,18 @@ function Thread({ id }: { id: string | undefined }) {
                 );
               })}
             </View>
-            <MenuRow
-              icon={<Reply size={20} color={colors.primary} />}
-              label={t('core.chatReply')}
-              onPress={() => {
-                if (editing) setDraft('');
-                setEditing(null);
-                setReplyTo(selected);
-                setSelected(null);
-              }}
-            />
+            {readOnly ? null : (
+              <MenuRow
+                icon={<Reply size={20} color={colors.primary} />}
+                label={t('core.chatReply')}
+                onPress={() => {
+                  if (editing) setDraft('');
+                  setEditing(null);
+                  setReplyTo(selected);
+                  setSelected(null);
+                }}
+              />
+            )}
             {selected.body?.trim() ? (
               <MenuRow
                 icon={<Copy size={20} color={colors.primary} />}
@@ -793,6 +809,7 @@ function Thread({ id }: { id: string | undefined }) {
 }
 
 const styles = StyleSheet.create({
+  oldChat: { gap: 12, marginBottom: 12 },
   root: { flex: 1, paddingHorizontal: 0, paddingVertical: 0 },
   header: { paddingHorizontal: 12, paddingTop: 8 },
   headerActions: { flexDirection: 'row', gap: 6 },

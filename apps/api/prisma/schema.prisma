@@ -857,6 +857,7 @@ model Provider {
   jobsReceived             JobDelegation[]               @relation("DelegationProvider")
   homeReminders            HomeReminder[]
   regularBookings          RegularBooking[]
+  chats                    Conversation[]
 
   @@index([verificationStatus])
   @@index([subscriptionStatus])
@@ -1448,7 +1449,7 @@ model ServiceRequest {
   quotes             Quote[]
   booking            Booking?
   agreement          PriceAgreement?
-  conversation       Conversation?
+  conversations      Conversation[]
   providerMatches    ServiceRequestProviderMatch[]
   jobAlerts          JobAlert[]
   planItems          EventPlanItem[]
@@ -1605,15 +1606,20 @@ model PriceAgreement {
 
 model Conversation {
   id                   String    @id @default(uuid())
-  serviceRequestId     String?   @unique
+  // Chats from before 2027 may have no request; those can only be read.
+  serviceRequestId     String?
+  providerId           String?
   unreadReminderSentAt DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
   serviceRequest ServiceRequest?           @relation(fields: [serviceRequestId], references: [id])
+  provider       Provider?                 @relation(fields: [providerId], references: [id], onDelete: SetNull)
   participants   ConversationParticipant[]
   messages       Message[]
 
+  @@unique([serviceRequestId, providerId])
+  @@index([providerId])
   @@map("conversations")
 }
 

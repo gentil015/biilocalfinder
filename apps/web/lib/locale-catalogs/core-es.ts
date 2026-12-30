@@ -1907,4 +1907,7 @@ export const CORE_COPY: Record<string, string> = {
   "Could not update booking": "No se pudo actualizar",
   "You already asked for someone now. Look at your requests, or choose another day.": "Ya pediste a alguien ahora. Mira tus solicitudes o elige otro día.",
   "You just told the client. Wait a minute to change the time.": "Acabas de avisar al cliente. Espera un minuto para cambiar la hora.",
+  "This is an old chat. You can read it, but not write in it.": "Este es un chat antiguo. Puedes leerlo, pero no escribir en él.",
+  "Send a request first. The chat with this provider opens with it.": "Envía primero una solicitud. El chat con este proveedor se abre con ella.",
+  "This old chat is closed for new messages. Send a request to talk to this provider.": "Este chat antiguo ya no acepta mensajes. Envía una solicitud para hablar con este proveedor.",
 };

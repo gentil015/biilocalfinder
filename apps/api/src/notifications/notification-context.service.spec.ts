@@ -4,7 +4,7 @@ import { notificationActions } from './notification-actions';
 
 const provider = { id: 'p1', userId: 'up', businessName: 'Moshe Studio', logoUrl: null, user: { avatarUrl: 'https://img/face.jpg' } };
 const client = { userId: 'uc', user: { firstName: 'Aline', lastName: 'K', avatarUrl: null } };
-const job = { title: 'Wedding', service: { name: 'Photography' }, client, conversation: { id: 'c1' } };
+const job = { title: 'Wedding', service: { name: 'Photography' }, client, conversations: [{ id: 'c1', providerId: 'p1' }] };
 
 describe('NotificationContextService', () => {
   const build = (prisma: any) => new NotificationContextService(prisma);

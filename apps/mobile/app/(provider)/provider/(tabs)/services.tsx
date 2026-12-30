@@ -72,7 +72,7 @@ function toDto(values: Values, attributeValues: AttributeValues) {
 
 export default function ProviderServicesScreen() {
   const { colors, spacing, radius, typography, borderWidth, elevation } = useTheme();
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const pricingLabel = usePricingLabel();
   const { showToast } = useToast();
   const [adding, setAdding] = useState(false);
@@ -254,19 +254,21 @@ export default function ProviderServicesScreen() {
                     <View style={styles.offeringHeading}>
                       <View style={styles.offeringTitleRow}>
                         <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
-                          {offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback')}
+                          {workName(offering.title ?? offering.service?.name) || t('provider.services.serviceFallback')}
                         </Text>
                         <Badge
                           label={t(offering.needsPermit ? 'core.permitMissing' : offering.awaitingApproval ? 'core.waitingApproval' : offering.isActive ? 'provider.services.active' : 'provider.services.paused')}
                           tone={offering.awaitingApproval ? 'warning' : offering.isActive ? 'success' : 'neutral'}
                         />
                       </View>
-                      <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-                        {offering.service?.name ?? t('provider.services.offeringFallback')}
-                      </Text>
+                      {offering.title && offering.title !== offering.service?.name ? (
+                        <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
+                          {workName(offering.service?.name) || t('provider.services.offeringFallback')}
+                        </Text>
+                      ) : null}
                       {offering.service?.category?.name ? (
                         <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-                          {offering.service.category.name}
+                          {workName(offering.service.category.name)}
                         </Text>
                       ) : null}
                     </View>
@@ -299,7 +301,7 @@ export default function ProviderServicesScreen() {
                       value={offering.isActive}
                       disabled={toggling || offering.awaitingApproval}
                       accessibilityLabel={t('provider.services.setVisibility', {
-                        name: offering.title ?? offering.service?.name ?? t('provider.services.serviceFallback'),
+                        name: workName(offering.title ?? offering.service?.name) || t('provider.services.serviceFallback'),
                       })}
                       onValueChange={(isActive) => toggle.mutate({ id: offering.id, isActive })}
                       trackColor={{ true: colors.primary, false: colors.borderStrong }}

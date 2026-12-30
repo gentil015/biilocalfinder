@@ -11,7 +11,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem, ServiceRequestStatus } from '@/src/types/api';
 import { needsNow } from '@/src/utils/now';
-import { formatAddress, formatDate, formatDisplayName, formatServiceTitle, truncate } from '@/src/utils/format';
+import { formatAddress, formatDate, formatDisplayName, truncate } from '@/src/utils/format';
 
 type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 
@@ -37,9 +37,9 @@ export function RequestCard({
   action?: ReactNode;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, workTitle } = useI18n();
   const statusLabels = useStatusLabels();
-  const serviceName = formatServiceTitle(request.service?.name ?? request.serviceOffering?.title ?? t('request.noService'));
+  const serviceName = workTitle(request.service?.name ?? request.serviceOffering?.title ?? t('request.noService'));
   const description = request.description?.trim() || request.additionalNotes?.trim() || t('request.noDescription');
   const location = formatAddress(request.location?.label ?? request.location?.city ?? request.locationNote ?? t('request.noLocation'));
   const date = request.preferredDate ? formatDate(request.preferredDate) : t('request.noDate');

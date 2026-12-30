@@ -111,8 +111,17 @@ export function normalizeReviewSummary(value: unknown): ReviewSummary | null {
 
 export function normalizeProvider(value: Loose): ProviderDetail {
   const offerings = (value.serviceOfferings ?? value.services ?? []) as Loose[];
+  const priced = offerings
+    .filter((offering) => Number(offering.basePrice) > 0)
+    .sort((a, b) => Number(a.basePrice) - Number(b.basePrice))[0];
   return {
     ...value,
+    // Search sends these two ready; the list of followed providers sends only the services.
+    startingPrice: value.startingPrice === undefined && priced ? Number(priced.basePrice) : value.startingPrice,
+    currency: value.currency ?? priced?.currency,
+    serviceNames: value.serviceNames ?? offerings.map((offering) => text(offering.service?.name)).filter(Boolean),
+    // Some answers carry it as text.
+    rating: Number(value.rating) || 0,
     avatarUrl: text(value.avatarUrl) ?? text(value.user?.avatarUrl),
     serviceOfferings: offerings.map(normalizeOffering),
     services: offerings.map(normalizeOffering),

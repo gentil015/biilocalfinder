@@ -31,7 +31,7 @@ import { useAppStore } from '@/src/stores/app.store';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
-import { formatBusinessName, formatServiceTitle, isoDate } from '@/src/utils/format';
+import { formatBusinessName, isoDate } from '@/src/utils/format';
 
 const MAX_PHOTOS = 5;
 const SERVICES_SHOWN = 40;
@@ -107,7 +107,7 @@ export default function NewRequestScreen() {
   const queryClient = useQueryClient();
   const guest = useAuthStore((state) => state.status === 'anonymous');
   const { colors } = useTheme();
-  const { t, date } = useI18n();
+  const { t, date, workName, workTitle } = useI18n();
   const saved = useAppStore((state) => state.selectedLocation);
   const services = useServices();
   const provider = useProvider(params.providerId);
@@ -163,7 +163,7 @@ export default function NewRequestScreen() {
     );
     const needle = serviceQuery.trim().toLowerCase();
     if (!needle) return available;
-    const named = available.filter((service) => service.name.toLowerCase().includes(needle));
+    const named = available.filter((service) => `${service.name} ${workName(service.name)}`.toLowerCase().includes(needle));
     if (named.length) return named;
     // The best first, as the server gives them.
     return (found.data?.items ?? []).flatMap(({ id }) => available.find((service) => service.id === id) ?? []);
@@ -296,7 +296,7 @@ export default function NewRequestScreen() {
   const label = (text: string) => <Text style={[typography.bodyStrong, { color: colors.text }]}>{text}</Text>;
 
   const businessName = formatBusinessName(provider.data?.businessName ?? '');
-  const chosenService = formatServiceTitle(serviceName) || (offeringId ? t('requests.simple.selectedService') : '');
+  const chosenService = workTitle(serviceName) || (offeringId ? t('requests.simple.selectedService') : '');
 
   return (
     <Screen scroll={false} padded={false} edges={['top', 'bottom']} contentStyle={styles.fill}>
@@ -514,7 +514,7 @@ export default function NewRequestScreen() {
           <Pressable
             key={service.id}
             accessibilityRole="button"
-            accessibilityLabel={service.name}
+            accessibilityLabel={workName(service.name)}
             accessibilityState={{ selected: service.id === serviceId }}
             onPress={() => {
               setServiceId(service.id);
@@ -524,7 +524,7 @@ export default function NewRequestScreen() {
             }}
             style={[styles.option, { borderColor: colors.border }]}
           >
-            <Text style={[typography.body, styles.fill, { color: colors.text }]}>{service.name}</Text>
+            <Text style={[typography.body, styles.fill, { color: colors.text }]}>{workName(service.name)}</Text>
             {service.id === serviceId ? <Check size={20} color={colors.success} /> : null}
           </Pressable>
         ))}

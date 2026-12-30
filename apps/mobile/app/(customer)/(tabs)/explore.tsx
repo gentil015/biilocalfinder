@@ -134,7 +134,7 @@ function AttributeFilterInput({
   value: string | undefined;
   onChange: (value: string | undefined) => void;
 }) {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { colors } = useTheme();
   if (attribute.type === 'BOOLEAN') {
     return (
@@ -186,7 +186,7 @@ function AttributeFilterInput({
 }
 
 export default function ExploreScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const params = useLocalSearchParams<ExploreParams>();
   const router = useRouter();
   const { colors } = useTheme();
@@ -726,7 +726,7 @@ export default function ExploreScreen() {
           <View style={styles.filterSection}>
             <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.category')}</Text>
             <SearchableChips
-              options={(categories.data ?? []).map((category) => ({ id: category.id, label: category.name }))}
+              options={(categories.data ?? []).map((category) => ({ id: category.id, label: workName(category.name) }))}
               selectedIds={categoryId ? [categoryId] : []}
               onSelect={(id) => { setCategoryId(categoryId === id ? undefined : id); setServiceId(undefined); }}
               onClear={() => { setCategoryId(undefined); setServiceId(undefined); }}
@@ -740,7 +740,7 @@ export default function ExploreScreen() {
             <View style={styles.filterSection}>
               <Text style={[typography.eyebrow, { color: colors.primary }]}>{t('explore.filter.service')}</Text>
               <SearchableChips
-                options={services.data.map((service) => ({ id: service.id, label: service.name }))}
+                options={services.data.map((service) => ({ id: service.id, label: workName(service.name) }))}
                 selectedIds={serviceId ? [serviceId] : []}
                 onSelect={(id) => setServiceId(serviceId === id ? undefined : id)}
                 onClear={() => setServiceId(undefined)}

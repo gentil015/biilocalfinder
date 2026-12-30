@@ -41,7 +41,7 @@ function leaves(tree: Category[]): Category[] {
 }
 
 export default function CustomerHomeScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const router = useRouter();
   const { colors } = useTheme();
   const user = useAuthStore((state) => state.user);
@@ -160,7 +160,7 @@ export default function CustomerHomeScreen() {
               <LayoutGrid size={26} color={colors.white} />
             </Circle>
             {leaves(categories.data).map((category) => (
-              <Circle key={category.id} label={category.name} onPress={() => router.push({ pathname: '/explore', params: { q: category.name } })}>
+              <Circle key={category.id} label={workName(category.name)} onPress={() => router.push({ pathname: '/explore', params: { q: category.name } })}>
                 <TradePicture of={[category.name, category.slug]} size={CIRCLE} />
               </Circle>
             ))}

@@ -77,7 +77,7 @@ function leafCategories(nodes: Category[], parentName?: string): LeafCategory[] 
 }
 
 export default function BecomeProviderScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const queryClient = useQueryClient();
   const theme = useTheme();
@@ -191,7 +191,7 @@ export default function BecomeProviderScreen() {
     const needle = categoryQuery.trim().toLowerCase();
     const groups = new Map<string, LeafCategory[]>();
     for (const category of leaves) {
-      if (needle && !`${category.name} ${category.group}`.toLowerCase().includes(needle)) continue;
+      if (needle && !`${category.name} ${workName(category.name)} ${category.group}`.toLowerCase().includes(needle)) continue;
       const list = groups.get(category.group) ?? [];
       list.push(category);
       groups.set(category.group, list);
@@ -456,7 +456,7 @@ export default function BecomeProviderScreen() {
                         return (
                           <Chip
                             key={category.slug}
-                            label={category.name}
+                            label={workName(category.name)}
                             selected={active}
                             disabled={!active && selectedCategories.length >= 12}
                             onPress={() => toggleCategory(category.slug)}

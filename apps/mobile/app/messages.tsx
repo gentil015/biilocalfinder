@@ -22,7 +22,7 @@ import { toApiError } from '@/src/services/api/errors';
 import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ConversationItem } from '@/src/types/api';
-import { formatBusinessName, formatDisplayName, formatServiceTitle, truncate } from '@/src/utils/format';
+import { formatBusinessName, formatDisplayName, truncate } from '@/src/utils/format';
 import { useQueryClient } from '@tanstack/react-query';
 
 type Filter = 'all' | 'unread' | 'hidden';
@@ -32,7 +32,7 @@ export default function MessagesScreen() {
   const segments = useSegments();
   const queryClient = useQueryClient();
   const { colors, spacing, typography, borderWidth, hit } = useTheme();
-  const { t, date } = useI18n();
+  const { t, date, workTitle } = useI18n();
   const user = useAuthStore((state) => state.user);
   const conversations = useConversations();
   const [query, setQuery] = useState('');
@@ -66,6 +66,7 @@ export default function MessagesScreen() {
     [allItems, preferences.hidden],
   );
   const unread = items.reduce((total, item) => total + (item.unreadCount ?? 0), 0);
+  const isProvider = user?.role === 'PROVIDER';
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return allItems.filter((conversation) => {
@@ -74,15 +75,13 @@ export default function MessagesScreen() {
       if (filter === 'unread' && !(conversation.unreadCount ?? 0)) return false;
       if (!needle) return true;
       const other = conversation.participants?.find((participant) => participant.id !== user?.id);
-      const name = conversation.provider?.businessName ??
-        [other?.firstName, other?.lastName].filter(Boolean).join(' ');
+      const name = `${isProvider ? '' : (conversation.provider?.businessName ?? '')} ${other?.firstName ?? ''} ${other?.lastName ?? ''}`;
       return [name, conversation.lastMessage?.body, conversation.serviceRequest?.title]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(needle));
     });
-  }, [allItems, filter, preferences.hidden, query, user?.id]);
+  }, [allItems, filter, preferences.hidden, query, user?.id, isProvider]);
 
-  const isProvider = user?.role === 'PROVIDER';
   const eyebrow = isProvider
     ? t('messaging.providerWorkspace')
     : user?.role === 'CLIENT'
@@ -179,7 +178,8 @@ export default function MessagesScreen() {
         <View style={{ gap: spacing.sm }}>
           {visible.map((conversation) => {
             const other = conversation.participants?.find((participant) => participant.id !== user?.id);
-            const name = conversation.provider?.businessName
+            // A provider reads the client's name, not their own.
+            const name = conversation.provider?.businessName && !(isProvider && other?.firstName)
               ? formatBusinessName(conversation.provider.businessName)
               : formatDisplayName([other?.firstName, other?.lastName].filter(Boolean).join(' ') || t('messaging.conversation'));
             const last = conversation.lastMessage;
@@ -195,7 +195,7 @@ export default function MessagesScreen() {
                 style={[styles.row, muted && styles.muted]}
               >
                 <View>
-                  <Avatar uri={conversation.provider?.avatarUrl ?? other?.avatarUrl} name={name} size={56} />
+                  <Avatar uri={isProvider ? other?.avatarUrl : (conversation.provider?.avatarUrl ?? other?.avatarUrl)} name={name} size={56} />
                   {online ? (
                     <View style={[styles.onlineDot, { borderColor: colors.surface, backgroundColor: colors.success }]} />
                   ) : null}
@@ -215,7 +215,7 @@ export default function MessagesScreen() {
                   <View style={styles.meta}>
                     {conversation.serviceRequest?.title ? (
                       <Text style={[typography.caption, { color: colors.primaryDark }]} numberOfLines={1}>
-                        {formatServiceTitle(conversation.serviceRequest.title)}
+                        {workTitle(conversation.serviceRequest.title)}
                       </Text>
                     ) : null}
                     {muted ? <BellOff size={14} color={colors.textMuted} /> : null}

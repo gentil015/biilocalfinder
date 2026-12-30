@@ -240,9 +240,9 @@ describe('get more clients', () => {
       opportunities: [],
     });
     await open(Insights);
-    await press('Add photos');
+    await press('Add 3 photos of your work');
     expect(mockRouter.push).toHaveBeenCalledWith('/provider/portfolio');
-    expect(screen.queryByText('Add photos of work')).toBeNull();
+    expect(screen.getAllByText('Add 3 photos of your work')).toHaveLength(1);
     expect(screen.getByLabelText('Done (1)')).toBeTruthy();
   });
 });

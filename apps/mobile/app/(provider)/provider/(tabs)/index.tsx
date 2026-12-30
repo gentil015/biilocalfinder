@@ -34,7 +34,7 @@ import { useAuthStore } from '@/src/stores/auth.store';
 import { needsNow } from '@/src/utils/now';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, spacing, typography } from '@/src/theme/metrics';
-import { formatBusinessName, formatServiceTitle } from '@/src/utils/format';
+import { formatBusinessName, } from '@/src/utils/format';
 import { requestStage } from '@/src/utils/request-stage';
 
 const ACTIVE_BOOKING = ['ACCEPTED', 'CONFIRMED', 'IN_PROGRESS'];
@@ -54,7 +54,7 @@ interface Todo {
  */
 export default function ProviderHomeScreen() {
   const router = useRouter();
-  const { t, date } = useI18n();
+  const { t, date, workTitle } = useI18n();
   const { colors } = useTheme();
   const user = useAuthStore((state) => state.user);
   const requests = useIncomingRequests();
@@ -74,7 +74,7 @@ export default function ProviderHomeScreen() {
     .filter((request) => requestStage(request) === 'new')
     .map((request) => ({
       id: request.id,
-      title: formatServiceTitle(request.title),
+      title: workTitle(request.title),
       detail: line(needsNow(request) ? t('core.needsNow') : null, request.client?.firstName, request.locationNote ?? request.location?.city, day(request.preferredDate)),
       action: t('core.sendPrice'),
       onPress: () => router.push({ pathname: '/provider/request/[id]', params: { id: request.id } }),
@@ -97,7 +97,7 @@ export default function ProviderHomeScreen() {
     .filter((booking) => ACTIVE_BOOKING.includes(booking.status))
     .map((booking) => ({
       id: booking.id,
-      title: formatServiceTitle(booking.request?.title ?? ''),
+      title: workTitle(booking.request?.title ?? ''),
       detail: line(booking.client?.firstName, day(booking.scheduledAt)),
       action: t(booking.status === 'ACCEPTED' ? 'core.confirm' : booking.status === 'CONFIRMED' ? 'core.start' : 'core.finish'),
       onPress: () => router.push({ pathname: '/booking/[id]', params: { id: booking.id } }),

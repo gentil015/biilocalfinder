@@ -13,10 +13,10 @@ import { formatBusinessName } from '@/src/utils/format';
 /** A provider as a small product card, two beside each other. */
 export function ProviderTile({ provider, width, onPress }: { provider: ProviderDetail; width: number; onPress: () => void }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const money = useMoneyLabel();
   const name = formatBusinessName(provider.businessName);
-  const doing = provider.serviceNames?.join(' · ');
+  const doing = provider.serviceNames?.map(workName).join(' · ');
   const price =
     provider.startingPrice == null ? t('pricing.discuss') : t('pricing.fromAmount', { amount: money(provider.startingPrice, provider.currency) });
   const rating = Number(provider.rating) > 0 ? Number(provider.rating).toFixed(1) : null;

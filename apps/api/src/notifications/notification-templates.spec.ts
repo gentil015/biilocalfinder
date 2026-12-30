@@ -1,6 +1,11 @@
 import { translateNotification } from './notification-templates';
 
 describe('translateNotification request submission copy', () => {
+  it('writes a price so that people can read it', () => {
+    const copy = translateNotification({ type: 'NEW_QUOTE', title: 'x', data: { amount: 60000, currency: 'RWF' }, locale: 'en' });
+    expect(copy.body).toContain('60,000 RWF');
+  });
+
   it('explains the next step in English', () => {
     expect(
       translateNotification({

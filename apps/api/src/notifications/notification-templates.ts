@@ -521,6 +521,8 @@ function interpolate(template: string, data: Record<string, unknown> | undefined
   const text = template.replace(/\{(\w+)\}/g, (_match, key: string) => {
     const value = data?.[key];
     if (value === undefined || value === null || value === '') whole = false;
+    // 60000 is hard to read: 60,000.
+    if (key === 'amount' && whole && Number.isFinite(Number(value))) return Number(value).toLocaleString('en-US');
     return typeof value === 'object' ? JSON.stringify(value) : String(value);
   });
   return whole ? text : undefined;

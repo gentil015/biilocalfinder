@@ -12,7 +12,7 @@ import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem } from '@/src/types/api';
-import { formatCategoryName, formatServiceTitle, humanize } from '@/src/utils/format';
+import { humanize } from '@/src/utils/format';
 
 function attrEntries(value: OfferingItem['attributeValues'], yesLabel: string): Array<{ key: string; label: string; value: string }> {
   if (!value) return [];
@@ -53,7 +53,7 @@ export function ProviderServicesCatalogue({
   onBook: (offering: OfferingItem) => void;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, workTitle } = useI18n();
   const pricingLabel = usePricingLabel();
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export function ProviderServicesCatalogue({
             const attrs = attrEntries(offering.attributeValues, t('catalog.yes'));
             const visibleAttrs = expanded ? attrs : attrs.slice(0, 3);
             const image = offering.images?.[0]?.url;
-            const name = formatServiceTitle(offering.title ?? offering.service?.name ?? t('catalog.service'));
+            const name = workTitle(offering.title ?? offering.service?.name ?? t('catalog.service'));
 
             return (
               <Card
@@ -126,7 +126,7 @@ export function ProviderServicesCatalogue({
                       {selected ? <Badge label={t('catalog.selected')} tone="accent" /> : null}
                     </View>
                     {offering.service?.category?.name ? (
-                      <Text style={[typography.caption, { color: colors.primary }]}>{formatCategoryName(offering.service.category.name)}</Text>
+                      <Text style={[typography.caption, { color: colors.primary }]}>{workTitle(offering.service.category.name)}</Text>
                     ) : null}
                     <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{pricingLabel(offering)}</Text>
                     <Text style={[typography.caption, { color: colors.textMuted }]}>

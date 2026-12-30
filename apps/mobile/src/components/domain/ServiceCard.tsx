@@ -8,7 +8,6 @@ import { TradeTile } from '@/src/components/domain/TradeTile';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatCategoryName, formatServiceTitle } from '@/src/utils/format';
 import type { ServiceWithCategory } from '@/src/types/api';
 
 export function ServiceCard({
@@ -20,13 +19,13 @@ export function ServiceCard({
   onPress: () => void;
   variant?: 'full' | 'compact';
 }) {
-  const { t } = useI18n();
+  const { t, workTitle } = useI18n();
   const { colors } = useTheme();
   const money = useMoneyLabel();
   const compact = variant === 'compact';
   const categoryLabel = [service.category?.parent?.name, service.category?.name]
     .filter(Boolean)
-    .map((name) => formatCategoryName(name))
+    .map((name) => workTitle(name))
     .join(' › ');
   const providerCount = service.providerCount ?? 0;
   const priceLabel =
@@ -39,7 +38,7 @@ export function ServiceCard({
       onPress={onPress}
       variant="elevated"
       style={[styles.card, compact && styles.compact]}
-      accessibilityLabel={`${t('ui.open')}: ${formatServiceTitle(service.name)}`}
+      accessibilityLabel={`${t('ui.open')}: ${workTitle(service.name)}`}
     >
       <View style={styles.header}>
         <TradeTile of={[service.category?.name, service.name]} size={48} />
@@ -50,7 +49,7 @@ export function ServiceCard({
             </Text>
           ) : null}
           <Text numberOfLines={2} style={[typography.bodyStrong, { color: colors.text }]}>
-            {formatServiceTitle(service.name)}
+            {workTitle(service.name)}
           </Text>
         </View>
         <ChevronRight size={18} color={colors.textMuted} />

@@ -1,5 +1,6 @@
 import { useI18n } from '@/src/i18n';
 import { Photo } from '@/src/components/ui/Photo';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { Clock, Star } from '@/src/components/icons';
@@ -18,6 +19,7 @@ export function Avatar({
   size?: number;
 }) {
   const { typography } = useTheme();
+  const [failed, setFailed] = useState<string | null>(null);
   const initials = name
     .split(' ')
     .map((part) => part.charAt(0))
@@ -25,7 +27,7 @@ export function Avatar({
     .join('')
     .toUpperCase();
 
-  if (!uri) {
+  if (!uri || failed === uri) {
     return (
       <View
         style={[
@@ -41,6 +43,7 @@ export function Avatar({
     <Photo
       uri={uri}
       width={160}
+      onError={() => setFailed(uri)}
       style={[{ width: size, height: size, borderRadius: size / 2 }, styles.avatar]}
     />
   );

@@ -14,7 +14,7 @@ import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 
 /** What services usually cost, as our team checked and published it. */
 export default function PricesScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
   const guide = useGuidePrices();
@@ -40,7 +40,7 @@ export default function PricesScreen() {
               <View key={category.slug}>
                 <View style={styles.group}>
                   <View style={[styles.picture, { backgroundColor: colors.surface }]}><TradePicture of={[category.name, category.slug]} size={52} /></View>
-                  <Text accessibilityRole="header" style={[typography.h2, styles.fill, { color: colors.text }]}>{category.name}</Text>
+                  <Text accessibilityRole="header" style={[typography.h2, styles.fill, { color: colors.text }]}>{workName(category.name)}</Text>
                 </View>
                 {prices.filter((price) => price.category.slug === category.slug).map((price) => (
                   <View key={price.serviceId} style={[styles.price, { borderBottomColor: colors.border }]}>

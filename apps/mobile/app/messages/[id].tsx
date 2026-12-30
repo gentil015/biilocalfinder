@@ -35,7 +35,7 @@ import { useAuthStore } from '@/src/stores/auth.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ChatMessage } from '@/src/types/api';
 import { offerStatus } from '@/src/utils/offer-status';
-import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/src/utils/format';
+import { formatBusinessName, formatDisplayName, } from '@/src/utils/format';
 
 export default function ChatScreen() {
   const { id: rawId } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -47,7 +47,7 @@ export default function ChatScreen() {
 function Thread({ id }: { id: string | undefined }) {
   const router = useRouter();
   const { colors, spacing, typography, borderWidth, hit } = useTheme();
-  const { t, date, locale } = useI18n();
+  const { t, date, locale, workTitle } = useI18n();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const conversationKey = useMemo(() => ['conversation', id ?? ''] as const, [id]);
@@ -330,7 +330,7 @@ function Thread({ id }: { id: string | undefined }) {
                 : online
                   ? t('messaging.online')
                   : conversation.data?.serviceRequest?.title
-                    ? formatServiceTitle(conversation.data.serviceRequest.title)
+                    ? workTitle(conversation.data.serviceRequest.title)
                     : undefined
             }
             action={

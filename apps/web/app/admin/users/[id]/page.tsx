@@ -9,6 +9,7 @@ import { BackButton } from '@/components/back-button';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState, LoadingBlock, PageHeader, Panel, StatCard } from '@/components/ui/page';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { FinishSetupForm } from '@/components/finish-setup-form';
 import { usePrompt } from '@/components/ui/prompt-dialog';
 
 const PROVIDER_TYPES = ['INDIVIDUAL', 'TEAM', 'BUSINESS', 'AGENCY'];
@@ -586,7 +587,7 @@ export default function AdminUserDetailPage() {
     setNotice(null);
     try {
       await adminProviderApplicationsApi.makeProvider(data.id);
-      setNotice(`${data.firstName} ${data.lastName} is now a provider. Ask them to log in and add their services.`);
+      setNotice(`${data.firstName} ${data.lastName} is now a provider. They can log in and add their services, or you can finish setup for them below.`);
       load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change this account');
@@ -756,6 +757,23 @@ export default function AdminUserDetailPage() {
               />
             </Panel>
           ))}
+
+          {data.role === 'PROVIDER' && data.status === 'ACTIVE' && data.providers.length === 1 &&
+            !['COMPLETED', 'VERIFICATION'].includes(data.providers[0].onboardingStep) && (
+              <Panel title="Finish setup for this provider">
+                <FinishSetupForm
+                  key={data.providers[0].id}
+                  userId={data.id}
+                  provider={data.providers[0]}
+                  onDone={(message) => {
+                    setNotice(message);
+                    setError(null);
+                    load();
+                    window.scrollTo({ top: 0 });
+                  }}
+                />
+              </Panel>
+            )}
 
           <Panel
             title="Provider applications"

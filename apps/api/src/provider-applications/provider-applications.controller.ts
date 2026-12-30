@@ -6,6 +6,8 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ProviderApplicationsService } from './provider-applications.service';
+import { ProviderSetupService } from './provider-setup.service';
+import { FinishSetupDto } from './dto/finish-setup.dto';
 import { SubmitProviderApplicationDto } from './dto/submit-application.dto';
 import { ReviewProviderApplicationDto, RejectProviderApplicationDto } from './dto/review-application.dto';
 
@@ -38,7 +40,10 @@ export class ProviderApplicationsController {
 @Roles('ADMIN')
 @Controller('admin/provider-applications')
 export class AdminProviderApplicationsController {
-  constructor(private service: ProviderApplicationsService) {}
+  constructor(
+    private service: ProviderApplicationsService,
+    private setup: ProviderSetupService,
+  ) {}
 
   // Enum-piped rather than a bare string: an unknown value would otherwise
   // reach Prisma and surface as a 500 from deep inside the query layer.
@@ -53,6 +58,11 @@ export class AdminProviderApplicationsController {
   @Post('users/:userId')
   makeProvider(@CurrentUser() admin: { id: string }, @Param('userId', ParseUUIDPipe) userId: string) {
     return this.service.makeProvider(userId, admin.id);
+  }
+
+  @Post('users/:userId/finish-setup')
+  finishSetup(@CurrentUser() admin: { id: string }, @Param('userId', ParseUUIDPipe) userId: string, @Body() dto: FinishSetupDto) {
+    return this.setup.finish(userId, admin.id, dto);
   }
 
   @Get(':id')

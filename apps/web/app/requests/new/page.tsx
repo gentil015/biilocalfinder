@@ -24,6 +24,8 @@ interface RequestForm {
   locationNote: string;
   preferredDate: string;
   preferredTime: string;
+  /** '1' when the client needs someone now. */
+  now: string;
   additionalNotes: string;
   budgetMin: string;
   budgetMax: string;
@@ -82,7 +84,8 @@ function NewServiceRequestForm() {
     title: searchParams.get('title') ?? '',
     description: searchParams.get('description') ?? '',
     locationNote: searchParams.get('locationNote') ?? '',
-    preferredDate: searchParams.get('preferredDate') ?? '',
+    preferredDate: searchParams.get('now') === '1' ? localIsoDate() : searchParams.get('preferredDate') ?? '',
+    now: searchParams.get('now') === '1' ? '1' : '',
     preferredTime: searchParams.get('preferredTime') ?? '',
     additionalNotes: searchParams.get('additionalNotes') ?? '',
     budgetMin: amountParam(searchParams.get('budgetMin')),
@@ -191,6 +194,7 @@ function NewServiceRequestForm() {
   }, [form.preferredTime, form.budgetMin, form.budgetMax]);
   const today = localIsoDate();
   const tomorrow = localIsoDate(1);
+  const now = form.now === '1' && form.preferredDate === today;
   const customDate = pickingDate || (!!form.preferredDate && form.preferredDate !== today && form.preferredDate !== tomorrow);
 
   function update(patch: Partial<RequestForm>) {
@@ -251,7 +255,8 @@ function NewServiceRequestForm() {
         description: form.description.trim(),
         locationNote: form.locationNote.trim(),
         preferredDate: form.preferredDate,
-        preferredTime: form.preferredTime || undefined,
+        preferredTime: now ? undefined : form.preferredTime || undefined,
+        urgent: now || undefined,
         budgetMin: form.budgetMin ? Number(form.budgetMin) : undefined,
         budgetMax: form.budgetMax ? Number(form.budgetMax) : undefined,
         additionalNotes: form.additionalNotes || undefined,
@@ -400,17 +405,29 @@ function NewServiceRequestForm() {
 
         <fieldset>
           <legend className="mb-2 text-sm font-semibold text-ink-900">{tr('When do you need it?')}</legend>
-          <div className="flex gap-1.5">
-            {dateChoice('Today', !customDate && form.preferredDate === today, () => {
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {dateChoice('Now', now && !customDate, () => {
               setPickingDate(false);
-              update({ preferredDate: today });
+              update({ preferredDate: today, now: '1' });
             }, 'date')}
+            {dateChoice('Today', !customDate && !now && form.preferredDate === today, () => {
+              setPickingDate(false);
+              update({ preferredDate: today, now: '' });
+            })}
             {dateChoice('Tomorrow', !customDate && form.preferredDate === tomorrow, () => {
               setPickingDate(false);
-              update({ preferredDate: tomorrow });
+              update({ preferredDate: tomorrow, now: '' });
             })}
-            {dateChoice('Pick a day', customDate, () => setPickingDate(true))}
+            {dateChoice('Pick a day', customDate, () => {
+              setPickingDate(true);
+              update({ now: '' });
+            })}
           </div>
+          {now && !customDate && (
+            <p className="alert alert-info mt-2.5" role="status">
+              {tr('We tell providers that you need someone now. At night fewer people answer. If someone is in danger, call 112 first.')}
+            </p>
+          )}
           {customDate && (
             <input
               type="date"
@@ -427,7 +444,7 @@ function NewServiceRequestForm() {
           {errorFor('preferredDate')}
         </fieldset>
 
-        {showTime && (
+        {showTime && !now && (
           <div>
             <FieldLabel htmlFor="time" label={tr('Time')} />
             <input id="time" type="time" value={form.preferredTime} onChange={(event) => update({ preferredTime: event.target.value })} />
@@ -461,7 +478,7 @@ function NewServiceRequestForm() {
 
         {submitError && (
           <div className="alert alert-error" role="alert">
-          {submitError}
+          {tr(submitError)}
           </div>
         )}
 

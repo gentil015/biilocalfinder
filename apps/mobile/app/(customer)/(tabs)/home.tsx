@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Bell, LayoutGrid, Sparkles } from '@/src/components/icons';
+import { Bell, LayoutGrid, Sparkles, Zap } from '@/src/components/icons';
 import { AlertsCard } from '@/src/components/domain/AlertsCard';
 import { HowItWorks } from '@/src/components/domain/HowItWorks';
 import { IdeaTile } from '@/src/components/domain/IdeaTile';
@@ -131,6 +131,7 @@ export default function CustomerHomeScreen() {
         </View>
         {guest ? <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>{t('core.findGood')}</Text> : null}
         <AskBar />
+        <Button label={t('core.needNow')} icon={<Zap size={18} />} variant="secondary" onPress={() => router.push({ pathname: '/request/new', params: { now: '1' } })} fullWidth />
       </View>
 
       {jobs.length > 0 ? (

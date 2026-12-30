@@ -49,6 +49,11 @@ export class CreateServiceRequestDto {
   @IsDateString()
   preferredDate: string;
 
+  @ApiProperty({ required: false, description: 'The client needs someone now. The day becomes today.' })
+  @IsOptional()
+  @IsBoolean()
+  urgent?: boolean;
+
   @ApiProperty({ required: false, example: '14:00' })
   @IsOptional()
   @IsString()

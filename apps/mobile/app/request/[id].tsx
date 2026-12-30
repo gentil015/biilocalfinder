@@ -21,6 +21,7 @@ import { useI18n } from '@/src/i18n';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
+import { needsNow } from '@/src/utils/now';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { QuoteItem } from '@/src/types/api';
@@ -124,7 +125,7 @@ export default function RequestScreen() {
   );
   const photos = photoLinks(data.images);
   const place = data.locationNote || data.location?.label || data.location?.city;
-  const day = data.preferredDate
+  const day = needsNow(data) ? t('core.askNow') : data.preferredDate
     ? [date(data.preferredDate, { weekday: 'long', day: 'numeric', month: 'long' }), data.preferredTime].filter(Boolean).join(', ')
     : '';
   const budget = [...new Set([data.budgetMin, data.budgetMax].filter((value) => value != null))].map((value) => formatMoney(value)).join(' – ');

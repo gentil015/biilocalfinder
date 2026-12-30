@@ -16,6 +16,7 @@ export interface CreateServiceRequestDto {
   title?: string;
   description?: string;
   preferredDate: string;
+  urgent?: boolean;
   preferredTime?: string;
   budgetMin?: number;
   budgetMax?: number;
@@ -106,6 +107,8 @@ export const requestsApi = {
       method: 'PATCH',
       body: JSON.stringify({ status, ...(note ? { note } : {}) }),
     })),
+  onTheWay: (id: string, minutes: number) => apiRequest<unknown>(`/bookings/${id}/on-the-way`, { method: 'POST', body: JSON.stringify({ minutes }) }),
+  arrived: (id: string) => apiRequest<unknown>(`/bookings/${id}/arrived`, { method: 'POST' }),
   bookingReview: (id: string) => apiRequest<{ review: unknown; canReview: boolean; reviewDeadline: string | null }>(`/bookings/${id}/review`),
   createReview: (id: string, dto: CreateReviewDto) =>
     apiRequest<unknown>(`/bookings/${id}/reviews`, { method: 'POST', body: JSON.stringify(dto) }),

@@ -10,6 +10,7 @@ import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { ServiceRequestItem, ServiceRequestStatus } from '@/src/types/api';
+import { needsNow } from '@/src/utils/now';
 import { formatAddress, formatDate, formatDisplayName, formatServiceTitle, truncate } from '@/src/utils/format';
 
 type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
@@ -60,6 +61,7 @@ export function RequestCard({
         <TradeTile of={[serviceName, request.title, description]} size={60} />
         <View style={styles.heading}>
           <View style={styles.titleRow}>
+            {needsNow(request) && ['OPEN', 'QUOTED', 'NEGOTIATING'].includes(request.status) ? <Badge label={t('core.needsNow')} tone="danger" /> : null}
             <Badge label={statusLabels.request(request.status)} tone={requestTone(request.status)} />
             <Text style={[typography.h3, { color: colors.text }]} numberOfLines={2}>
               {serviceName}

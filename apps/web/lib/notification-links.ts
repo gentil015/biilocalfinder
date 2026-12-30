@@ -77,6 +77,8 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
     case 'BOOKING_CANCELLED':
     case 'BOOKING_RESCHEDULED':
     case 'BOOKING_STARTED':
+    case 'BOOKING_ON_THE_WAY':
+    case 'BOOKING_ARRIVED':
     case 'PAYMENT_INITIATED':
     case 'PAYMENT_PENDING':
     case 'PAYMENT_SUCCEEDED':

@@ -111,6 +111,9 @@ export class BookingsService {
           reminder2hSentAt: null,
           reminder30mSentAt: null,
           reminderSentAt: null,
+          onTheWayAt: null,
+          arriveBy: null,
+          arrivedAt: null,
         },
       });
       await tx.bookingStatusHistory.create({
@@ -152,6 +155,61 @@ export class BookingsService {
     });
     await this.tellPassedOnProvider(id, 'A job moved to another time', `"${service}" is now on ${when}.`, scheduledAt.toISOString());
     return updated;
+  }
+
+  /** The provider's own word, not a position: we never follow a phone. Pressing again changes the time. */
+  async onTheWay(id: string, userId: string, minutes: number) {
+    const booking = await this.travelling(id, userId);
+    if (booking.arrivedAt) throw new BadRequestException('You already said that you arrived');
+    const now = new Date();
+    // The same press twice must not send two messages.
+    const claimed = await this.prisma.booking.updateMany({
+      where: { id, status: 'CONFIRMED', arrivedAt: null, OR: [{ onTheWayAt: null }, { onTheWayAt: { lt: new Date(now.getTime() - 60_000) } }] },
+      data: { onTheWayAt: now, arriveBy: new Date(now.getTime() + minutes * 60_000) },
+    });
+    if (!claimed.count) throw new BadRequestException('You just told the client. Wait a minute to change the time.');
+    const arriveBy = new Date(now.getTime() + minutes * 60_000);
+    const arriveTime = arriveBy.toLocaleTimeString('en-GB', { timeZone: 'Africa/Kigali', hour: '2-digit', minute: '2-digit' });
+    const { businessName } = booking.provider;
+    await this.notifications.notify({
+      userId: booking.client.userId,
+      type: 'BOOKING_ON_THE_WAY',
+      title: `${businessName} is on the way`,
+      body: `They should be there at about ${arriveTime}.`,
+      data: { bookingId: id, providerName: businessName, arriveTime },
+      eventKey: `booking:${id}:on-the-way:${now.toISOString()}`,
+    });
+    return { onTheWayAt: now, arriveBy };
+  }
+
+  async arrived(id: string, userId: string) {
+    const booking = await this.travelling(id, userId);
+    const now = new Date();
+    const claimed = await this.prisma.booking.updateMany({ where: { id, status: 'CONFIRMED', arrivedAt: null }, data: { arrivedAt: now } });
+    if (claimed.count) {
+      const { businessName } = booking.provider;
+      await this.notifications.notify({
+        userId: booking.client.userId,
+        type: 'BOOKING_ARRIVED',
+        title: `${businessName} has arrived`,
+        body: 'They are at the place of the job.',
+        data: { bookingId: id, providerName: businessName },
+        eventKey: `booking:${id}:arrived:${now.toISOString()}`,
+      });
+    }
+    return { arrivedAt: booking.arrivedAt ?? now };
+  }
+
+  private async travelling(id: string, userId: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id },
+      include: { provider: { select: { businessName: true } }, client: { select: { userId: true } } },
+    });
+    if (!booking) throw new NotFoundException('Booking not found');
+    const { role } = await this.assertParticipant(booking, userId);
+    if (role !== 'PROVIDER') throw new ForbiddenException('Only the provider can say this');
+    if (booking.status !== 'CONFIRMED') throw new BadRequestException('This works for a confirmed job that has not started');
+    return booking;
   }
 
   /** A job passed on by an agency: its provider hears about changes too. */

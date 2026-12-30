@@ -171,6 +171,16 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     rw: { title: '{providerName} yerekanye akazi gashya', body: '{workTitle}. Reba amafoto.' },
     fr: { title: '{providerName} montre un nouveau travail', body: '{workTitle}. Regardez les photos.' },
   },
+  BOOKING_ON_THE_WAY: {
+    en: { title: '{providerName} is on the way', body: 'They should be there at about {arriveTime}.' },
+    rw: { title: '{providerName} ari mu nzira', body: 'Azahagera hafi saa {arriveTime}.' },
+    fr: { title: '{providerName} est en route', body: 'Arrivée vers {arriveTime}.' },
+  },
+  BOOKING_ARRIVED: {
+    en: { title: '{providerName} has arrived', body: 'They are at the place of the job.' },
+    rw: { title: '{providerName} yahageze', body: 'Ari aho akazi kari.' },
+    fr: { title: '{providerName} est arrivé(e)', body: 'La personne est sur le lieu du travail.' },
+  },
   HOME_REMINDER: {
     en: { title: 'Time for: {reminderTitle}', body: 'You asked us to remind you. Find someone to do it.' },
     rw: { title: 'Igihe kirageze: {reminderTitle}', body: 'Wadusabye kukwibutsa. Shaka umuntu ubikora.' },
@@ -357,6 +367,14 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
     sw: { title: '{providerName} ameonyesha kazi mpya', body: '{workTitle}. Tazama picha.' },
     es: { title: '{providerName} muestra un trabajo nuevo', body: '{workTitle}. Mira las fotos.' },
   },
+  BOOKING_ON_THE_WAY: {
+    sw: { title: '{providerName} yuko njiani', body: 'Atafika karibu saa {arriveTime}.' },
+    es: { title: '{providerName} está en camino', body: 'Llegará a eso de las {arriveTime}.' },
+  },
+  BOOKING_ARRIVED: {
+    sw: { title: '{providerName} amefika', body: 'Yuko mahali pa kazi.' },
+    es: { title: '{providerName} ha llegado', body: 'Está en el lugar del trabajo.' },
+  },
   HOME_REMINDER: {
     sw: { title: 'Wakati umefika: {reminderTitle}', body: 'Ulituomba tukukumbushe. Tafuta mtu wa kuifanya.' },
     es: { title: 'Es hora de: {reminderTitle}', body: 'Nos pediste que te lo recordáramos. Busca a alguien que lo haga.' },
@@ -427,11 +445,20 @@ const NEW_DEVICE: Record<NotificationLocale, string> = {
   es: 'un dispositivo nuevo',
 };
 
+/** A new request of someone who cannot wait. */
+const NEEDED_NOW: Record<NotificationLocale, { title: string; body: string }> = {
+  en: { title: '{serviceName} needed now', body: '{clientName} needs someone now. Send your price quickly.' },
+  rw: { title: 'Barakeneye {serviceName} nonaha', body: '{clientName} akeneye umuntu nonaha. Ohereza igiciro cyawe vuba.' },
+  fr: { title: '{serviceName} : besoin maintenant', body: '{clientName} a besoin de quelqu’un maintenant. Envoyez vite votre prix.' },
+  sw: { title: '{serviceName} inahitajika sasa', body: '{clientName} anahitaji mtu sasa. Tuma bei yako haraka.' },
+  es: { title: '{serviceName}: lo necesitan ahora', body: '{clientName} necesita a alguien ahora. Envía tu precio rápido.' },
+};
+
 export function translateNotification(input: NotificationCopyInput): { title: string; body?: string } {
   // An admin wrote this one in full.
   if (input.data?.broadcastId) return { title: input.title, body: input.body };
   const locale = localeOf(input.locale);
-  const entry = COPY[input.type]?.[locale] ?? COPY_EXTRA[input.type]?.[locale as 'sw' | 'es'];
+  const entry = input.type === 'NEW_SERVICE_REQUEST' && input.data?.urgent ? NEEDED_NOW[locale] : COPY[input.type]?.[locale] ?? COPY_EXTRA[input.type]?.[locale as 'sw' | 'es'];
   if (!entry) return { title: input.title, body: input.body };
   const data = input.data?.deviceName === 'a new device' ? { ...input.data, deviceName: NEW_DEVICE[locale] } : input.data;
   return {

@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import Link from '@/components/link';
 import { ChevronDown, Star } from 'lucide-react';
 import { bookingsApi, reviewsApi, ApiError } from '@/lib/api';
+import { OnTheWay } from '@/components/on-the-way';
 import { BookingPromise } from '@/components/promise';
 import { ReviewForm } from '@/components/review-form';
 import { BookingTools, DownloadPdf } from '@/components/business/booking-tools';
@@ -129,6 +130,8 @@ export default function BookingDetailPage() {
           {tr(error)}
         </div>
       )}
+
+      <OnTheWay booking={booking} name={counterpart} onChanged={load} />
 
       <BookingTimeline
         status={booking.status}

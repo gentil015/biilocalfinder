@@ -3,6 +3,7 @@
 import { AlertsCard } from '@/components/alerts-card';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { needsNow } from '@/lib/now';
 import { useI18n } from '@/components/locale-provider';
 import { Globe, Lock } from 'lucide-react';
 import { requestsApi, quotesApi, ApiError } from '@/lib/api';
@@ -97,7 +98,7 @@ export default function RequestDetailPage() {
 
   const facts: [string, string][] = [
     ...(request.preferredDate
-      ? ([[tr('When'), [formats.date(localDateFromIso(request.preferredDate)), request.preferredTime].filter(Boolean).join(', ')]] as [string, string][])
+      ? ([[tr('When'), needsNow(request) ? tr('Now') : [formats.date(localDateFromIso(request.preferredDate)), request.preferredTime].filter(Boolean).join(', ')]] as [string, string][])
       : []),
     ...(request.locationNote ? ([[tr('Where'), request.locationNote]] as [string, string][]) : []),
     ...attributes.map((a: any) => [a.attributeName, a.attributeValue] as [string, string]),

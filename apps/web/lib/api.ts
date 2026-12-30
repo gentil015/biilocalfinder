@@ -1721,6 +1721,8 @@ export const requestsApi = {
     title?: string;
     description?: string;
     preferredDate: string;
+    /** The client needs someone now. */
+    urgent?: boolean;
     preferredTime?: string;
     budgetMin?: number;
     budgetMax?: number;
@@ -1820,6 +1822,9 @@ export const bookingsApi = {
   getOne: (id: string) => authRequest<any>(`/bookings/${id}`),
   updateStatus: (id: string, status: string, note?: string) =>
     authRequest<any>(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, note }) }),
+  onTheWay: (id: string, minutes: number) =>
+    authRequest<any>(`/bookings/${id}/on-the-way`, { method: 'POST', body: JSON.stringify({ minutes }) }),
+  arrived: (id: string) => authRequest<any>(`/bookings/${id}/arrived`, { method: 'POST' }),
   reschedule: (id: string, scheduledAt: string) =>
     authRequest<any>(`/bookings/${id}/reschedule`, { method: 'PATCH', body: JSON.stringify({ scheduledAt }) }),
 };

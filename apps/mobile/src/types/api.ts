@@ -381,6 +381,8 @@ export interface ServiceRequestItem {
   status: ServiceRequestStatus;
   preferredDate: string;
   preferredTime?: string | null;
+  /** "I need someone now"; see needsNow. */
+  urgent?: boolean;
   budgetMin?: number | null;
   budgetMax?: number | null;
   additionalNotes?: string | null;
@@ -432,6 +434,9 @@ export interface BookingItem {
   agreedPrice: number;
   currency?: string;
   scheduledAt?: string | null;
+  onTheWayAt?: string | null;
+  arriveBy?: string | null;
+  arrivedAt?: string | null;
   note?: string | null;
   paymentArrangementNote?: string | null;
   agreement?: PriceAgreement | null;

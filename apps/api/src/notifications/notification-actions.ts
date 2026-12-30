@@ -44,6 +44,8 @@ const ACTIONS: Partial<Record<NotificationType, ActionId[]>> = {
   BOOKING_REMINDER: ['booking', 'message'],
   BOOKING_PENDING_RESPONSE_REMINDER: ['booking', 'message'],
   BOOKING_STARTED: ['booking'],
+  BOOKING_ON_THE_WAY: ['booking', 'message'],
+  BOOKING_ARRIVED: ['booking'],
   BOOKING_COMPLETED: ['booking'],
   BOOKING_CANCELLED: ['booking'],
   REVIEW_REQUEST: ['rate'],

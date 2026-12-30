@@ -1886,4 +1886,12 @@ export const CORE_COPY: Record<string, string> = {
   "Check your internet. You are still logged in.": "Reba internet yawe. Uracyari muri konti yawe.",
   "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.": "Ijambo ry’ibanga ritari ryo ryanditswe inshuro nyinshi. Tegereza iminota 15, cyangwa ukoreshe “Wibagiwe ijambo ry’ibanga?”.",
   "Too many tries. Wait one minute, then try again.": "Wagerageje inshuro nyinshi. Tegereza umunota umwe, wongere ugerageze.",
+  "Speak Kinyarwanda": "Vuga mu Kinyarwanda",
+  "Speak again": "Ongera uvuge",
+  "Writing your words…": "Turandika amagambo yawe…",
+  "Done speaking": "Narangije kuvuga",
+  "Say the service, the place and the day. For example:": "Vuga serivisi, ahantu n’umunsi. Urugero:",
+  "Read your words and correct them. The computer can hear a word wrong.": "Soma amagambo yawe uyakosore. Mudasobwa ishobora kumva ijambo nabi.",
+  "We did not hear any words. Speak near the phone and try again.": "Nta magambo twumvise. Vugira hafi ya telefoni wongere ugerageze.",
+  "We cannot listen now. Try again in a minute, or type your words.": "Ntidushobora kumva ubu. Ongera ugerageze mu munota umwe, cyangwa wandike.",
 };

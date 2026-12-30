@@ -10,6 +10,7 @@ import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
 import { Chip } from '@/src/components/ui/Chip';
 import { IconButton } from '@/src/components/ui/IconButton';
+import { SpeakKinyarwanda } from '@/src/components/domain/SpeakKinyarwanda';
 import { Input } from '@/src/components/ui/Input';
 import { MonthCalendar } from '@/src/components/ui/MonthCalendar';
 import { Notice } from '@/src/components/ui/Notice';
@@ -340,6 +341,14 @@ export default function NewRequestScreen() {
             maxLength={2000}
           />
           {problem('description')}
+          <SpeakKinyarwanda
+            value={description}
+            maxLength={2000}
+            onChange={(text) => {
+              setDescription(text);
+              clear('description');
+            }}
+          />
         </View>
 
         {guest ? null : (

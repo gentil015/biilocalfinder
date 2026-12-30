@@ -67,7 +67,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'The AI helper',
-      text: 'When you use the AI helper or an AI search, your words, and a photo if you add one, go to an AI company: Google, Anthropic or Groq. Voyage AI helps us match searches with provider pages. We take out phone numbers, emails and links that we recognise, but not names, and not what is in a photo. Do not write secrets there. AI can make mistakes. If you do not want this, use the normal search and the normal request form.',
+      text: 'When you use the AI helper or an AI search, your words, and a photo if you add one, go to an AI company: Google, Anthropic or Groq. Voyage AI helps us match searches with provider pages. We take out phone numbers, emails and links that we recognise, but not names, and not what is in a photo. If you use “Speak Kinyarwanda”, our own speech computer turns your recording into text. We do not keep the recording. Do not write secrets there. AI can make mistakes. If you do not want this, use the normal search and the normal request form.',
     },
     { id: 'abroad', title: 'Data outside Rwanda', text: 'Many of these companies keep data on computers outside Rwanda, for example in Europe or the United States. We send them only what they need for the work above.' },
     {

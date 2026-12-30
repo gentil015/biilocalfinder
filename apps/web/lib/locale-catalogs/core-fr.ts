@@ -2098,4 +2098,12 @@ export const CORE_COPY: Record<string, string> = {
   "Check your internet. You are still logged in.": "Vérifiez votre internet. Vous êtes toujours connecté à votre compte.",
   "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.": "Trop de mots de passe faux. Attendez 15 minutes, ou utilisez « Mot de passe oublié ».",
   "Too many tries. Wait one minute, then try again.": "Trop d’essais. Attendez une minute, puis réessayez.",
+  "Speak Kinyarwanda": "Parler en kinyarwanda",
+  "Speak again": "Parler à nouveau",
+  "Writing your words…": "Nous écrivons vos mots…",
+  "Done speaking": "J’ai fini de parler",
+  "Say the service, the place and the day. For example:": "Dites le service, le lieu et le jour. Par exemple :",
+  "Read your words and correct them. The computer can hear a word wrong.": "Lisez vos mots et corrigez-les. L’ordinateur peut mal entendre un mot.",
+  "We did not hear any words. Speak near the phone and try again.": "Nous n’avons entendu aucun mot. Parlez près du téléphone et réessayez.",
+  "We cannot listen now. Try again in a minute, or type your words.": "Nous ne pouvons pas écouter maintenant. Réessayez dans une minute, ou écrivez.",
 };

@@ -65,7 +65,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'El ayudante de IA',
-      text: 'Cuando usas el ayudante de IA o una búsqueda con IA, tus palabras, y una foto si la añades, van a una empresa de IA: Google, Anthropic o Groq. Voyage AI nos ayuda a unir las búsquedas con las páginas de proveedores. Quitamos los teléfonos, correos y enlaces que reconocemos, pero no los nombres ni lo que sale en una foto. No escribas secretos ahí. La IA puede equivocarse. Si no quieres esto, usa la búsqueda normal y el formulario normal.',
+      text: 'Cuando usas el ayudante de IA o una búsqueda con IA, tus palabras, y una foto si la añades, van a una empresa de IA: Google, Anthropic o Groq. Voyage AI nos ayuda a unir las búsquedas con las páginas de proveedores. Quitamos los teléfonos, correos y enlaces que reconocemos, pero no los nombres ni lo que sale en una foto. Si usas «Habla en kiñaruanda», nuestro propio ordenador convierte tu grabación en texto. No guardamos la grabación. No escribas secretos ahí. La IA puede equivocarse. Si no quieres esto, usa la búsqueda normal y el formulario normal.',
     },
     { id: 'abroad', title: 'Datos fuera de Ruanda', text: 'Muchas de estas empresas guardan los datos en ordenadores fuera de Ruanda, por ejemplo en Europa o Estados Unidos. Les enviamos solo lo que necesitan para el trabajo descrito arriba.' },
     {

@@ -65,7 +65,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'Msaidizi wa AI',
-      text: 'Unapotumia msaidizi wa AI au utafutaji wa AI, maneno yako, na picha ukiiweka, huenda kwa kampuni ya AI: Google, Anthropic au Groq. Voyage AI inatusaidia kulinganisha utafutaji na kurasa za watoa huduma. Tunaondoa namba za simu, barua pepe na viungo tunavyovitambua, lakini si majina, wala kilichomo kwenye picha. Usiandike siri hapo. AI inaweza kukosea. Kama hutaki hili, tumia utafutaji wa kawaida na fomu ya kawaida.',
+      text: 'Unapotumia msaidizi wa AI au utafutaji wa AI, maneno yako, na picha ukiiweka, huenda kwa kampuni ya AI: Google, Anthropic au Groq. Voyage AI inatusaidia kulinganisha utafutaji na kurasa za watoa huduma. Tunaondoa namba za simu, barua pepe na viungo tunavyovitambua, lakini si majina, wala kilichomo kwenye picha. Ukitumia “Zungumza Kinyarwanda”, kompyuta yetu wenyewe hubadilisha sauti yako kuwa maandishi. Hatuhifadhi sauti hiyo. Usiandike siri hapo. AI inaweza kukosea. Kama hutaki hili, tumia utafutaji wa kawaida na fomu ya kawaida.',
     },
     { id: 'abroad', title: 'Data nje ya Rwanda', text: 'Nyingi ya kampuni hizi zinahifadhi data kwenye kompyuta zilizo nje ya Rwanda, kwa mfano Ulaya au Marekani. Tunazitumia tu kinachohitajika kwa kazi iliyotajwa hapo juu.' },
     {

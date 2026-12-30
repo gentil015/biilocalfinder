@@ -10,6 +10,7 @@ import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { ErrorState } from '@/components/ui/page';
+import { SpeakKinyarwanda } from '@/components/speak-kinyarwanda';
 import { ProviderCard } from '@/components/provider-card';
 import {
   ApiError,
@@ -308,6 +309,7 @@ function FindForMe() {
             className="w-full"
             maxLength={500}
           />
+          <SpeakKinyarwanda boxId="find-for-me-input" value={message} onChange={setMessage} maxLength={500} className="mt-3" />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <button

@@ -1879,4 +1879,12 @@ export const CORE_COPY: Record<string, string> = {
   "Check your internet. You are still logged in.": "Angalia intaneti yako. Bado umeingia.",
   "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.": "Nenosiri lisilo sahihi limeandikwa mara nyingi. Subiri dakika 15, au tumia “Umesahau nenosiri”.",
   "Too many tries. Wait one minute, then try again.": "Umejaribu mara nyingi. Subiri dakika moja, kisha ujaribu tena.",
+  "Speak Kinyarwanda": "Zungumza Kinyarwanda",
+  "Speak again": "Zungumza tena",
+  "Writing your words…": "Tunaandika maneno yako…",
+  "Done speaking": "Nimemaliza kuzungumza",
+  "Say the service, the place and the day. For example:": "Taja huduma, mahali na siku. Kwa mfano:",
+  "Read your words and correct them. The computer can hear a word wrong.": "Soma maneno yako na uyasahihishe. Kompyuta inaweza kusikia neno vibaya.",
+  "We did not hear any words. Speak near the phone and try again.": "Hatukusikia maneno yoyote. Zungumza karibu na simu ujaribu tena.",
+  "We cannot listen now. Try again in a minute, or type your words.": "Hatuwezi kusikiliza sasa. Jaribu tena baada ya dakika moja, au andika.",
 };

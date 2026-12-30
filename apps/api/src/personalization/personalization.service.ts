@@ -6,7 +6,7 @@ import { PreferenceService } from './preferences/preference.service';
 import { ProviderAnalyticsService } from './analytics/provider-analytics.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { RECENTLY_VIEWED_LIMIT } from './recommendation/recommendation.constants';
-import { visibleProvider } from '../common/visible-provider';
+import { publicProviderFields, visibleProvider } from '../common/visible-provider';
 
 interface HomeParams {
   userId: string;
@@ -206,7 +206,7 @@ export class PersonalizationService {
       .map((id) => byId.get(id))
       .filter((p): p is (typeof providers)[number] => !!p)
       .map((p) => ({
-        ...p,
+        ...publicProviderFields(p),
         // Admin-granted badge, separate from the derived verificationStatus.
         adminVerified:
           p.adminBadge?.status === 'ACTIVE' || p.user.adminBadge?.status === 'ACTIVE',

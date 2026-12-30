@@ -22,7 +22,7 @@ import {
   STORAGE_SERVICE,
   StorageService,
 } from '../files/storage.interface';
-import { BOOKING_CONTACT_VISIBLE_STATUSES } from '../bookings/booking-contact';
+import { contactThroughJob } from '../bookings/booking-contact';
 import { sniffMessageMime } from '../verification/file-sniffer';
 import { SocketServerRegistry } from '../realtime/socket-server-registry.service';
 import { StartConversationDto } from './dto/start-conversation.dto';
@@ -288,35 +288,17 @@ export class MessagingService {
     });
     if (!conversation) throw new NotFoundException('Conversation not found');
     const { hireCheck, ...shared } = conversation;
+    const side = viewer.clientId ? 'CLIENT' : 'PROVIDER';
+    const { serviceRequestId, providerId } = conversation;
+    // The number belongs to the job of this chat, not to an earlier one.
+    const contact = serviceRequestId && providerId ? await contactThroughJob(this.prisma, { serviceRequestId, providerId }, side) : null;
     return {
       ...shared,
-      hire: hireQuestion(hireCheck, conversation.serviceRequest?.status, viewer.clientId ? 'CLIENT' : 'PROVIDER'),
+      hire: hireQuestion(hireCheck, conversation.serviceRequest?.status, side),
       provider: providerFromParticipants(conversation),
-      contactPhone: await this.contactPhone(conversation, viewer),
+      contactPhone: contact?.phone ?? null,
       unreadCount: await this.unreadCount(conversationId, userId, viewer.lastReadAt),
     };
-  }
-
-  // The same rule as the booking page: a phone number is only shared once the
-  // two sides have an accepted booking, never because they opened a chat.
-  private async contactPhone(
-    conversation: { participants: { clientId: string | null; providerId: string | null }[] },
-    viewer: { clientId: string | null },
-  ): Promise<string | null> {
-    const clientId = conversation.participants.find((p) => p.clientId)?.clientId;
-    const providerId = conversation.participants.find((p) => p.providerId)?.providerId;
-    if (!clientId || !providerId) return null;
-    const booking = await this.prisma.booking.findFirst({
-      where: { clientId, providerId, status: { in: [...BOOKING_CONTACT_VISIBLE_STATUSES] } },
-      select: {
-        client: { select: { user: { select: { phone: true } } } },
-        provider: { select: { phone: true, user: { select: { phone: true } } } },
-      },
-    });
-    if (!booking) return null;
-    return viewer.clientId === clientId
-      ? booking.provider.phone ?? booking.provider.user.phone ?? null
-      : booking.client.user.phone ?? null;
   }
 
   async listConversations(userId: string, query: ListConversationsDto = {}) {

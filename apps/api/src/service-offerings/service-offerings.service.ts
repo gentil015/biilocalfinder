@@ -13,7 +13,7 @@ import { LICENSED_CATEGORIES, ProviderReviewService } from '../providers/provide
 import { resolvePricing } from './pricing-mode';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { visibleProvider } from '../common/visible-provider';
+import { publicProviderFields, visibleProvider } from '../common/visible-provider';
 
 const OFFERING_INCLUDE = {
   service: { include: { category: true } },
@@ -196,29 +196,10 @@ export class ServiceOfferingsService {
     if (viewerUserId) {
       await this.interactions.record(viewerUserId, 'VIEW_SERVICE', 'SERVICE_OFFERING', id);
     }
-    // Contact, legal and exact-address details stay private until a booking
-    // exists, exactly as on the provider profile.
-    const {
-      phone: _phone,
-      registrationNumber: _registrationNumber,
-      representativeName: _representativeName,
-      location,
-      ...publicProvider
-    } = offering.provider;
     return {
       ...offering,
       provider: {
-        ...publicProvider,
-        location: location
-          ? {
-              id: location.id,
-              label: location.label,
-              city: location.city,
-              country: location.country,
-              latitude: Math.round(location.latitude * 100) / 100,
-              longitude: Math.round(location.longitude * 100) / 100,
-            }
-          : null,
+        ...publicProviderFields(offering.provider),
         adminVerified:
           offering.provider.adminBadge?.status === 'ACTIVE' ||
           offering.provider.user.adminBadge?.status === 'ACTIVE',

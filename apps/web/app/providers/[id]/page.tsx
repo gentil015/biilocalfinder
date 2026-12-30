@@ -105,7 +105,6 @@ export default async function ProviderProfilePage({ params }: { params: Promise<
         description: provider.description || provider.bio || providerDescription(provider),
         url: providerUrl,
         ...(avatarUrl ? { image: absoluteImageUrl(avatarUrl) } : {}),
-        ...(provider.phone ? { telephone: provider.phone } : {}),
         ...(provider.location
           ? {
               address: {

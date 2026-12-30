@@ -8,7 +8,7 @@ import { InteractionService } from '../personalization/interactions/interaction.
 import { ProviderContextService } from '../providers/provider-context.service';
 import { WorkspaceContextService } from '../common/workspace/workspace-context.service';
 import { BookingStateMachine } from './booking-state-machine';
-import { bookingAllowsContact } from './booking-contact';
+import { contactThroughJob } from './booking-contact';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto';
 import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 
@@ -21,7 +21,7 @@ const BOOKING_INCLUDE = {
       id: true,
       userId: true,
       role: true,
-      user: { select: { firstName: true, lastName: true, email: true } },
+      user: { select: { firstName: true, lastName: true } },
     },
   },
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
@@ -72,9 +72,7 @@ export class BookingsService {
     const booking = await this.prisma.booking.findUnique({ where: { id }, include: BOOKING_INCLUDE });
     if (!booking) throw new NotFoundException('Booking not found');
     const { role } = await this.assertParticipant(booking, userId);
-    const contact = bookingAllowsContact(booking.status)
-      ? await this.contactForBooking(booking, role)
-      : null;
+    const contact = await contactThroughJob(this.prisma, { id }, role);
     // The client should know who will come. Only the name: the share the agency
     // pays is between the agency and the provider.
     const passed = await this.prisma.jobDelegation.findFirst({
@@ -351,36 +349,6 @@ export class BookingsService {
     }
 
     return updated;
-  }
-
-  private async contactForBooking(
-    booking: { providerId: string; clientId: string },
-    viewerRole: 'CLIENT' | 'PROVIDER',
-  ) {
-    if (viewerRole === 'CLIENT') {
-      const provider = await this.prisma.provider.findUnique({
-        where: { id: booking.providerId },
-        select: {
-          phone: true,
-          user: { select: { email: true, phone: true } },
-        },
-      });
-      if (!provider) return null;
-      return {
-        phone: provider.phone ?? provider.user.phone ?? null,
-        email: provider.user.email ?? null,
-      };
-    }
-
-    const client = await this.prisma.clientProfile.findUnique({
-      where: { id: booking.clientId },
-      select: { user: { select: { email: true, phone: true } } },
-    });
-    if (!client) return null;
-    return {
-      phone: client.user.phone ?? null,
-      email: client.user.email ?? null,
-    };
   }
 
   async assertParticipant(

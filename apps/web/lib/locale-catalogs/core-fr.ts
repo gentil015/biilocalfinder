@@ -228,7 +228,6 @@ export const CORE_COPY: Record<string, string> = {
   "Contact": "Contact",
   "Phone": "Téléphone",
   "Email": "E-mail",
-  "Send a message here first.": "Envoyez d’abord un message ici.",
   "Phone and email are shared after you agree on a job.": "Le téléphone et l’e-mail sont partagés après accord sur un travail.",
   "Closed": "Fermé",
   "Where they work": "Où il travaille",
@@ -2148,4 +2147,5 @@ export const CORE_COPY: Record<string, string> = {
   'The client says: {price}, on {day}.': 'Le client dit : {price}, le {day}.',
   'Yes, this is right': 'Oui, c’est juste',
   'Confirmed later: this job was not booked here first. You both said that it was done.': 'Confirmé après : ce travail n’a pas été réservé ici d’abord. Vous avez tous les deux dit qu’il est fait.',
+  'You see the number after you accept a price here.': 'Vous voyez le numéro après avoir accepté un prix ici.',
 };

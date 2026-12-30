@@ -228,7 +228,6 @@ export const CORE_COPY: Record<string, string> = {
   "Contact": "Mawasiliano",
   "Phone": "Simu",
   "Email": "Barua pepe",
-  "Send a message here first.": "Tuma ujumbe hapa kwanza.",
   "Phone and email are shared after you agree on a job.": "Simu na barua pepe hutolewa baada ya kukubaliana kazi.",
   "Closed": "Imefungwa",
   "Where they work": "Anapofanya kazi",
@@ -1929,4 +1928,5 @@ export const CORE_COPY: Record<string, string> = {
   'The client says: {price}, on {day}.': 'Mteja anasema: {price}, tarehe {day}.',
   'Yes, this is right': 'Ndiyo, ni sahihi',
   'Confirmed later: this job was not booked here first. You both said that it was done.': 'Imethibitishwa baadaye: kazi hii haikuhifadhiwa hapa kwanza. Nyote mlisema imekamilika.',
+  'You see the number after you accept a price here.': 'Utaona nambari baada ya kukubali bei hapa.',
 };

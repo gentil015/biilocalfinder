@@ -79,6 +79,12 @@ export class BookingsService {
       where: { bookingId: id, status: 'ACCEPTED' },
       select: { provider: { select: { id: true, businessName: true, verificationStatus: true } } },
     });
+    // The regular booking this job belongs to, or the last one that started from it.
+    const regular = await this.prisma.regularBooking.findFirst({
+      where: booking.regularId ? { id: booking.regularId } : { firstBookingId: id },
+      select: { id: true, every: true, status: true, startAt: true, nextAt: true, price: true, currency: true, firstBookingId: true },
+      orderBy: { createdAt: 'desc' },
+    });
     // The provider's own planning is not the client's business.
     const { branchId, expectedMinutes, clientPaidAt, ...shared } = booking;
     return {
@@ -87,6 +93,7 @@ export class BookingsService {
       viewerRole: role,
       contact,
       doneBy: passed?.provider ?? null,
+      regular,
     };
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Archive, Check, Search, Settings, Trash2 } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';

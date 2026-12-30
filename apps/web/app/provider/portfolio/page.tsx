@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Camera, Images, Music, PartyPopper, Pencil, Plus, SplitSquareHorizontal, Trash2, UtensilsCrossed, Wrench, type LucideIcon } from 'lucide-react';
 import { useI18n } from '@/components/locale-provider';
 import { PortfolioGrid } from '@/components/portfolio-gallery';

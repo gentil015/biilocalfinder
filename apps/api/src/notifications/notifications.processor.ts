@@ -51,6 +51,9 @@ interface RichPush {
   unread: number;
 }
 
+/** An SMS or WhatsApp message about a job waits until the morning. */
+const NIGHT = { quietHoursEnabled: true, quietHoursStart: '21:00', quietHoursEnd: '06:30' };
+
 /** Phones load pictures themselves, so only a public web address works. */
 const picture = (value: unknown) => (typeof value === 'string' && /^https?:\/\//.test(value) ? value : undefined);
 
@@ -231,7 +234,17 @@ export class NotificationsProcessor extends WorkerHost {
       }
     }
 
-    if (enabled('sms')) {
+    // A new job goes to the phone in its own way: short, with an answer, and not at night.
+    const jobAlert = data.type === 'NEW_SERVICE_REQUEST' && this.notifications.sendJobToPhone;
+    const allowed = !data.channels || data.channels.includes('sms') || data.channels.includes('whatsapp');
+    const phoneWait = Math.max(quietMinutes, this.quietMinutesLeft({ ...user, ...NIGHT }));
+    if (jobAlert && allowed && !phoneWait) {
+      // Someone who already opened it needs no message that costs money.
+      if (listed?.readAt) await this.skip(data, 'phone', 'already-read');
+      else retryNeeded = !(await this.attempt(data, 'phone', 'job-alert', () => jobAlert(data.userId, data.data))) || retryNeeded;
+    }
+
+    if (!jobAlert && enabled('sms')) {
       if (suppressRemote) {
         await this.skip(data, 'sms', 'quiet-hours');
       } else {
@@ -239,7 +252,7 @@ export class NotificationsProcessor extends WorkerHost {
       }
     }
 
-    if (enabled('whatsapp')) {
+    if (!jobAlert && enabled('whatsapp')) {
       if (suppressRemote) {
         await this.skip(data, 'whatsapp', 'quiet-hours');
       } else {
@@ -250,6 +263,10 @@ export class NotificationsProcessor extends WorkerHost {
     }
 
     if (retryNeeded) throw new Error(`Notification delivery failed for event ${data.eventKey ?? data.type}`);
+    // The channels above are done and are not repeated; only the phone waits for the morning.
+    if (jobAlert && allowed && phoneWait && (await this.notifications.postpone(data.eventKey, new Date(Date.now() + phoneWait * 60_000)))) {
+      return notification;
+    }
     await this.notifications.completeOutboxEvent(data.eventKey, 'DONE');
     return notification;
   }

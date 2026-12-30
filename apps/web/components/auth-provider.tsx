@@ -6,6 +6,7 @@ import {
   authApi,
   clearTokens,
   isLoggedIn,
+  sessionEnded,
   setSession,
   usersApi,
   type AuthTokens,
@@ -43,6 +44,8 @@ interface AuthContextValue {
   // before redirecting, or a signed-in PROVIDER gets bounced to /login on a
   // hard refresh simply because the role hadn't loaded yet.
   loading: boolean;
+  /** Signed in before, but the server cannot be reached now to check it. */
+  unreachable: boolean;
   login: (tokens: AuthTokens) => Promise<SessionUser>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -54,20 +57,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unreachable, setUnreachable] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!isLoggedIn()) {
       setUser(null);
+      setUnreachable(false);
       setLoading(false);
       return;
     }
     try {
       setUser(await usersApi.me());
-    } catch {
+      setUnreachable(false);
+    } catch (err) {
+      // Without internet we cannot know, so the person stays signed in and we
+      // ask again later. Whoever was shown stays shown.
+      if (!sessionEnded(err)) {
+        setUnreachable(true);
+        return;
+      }
       // A 401 here means the session cookie is dead. request() already tried
       // to refresh it once; if that also failed it cleared the local hint, so
       // drop the user rather than leaving a phantom session behind.
       clearTokens();
+      setUnreachable(false);
       setUser(null);
     } finally {
       setLoading(false);
@@ -77,6 +90,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!unreachable) return;
+    const again = () => void refresh();
+    window.addEventListener('online', again);
+    // The browser can say "online" while the server is still out of reach.
+    const timer = window.setInterval(again, 20_000);
+    return () => {
+      window.removeEventListener('online', again);
+      window.clearInterval(timer);
+    };
+  }, [unreachable, refresh]);
 
   const login = useCallback(
     async (tokens: AuthTokens) => {
@@ -89,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const me = await usersApi.me();
         setUser(me);
+        setUnreachable(false);
         sendFriendCode();
         track('signed_in');
         return me;
@@ -112,14 +138,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearTokens();
     disconnectSocket();
     clearOutboxes();
+    setUnreachable(false);
     setUser(null);
     router.replace('/');
     router.refresh();
   }, [router]);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, refresh }),
-    [user, loading, login, logout, refresh],
+    () => ({ user, loading, unreachable, login, logout, refresh }),
+    [user, loading, unreachable, login, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -159,10 +186,12 @@ export function homeForRole(role: SessionUser['role'] | null | undefined): strin
 
 /** The role-aware helpers the UI actually needs, in one place. */
 export function useSession() {
-  const { user, loading } = useAuth();
+  const { user, loading, unreachable, refresh } = useAuth();
   return {
     user,
     loading,
+    unreachable,
+    refresh,
     // True only for a real PROVIDER. An ADMIN can reach provider surfaces
     // when they also own a provider profile, but that is a workspace
     // membership, not a property of the role — folding ADMIN in here is what

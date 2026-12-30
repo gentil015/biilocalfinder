@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { CheckCircle2, Globe, IdCard, ShieldCheck, XCircle } from 'lucide-react';
 import { adminProviderApplicationsApi, ApiError } from '@/lib/api';
 import { StatusBadge } from '@/components/status-badge';

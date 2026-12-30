@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Lock } from 'lucide-react';
 import { ApiError, getActiveWorkspaceRole, subscriptionsApi, type SubscriptionPlan } from '@/lib/api';
 import { businessApi, type BusinessRules } from '@/lib/business-api';

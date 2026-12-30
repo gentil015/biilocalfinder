@@ -110,6 +110,8 @@ export class NotificationsService implements OnModuleInit {
   private readonly logger = new Logger(NotificationsService.name);
   /** Set by NotificationsProcessor, which knows the channels. */
   deliver?: (data: NotificationJobData) => Promise<unknown>;
+  /** Set by JobAlertsService: sends a new job to the provider's phone, to be answered there. */
+  sendJobToPhone?: (userId: string, data: Record<string, unknown> | undefined) => Promise<{ status: string; provider?: string; providerMessageId?: string; error?: string }>;
 
   constructor(
     private prisma: PrismaService,
@@ -489,10 +491,13 @@ export class NotificationsService implements OnModuleInit {
         quietHoursStart: true,
         quietHoursEnd: true,
         notificationTimezone: true,
+        jobPhoneAlerts: true,
+        role: true,
       },
     });
     if (!user) throw new NotFoundException('User not found');
-    return user;
+    const { role, ...settings } = user;
+    return { ...settings, jobPhoneAvailable: role === UserRole.PROVIDER && (isWhatsAppConfigured() || isSmsConfigured()) };
   }
 
   async updateNotificationSettings(userId: string, dto: UpdateNotificationSettingsDto) {
@@ -502,6 +507,7 @@ export class NotificationsService implements OnModuleInit {
         ...(dto.quietHoursEnabled !== undefined ? { quietHoursEnabled: dto.quietHoursEnabled } : {}),
         ...(dto.quietHoursStart !== undefined ? { quietHoursStart: dto.quietHoursStart } : {}),
         ...(dto.quietHoursEnd !== undefined ? { quietHoursEnd: dto.quietHoursEnd } : {}),
+        ...(dto.jobPhoneAlerts !== undefined ? { jobPhoneAlerts: dto.jobPhoneAlerts } : {}),
         ...(dto.notificationTimezone !== undefined ? { notificationTimezone: dto.notificationTimezone } : {}),
       },
     });

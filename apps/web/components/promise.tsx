@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowRight, CalendarX2, CheckCircle2, ShieldCheck, UserX, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n, useLocalPath } from '@/components/locale-provider';

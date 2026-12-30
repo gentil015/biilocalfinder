@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { LegalPage, type LegalTexts } from '@/components/legal-page';
 import { useI18n } from '@/components/locale-provider';
 import english from '@/lib/privacy/en';

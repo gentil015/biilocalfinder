@@ -64,6 +64,8 @@ async function prepareFormData(form: FormData): Promise<void> {
 
 const SESSION_HINT_KEY = 'bii_session';
 const CSRF_TOKEN_KEY = 'bii_csrf';
+/** Jobs that can be read without internet; see lib/offline-jobs.ts. */
+export const OFFLINE_JOBS_KEY = 'bii-offline-jobs';
 const WORKSPACE_ID_KEY = 'bii_workspace';
 const WORKSPACE_ROLE_KEY = 'bii_workspace_role';
 
@@ -146,6 +148,7 @@ export function clearTokens() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(SESSION_HINT_KEY);
   localStorage.removeItem(CSRF_TOKEN_KEY);
+  localStorage.removeItem(OFFLINE_JOBS_KEY);
   clearActiveWorkspace();
 }
 
@@ -188,6 +191,9 @@ function redirectToLogin() {
   if (window.location.pathname === '/login') return;
   window.location.href = `/login${current ? `?next=${encodeURIComponent(current)}` : ''}`;
 }
+
+/** The server itself said that this sign-in is over. */
+export const sessionEnded = (err: unknown) => err instanceof ApiError && (err.status === 401 || err.status === 403);
 
 async function request<T>(path: string, init?: RequestInit, auth = false): Promise<T> {
   // FormData sets its own multipart boundary — never force JSON on it.
@@ -234,7 +240,9 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
       try {
         await refreshTokens();
         res = await send();
-      } catch {
+      } catch (err) {
+        // A lost connection or a busy server does not end the session.
+        if (!sessionEnded(err)) throw err;
         clearTokens();
         redirectToLogin();
       }
@@ -2070,7 +2078,7 @@ export const notificationsApi = {
   updatePreference: (data: { category: string; inApp?: boolean; push?: boolean; email?: boolean; sms?: boolean; whatsapp?: boolean }) =>
     authRequest<any[]>('/notifications/preferences', { method: 'PATCH', body: JSON.stringify(data) }),
   getSettings: () => authRequest<any>('/notifications/settings'),
-  updateSettings: (data: { quietHoursEnabled?: boolean; quietHoursStart?: string; quietHoursEnd?: string; notificationTimezone?: string }) =>
+  updateSettings: (data: { quietHoursEnabled?: boolean; quietHoursStart?: string; quietHoursEnd?: string; notificationTimezone?: string; jobPhoneAlerts?: boolean }) =>
     authRequest<any>('/notifications/settings', { method: 'PATCH', body: JSON.stringify(data) }),
   getDeliveries: (userId?: string) =>
     authRequest<any>(`/notifications/admin/deliveries${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`),
@@ -2459,6 +2467,29 @@ export interface AdminPastClient extends PastClientWords {
 }
 
 /** Words from people who hired a provider before the platform. */
+export interface JobAlert {
+  state: 'OPEN' | 'PRICED' | 'DECLINED' | 'CLOSED';
+  service: string;
+  title: string;
+  description: string;
+  area: string;
+  day: string | null;
+  time: string | null;
+  budgetMin: number | null;
+  budgetMax: number | null;
+  currency: string;
+  photos: number;
+  requestId: string;
+}
+
+/** A job sent to a provider's phone. The word in the link is the only key. */
+export const jobAlertsApi = {
+  open: (token: string) => request<JobAlert>(`/job-alerts/${encodeURIComponent(token)}`),
+  accept: (token: string, price: number) => request<JobAlert>(`/job-alerts/${encodeURIComponent(token)}/accept`, { method: 'POST', body: JSON.stringify({ price }) }),
+  decline: (token: string) => request<JobAlert>(`/job-alerts/${encodeURIComponent(token)}/decline`, { method: 'POST' }),
+  stop: (token: string) => request<{ ok: boolean }>(`/job-alerts/${encodeURIComponent(token)}/stop`, { method: 'POST' }),
+};
+
 export const pastClientsApi = {
   shown: (providerId: string) => request<PastClientWords[]>(`/providers/${providerId}/past-clients`),
   open: (token: string) => request<{ providerName: string; name: string | null; done: boolean }>(`/past-client/${encodeURIComponent(token)}`),

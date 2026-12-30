@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- Shown without internet by service-worker.js, so everything it needs is in this
+     one file. The jobs come from lib/offline-jobs.ts. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BII LocalFinder</title>
+<style>
+:root{--bg:#fff;--card:#f5f5f5;--text:#17181a;--quiet:#4a4c51;color-scheme:light}
+.dark{--bg:#0e0f10;--card:#242528;--text:#f7f7f8;--quiet:#c4c6ca;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+h1{font-size:28px;line-height:1.2}
+h2{font-size:20px;margin-top:36px}
+h3{font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+p,dt{color:var(--quiet)}
+h1+p{margin-top:8px}
+ul{list-style:none;padding:0;margin-top:12px;display:grid;gap:12px}
+li{background:var(--card);border-radius:24px;padding:20px}
+dl{margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.b{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:16px;padding:0 24px;border:0;border-radius:24px;background:var(--text);color:var(--bg);font:600 16px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.b:focus-visible{outline:3px solid var(--quiet);outline-offset:3px}
+#again{display:inline-flex}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">No internet connection</h1>
+<p id="body">Check your data or Wi-Fi. This page opens again by itself when the internet is back.</p>
+<button class="b" id="again" type="button">Try again</button>
+<section id="jobs"></section>
+</main>
+<script>
+(function () {
+  var WORDS = {
+    en: ['No internet connection', 'Check your data or Wi-Fi. This page opens again by itself when the internet is back.', 'Try again', 'Your next jobs', 'Saved on', 'With', 'Day', 'Place', 'Price', 'Call', 'No agreed jobs are saved on this phone.', 'Your saved jobs', 'This is what you see when there is no internet.', 'Back to BII'],
+    rw: ['Nta internet', 'Reba data cyangwa Wi-Fi yawe. Uru rupapuro ruzongera gufunguka internet nigaruka.', 'Ongera ugerageze', 'Akazi kawe gakurikira', 'Byabitswe ku wa', 'Uwo mukorana', 'Umunsi', 'Ahantu', 'Igiciro', 'Hamagara', 'Nta kazi kemeranyijweho kabitswe kuri iyi telefoni.', 'Akazi kawe kabitswe', 'Ibi ni byo ubona iyo nta internet ihari.', 'Subira kuri BII'],
+    fr: ['Pas de connexion internet', 'Vérifiez vos données ou le Wi-Fi. Cette page se rouvre seule quand internet revient.', 'Réessayer', 'Vos prochains travaux', 'Enregistré le', 'Avec', 'Jour', 'Lieu', 'Prix', 'Appeler', 'Aucun travail convenu n’est enregistré sur ce téléphone.', 'Vos travaux enregistrés', 'Voici ce que vous voyez sans internet.', 'Retour à BII'],
+    sw: ['Hakuna intaneti', 'Angalia data au Wi-Fi yako. Ukurasa huu utafunguka tena wenyewe intaneti ikirudi.', 'Jaribu tena', 'Kazi zako zijazo', 'Imehifadhiwa tarehe', 'Pamoja na', 'Siku', 'Mahali', 'Bei', 'Piga simu', 'Hakuna kazi iliyokubaliwa iliyohifadhiwa kwenye simu hii.', 'Kazi zako zilizohifadhiwa', 'Hivi ndivyo unavyoona bila intaneti.', 'Rudi BII'],
+    es: ['Sin conexión a internet', 'Revisa tus datos o el Wi-Fi. Esta página se abre sola cuando vuelva internet.', 'Intentar de nuevo', 'Tus próximos trabajos', 'Guardado el', 'Con', 'Día', 'Lugar', 'Precio', 'Llamar', 'No hay trabajos acordados guardados en este teléfono.', 'Tus trabajos guardados', 'Esto es lo que ves sin internet.', 'Volver a BII']
+  };
+  function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function el(tag, text, parent) { var n = document.createElement(tag); if (text) n.textContent = text; parent.appendChild(n); return n; }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  var get = function (id) { return document.getElementById(id); };
+
+  var lang = read('bii.locale') || (navigator.language || 'en').slice(0, 2);
+  if (!WORDS[lang]) lang = 'en';
+  var w = WORDS[lang];
+  document.documentElement.lang = lang;
+  var theme = read('bii-theme');
+  if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+
+  // Opened on purpose from the settings or the notice, or in place of a page that did not load.
+  var direct = location.pathname === '/offline.html';
+  var looking = direct && navigator.onLine;
+  get('title').textContent = looking ? w[11] : w[0];
+  get('body').textContent = looking ? w[12] : w[1];
+  get('again').textContent = looking ? w[13] : w[2];
+  function open() { if (direct) location.href = '/'; else location.reload(); }
+  get('again').onclick = open;
+  if (!looking) window.addEventListener('online', open);
+
+  var box = get('jobs'), saved = null;
+  try { saved = JSON.parse(read('bii-offline-jobs')); } catch (e) {}
+  if (read('bii_session') !== '1') return;
+  var jobs = (saved && saved.jobs) || [];
+  if (!jobs.length) { el('p', w[10], box).style.marginTop = '28px'; return; }
+  el('h2', w[3], box);
+  var at = new Date(saved.savedAt);
+  el('p', w[4] + ' ' + two(at.getDate()) + '/' + two(at.getMonth() + 1) + ', ' + two(at.getHours()) + ':' + two(at.getMinutes()), box);
+  var list = el('ul', '', box);
+  jobs.forEach(function (job) {
+    var li = el('li', '', list);
+    el('h3', job.title, li);
+    var dl = el('dl', '', li);
+    var day = job.day && job.day.split('-').reverse().join('/') + (job.time ? ', ' + job.time : '');
+    [[w[5], job.name], [w[6], day], [w[7], job.place], [w[8], job.price]].forEach(function (row) {
+      if (row[1]) { el('dt', row[0], dl); el('dd', row[1], dl); }
+    });
+    if (job.phone) {
+      var a = el('a', w[9] + ' ' + job.phone, li);
+      a.className = 'b';
+      a.href = 'tel:' + job.phone.replace(/[^+\d]/g, '');
+    }
+  });
+})();
+</script>
+</body>
+</html>

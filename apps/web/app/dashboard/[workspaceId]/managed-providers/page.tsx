@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Star } from 'lucide-react';
 import { businessApi, type ManagedProvider } from '@/lib/business-api';
 import { useI18n } from '@/components/locale-provider';

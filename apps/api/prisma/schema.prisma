@@ -507,6 +507,8 @@ model User {
   quietHoursStart            String     @default("22:00")
   quietHoursEnd              String     @default("07:00")
   notificationTimezone       String     @default("Africa/Kigali")
+  /// New jobs by WhatsApp or SMS. Only for providers; they can stop it.
+  jobPhoneAlerts             Boolean    @default(true)
   profileReminderSentAt      DateTime?
   phoneReminderSentAt        DateTime?
   verificationReminderSentAt DateTime?
@@ -514,6 +516,7 @@ model User {
   updatedAt                  DateTime   @updatedAt
 
   refreshTokens                RefreshToken[]
+  jobAlerts                    JobAlert[]
   passwordResetTokens          PasswordResetToken[]
   clientProfile                ClientProfile?
   // A list, not Provider? — a user can now own more than one Provider
@@ -803,6 +806,7 @@ model Provider {
   serviceAreas             ServiceArea[]
   portfolios               Portfolio[]
   pastClients              PastClient[]
+  jobAlerts                JobAlert[]
   availabilities           Availability[]
   availabilityExceptions   AvailabilityException[]
   serviceRequests          ServiceRequest[]
@@ -1433,6 +1437,7 @@ model ServiceRequest {
   agreement          PriceAgreement?
   conversation       Conversation?
   providerMatches    ServiceRequestProviderMatch[]
+  jobAlerts          JobAlert[]
   planItems          EventPlanItem[]
 
   @@index([clientId])
@@ -3225,4 +3230,38 @@ model Fault {
 
   @@index([fixedAt, lastAt])
   @@map("faults")
+}
+
+enum JobAlertStatus {
+  SENT
+  /// Said yes on WhatsApp; the price is still missing.
+  ACCEPTED
+  PRICED
+  DECLINED
+}
+
+/// A new job sent to a provider's phone. It is answered from there, without logging in.
+model JobAlert {
+  id         String         @id @default(uuid())
+  /// In the link of the message. Whoever has it can answer this one job, nothing else.
+  token      String         @unique
+  requestId  String
+  providerId String
+  userId     String
+  phone      String
+  /// WHATSAPP or SMS
+  channel    String
+  messageId  String?        @unique
+  status     JobAlertStatus @default(SENT)
+  createdAt  DateTime       @default(now())
+  answeredAt DateTime?
+
+  request  ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  provider Provider       @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, userId])
+  @@index([phone, createdAt])
+  @@index([channel, createdAt])
+  @@map("job_alerts")
 }

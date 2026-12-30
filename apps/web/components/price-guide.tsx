@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowRight } from 'lucide-react';
 import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { useMoneyLabel } from '@/components/pricing';

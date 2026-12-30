@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import {
   BriefcaseBusiness, Building2, CalendarDays, Camera, FileDown, FileText, Handshake, LineChart, Search, Send, Tag, UserRound, Users, Video, Wallet, Wrench,
   type LucideIcon,

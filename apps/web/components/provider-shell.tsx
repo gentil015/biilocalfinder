@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useEffect, useState } from 'react';
 import { getActiveWorkspaceId, workspacesApi, type WorkspaceMembershipSummary } from '@/lib/api';
 import { useI18n } from '@/components/locale-provider';

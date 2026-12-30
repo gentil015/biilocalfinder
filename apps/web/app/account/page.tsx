@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useState } from 'react';
-import { Bell, Bookmark, ChevronDown, ChevronRight, Coins, Download, Flag, UserCheck, HelpCircle, Languages, LayoutDashboard, LogOut, MailCheck, MapPin, ShieldCheck, Sparkles, Store, Trash2, type LucideIcon } from 'lucide-react';
+import { Bell, Bookmark, ChevronDown, ChevronRight, Coins, Download, Flag, UserCheck, HelpCircle, Languages, LayoutDashboard, LogOut, MailCheck, MapPin, ShieldCheck, Smartphone, Sparkles, Store, Trash2, type LucideIcon } from 'lucide-react';
 import { useAuth, useSession } from '@/components/auth-provider';
 import { ConnectedAccounts } from '@/components/connected-accounts';
 import { useI18n } from '@/components/locale-provider';
@@ -148,6 +148,7 @@ export default function AccountPage() {
         <ul className="surface-card divide-y divide-ink-200 overflow-hidden">
           <Row href="/settings/languages" label={tr('Language')} value={language} icon={Languages} />
           <Row href="/settings/notifications" label={tr('Notifications')} icon={Bell} />
+          <Row href="/settings/app" label={tr('App and data')} icon={Smartphone} />
           <Row href="/settings/personalization" label={tr('Recommendations')} icon={Sparkles} />
           <li className="flex min-h-14 flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3">
             <Coins className="h-5 w-5 shrink-0 text-ink-500" aria-hidden="true" />

@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useI18n } from '@/components/locale-provider';
 import { EmptyState, LoadingBlock, PageHeader } from '@/components/ui/page';
 import { ApiError, pastClientsApi } from '@/lib/api';

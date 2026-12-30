@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Mail, Phone, Search } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';

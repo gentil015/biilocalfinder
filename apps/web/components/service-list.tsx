@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { TradePicture } from '@/components/trade-picture';
 import { PageHeader } from '@/components/ui/page';

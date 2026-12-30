@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { MessageSquare, Phone, Star } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { businessApi, type CustomerDetail } from '@/lib/business-api';

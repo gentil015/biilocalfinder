@@ -225,3 +225,64 @@ describe('NotificationsProcessor delivery', () => {
     expect(on.push.send).toHaveBeenCalled();
   });
 });
+
+describe('a new job on the phone of a provider', () => {
+  afterEach(() => jest.useRealTimers());
+
+  function build(data: Record<string, unknown> = {}) {
+    const notifications: any = {
+      claimOutboxEvent: jest.fn().mockResolvedValue(true),
+      completeOutboxEvent: jest.fn(),
+      postpone: jest.fn().mockResolvedValue(true),
+      trackDelivery: jest.fn().mockResolvedValue(undefined),
+      sendJobToPhone: jest.fn().mockResolvedValue({ status: 'ACCEPTED' }),
+      getEffectivePreferenceForType: jest.fn().mockResolvedValue({ category: 'QUOTES', inApp: true, push: false, email: false, sms: true }),
+    };
+    const prisma: any = {
+      user: { findUnique: jest.fn().mockResolvedValue({ role: 'PROVIDER', locale: 'en', phone: '+250788000001', notificationTimezone: 'Africa/Kigali' }) },
+      notification: { findUnique: jest.fn().mockResolvedValue(null), upsert: jest.fn().mockResolvedValue({ id: 'n1' }), count: jest.fn() },
+      notificationDelivery: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    const sms = { isConfigured: () => true, send: jest.fn() };
+    const processor = new NotificationsProcessor(
+      prisma, { emitToRoom: jest.fn(), isViewingConversation: () => false } as any, notifications,
+      { fill: jest.fn(async (_type: string, _user: string, value: any) => value) } as any, {} as any, {} as any, sms as any, { isConfigured: () => false } as any,
+    );
+    const run = () => (processor as any).dispatch({ userId: 'u1', type: 'NEW_SERVICE_REQUEST', title: 'New', eventKey: 'e1', data: { requestId: 'r1' }, ...data });
+    return { run, notifications, prisma, sms };
+  }
+
+  it('goes out by day, in place of the plain SMS', async () => {
+    jest.useFakeTimers({ now: new Date('2027-01-03T08:00:00Z') });
+    const { run, notifications, sms } = build();
+    await run();
+    expect(notifications.sendJobToPhone).toHaveBeenCalledWith('u1', { requestId: 'r1' });
+    expect(sms.send).not.toHaveBeenCalled();
+    expect(notifications.completeOutboxEvent).toHaveBeenCalledWith('e1', 'DONE');
+  });
+
+  it('waits for 06:30 at night, while the app shows it at once', async () => {
+    jest.useFakeTimers({ now: new Date('2027-01-03T21:00:00Z') }); // 23:00 in Kigali
+    const { run, notifications, prisma } = build();
+    await run();
+    expect(prisma.notification.upsert).toHaveBeenCalled();
+    expect(notifications.sendJobToPhone).not.toHaveBeenCalled();
+    expect(notifications.postpone).toHaveBeenCalledWith('e1', new Date('2027-01-04T04:30:00Z'));
+    expect(notifications.completeOutboxEvent).not.toHaveBeenCalled();
+  });
+
+  it('is not sent when the provider already opened it in the app', async () => {
+    jest.useFakeTimers({ now: new Date('2027-01-04T05:00:00Z') });
+    const { run, notifications, prisma } = build();
+    prisma.notification.findUnique.mockResolvedValue({ readAt: new Date() });
+    await run();
+    expect(notifications.sendJobToPhone).not.toHaveBeenCalled();
+  });
+
+  it('is not sent more than a day late', async () => {
+    jest.useFakeTimers({ now: new Date('2027-01-04T08:00:00Z') });
+    const { run, notifications } = build({ channels: ['inApp'] });
+    await run();
+    expect(notifications.sendJobToPhone).not.toHaveBeenCalled();
+  });
+});

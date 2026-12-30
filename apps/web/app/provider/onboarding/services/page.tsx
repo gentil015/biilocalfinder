@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { OnboardingProgress } from '@/components/onboarding-progress';
 import { SetupReviewNote } from '@/components/setup-review-note';
 import { ServiceForm } from '@/components/service-form';

@@ -22,4 +22,9 @@ export class UpdateNotificationSettingsDto {
   @IsString()
   @MaxLength(64)
   notificationTimezone?: string;
+
+  @ApiPropertyOptional({ description: 'New jobs by WhatsApp or SMS, for providers' })
+  @IsOptional()
+  @IsBoolean()
+  jobPhoneAlerts?: boolean;
 }

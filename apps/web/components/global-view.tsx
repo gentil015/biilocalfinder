@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { GlobalWaitlistForm } from '@/components/global-waitlist-form';
 import { useI18n } from '@/components/locale-provider';
 import { COUNTRIES } from '@/lib/countries';

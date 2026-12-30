@@ -45,7 +45,6 @@ const PRIVATE_ROUTES = [
   '/auth/:path*',
   '/favorites',
   '/notifications',
-  '/offline',
   '/payment-return',
   '/saved',
   '/account',
@@ -61,6 +60,7 @@ const PRIVATE_ROUTES = [
   '/disputes/:path*',
   '/forgot-password',
   '/invite/:path*',
+  '/j/:path*',
   '/login',
   '/messages',
   '/messages/:path*',
@@ -98,7 +98,10 @@ const nextConfig = {
   },
   async redirects() {
     // An old group page; its services have their own pages now.
-    return [{ source: '/categories/events', destination: '/categories', permanent: true }];
+    return [
+      { source: '/categories/events', destination: '/categories', permanent: true },
+      { source: '/offline', destination: '/offline.html', permanent: false },
+    ];
   },
   async headers() {
     return [

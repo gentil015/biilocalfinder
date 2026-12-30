@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { businessApi, type CalendarJob, type TeamCalendar } from '@/lib/business-api';
 import { useI18n } from '@/components/locale-provider';

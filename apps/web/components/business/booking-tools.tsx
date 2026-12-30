@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { FileDown } from 'lucide-react';
 import { bookingsApi, workspacesApi, type WorkspaceMembershipSummary } from '@/lib/api';
 import { businessApi, type Branch, type ManagedProvider, type PassedJob } from '@/lib/business-api';

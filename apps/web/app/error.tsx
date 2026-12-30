@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { reportFault } from '@/lib/faults';
 import { SUPPORT_EMAIL } from '@/lib/seo';
 

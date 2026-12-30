@@ -3,7 +3,7 @@
 import { loadSavedAddresses, savedAddressText, type SavedAddress } from '@/lib/saved-addresses';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Send, X } from 'lucide-react';
 import { GuideAmount } from '@/components/price-guide';
 import { ApiError, offeringsApi, priceGuideApi, type GuidePrice, providersApi, requestsApi, servicesApi } from '@/lib/api';

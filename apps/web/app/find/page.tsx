@@ -4,7 +4,7 @@ import { FindSomeone } from '@/components/find-someone';
 import { trackSearch } from '@/lib/visit';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ArrowRight, Check, FilePlus2, LocateFixed, MapPin, MessageCircle, Search, Send, X } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';

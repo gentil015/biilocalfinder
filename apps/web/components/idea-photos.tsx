@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useI18n } from '@/components/locale-provider';
 import { Photo } from '@/components/photo';
 import { formatBusinessName } from '@/lib/format';

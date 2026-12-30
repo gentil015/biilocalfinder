@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { MessagesSquare } from 'lucide-react';
 import { messagingApi } from '@/lib/api';
 import { messagePreview } from '@/lib/chat';

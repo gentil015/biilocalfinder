@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Bell, BellRing, CheckCheck, Settings } from 'lucide-react';
 import { notificationsApi } from '@/lib/api';
 import { notificationHref } from '@/lib/notification-links';

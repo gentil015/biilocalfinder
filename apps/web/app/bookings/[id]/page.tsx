@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ChevronDown, Star } from 'lucide-react';
 import { bookingsApi, reviewsApi, ApiError } from '@/lib/api';
 import { BookingPromise } from '@/components/promise';

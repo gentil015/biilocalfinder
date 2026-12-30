@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ShieldCheck } from 'lucide-react';
 import { licencesApi, type ProviderLicence } from '@/lib/api';
 import { PermitForm, PermitStatus } from '@/components/permit-form';

@@ -592,6 +592,9 @@ export interface NotificationSettings {
   quietHoursStart: string;
   quietHoursEnd: string;
   notificationTimezone: string;
+  /** New jobs by WhatsApp or SMS, for providers. */
+  jobPhoneAlerts?: boolean;
+  jobPhoneAvailable?: boolean;
 }
 
 export interface SelectedLocation {

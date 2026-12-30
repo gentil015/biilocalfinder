@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { FolderTree, CornerDownRight, ArrowRight, Search, AlertCircle } from 'lucide-react';
 import { adminCategoriesApi } from '@/lib/api';
 import { PageHeader, Panel, StatCard, EmptyState, LoadingBlock } from '@/components/ui/page';

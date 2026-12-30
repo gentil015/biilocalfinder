@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Check, Plus, Star } from 'lucide-react';
 import type { ProviderSearchItem } from '@/lib/api';
 import { AvailabilityBadge } from '@/components/availability-badge';

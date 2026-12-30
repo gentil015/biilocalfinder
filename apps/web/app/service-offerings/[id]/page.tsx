@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { ChevronRight, Clock, MapPin, Star } from 'lucide-react';
 import { ApiError, offeringsApi } from '@/lib/api';
 import { BookingPath } from '@/components/booking-path';

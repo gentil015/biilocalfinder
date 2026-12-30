@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/link';
 import { useState } from 'react';
 import { Check, ChevronDown, Star } from 'lucide-react';
 import { AvailabilityBadge } from '@/components/availability-badge';

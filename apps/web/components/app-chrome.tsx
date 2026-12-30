@@ -12,8 +12,11 @@ import { useSession } from '@/components/auth-provider';
 import { useI18n } from '@/components/locale-provider';
 import { ProviderShell } from '@/components/provider-shell';
 import { plainPath } from '@/lib/page-language';
-import { LoadingBlock } from '@/components/ui/page';
+import { ErrorState, LoadingBlock } from '@/components/ui/page';
 import { trackVisit } from '@/lib/visit';
+import { ConnectionNotice } from '@/components/connection-notice';
+import { saveJobsForOffline } from '@/lib/offline-jobs';
+import { tellWorker } from '@/lib/low-data';
 
 // Not needed to read or use a page, so it loads after it.
 const PwaInstallPrompt = dynamic(
@@ -37,10 +40,19 @@ const WITH_FOOTER = ['/search', '/categories', '/providers', '/service-offerings
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = plainPath(usePathname());
   const router = useRouter();
-  const { user, isProvider, loading } = useSession();
+  const { user, isProvider, loading, unreachable, refresh } = useSession();
   const { translateMessage: tr } = useI18n();
 
   useEffect(() => trackVisit(), []);
+  useEffect(() => void tellWorker().catch(() => undefined), []);
+
+  // After the page itself, so it never slows one down.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const timer = window.setTimeout(() => void saveJobsForOffline(userId, isProvider).catch(() => undefined), 5000);
+    return () => window.clearTimeout(timer);
+  }, [userId, isProvider]);
 
   // Every new page starts at the top; Next otherwise keeps the scroll position.
   useEffect(() => {
@@ -48,7 +60,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   // Writing a request is open to everyone; logging in happens when it is sent.
-  const needsLogin = !loading && !user && within(pathname, MEMBERS_ONLY) && pathname !== '/requests/new';
+  const needsLogin = !loading && !user && !unreachable && within(pathname, MEMBERS_ONLY) && pathname !== '/requests/new';
   useEffect(() => {
     if (needsLogin) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [needsLogin, pathname, router]);
@@ -56,8 +68,17 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   const shared = within(pathname, SHARED);
   const bare = within(pathname, APP_SHELL) || within(pathname, AUTH) || (shared && (loading || isProvider));
 
+  // Signed in, but it cannot be checked now: say so, and do not ask for the password.
+  const waiting = unreachable && !user && (within(pathname, APP_SHELL) || within(pathname, MEMBERS_ONLY));
+
   let content = children;
-  if (needsLogin || (shared && loading)) {
+  if (waiting) {
+    content = (
+      <main className="page-narrow py-10">
+        <ErrorState title="Could not reach BII" body="Check your internet. You are still logged in." onRetry={() => void refresh()} />
+      </main>
+    );
+  } else if (needsLogin || (shared && loading)) {
     // Which page and frame to show depends on who is signed in; wait, don't flash.
     content = (
       <main className="page-narrow py-10">
@@ -75,6 +96,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
       </a>
       <NavigationHistoryTracker />
       <NotificationArrival />
+      <ConnectionNotice />
       {!bare && <SiteHeader />}
       <div id="main-content" tabIndex={-1} className="focus:outline-none">
         {content}

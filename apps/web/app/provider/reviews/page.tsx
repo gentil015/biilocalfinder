@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/locale-provider';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/link';
 import { Star, BadgeCheck } from 'lucide-react';
 import { reviewsApi, ApiError } from '@/lib/api';
 import { PastClientInvites } from '@/components/past-client-invites';

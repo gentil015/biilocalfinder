@@ -129,7 +129,7 @@ export function SelectAttribute({
       <option value="">{tr('Select…')}</option>
       {(attribute.options ?? []).map((opt) => (
         <option key={opt} value={opt}>
-          {opt}
+          {tr(opt)}
         </option>
       ))}
     </select>

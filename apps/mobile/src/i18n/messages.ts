@@ -3499,7 +3499,7 @@ export const rw: Partial<Record<TranslationKey, string>> = {
   "ui.attachments": "Umugereka",
   "ui.provider-response": "Igisubizo cyabatanga",
   "ui.book": "Igitabo",
-  "ui.available": "Birashoboka",
+  "ui.available": "Araboneka",
   "ui.busy": "Arafite umurimo",
   "ui.view-profile": "Reba Umwirondoro",
   "ui.close-sheet": "Gufunga urupapuro",

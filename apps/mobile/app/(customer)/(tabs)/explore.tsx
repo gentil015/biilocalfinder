@@ -524,7 +524,7 @@ export default function ExploreScreen() {
         </Pressable>
         <View style={styles.searchRow}>
           <Text accessibilityRole="header" style={[typography.h1, { color: colors.text, flex: 1 }]}>
-            {resultTab === 'services' ? t('core.services') : t('core.results')}
+            {resultTab === 'services' ? t('core.services') : t('core.found')}
             {resultTab === 'services' ? ` (${serviceTotal})` : results.data ? ` (${results.data.total})` : ''}
           </Text>
           {resultTab === 'services' ? (

@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, RefreshControl, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { ArrowLeft, Check } from '@/src/components/icons';
 import { planName, ReasonList, usePlans } from '@/src/components/domain/PlanReasons';
 import { Button } from '@/src/components/ui/Button';
@@ -12,10 +12,9 @@ import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
-import { SUPPORT_EMAIL } from '@/src/constants/config';
 import { queryKeys, useMySubscription, useSubscriptionPayments, useSubscriptionUsage } from '@/src/hooks/queries';
 import { useI18n, type TranslationKey } from '@/src/i18n';
-import { subscriptionsApi, type SubscriptionPlan } from '@/src/services/api/endpoints/subscriptions';
+import { subscriptionsApi } from '@/src/services/api/endpoints/subscriptions';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, spacing, typography } from '@/src/theme/metrics';
@@ -31,6 +30,7 @@ const FEATURE: Record<string, TranslationKey> = {
 /** The reasons shown at once; the rest opens with one press. */
 const SHOWN = 5;
 
+/** What each plan gives. Google Play does not allow buying it here in another way than its own. */
 export default function PlanScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -41,40 +41,14 @@ export default function PlanScreen() {
   const payments = useSubscriptionPayments();
   const kind = usage.data?.plan.workspaceType;
   const plans = usePlans(kind, usage.isSuccess);
-  const online = useQuery({ queryKey: ['payments', 'availability'], queryFn: subscriptionsApi.paymentAvailability });
-  const [opened, setOpened] = useState(false);
   const [allReasons, setAllReasons] = useState<string | null>(null);
 
-  const all = [subscription, usage, payments, plans, online];
-  const pay = useMutation({
-    mutationFn: async (planId: string) => {
-      const { checkoutUrl, transactionId } = await subscriptionsApi.initializePayment(planId);
-      startedPayment.current = transactionId;
-      await Linking.openURL(checkoutUrl);
-    },
-    onSuccess: async () => {
-      setOpened(true);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.subscriptionPayments });
-    },
-  });
-
+  const all = [subscription, usage, payments, plans];
   // Asking for the status is what makes the server confirm it with the payment company.
   const check = useMutation({
     mutationFn: (paymentId: string) => subscriptionsApi.paymentStatus(paymentId),
-    onSuccess: async (payment) => {
-      if (payment.paymentStatus !== 'PENDING') setOpened(false);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
   });
-  const startedPayment = useRef<string | null>(null);
-  const checkPayment = check.mutate;
-  useEffect(() => {
-    const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && startedPayment.current) checkPayment(startedPayment.current);
-    });
-    return () => listener.remove();
-  }, [checkPayment]);
-
   const back = <IconButton icon={<ArrowLeft size={20} color={colors.text} />} label={t('core.back')} onPress={() => router.back()} />;
   const refresh = () => void Promise.all(all.map((query) => query.refetch()));
 
@@ -86,8 +60,6 @@ export default function PlanScreen() {
   const current = subscription.data?.plan ?? usage.data.plan;
   const endDate = subscription.data?.endDate;
   const limit = usage.data.maxActiveServices;
-  // Older servers cannot say; let checkout itself report a problem then.
-  const canPay = online.data?.enabled !== false;
   const list = plans.data;
   const { publishedServices, maxActiveServices, portfolioImages, maxPortfolioImages, portfolioVideos, maxPortfolioVideos } = usage.data;
   const usedUp = [
@@ -97,8 +69,6 @@ export default function PlanScreen() {
   ].filter((item) => item.limit != null && item.limit > 0 && item.used >= item.limit);
   // The list carries what each plan allows; the plan on the account may not.
   const step = nextStep(list, list.find((plan) => plan.id === current.id) ?? current, usedUp.map((item) => item.key));
-  const askFor = (plan: SubscriptionPlan) =>
-    void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${t('plan.ask')}: ${planName(plan.name)} (${plan.workspaceType ?? ''})`)}`).catch(() => undefined);
   const small = [typography.small, { color: colors.textSecondary }];
 
   return (
@@ -126,15 +96,8 @@ export default function PlanScreen() {
         <Text style={small}>{t('plan.noCut')}</Text>
       </Card>
 
-      {pay.isError ? <Notice message={toApiError(pay.error).message} tone="error" /> : null}
       {check.isError ? <Notice message={toApiError(check.error).message} tone="error" /> : null}
-      {opened ? <Notice message={t('core.paymentOpen')} tone="info" /> : null}
-      {!canPay ? (
-        <Card>
-          <Text style={small}>{t('core.noOnlinePay')}</Text>
-          <Button label={SUPPORT_EMAIL} variant="secondary" size="sm" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
-        </Card>
-      ) : null}
+      <Notice message={t('plan.notHere')} tone="info" />
 
       {list.map((plan, index) => {
         const mine = plan.id === current.id;
@@ -175,19 +138,7 @@ export default function PlanScreen() {
                   </View>
                 ))
             )}
-            {mine && (free || !canPay) ? (
-              <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{t('core.thisIsYourPlan')}</Text>
-            ) : free ? null : canPay ? (
-              <Button
-                label={t(mine ? 'core.renew' : 'core.choosePlan')}
-                variant={mine ? 'secondary' : 'primary'}
-                loading={pay.isPending && pay.variables === plan.id}
-                disabled={pay.isPending}
-                onPress={() => pay.mutate(plan.id)}
-              />
-            ) : (
-              <Button label={t('plan.ask')} onPress={() => askFor(plan)} />
-            )}
+            {mine ? <Text style={[typography.bodyStrong, { color: colors.primaryDark }]}>{t('core.thisIsYourPlan')}</Text> : null}
           </Card>
         );
       })}

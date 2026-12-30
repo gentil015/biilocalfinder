@@ -76,7 +76,6 @@ export interface PaymentTransaction {
 export const subscriptionsApi = {
   plans: (workspaceType?: string) =>
     apiRequest<SubscriptionPlan[]>(`/subscriptions/plans${workspaceType ? `?providerType=${encodeURIComponent(workspaceType)}` : ''}`),
-  paymentAvailability: () => apiRequest<{ enabled: boolean }>('/payments/availability'),
   me: () => apiRequest<ProviderSubscription>('/subscriptions/me'),
   usage: () => apiRequest<SubscriptionUsage>('/subscriptions/me/usage'),
   history: () => apiRequest<SubscriptionHistoryItem[]>('/subscriptions/me/history'),
@@ -91,11 +90,6 @@ export const subscriptionsApi = {
       body: JSON.stringify({ planId }),
     }),
   renew: () => apiRequest<{ transactionId: string; checkoutUrl: string }>('/subscriptions/renew', { method: 'POST' }),
-  initializePayment: (planId: string) =>
-    apiRequest<{ transactionId: string; merchantReference: string; checkoutUrl: string }>('/payments/initialize', {
-      method: 'POST',
-      body: JSON.stringify({ planId }),
-    }),
   paymentHistory: () => apiRequest<PaymentTransaction[]>('/payments/history'),
   paymentStatus: (transactionId: string) =>
     apiRequest<PaymentTransaction>(`/payments/${transactionId}/status`),

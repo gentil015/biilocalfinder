@@ -172,14 +172,10 @@ export const enCore = {
   "core.servicesUsed": "services used on your plan",
   "core.paidUntil": "Paid until",
   "core.afterPaid": "After that you return to the Free plan unless you renew.",
-  "core.noOnlinePay": "Online payment is not available yet. To change your plan, contact us:",
   "core.free": "Free",
   "core.month": "month",
   "core.thisIsYourPlan": "This is your plan",
-  "core.choosePlan": "Choose this plan",
-  "core.renew": "Renew for a month",
   "core.payments": "Payments",
-  "core.paymentOpen": "Your payment page is open. Your plan changes when the payment is confirmed.",
   "core.planHint": "Your plan sets how many services you can offer. Clients pay you directly for jobs.",
   "core.upTo": "Up to {count}",
   "core.wordServices": "services",
@@ -861,6 +857,7 @@ export const enCore = {
   "setup.fill": "Please fill in: {name}",
   "place.noPhone": "Your phone did not give your place. Write its name above.",
   "report.private": "Only our team reads what you write.",
+  "plan.notHere": "You cannot change your plan in this app.",
 } as const;
 
 export const rwCore = {
@@ -1033,14 +1030,10 @@ export const rwCore = {
   "core.servicesUsed": "serivisi zikoreshejwe mu ifatabuguzi ryawe",
   "core.paidUntil": "Ryishyuwe kugeza",
   "core.afterPaid": "Nyuma yaho usubira ku buntu keretse wongeye kwishyura.",
-  "core.noOnlinePay": "Kwishyurira kuri interineti ntibiraboneka. Guhindura ifatabuguzi, twandikire:",
   "core.free": "Ubuntu",
   "core.month": "ukwezi",
   "core.thisIsYourPlan": "Iri ni ryo fatabuguzi ryawe",
-  "core.choosePlan": "Hitamo iri fatabuguzi",
-  "core.renew": "Ongeraho ukwezi",
   "core.payments": "Ibyishyuwe",
-  "core.paymentOpen": "Urupapuro rwo kwishyura rwafunguwe. Ifatabuguzi rihinduka bimaze kwemezwa.",
   "core.planHint": "Ifatabuguzi rigena umubare wa serivisi ushobora gutanga. Abakiriya bakwishyura wowe ubwawe.",
   "core.upTo": "Kugeza kuri {count}",
   "core.wordServices": "serivisi",
@@ -1722,6 +1715,7 @@ export const rwCore = {
   "setup.fill": "Uzuza: {name}",
   "place.noPhone": "Telefoni yawe ntiyatanze aho uri. Andika izina ryaho hejuru.",
   "report.private": "Ibyo wandika bisomwa n’itsinda ryacu gusa.",
+  "plan.notHere": "Ntushobora guhindura ifatabuguzi muri iyi porogaramu.",
 } as const;
 
 export const frCore = {
@@ -1894,14 +1888,10 @@ export const frCore = {
   "core.servicesUsed": "services utilisés dans votre forfait",
   "core.paidUntil": "Payé jusqu’au",
   "core.afterPaid": "Ensuite, vous revenez au forfait gratuit sauf renouvellement.",
-  "core.noOnlinePay": "Le paiement en ligne n’est pas encore disponible. Pour changer de forfait, contactez-nous :",
   "core.free": "Gratuit",
   "core.month": "mois",
   "core.thisIsYourPlan": "C’est votre forfait",
-  "core.choosePlan": "Choisir ce forfait",
-  "core.renew": "Renouveler pour un mois",
   "core.payments": "Paiements",
-  "core.paymentOpen": "La page de paiement est ouverte. Votre forfait change dès confirmation.",
   "core.planHint": "Votre forfait détermine combien de services vous pouvez proposer. Les clients vous paient directement.",
   "core.upTo": "Jusqu’à {count}",
   "core.wordServices": "services",
@@ -2583,6 +2573,7 @@ export const frCore = {
   "setup.fill": "Veuillez remplir : {name}",
   "place.noPhone": "Votre téléphone n’a pas donné votre position. Écrivez le nom du lieu ci-dessus.",
   "report.private": "Seule notre équipe lit ce que vous écrivez.",
+  "plan.notHere": "Vous ne pouvez pas changer de forfait dans cette application.",
 } as const;
 
 export const swCore = {
@@ -2755,14 +2746,10 @@ export const swCore = {
   "core.servicesUsed": "huduma zilizotumika kwenye mpango wako",
   "core.paidUntil": "Imelipwa hadi",
   "core.afterPaid": "Baadaye unarudi kwenye mpango wa bure usipolipia tena.",
-  "core.noOnlinePay": "Malipo ya mtandaoni bado hayapatikani. Kubadilisha mpango, wasiliana nasi:",
   "core.free": "Bure",
   "core.month": "mwezi",
   "core.thisIsYourPlan": "Huu ndio mpango wako",
-  "core.choosePlan": "Chagua mpango huu",
-  "core.renew": "Lipia mwezi mwingine",
   "core.payments": "Malipo",
-  "core.paymentOpen": "Ukurasa wa malipo umefunguliwa. Mpango utabadilika malipo yakithibitishwa.",
   "core.planHint": "Mpango wako huamua idadi ya huduma unazoweza kutoa. Wateja wanakulipa moja kwa moja.",
   "core.upTo": "Hadi {count}",
   "core.wordServices": "huduma",
@@ -3444,6 +3431,7 @@ export const swCore = {
   "setup.fill": "Tafadhali jaza: {name}",
   "place.noPhone": "Simu yako haikutoa mahali ulipo. Andika jina lake hapo juu.",
   "report.private": "Timu yetu pekee ndiyo inasoma unachoandika.",
+  "plan.notHere": "Huwezi kubadilisha mpango ndani ya programu hii.",
 } as const;
 
 export const esCore = {
@@ -3616,14 +3604,10 @@ export const esCore = {
   "core.servicesUsed": "servicios usados de tu plan",
   "core.paidUntil": "Pagado hasta",
   "core.afterPaid": "Después vuelves al plan gratis salvo que renueves.",
-  "core.noOnlinePay": "El pago en línea aún no está disponible. Para cambiar de plan, contáctanos:",
   "core.free": "Gratis",
   "core.month": "mes",
   "core.thisIsYourPlan": "Este es tu plan",
-  "core.choosePlan": "Elegir este plan",
-  "core.renew": "Renovar un mes",
   "core.payments": "Pagos",
-  "core.paymentOpen": "La página de pago está abierta. Tu plan cambia al confirmarse el pago.",
   "core.planHint": "Tu plan define cuántos servicios puedes ofrecer. Los clientes te pagan directamente.",
   "core.upTo": "Hasta {count}",
   "core.wordServices": "servicios",
@@ -4305,4 +4289,5 @@ export const esCore = {
   "setup.fill": "Por favor, completa: {name}",
   "place.noPhone": "Tu teléfono no dio tu ubicación. Escribe el nombre del lugar arriba.",
   "report.private": "Solo nuestro equipo lee lo que escribes.",
+  "plan.notHere": "No puedes cambiar de plan en esta aplicación.",
 } as const;

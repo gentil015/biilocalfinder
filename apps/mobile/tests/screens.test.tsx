@@ -42,13 +42,10 @@ const mockReview = jest.fn();
 const mockMove = jest.fn();
 const mockSendReview = jest.fn();
 const mockPlans = jest.fn();
-const mockOnline = jest.fn();
 const mockPaymentStatus = jest.fn();
 jest.mock('@/src/services/api/endpoints/subscriptions', () => ({
   subscriptionsApi: {
     plans: (kind: unknown) => mockPlans(kind),
-    paymentAvailability: () => mockOnline(),
-    initializePayment: jest.fn(),
     paymentStatus: (id: unknown) => mockPaymentStatus(id),
   },
 }));
@@ -275,15 +272,14 @@ describe('plan', () => {
   const free = { id: 'f', name: 'FREE', price: 0, currency: 'RWF', workspaceType: 'INDIVIDUAL', entitlements: [{ id: 'e', featureKey: 'max_active_services', numericValue: 3 }] };
   const paid = { ...free, id: 's', name: 'STANDARD', price: 3000 };
 
-  it.each([[true, 1], [false, 0]])('loads one kind of plan; online payment %s', async (enabled, buttons) => {
+  it('explains the plans but sells nothing, as Google Play asks', async () => {
     mockData.useSubscriptionUsage = { plan: free, publishedServices: 1, maxActiveServices: 3 };
     mockPlans.mockResolvedValue([paid, free]);
-    mockOnline.mockResolvedValue({ enabled });
     await open(Plan);
     await screen.findByText('Standard');
     expect(mockPlans).toHaveBeenCalledWith('INDIVIDUAL');
-    await waitFor(() => expect(screen.queryAllByLabelText('Choose this plan')).toHaveLength(buttons));
-    expect(Boolean(screen.queryByLabelText(/support@/))).toBe(!enabled);
+    expect(screen.getByText('You cannot change your plan in this app.')).toBeTruthy();
+    expect(screen.queryByLabelText(/choose this plan|ask for this plan|renew|support@/i)).toBeNull();
   });
 });
 
@@ -293,7 +289,6 @@ describe('a payment still waiting', () => {
     mockData.useSubscriptionUsage = { plan, publishedServices: 0, maxActiveServices: 3 };
     mockData.useSubscriptionPayments = [{ id: 't1', amount: 3000, currency: 'RWF', paymentStatus: 'PENDING', createdAt: '2026-01-01', plan }];
     mockPlans.mockResolvedValue([plan]);
-    mockOnline.mockResolvedValue({ enabled: true });
     mockPaymentStatus.mockResolvedValue({ paymentStatus: 'SUCCEEDED' });
     await open(Plan);
     await fireEvent.press(await screen.findByLabelText(/check payment/i));

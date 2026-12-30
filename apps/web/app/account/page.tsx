@@ -118,7 +118,7 @@ export default function AccountPage() {
         <span className="text-sm font-semibold text-brand-700">{tr('Edit')}</span>
       </Link>
 
-      {!user.emailVerified && !isAdmin && (
+      {user.email && !user.emailVerified && !isAdmin && (
         <Link href="/account/verification" className="alert alert-warning items-center">
           <MailCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span className="flex-1 font-semibold">{tr('Confirm your email so you do not miss replies.')}</span>

@@ -38,7 +38,7 @@ import { registerFormSchema } from '@/src/utils/validation';
 type RegisterValues = z.infer<typeof registerFormSchema>;
 
 export default function RegisterScreen() {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
     { label: t('auth.role.client'), value: 'CLIENT' },
     { label: t('auth.role.provider'), value: 'PROVIDER' },
@@ -51,7 +51,6 @@ export default function RegisterScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
   const [friendCode, setFriendCode] = useState('');
-  const [showPhone, setShowPhone] = useState(false);
   const {
     handleSubmit,
     control,
@@ -82,13 +81,16 @@ export default function RegisterScreen() {
         termsAccepted: true,
         termsVersion: CURRENT_TERMS_VERSION,
       });
+      // A new account starts in English; keep the language this person is reading.
+      await setLocale(locale);
       await signIn(tokens);
       // The account exists now; a wrong code must not stop the sign-up.
       if (friendCode.trim()) await growthApi.useCode(friendCode).catch(() => undefined);
       const currentUser = useAuthStore.getState().user;
       const role = currentUser?.role;
       if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      if (currentUser?.emailVerified === false) router.replace({ pathname: '/verify-email', params: came });
+      // Without an email there is no code to wait for.
+      if (currentUser?.email && currentUser.emailVerified === false) router.replace({ pathname: '/verify-email', params: came });
       else goOnAfterAuth(router, role, came);
     } catch (error) {
       setFormError(toApiError(error).message);
@@ -132,7 +134,18 @@ export default function RegisterScreen() {
           </View>
         </View>
         <FormInput
+          label={t("ui.phone")}
+          control={control}
+          name="phone"
+          error={errors.phone?.message}
+          keyboardType="phone-pad"
+          placeholder="0788 123 456"
+          hint={t('auth.phoneHint')}
+        />
+        <FormInput
           label={t("ui.email")}
+          optional
+          hint={t('auth.emailHint')}
           control={control}
           name="email"
           error={errors.email?.message}
@@ -148,33 +161,6 @@ export default function RegisterScreen() {
           hint={t("ui.use-at-least-8-characters")}
           placeholder={t("ui.create-a-password")}
         />
-        <Pressable onPress={() => setShowPhone((v) => !v)} accessibilityRole="button">
-          <Text style={[typography.small, { color: colors.primaryDark, fontWeight: '700' }]}>
-            {showPhone ? t('auth.hidePhone') : t('auth.addPhone')}
-          </Text>
-        </Pressable>
-        {showPhone ? (
-          <View style={{ gap: spacing.md }}>
-            <FormInput
-              label={t('auth.countryCode')}
-              control={control}
-              name="countryCode"
-              error={(errors as any).countryCode?.message}
-              autoCapitalize="characters"
-              placeholder="RW"
-              optional
-            />
-            <FormInput
-              label={t("ui.phone")}
-              control={control}
-              name="phone"
-              error={errors.phone?.message}
-              keyboardType="phone-pad"
-              placeholder={t("common.optional")}
-              optional
-            />
-          </View>
-        ) : null}
         {showCode ? (
           <Input label={t('invite.friendCode')} value={friendCode} onChangeText={setFriendCode} autoCapitalize="none" maxLength={32} optional />
         ) : (

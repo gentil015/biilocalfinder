@@ -34,7 +34,7 @@ export function GoogleAuthButton({
   /** Only the login screen has the place to type the code. */
   onAdminCode?: (request: AdminCodeRequest) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const router = useRouter();
   const { colors } = useTheme();
   const signIn = useAuthStore((s) => s.signIn);
@@ -46,6 +46,8 @@ export function GoogleAuthButton({
   if (!isGoogleSignInAvailable()) return null;
 
   const finishSignIn = async (tokens: { accessToken: string; refreshToken: string; csrfToken?: string }) => {
+    // A new account starts in English; keep the language this person is reading.
+    if (mode === 'register') await setLocale(locale);
     await signIn(tokens);
     const currentRole = useAuthStore.getState().user?.role;
     if (currentRole === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');

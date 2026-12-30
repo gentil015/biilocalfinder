@@ -71,6 +71,52 @@ describe('QuotesService', () => {
     await expect(service.accept('q1', 'u1', revision ? { revisionId: 'rev' } : {})).rejects.toThrow('reached the booking step');
   });
 
+  function setupBooking(updateStatus: jest.Mock) {
+    const { service, prisma } = setup('CLIENT', null);
+    const tx = {
+      quote: { update: jest.fn(), updateMany: jest.fn() },
+      quoteRevision: { updateMany: jest.fn() },
+      serviceRequest: { update: jest.fn() },
+      priceAgreement: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
+      booking: { create: jest.fn().mockResolvedValue({ id: 'b1', status: 'ACCEPTED' }) },
+      bookingStatusHistory: { create: jest.fn() },
+      message: { updateMany: jest.fn() },
+    };
+    prisma.serviceRequest.findUnique.mockResolvedValue({ id: 'r1', clientId: 'c1', status: 'QUOTED', title: 'Paint', service: { name: 'Painting' } });
+    Object.assign(prisma.serviceRequest, { findUniqueOrThrow: jest.fn().mockResolvedValue({ clientId: 'c1', client: { userId: 'client-user' } }) });
+    prisma.$transaction.mockImplementation((work: any) => work(tx));
+    const notify = jest.fn();
+    Object.assign(service as any, {
+      bookings: { updateStatus },
+      logger: { error: jest.fn() },
+      notifications: { notify },
+      interactions: { record: jest.fn() },
+      messaging: { createConversationEvent: jest.fn().mockResolvedValue(null), publishConversationEvent: jest.fn() },
+    });
+    return { service, notify };
+  }
+
+  it('confirms the booking at once, because both sides said yes to the price', async () => {
+    const updateStatus = jest.fn();
+    const { service, notify } = setupBooking(updateStatus);
+    await expect(service.accept('q1', 'client-user')).resolves.toMatchObject({ id: 'b1', status: 'CONFIRMED' });
+    expect(updateStatus).toHaveBeenCalledWith('b1', 'client-user', { status: 'CONFIRMED' }, { quiet: true });
+    // One message for each side, not a second one for the confirmation.
+    expect(notify).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the agreed price when confirming fails', async () => {
+    const { service } = setupBooking(jest.fn().mockRejectedValue(new Error('down')));
+    await expect(service.accept('q1', 'client-user')).resolves.toMatchObject({ id: 'b1', status: 'ACCEPTED' });
+  });
+
+  it('leaves a job that is booked later to the hire check', async () => {
+    const updateStatus = jest.fn();
+    const { service } = setupBooking(updateStatus);
+    await service.accept('q1', 'client-user', {}, { confirmedLater: true });
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
   it('lists only this client\'s offers that can still be accepted', async () => {
     const { service, prisma } = setup('CLIENT', null);
     await service.openForClient('client-user');

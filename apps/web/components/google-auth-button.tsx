@@ -30,7 +30,7 @@ export function GoogleAuthButton({
   onAdminCode?: (request: AdminCodeRequest) => void;
   countryCode?: string;
 }) {
-  const { translateMessage: tr } = useI18n();
+  const { locale, setLocale, translateMessage: tr } = useI18n();
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const { login: adoptSession } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -113,6 +113,8 @@ export function GoogleAuthButton({
                   window.location.assign(`/auth/complete-google?${qs.toString()}`);
                   return;
                 }
+                // A new account starts in English; keep the language this person is reading.
+                if (mode === 'register') await setLocale(locale);
                 const me = await adoptSession(result as any).catch(() => null);
                 if (!me) {
                   onError?.('Google sign-in succeeded, but the session could not be established.');
@@ -188,6 +190,8 @@ export function GoogleAuthButton({
                     window.location.assign(`/auth/complete-google?token=${encodeURIComponent(pending.onboardingToken)}${next ? `&next=${encodeURIComponent(next)}` : ''}&role=${onboardingRole}`);
                     return;
                   }
+                  // A new account starts in English; keep the language this person is reading.
+                  if (mode === 'register') await setLocale(locale);
                   const me = await adoptSession(result as any).catch(() => null);
                   if (!me) { onError?.('Account created, but the session could not be established. Please log in.'); return; }
                   setPendingOnboarding(null);

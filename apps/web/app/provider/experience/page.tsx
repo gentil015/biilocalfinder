@@ -33,22 +33,22 @@ function isoToMonth(value: string | null): string {
   return value ? value.slice(0, 7) : '';
 }
 
-function monthLabel(value: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+type I18n = Pick<ReturnType<typeof useI18n>, 'translateMessage' | 'formats'>;
+
+function monthLabel(value: string | null, { formats }: I18n): string {
+  if (!value || Number.isNaN(new Date(value).getTime())) return '';
+  return formats.date(value, { month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
 
-function rangeLabel(item: ProviderExperience): string {
-  const start = monthLabel(item.startDate) || '—';
-  if (item.isCurrent) return `${start} — Present`;
-  const end = monthLabel(item.endDate) || 'Present';
-  return `${start} — ${end}`;
+function rangeLabel(item: ProviderExperience, i18n: I18n): string {
+  const start = monthLabel(item.startDate, i18n) || '—';
+  const end = item.isCurrent ? '' : monthLabel(item.endDate, i18n);
+  return `${start} — ${end || i18n.translateMessage('Present')}`;
 }
 
 export default function ProviderExperiencePage() {
-  const { translateMessage: tr } = useI18n();
+  const i18n = useI18n();
+  const tr = i18n.translateMessage;
   const { confirm, dialog } = useConfirm();
   const [items, setItems] = useState<ProviderExperience[]>([]);
   const [loading, setLoading] = useState(true);
@@ -354,7 +354,7 @@ export default function ProviderExperiencePage() {
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
                       <span className="inline-flex items-center gap-1">
                         <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                        {rangeLabel(item)}
+                        {rangeLabel(item, i18n)}
                       </span>
                       {item.location && (
                         <span className="inline-flex items-center gap-1">

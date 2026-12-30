@@ -194,7 +194,7 @@ export default function BookingDetailPage() {
           </p>
         )}
         {booking.paymentArrangementNote && (
-          <p className="border-t border-ink-200 px-5 py-4 text-md text-ink-700">{booking.paymentArrangementNote}</p>
+          <p className="border-t border-ink-200 px-5 py-4 text-md text-ink-700">{tr(booking.paymentArrangementNote)}</p>
         )}
       </section>
 

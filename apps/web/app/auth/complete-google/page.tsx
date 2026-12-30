@@ -36,7 +36,7 @@ function readStored(): StoredOnboarding | null {
 }
 
 function CompleteGoogleForm() {
-  const { t, translateMessage: tr } = useI18n();
+  const { t, locale, setLocale, translateMessage: tr } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login: adoptSession, user, loading: sessionLoading } = useAuth();
@@ -107,6 +107,8 @@ function CompleteGoogleForm() {
         termsVersion: CURRENT_TERMS_VERSION,
         countryCode,
       });
+      // A new account starts in English; keep the language this person is reading.
+      await setLocale(locale);
       const me = await adoptSession(tokens).catch(() => null);
       if (!me) {
         setError('Account created, but the session could not be established. Please log in.');

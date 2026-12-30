@@ -27,7 +27,7 @@ function toE164(dial:string, phone:string){
 }
 
 function RegisterForm() {
-  const { t, translateMessage: tr } = useI18n();
+  const { t, locale, setLocale, translateMessage: tr } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: sessionLoading, login: adoptSession } = useAuth();
@@ -45,7 +45,6 @@ function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [showPhone, setShowPhone] = useState(false);
   const justRegistered = useRef(false);
 
   useEffect(() => keepFriendCode(new URLSearchParams(window.location.search).get('ref')), []);
@@ -86,11 +85,14 @@ function RegisterForm() {
         termsVersion: CURRENT_TERMS_VERSION,
       });
       justRegistered.current = true;
+      // A new account starts in English; keep the language this person is reading.
+      await setLocale(locale);
       const me = await adoptSession(tokens);
       track(role === 'PROVIDER' ? 'provider_registered' : 'customer_registered');
       const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       const destination = next ?? (role === 'PROVIDER' ? '/provider/onboarding' : '/');
-      if (!me.emailVerified) {
+      // Without an email there is no code to wait for.
+      if (me.email && !me.emailVerified) {
         router.push(`/verify-email?next=${encodeURIComponent(destination)}`);
         return;
       }
@@ -155,9 +157,41 @@ function RegisterForm() {
           </div>
         </div>
 
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
+          <div>
+            <label htmlFor="countryCode" className="auth-label">{tr('Country')}</label>
+            <select
+              id="countryCode"
+              value={form.countryCode}
+              onChange={(e) => setForm({ ...form, countryCode: e.target.value })}
+              className="auth-input"
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.dialCode} {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="phone" className="auth-label">{tr('Phone number')}</label>
+            <input
+              id="phone"
+              required={!form.email.trim()}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              placeholder="788 123 456"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className="auth-input"
+            />
+          </div>
+        </div>
+
         <div>
           <label htmlFor="email" className="auth-label">
-            {t('auth.email')} <span className="font-normal text-ink-600">{tr('(optional if you add a phone)')}</span>
+            {t('auth.email')} <span className="font-normal text-ink-600">{tr('(optional)')}</span>
           </label>
           <input
             id="email"
@@ -172,45 +206,8 @@ function RegisterForm() {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             className="auth-input"
           />
-          {!showPhone && (
-            <button type="button" onClick={() => setShowPhone(true)} className="text-link text-sm">
-              {tr('Add a phone number')}
-            </button>
-          )}
+          <p className="hint">{tr('An email helps you if you forget your password.')}</p>
         </div>
-
-        {showPhone && (
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
-            <div>
-              <label htmlFor="countryCode" className="auth-label">{tr('Country')}</label>
-              <select
-                id="countryCode"
-                value={form.countryCode}
-                onChange={(e) => setForm({ ...form, countryCode: e.target.value })}
-                className="auth-input"
-              >
-                {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({c.dialCode})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="phone" className="auth-label">{tr('Phone number')}</label>
-              <input
-                id="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                placeholder="788 123 456"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="auth-input"
-              />
-            </div>
-          </div>
-        )}
 
         <PasswordField
           id="password"

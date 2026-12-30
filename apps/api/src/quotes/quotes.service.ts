@@ -3,12 +3,14 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { MessageKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { refreshChatCards } from '../messaging/refresh-cards';
+import { BookingsService } from '../bookings/bookings.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ALLOWED_DOCUMENT_MIME_TYPES, MAX_UPLOAD_BYTES, STORAGE_SERVICE, StorageService } from '../files/storage.interface';
@@ -37,6 +39,8 @@ type AcceptingStatus = (typeof ACCEPTING_STATUSES)[number];
 
 @Injectable()
 export class QuotesService {
+  private readonly logger = new Logger(QuotesService.name);
+
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
@@ -44,6 +48,7 @@ export class QuotesService {
     private interactions: InteractionService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
     private providerContext: ProviderContextService,
+    private bookings: BookingsService,
     private workspaceContext?: WorkspaceContextService,
   ) {}
 
@@ -553,6 +558,17 @@ export class QuotesService {
       return created;
     });
 
+    // Both sides said yes to this price, so nobody has to confirm it again.
+    if (!confirmedLater) {
+      try {
+        await this.bookings.updateStatus(booking.id, role === 'CLIENT' ? userId : providerOwner.userId, { status: 'CONFIRMED' }, { quiet: true });
+        booking.status = 'CONFIRMED';
+      } catch (error) {
+        // The price stays agreed and "Confirm booking" is still on the page.
+        this.logger.error(`Booking ${booking.id} was not confirmed: ${(error as Error).message}`);
+      }
+    }
+
     // Assigned inside the transaction callback, which TypeScript can't see.
     const committedEvent = conversationEvent as { conversationId: string; message: any } | null;
     if (committedEvent) {
@@ -573,7 +589,7 @@ export class QuotesService {
       userId: await this.providerUserId(quote.providerId),
       type: 'QUOTE_ACCEPTED',
       title: 'Price agreed',
-      body: `The price of ${formatMoney(agreedPrice, quote.currency)} was agreed. The booking is ready to confirm.`,
+      body: `The price of ${formatMoney(agreedPrice, quote.currency)} was agreed. The job is booked.`,
       data: {
         quoteId,
         bookingId: booking.id,
@@ -586,7 +602,7 @@ export class QuotesService {
       userId: await this.requestClientUserId(quote.requestId),
       type: 'BOOKING_CREATED',
       title: 'Price agreed',
-      body: `You agreed to ${formatMoney(agreedPrice, quote.currency)} with ${provider.businessName}. Confirm the booking when you are ready.`,
+      body: `You agreed to ${formatMoney(agreedPrice, quote.currency)} with ${provider.businessName}. The job is booked.`,
       data: {
         bookingId: booking.id,
         agreementId,

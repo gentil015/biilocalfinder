@@ -22,7 +22,7 @@ import { Check, ShieldCheck } from '@/src/components/icons';
 
 
 export default function CompleteGoogleScreen() {
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const roleOptions: SegmentOption<'CLIENT' | 'PROVIDER'>[] = [
     { label: t('auth.role.client'), value: 'CLIENT' },
     { label: t('auth.role.provider'), value: 'PROVIDER' },
@@ -64,6 +64,8 @@ export default function CompleteGoogleScreen() {
         termsVersion: CURRENT_TERMS_VERSION,
         countryCode: 'RW',
       });
+      // A new account starts in English; keep the language this person is reading.
+      await setLocale(locale);
       await signIn(tokens);
       const currentRole = useAuthStore.getState().user?.role;
       if (currentRole === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');

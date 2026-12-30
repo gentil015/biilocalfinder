@@ -21,6 +21,12 @@ describe('validation schemas', () => {
     expect(registerFormSchema.safeParse({ ...base, termsAccepted: false }).success).toBe(false);
     expect(registerFormSchema.safeParse({ ...base, termsAccepted: true }).success).toBe(true);
   });
+
+  it('signs up with a phone number and no email', () => {
+    const base = { firstName: 'Aline', lastName: 'Umuhoza', email: '', password: 'password123', role: 'CLIENT' as const, termsAccepted: true };
+    expect(registerFormSchema.safeParse({ ...base, phone: '0788123456' }).success).toBe(true);
+    expect(registerFormSchema.safeParse({ ...base, phone: '' }).success).toBe(false);
+  });
 });
 
 it('offers only the four kinds of provider that have plans', () => {

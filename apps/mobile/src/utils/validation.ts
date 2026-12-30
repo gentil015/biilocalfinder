@@ -30,7 +30,6 @@ export const registerFormSchema = registerSchema
   })
   .superRefine((data, ctx) => {
     if (!data.email && !data.phone) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: 'Enter an email address or phone number' });
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['phone'], message: 'Enter an email address or phone number' });
     }
     if (data.email) {

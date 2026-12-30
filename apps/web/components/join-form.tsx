@@ -45,7 +45,7 @@ interface Photo {
 export function JoinForm() {
   const router = useRouter();
   const { user, loading, login } = useAuth();
-  const { translateMessage: tr } = useI18n();
+  const { locale, setLocale, translateMessage: tr } = useI18n();
   const [ready, setReady] = useState(false);
   const [form, setForm] = useState({ firstName: '', lastName: '', business: '', phone: '', email: '', password: '', place: '' });
   const [terms, setTerms] = useState(false);
@@ -156,6 +156,8 @@ export function JoinForm() {
           termsVersion: CURRENT_TERMS_VERSION,
         });
         now.account = true;
+        // A new account starts in English; keep the language this person is reading.
+        await setLocale(locale);
         await login(tokens);
         track('provider_registered');
       }

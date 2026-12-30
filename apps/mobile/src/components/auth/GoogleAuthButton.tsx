@@ -2,6 +2,7 @@ import { useI18n } from '@/src/i18n';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
+import { adminCodeRequest, type AdminCodeRequest } from '@/src/components/auth/AdminCodeStep';
 import { Button } from '@/src/components/ui/Button';
 import { Input } from '@/src/components/ui/Input';
 import { authApi, type GoogleAuthResult } from '@/src/services/api/endpoints/auth';
@@ -22,6 +23,7 @@ export function GoogleAuthButton({
   messageProviderId,
   redirect,
   onError,
+  onAdminCode,
 }: {
   mode: 'login' | 'register';
   role?: 'CLIENT' | 'PROVIDER';
@@ -29,6 +31,8 @@ export function GoogleAuthButton({
   messageProviderId?: string;
   redirect?: string;
   onError?: (message: string) => void;
+  /** Only the login screen has the place to type the code. */
+  onAdminCode?: (request: AdminCodeRequest) => void;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -94,6 +98,8 @@ export function GoogleAuthButton({
             }
             await finishSignIn(result as any);
           } catch (error: any) {
+            const codeRequest = adminCodeRequest(error);
+            if (codeRequest && onAdminCode) return onAdminCode(codeRequest);
             const body = error?.body;
             if (idToken && body?.code === 'GOOGLE_LINK_REQUIRED' && typeof body?.email === 'string') {
               // Keep the Google ID token only in memory for this explicit confirmation step.
@@ -148,6 +154,8 @@ export function GoogleAuthButton({
                     setLinkPassword('');
                     await finishSignIn(tokens);
                   } catch (error) {
+                    const codeRequest = adminCodeRequest(error);
+                    if (codeRequest && onAdminCode) return onAdminCode(codeRequest);
                     const err = toApiError(error);
                     onError?.(err.message);
                   } finally {

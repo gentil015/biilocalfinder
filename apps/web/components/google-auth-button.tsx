@@ -5,6 +5,7 @@ import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, authApi, type GoogleOnboardingRequired } from '@/lib/api';
 import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { adminCodeRequest, type AdminCodeRequest } from '@/components/admin-code-step';
 import { useAuth, homeForRole } from '@/components/auth-provider';
 import { pathAfterLogin } from '@/lib/after-login';
 import { CURRENT_TERMS_VERSION } from '@/lib/legal';
@@ -17,6 +18,7 @@ export function GoogleAuthButton({
   termsAccepted = false,
   next,
   onError,
+  onAdminCode,
   countryCode,
 }: {
   mode: 'login' | 'register';
@@ -24,6 +26,8 @@ export function GoogleAuthButton({
   termsAccepted?: boolean;
   next?: string | null;
   onError?: (message: string) => void;
+  /** Only the login page has the place to type the code. */
+  onAdminCode?: (request: AdminCodeRequest) => void;
   countryCode?: string;
 }) {
   const { translateMessage: tr } = useI18n();
@@ -116,6 +120,8 @@ export function GoogleAuthButton({
                 }
                 window.location.assign(await pathAfterLogin(me, next ?? null));
               } catch (err) {
+                const codeRequest = adminCodeRequest(err);
+                if (codeRequest && onAdminCode) return onAdminCode(codeRequest);
                 if (err instanceof ApiError && err.code === 'GOOGLE_LINK_REQUIRED') {
                   const email = typeof (err.data as any)?.email === 'string' ? (err.data as any).email : 'this account';
                   setPendingLink({ idToken, email });
@@ -238,6 +244,8 @@ export function GoogleAuthButton({
                     setLinkPassword('');
                     window.location.assign(await pathAfterLogin(me, next ?? null));
                   } catch (err) {
+                    const codeRequest = adminCodeRequest(err);
+                    if (codeRequest && onAdminCode) return onAdminCode(codeRequest);
                     onError?.(err instanceof ApiError ? err.message : 'Could not link Google account.');
                   } finally {
                     setLoading(false);

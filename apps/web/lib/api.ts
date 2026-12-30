@@ -201,7 +201,7 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
   if (isFormData) await prepareFormData(init!.body as FormData);
   const method = (init?.method ?? 'GET').toUpperCase();
   const safeMethod = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
-  const csrfExempt = /^\/auth\/(login|register|password-reset\/request|password-reset\/confirm)$/.test(path);
+  const csrfExempt = /^\/auth\/(login|admin-code|register|password-reset\/request|password-reset\/confirm)$/.test(path);
   const csrfToken = !safeMethod && !csrfExempt ? await ensureCsrfToken() : null;
 
   const send = async (): Promise<Response> => {
@@ -2394,6 +2394,10 @@ export const authApi = {
 
   login: (data: AccountContact & { password: string }) =>
     request<AuthTokens>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+
+  /** The second step of an admin login. */
+  adminCode: (data: { challenge: string; code: string }) =>
+    request<AuthTokens>('/auth/admin-code', { method: 'POST', body: JSON.stringify(data) }),
 
   google: (data: {
     idToken: string;

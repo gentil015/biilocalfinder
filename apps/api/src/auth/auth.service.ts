@@ -1,14 +1,18 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma, RestrictionType } from '@prisma/client';
+import { Prisma, RestrictionType, type User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,7 +22,7 @@ import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
 import { GoogleCompleteRegistrationDto } from './dto/google-complete-registration.dto';
 import { VerifiedGoogleIdentity } from './google-auth.service';
-import { passwordResetCodeEmail } from './auth-email-templates';
+import { adminLoginCodeEmail, passwordResetCodeEmail } from './auth-email-templates';
 import { passwordResetCodeSms } from './auth-sms-templates';
 import { AccountContactDto } from './dto/account-contact.dto';
 import { EMAIL_SENDER, EmailSender } from '../notifications/channels/email-sender';
@@ -28,6 +32,7 @@ import { ACCEPTED_TERMS_VERSIONS, TERMS_DOCUMENT_TYPE } from '../legal/terms.con
 import { normalizeCountryCode, DEFAULT_COUNTRY_CODE } from '../common/country';
 import { normalizePhone } from '../common/phone';
 import { AuditLogService } from '../common/services/audit-log.service';
+import { PasswordGuardService } from '../common/services/password-guard.service';
 
 const ACCESS_EXPIRES_IN = process.env.JWT_ACCESS_EXPIRES_IN ?? '15m';
 const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN ?? '30d';
@@ -54,6 +59,15 @@ const RESET_REQUEST_MIN_MS = 300;
 const RESET_MAX_ATTEMPTS = 5;
 const RESET_MAX_REQUESTS_PER_HOUR = 5;
 
+// The same for the code of an admin login. Each login has its own code, so a
+// second one, or someone else with the password, does not spoil the first.
+const ADMIN_CODE_EXPIRES_MS = 10 * 60 * 1000;
+const ADMIN_CODE_MAX_ATTEMPTS = 5;
+const ADMIN_CODES_PER_HOUR = 10;
+
+/** "ke•••@example.com": enough to know which inbox to open. */
+const maskEmail = (email: string) => email.replace(/^(.{1,2})[^@]*/, '$1•••');
+
 // Compared against when no account matches, so "unknown address" costs the
 // same bcrypt work as "wrong password" and cannot be told apart by timing.
 let dummyPasswordHash: Promise<string> | undefined;
@@ -73,6 +87,7 @@ export class AuthService {
     private notifications: NotificationsService,
     @Inject(SMS_SENDER) private smsSender: SmsSender,
     private auditLog: AuditLogService,
+    private passwords: PasswordGuardService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -196,7 +211,7 @@ export class AuthService {
     return candidate;
   }
 
-  async login(dto: LoginDto, deviceName = 'a new device') {
+  async login(dto: LoginDto, deviceName = 'a new device', place = '') {
     const countryCode = normalizeCountryCode(dto.countryCode ?? DEFAULT_COUNTRY_CODE);
     const phone = dto.phone ? normalizePhone(dto.phone, countryCode) : undefined;
     const email = dto.email?.trim().toLowerCase();
@@ -204,13 +219,86 @@ export class AuthService {
     const user = email
       ? await this.prisma.user.findUnique({ where: { email } })
       : await this.prisma.user.findFirst({ where: { phone } });
-    const valid = await bcrypt.compare(dto.password, user?.passwordHash ?? (await getDummyPasswordHash()));
+    const valid = await this.passwords.matches(
+      { account: user?.id ?? email ?? phone!, place, password: dto.password, hash: user?.passwordHash ?? (await getDummyPasswordHash()) },
+      () => this.warnAboutGuesses(user?.id),
+    );
     if (!user || !user.passwordHash || !valid) throw new UnauthorizedException('Invalid credentials');
 
     await this.assertAccountActive(user.id, user.status);
+    return this.startSession(user, deviceName, 'password');
+  }
+
+  /**
+   * Every login ends here, with a password or with Google. An admin first types
+   * the code from the email: the right password alone opens nothing.
+   */
+  private async startSession(user: Pick<User, 'id' | 'email' | 'firstName' | 'role'>, deviceName: string, method: 'password' | 'google') {
+    if (user.role === 'ADMIN') throw await this.askForAdminCode(user, deviceName);
+    const session = await this.issueTokens(user.id, user.email, user.role);
+    await this.notifyNewLogin(user.id, deviceName, method);
+    return session;
+  }
+
+  private async askForAdminCode(user: Pick<User, 'id' | 'email' | 'firstName'>, deviceName: string) {
+    // One inbox for all admins, set by whoever runs the platform; it can be
+    // another one than the address people log in with.
+    const to = process.env.ADMIN_CODE_EMAIL?.trim() || user.email;
+    if (!to) throw new ServiceUnavailableException('This admin account has no email for the code.');
+    const recent = await this.prisma.adminLoginCode.count({
+      where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+    });
+    if (recent >= ADMIN_CODES_PER_HOUR) {
+      throw new HttpException('Too many codes were sent. Wait one hour.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const { id } = await this.prisma.adminLoginCode.create({
+      data: { userId: user.id, codeHash: this.hashAdminCode(user.id, code), expiresAt: new Date(Date.now() + ADMIN_CODE_EXPIRES_MS) },
+    });
+    await this.emailSender.send(adminLoginCodeEmail(to, user.firstName, code, deviceName));
+    return new ForbiddenException({
+      message: 'We sent a code by email. Type it to finish logging in. If you do not see where, update the app.',
+      code: 'ADMIN_CODE_REQUIRED',
+      challenge: id,
+      sentTo: maskEmail(to),
+    });
+  }
+
+  async loginWithAdminCode(challenge: string, code: string, deviceName = 'a new device') {
+    const invalid = () => new UnauthorizedException('This code is wrong or too old. Try again, or ask for a new one.');
+    // Spent before the check, as in resetPassword.
+    const attempt = await this.prisma.adminLoginCode.updateMany({
+      where: { id: challenge, usedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: ADMIN_CODE_MAX_ATTEMPTS } },
+      data: { attempts: { increment: 1 } },
+    });
+    if (attempt.count !== 1) throw invalid();
+    const stored = await this.prisma.adminLoginCode.findUnique({ where: { id: challenge }, include: { user: true } });
+    if (!stored) throw invalid();
+    const expected = Buffer.from(stored.codeHash, 'hex');
+    const actual = Buffer.from(this.hashAdminCode(stored.userId, code), 'hex');
+    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) throw invalid();
+
+    const { user } = stored;
+    await this.assertAccountActive(user.id, user.status);
+    const used = await this.prisma.adminLoginCode.updateMany({ where: { id: challenge, usedAt: null }, data: { usedAt: new Date() } });
+    if (used.count !== 1) throw invalid();
+
     const session = await this.issueTokens(user.id, user.email, user.role);
     await this.notifyNewLogin(user.id, deviceName, 'password');
     return session;
+  }
+
+  private async warnAboutGuesses(userId?: string) {
+    if (!userId) return;
+    await this.notifications.notify({
+      userId,
+      type: 'SECURITY_ALERT',
+      title: 'Security alert',
+      body: 'Someone typed a wrong password for your account many times. We stopped them for 15 minutes.',
+      data: { reason: 'Someone typed a wrong password for your account many times. We stopped them for 15 minutes.' },
+      // At most one in an hour, however long it goes on.
+      dedupeKey: `password-guesses:${userId}:${Math.floor(Date.now() / 3_600_000)}`,
+    });
   }
 
   private async notifyNewLogin(userId: string, deviceName: string, method: 'password' | 'google') {
@@ -240,9 +328,7 @@ export class AuthService {
           ...(existingBySub.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
         },
       });
-      const session = await this.issueTokens(updated.id, updated.email, updated.role);
-      await this.notifyNewLogin(updated.id, deviceName, 'google');
-      return session;
+      return this.startSession(updated, deviceName, 'google');
     }
 
     const existingByEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
@@ -285,9 +371,7 @@ export class AuthService {
     const existingBySub = await this.prisma.user.findUnique({ where: { googleSub: identity.sub } });
     if (existingBySub) {
       await this.assertAccountActive(existingBySub.id, existingBySub.status);
-      const session = await this.issueTokens(existingBySub.id, existingBySub.email, existingBySub.role);
-      await this.notifyNewLogin(existingBySub.id, deviceName, 'google');
-      return session;
+      return this.startSession(existingBySub, deviceName, 'google');
     }
 
     const existingByEmail = await this.prisma.user.findUnique({ where: { email: identity.email } });
@@ -372,13 +456,13 @@ export class AuthService {
     return process.env.GOOGLE_ONBOARDING_SECRET || process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'dev-secret';
   }
 
-  async linkGoogleToExistingAccount(identity: VerifiedGoogleIdentity, password: string, deviceName = 'a new device') {
+  async linkGoogleToExistingAccount(identity: VerifiedGoogleIdentity, password: string, deviceName = 'a new device', place = '') {
     const user = await this.prisma.user.findUnique({ where: { email: identity.email } });
     if (!user || !user.passwordHash) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
+    const valid = await this.passwords.matches({ account: user.id, place, password, hash: user.passwordHash }, () => this.warnAboutGuesses(user.id));
     if (!valid) throw new UnauthorizedException('Invalid credentials');
 
     if (user.googleSub && user.googleSub !== identity.sub) {
@@ -401,9 +485,7 @@ export class AuthService {
         ...(user.avatarUrl ? {} : identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
       },
     });
-    const session = await this.issueTokens(linked.id, linked.email, linked.role);
-    await this.notifyNewLogin(linked.id, deviceName, 'google');
-    return session;
+    return this.startSession(linked, deviceName, 'google');
   }
 
   /**
@@ -505,7 +587,7 @@ export class AuthService {
     }
     if (!password) throw new BadRequestException('Enter your password to disconnect Google.');
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
+    const valid = await this.passwords.matches({ account: user.id, place: 'logged-in', password, hash: user.passwordHash });
     if (!valid) throw new UnauthorizedException('Invalid password');
 
     await this.prisma.user.update({
@@ -860,6 +942,7 @@ export class AuthService {
       });
     });
 
+    await this.passwords.forget(stored.userId);
     await this.notifications.notify({
       userId: stored.userId,
       type: 'PASSWORD_CHANGED',
@@ -909,6 +992,10 @@ export class AuthService {
   // the column useless without the server-side secret, which lives outside
   // the database (same reasoning as password hashing).
   // Binding the user id in means a hash is meaningless for any other account.
+  private hashAdminCode(userId: string, code: string): string {
+    return this.hashResetCode(`admin-login:${userId}`, code);
+  }
+
   private hashResetCode(userId: string, code: string): string {
     const secret =
       process.env.PASSWORD_RESET_PEPPER ?? process.env.JWT_SECRET ?? 'insecure-reset-pepper';

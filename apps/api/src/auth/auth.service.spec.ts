@@ -16,6 +16,7 @@ describe('AuthService', () => {
   let notifications: { notify: jest.Mock };
   let smsSender: { isConfigured: jest.Mock; send: jest.Mock };
   let auditLog: { log: jest.Mock };
+  let passwords: { matches: jest.Mock; forget: jest.Mock };
 
   beforeEach(() => {
     jest.spyOn(bcrypt, 'hash').mockImplementation(((data: string) => realBcryptHash(data, 4)) as never);
@@ -47,7 +48,8 @@ describe('AuthService', () => {
     smsSender = { isConfigured: jest.fn().mockReturnValue(true), send: jest.fn().mockResolvedValue({}) };
     auditLog = { log: jest.fn() };
     jwt = new JwtService();
-    service = new AuthService(prisma, jwt, emailSender, notifications as any, smsSender, auditLog as any);
+    passwords = { matches: jest.fn(({ password, hash }) => bcrypt.compare(password, hash)), forget: jest.fn() };
+    service = new AuthService(prisma, jwt, emailSender, notifications as any, smsSender, auditLog as any, passwords as any);
     process.env.JWT_SECRET = 'test-secret';
     process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
   });
@@ -676,6 +678,81 @@ describe('AuthService', () => {
     it('does not renew a suspended account', async () => {
       prisma.accountRestriction.findFirst.mockResolvedValue({ id: 'r-1' });
       await expect(service.refresh(token())).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('admin login code', () => {
+    const admin = { id: 'admin-1', email: 'admin@example.com', firstName: 'Ada', role: 'ADMIN', status: 'ACTIVE', googleSub: 'g-1', avatarUrl: 'x' };
+    let codes: any[];
+
+    beforeEach(async () => {
+      codes = [];
+      const user = { ...admin, passwordHash: await realBcryptHash('password123', 4) };
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.user.update = jest.fn().mockResolvedValue(user);
+      prisma.adminLoginCode = {
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn(({ data }) => (codes.push({ id: `c${codes.length + 1}`, attempts: 0, usedAt: null, ...data }), Promise.resolve(codes.at(-1)))),
+        findUnique: jest.fn(({ where }) => Promise.resolve({ ...codes.find((c) => c.id === where.id), user })),
+        updateMany: jest.fn(({ where, data }) => {
+          const row = codes.find((c) => c.id === where.id && !c.usedAt && (!where.expiresAt || c.expiresAt > new Date()) && (!where.attempts || c.attempts < where.attempts.lt));
+          if (row) data.usedAt ? (row.usedAt = data.usedAt) : row.attempts++;
+          return Promise.resolve({ count: row ? 1 : 0 });
+        }),
+      };
+    });
+    afterEach(() => delete process.env.ADMIN_CODE_EMAIL);
+
+    const login = () => service.login({ email: 'admin@example.com', password: 'password123' }, 'Android').catch((e) => e.getResponse());
+    const sentCode = () => /Your code: (\d{6})/.exec(emailSender.send.mock.calls.at(-1)[0].body)![1];
+
+    it('gives no session for the right password alone, and sends the code to the chosen inbox', async () => {
+      process.env.ADMIN_CODE_EMAIL = 'keeper@example.com';
+      const step = await login();
+      expect(step).toMatchObject({ code: 'ADMIN_CODE_REQUIRED', challenge: 'c1', sentTo: 'ke•••@example.com' });
+      expect(JSON.stringify(step)).not.toContain(sentCode());
+      expect(emailSender.send.mock.calls[0][0].to).toBe('keeper@example.com');
+      expect(codes[0].codeHash).not.toContain(sentCode());
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
+    it('uses the email of the account when no inbox is chosen', async () => {
+      await login();
+      expect(emailSender.send.mock.calls[0][0].to).toBe('admin@example.com');
+    });
+
+    it('asks for the code with Google too', async () => {
+      const identity = { sub: 'g-1', email: 'admin@example.com', emailVerified: true, firstName: 'A', lastName: 'B' };
+      await expect(service.authenticateWithGoogle(identity as any, { idToken: 'x' } as any)).rejects.toMatchObject({ status: 403 });
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
+    it('opens the session with the code, one time', async () => {
+      const { challenge } = await login();
+      await expect(service.loginWithAdminCode(challenge, sentCode())).resolves.toHaveProperty('accessToken');
+      await expect(service.loginWithAdminCode(challenge, sentCode())).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('stops after 5 wrong codes, also for the right one', async () => {
+      const { challenge } = await login();
+      const wrong = sentCode() === '000000' ? '000001' : '000000';
+      for (let i = 0; i < 5; i++) await expect(service.loginWithAdminCode(challenge, wrong)).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.loginWithAdminCode(challenge, sentCode())).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('refuses an old code, and an admin who was blocked in the meantime', async () => {
+      const { challenge } = await login();
+      codes[0].expiresAt = new Date(Date.now() - 1);
+      await expect(service.loginWithAdminCode(challenge, sentCode())).rejects.toBeInstanceOf(UnauthorizedException);
+      const next = await login();
+      prisma.accountRestriction.findFirst.mockResolvedValue({ id: 'r' });
+      await expect(service.loginWithAdminCode(next.challenge, sentCode())).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('lets nobody in when the email cannot be sent', async () => {
+      emailSender.send.mockRejectedValue(new Error('smtp'));
+      await expect(service.login({ email: 'admin@example.com', password: 'password123' })).rejects.toThrow('smtp');
       expect(prisma.refreshToken.create).not.toHaveBeenCalled();
     });
   });

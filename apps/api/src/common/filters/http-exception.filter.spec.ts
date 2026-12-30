@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { HttpExceptionFilter } from './http-exception.filter';
 
 describe('HttpExceptionFilter fault reports', () => {
@@ -21,6 +21,13 @@ describe('HttpExceptionFilter fault reports', () => {
     const [report] = faults.recordLater.mock.calls[0];
     expect(report).toMatchObject({ source: 'API', message: 'PrismaClientKnownRequestError P2021', page: 'GET /api/users/:id' });
     expect(JSON.stringify(report)).not.toContain('Aline');
+  });
+
+  it('tells the client which step comes next, and nothing more', () => {
+    const response = run(new ConflictException({ message: 'Link it', code: 'GOOGLE_LINK_REQUIRED', email: 'a@b.rw', userId: 'u1' }));
+    const [body] = response.json.mock.calls[0];
+    expect(body).toMatchObject({ message: 'Link it', code: 'GOOGLE_LINK_REQUIRED', email: 'a@b.rw' });
+    expect(body).not.toHaveProperty('userId');
   });
 
   it('does not report a mistake of the visitor', () => {

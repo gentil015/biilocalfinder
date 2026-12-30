@@ -1,3 +1,4 @@
+import * as bcrypt from 'bcrypt';
 import { BadRequestException } from '@nestjs/common';
 import { UsersService } from './users.service';
 
@@ -33,7 +34,7 @@ describe('UsersService phone changes', () => {
     };
     audit = { log: jest.fn().mockResolvedValue(undefined) };
     notifications = { notify: jest.fn().mockResolvedValue(undefined) };
-    service = new UsersService(prisma, audit, {} as any, notifications as any);
+    service = new UsersService(prisma, audit, {} as any, notifications as any, { matches: ({ password, hash }: any) => bcrypt.compare(password, hash) } as any);
   });
 
   it('saves a new phone number without marking it verified or touching verification state', async () => {
@@ -138,7 +139,7 @@ describe('UsersService.erase', () => {
         return tables[name];
       },
     });
-    const service = new UsersService(prisma, {} as any, { delete: jest.fn() } as any, {} as any);
+    const service = new UsersService(prisma, {} as any, { delete: jest.fn() } as any, {} as any, {} as any);
 
     await expect(service.erase('user-1')).resolves.toBe(0);
 

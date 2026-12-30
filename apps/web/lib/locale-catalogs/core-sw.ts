@@ -1877,4 +1877,6 @@ export const CORE_COPY: Record<string, string> = {
   "My saved jobs": "Kazi zangu zilizohifadhiwa",
   "Could not reach BII": "Imeshindikana kufikia BII",
   "Check your internet. You are still logged in.": "Angalia intaneti yako. Bado umeingia.",
+  "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.": "Nenosiri lisilo sahihi limeandikwa mara nyingi. Subiri dakika 15, au tumia “Umesahau nenosiri”.",
+  "Too many tries. Wait one minute, then try again.": "Umejaribu mara nyingi. Subiri dakika moja, kisha ujaribu tena.",
 };

@@ -34,6 +34,37 @@ export function passwordResetCodeEmail(to: string, firstName: string, code: stri
   };
 }
 
+/** The device is there so that a login by someone else stands out. */
+export function adminLoginCodeEmail(to: string, firstName: string, code: string, device: string): EmailMessage {
+  const warning = 'If this was not you, someone knows the admin password. Change it now with “Forgot password”, and give this code to nobody.';
+  return {
+    to,
+    subject: `${code} is your BII admin code`,
+    body: [
+      `Hi ${firstName},`,
+      '',
+      `Someone is logging in to the BII LocalFinder admin from ${device}.`,
+      '',
+      `Your code: ${code}`,
+      '',
+      'It works for 10 minutes, one time.',
+      '',
+      warning,
+    ].join('\n'),
+    html: `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#17181a;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:24px;padding:32px;">
+      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">Your admin code</h1>
+      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(firstName)}, someone is logging in to the BII LocalFinder admin from ${escapeHtml(device)}.</p>
+      <p style="margin:0 0 28px;text-align:center;font-size:32px;letter-spacing:12px;font-weight:700;">${code}</p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#4a4c51;">It works for 10 minutes, one time. ${warning}</p>
+    </div>
+  </body>
+</html>`,
+  };
+}
+
 export function emailVerificationCodeEmail(to: string, firstName: string, code: string): EmailMessage {
   return {
     to,

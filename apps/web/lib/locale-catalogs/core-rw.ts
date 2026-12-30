@@ -1884,4 +1884,6 @@ export const CORE_COPY: Record<string, string> = {
   "My saved jobs": "Akazi kanjye kabitswe",
   "Could not reach BII": "Ntitwashoboye kugera kuri BII",
   "Check your internet. You are still logged in.": "Reba internet yawe. Uracyari muri konti yawe.",
+  "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.": "Ijambo ry’ibanga ritari ryo ryanditswe inshuro nyinshi. Tegereza iminota 15, cyangwa ukoreshe “Wibagiwe ijambo ry’ibanga?”.",
+  "Too many tries. Wait one minute, then try again.": "Wagerageje inshuro nyinshi. Tegereza umunota umwe, wongere ugerageze.",
 };

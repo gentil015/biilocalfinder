@@ -3121,7 +3121,7 @@ export const rw: Partial<Record<TranslationKey, string>> = {
   "ui.weekly-hours": "Amasaha ya buri cyumweru",
   "ui.saved-times-load-first-changes": "Ibihe byakijijwe biremerera mbere; impinduka zigume hafi kugeza uzigamye.",
   "ui.from": "Kuva",
-  "ui.unavailable": "Ntibishoboka",
+  "ui.unavailable": "Ntaboneka",
   "ui.save-weekly-hours": "Bika amasaha ya buri cyumweru",
   "ui.date-exceptions": "Itariki idasanzwe",
   "ui.open-or-block-a-specific": "Fungura cyangwa uhagarike itariki runaka.",

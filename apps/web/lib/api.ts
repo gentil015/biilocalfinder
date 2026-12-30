@@ -1828,6 +1828,37 @@ export const availabilityApi = {
   forProvider: (providerId: string) => request<any>(`/providers/${providerId}/availability`),
 };
 
+export type RegularEvery = 'WEEK' | 'TWO_WEEKS' | 'MONTH';
+
+/** The same work with the same person, as a booking page shows it. */
+export interface RegularBooking {
+  id: string;
+  every: RegularEvery;
+  status: 'ASKED' | 'ACTIVE' | 'DECLINED' | 'ENDED';
+  nextAt: string;
+  nextBookingId: string | null;
+  price: string;
+  currency: string;
+}
+
+export interface RegularRow {
+  id: string;
+  every: RegularEvery;
+  status: 'ASKED' | 'ACTIVE';
+  nextAt: string;
+  side: 'CLIENT' | 'PROVIDER';
+  with: string;
+  bookingId: string;
+}
+
+export const regularApi = {
+  mine: () => authRequest<RegularRow[]>('/regular-bookings'),
+  ask: (data: { bookingId: string; every: RegularEvery; startAt: string }) =>
+    authRequest<{ id: string }>('/regular-bookings', { method: 'POST', body: JSON.stringify(data) }),
+  answer: (id: string, yes: boolean) => authRequest<unknown>(`/regular-bookings/${id}/answer`, { method: 'POST', body: JSON.stringify({ yes }) }),
+  stop: (id: string) => authRequest<unknown>(`/regular-bookings/${id}/stop`, { method: 'POST' }),
+};
+
 export const bookingsApi = {
   mineAsClient: () => authRequest<any[]>('/bookings/mine'),
   mineAsProvider: () => authRequest<any[]>('/bookings/provider/mine'),

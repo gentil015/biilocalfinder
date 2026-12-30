@@ -8,6 +8,7 @@ import { ChevronDown, Star } from 'lucide-react';
 import { bookingsApi, reviewsApi, ApiError } from '@/lib/api';
 import { OnTheWay } from '@/components/on-the-way';
 import { BookingPromise } from '@/components/promise';
+import { RegularCard } from '@/components/regular-booking';
 import { ReviewForm } from '@/components/review-form';
 import { BookingTools, DownloadPdf } from '@/components/business/booking-tools';
 import { businessApi } from '@/lib/business-api';
@@ -110,6 +111,10 @@ export default function BookingDetailPage() {
           `${booking.client?.user?.firstName ?? ''} ${booking.client?.user?.lastName ?? ''}`.trim(),
         );
 
+  // A question for the provider comes first; the rest is less urgent than the job.
+  const toAnswer = booking.viewerRole === 'PROVIDER' && booking.regular?.status === 'ASKED';
+  const regular = <RegularCard key={`${id}-${booking.regular?.status}`} booking={booking} name={counterpart} onChanged={load} />;
+
   const scheduled = booking.scheduledAt ? new Date(booking.scheduledAt) : null;
 
   const price = money(
@@ -134,6 +139,7 @@ export default function BookingDetailPage() {
       {booking.confirmedLater && (
         <p className="mb-5 rounded-2xl bg-ink-100 px-4 py-3 text-md text-ink-700">{tr('Confirmed later: this job was not booked here first. You both said that it was done.')}</p>
       )}
+      {toAnswer && <div className="mb-6">{regular}</div>}
       <OnTheWay booking={booking} name={counterpart} onChanged={load} />
 
       <BookingTimeline
@@ -149,6 +155,8 @@ export default function BookingDetailPage() {
           <ReviewForm bookingId={id} onSubmitted={() => reviewsApi.forBooking(id).then(setReviewInfo)} />
         </div>
       )}
+
+      {!toAnswer && regular}
 
       <section className="surface-card mt-6" aria-labelledby="agreement-heading">
         <h2 id="agreement-heading" className="card-title px-5 pt-5">{tr('What you agreed')}</h2>

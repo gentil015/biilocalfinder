@@ -7,6 +7,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { AskRegularDto } from './dto';
+import { NEXT_VISIT, withNextVisit } from './next-visit';
 import { visitAfter } from './regular-dates';
 
 const HOUR = 60 * 60_000;
@@ -39,7 +40,7 @@ export class RegularService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.tasks.register('regular-bookings', { dailyAtUtc: '05:00' }, () => this.bookDue());
+    this.tasks.register('regular-bookings', { everyMinutes: 60 }, () => this.bookDue());
   }
 
   /** The open ones of this person, on both sides. */
@@ -52,21 +53,21 @@ export class RegularService implements OnModuleInit {
         service: { select: { name: true } },
         client: { select: { userId: true, user: { select: { firstName: true, lastName: true } } } },
         provider: { select: { businessName: true } },
-        visits: { where: { status: { in: ['CONFIRMED', 'IN_PROGRESS'] } }, orderBy: { scheduledAt: 'asc' }, take: 1, select: { id: true, scheduledAt: true } },
+        visits: NEXT_VISIT,
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
-    return open.map(({ client, provider, service, visits, ...regular }) => {
+    return open.map(({ client, provider, service, ...row }) => {
+      const { nextBookingId, ...regular } = withNextVisit(row);
       const asClient = client.userId === userId;
       return {
         ...regular,
-        nextAt: visits[0]?.scheduledAt ?? regular.nextAt,
         service: service.name,
         side: asClient ? 'CLIENT' : 'PROVIDER',
         with: asClient ? provider.businessName : `${client.user.firstName} ${client.user.lastName}`.trim(),
         /** Where to look at it and stop it. */
-        bookingId: visits[0]?.id ?? regular.firstBookingId,
+        bookingId: nextBookingId ?? regular.firstBookingId,
       };
     });
   }
@@ -131,14 +132,17 @@ export class RegularService implements OnModuleInit {
       select: { id: true },
     });
     for (const visit of visits) {
-      await this.bookings.updateStatus(visit.id, userId, { status: 'CANCELLED', note: 'Regular booking stopped' }, { quiet: true });
+      // One visit that cannot be cancelled any more must not keep the others.
+      await this.bookings
+        .updateStatus(visit.id, userId, { status: 'CANCELLED', note: 'Regular booking stopped' }, { quiet: true })
+        .catch((error: Error) => this.logger.error(`Visit ${visit.id} of regular booking ${id}: ${error.message}`));
     }
     // An unanswered wish that is taken back needs no alert.
     if (regular.status === 'ACTIVE') await this.tell(regular, role === 'CLIENT' ? 'PROVIDER' : 'CLIENT', 'BOOKING_REGULAR_STOPPED', regular.firstBookingId, 'stopped');
     return { status: 'ENDED' };
   }
 
-  /** Once a day: the visits of the next 8 days become bookings. */
+  /** Every hour: the visits of the next 8 days become bookings. */
   async bookDue(now = new Date()) {
     let booked = 0;
     const due = await this.prisma.regularBooking.findMany({

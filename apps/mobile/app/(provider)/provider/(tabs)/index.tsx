@@ -19,6 +19,7 @@ import {
 import { HeroStat, HeroStats, PageHero } from '@/src/components/layout/PageHero';
 import { PlanNudge } from '@/src/components/domain/PlanReasons';
 import { useProviderWeek, WeekCard } from '@/src/components/domain/WeekCard';
+import { RegularList } from '@/src/components/domain/RegularBooking';
 import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { MenuRow } from '@/src/components/ui/MenuRow';
@@ -154,6 +155,8 @@ export default function ProviderHomeScreen() {
       <TodoList title={t('core.newRequests')} items={newRequests} />
       <TodoList title={t('core.unread')} items={unread} icon={<MessageCircle size={20} color={colors.primaryDark} />} />
       <TodoList title={t('core.yourJobs')} items={jobs} icon={<CalendarCheck size={20} color={colors.primaryDark} />} />
+
+      <RegularList side="PROVIDER" />
 
       <WeekCard />
 

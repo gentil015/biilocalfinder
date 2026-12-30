@@ -6,6 +6,7 @@ import Link from '@/components/link';
 import { bookingsApi } from '@/lib/api';
 import { useSession } from '@/components/auth-provider';
 import { JobRow, JobsTabs } from '@/components/jobs-tabs';
+import { RegularList } from '@/components/regular-booking';
 import { bookingStatusMeta } from '@/components/booking-flow';
 import { EmptyState, ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 import { formatBusinessName, formatCurrency, formatDisplayName, formatServiceTitle } from '@/lib/format';
@@ -59,6 +60,7 @@ export default function BookingsPage() {
         title={isProvider ? tr('Bookings') : tr('My jobs')}
       />
       {!isProvider && <JobsTabs />}
+      {user && <RegularList />}
 
       {error ? (
         <ErrorState title={error} onRetry={() => setReloadKey((key) => key + 1)} />

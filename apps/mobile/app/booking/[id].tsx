@@ -9,6 +9,7 @@ import { AgainCard } from '@/src/components/domain/AgainCard';
 import { JobJourney, useJobWords } from '@/src/components/domain/JobJourney';
 import { OnTheWay } from '@/src/components/domain/OnTheWay';
 import { BookingPromise } from '@/src/components/domain/Promise';
+import { RegularCard } from '@/src/components/domain/RegularBooking';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
@@ -121,6 +122,9 @@ export default function BookingScreen() {
   const state = jobState({ status: 'BOOKED' }, data.status);
   const words = jobWords(state, otherSide, day);
   const providerWords = isProvider ? PROVIDER_WORDS[state.stage] : undefined;
+  // A question for the provider comes first; the rest is less urgent than the job.
+  const toAnswer = isProvider && data.regular?.status === 'ASKED';
+  const regular = <RegularCard key={`${id}-${data.regular?.status}`} booking={data} name={otherSide} />;
   const canReview = !isProvider && data.status === 'COMPLETED' && Boolean(review.data?.canReview);
 
   return (
@@ -143,6 +147,7 @@ export default function BookingScreen() {
       </View>
 
       {data.confirmedLater ? <Notice message={t('core.hireLater')} tone="info" /> : null}
+      {toAnswer ? regular : null}
       <OnTheWay booking={data} name={otherSide} />
       <JobJourney
         state={state}
@@ -168,6 +173,8 @@ export default function BookingScreen() {
           }}
         />
       ) : null}
+
+      {toAnswer ? null : regular}
 
       <View style={styles.contact}>
         {data.contact?.phone ? (

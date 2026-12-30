@@ -61,8 +61,8 @@ export default function WelcomeScreen() {
         <View style={[styles.photo, { minHeight: Math.max(180, height * (height < 760 ? 0.24 : 0.4)), backgroundColor: colors.surface }]}>
           <Image source={require('../../assets/rooms/welcome.webp')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="bottom" accessible={false} />
           <View style={styles.top}>
-            <View style={styles.glass}>
-              <Text style={[typography.bodyStrong, styles.white]}>{t('welcome.brand')}</Text>
+            <View style={[styles.glass, styles.brand]}>
+              <Text style={[typography.small, styles.white, styles.bold]} numberOfLines={1}>{t('welcome.brand')}</Text>
             </View>
             <Press
               accessibilityRole="button"
@@ -71,7 +71,7 @@ export default function WelcomeScreen() {
               style={styles.glass}
             >
               <Languages size={18} color={colors.white} />
-              <Text style={[typography.small, styles.white, { fontWeight: '600' }]}>{localeName}</Text>
+              <Text style={[typography.small, styles.white, styles.bold]}>{localeName}</Text>
             </Press>
           </View>
         </View>
@@ -138,10 +138,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     backgroundColor: 'rgba(20,14,10,0.55)',
   },
+  brand: { flexShrink: 1, minWidth: 0 },
   white: { color: '#FFFFFF' },
+  bold: { fontWeight: '600' },
   copy: { gap: spacing.sm, paddingHorizontal: spacing.xs },
   center: { textAlign: 'center' },
   both: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

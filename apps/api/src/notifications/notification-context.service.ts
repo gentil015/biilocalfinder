@@ -1,3 +1,4 @@
+import { hasTime } from '../common/kigali-day';
 import { Injectable, Logger } from '@nestjs/common';
 import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -150,8 +151,11 @@ function firstName(client: Client) {
 export function readableTime(value: unknown, timeZone?: string | null) {
   const date = typeof value === 'string' ? new Date(value) : undefined;
   if (!date || Number.isNaN(date.getTime())) return undefined;
+  const day = { day: '2-digit', month: '2-digit' } as const;
+  // Only a day was agreed: a time would be wrong.
+  if (!hasTime(date)) return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...day }).format(date);
   const format = (zone: string) =>
-    new Intl.DateTimeFormat('en-GB', { timeZone: zone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(date);
+    new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...day, hour: '2-digit', minute: '2-digit' }).format(date);
   try {
     return format(timeZone || 'Africa/Kigali');
   } catch {

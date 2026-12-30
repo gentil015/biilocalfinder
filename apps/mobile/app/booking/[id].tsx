@@ -32,7 +32,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
 import type { TranslationKey } from '@/src/i18n';
 import { formatBusinessName, formatDisplayName, } from '@/src/utils/format';
-import { travelDay } from '@/src/utils/now';
+import { bookedDay, travelDay } from '@/src/utils/now';
 import { jobState, type JobStage } from '@/src/utils/job-journey';
 
 const MAX_PHOTOS = 5;
@@ -114,7 +114,8 @@ export default function BookingScreen() {
   const canCancel = data.status === 'ACCEPTED' || data.status === 'CONFIRMED';
   const failure = move.error ?? chat.error;
   const small = [typography.small, { color: colors.textSecondary }];
-  const day = data.scheduledAt ? date(data.scheduledAt, { dateStyle: 'full', timeStyle: 'short' }) : undefined;
+  const agreed = bookedDay(date, data.scheduledAt, data.serviceRequest);
+  const day = agreed?.text;
   const wanted = data.serviceRequest?.preferredDate;
   const askedDay = wanted
     ? [date(wanted, { weekday: 'long', day: 'numeric', month: 'long' }), data.serviceRequest?.preferredTime].filter(Boolean).join(', ')
@@ -199,7 +200,7 @@ export default function BookingScreen() {
       </View>
 
       <Card>
-        <Fact icon={<CalendarDays size={20} color={colors.textMuted} />} label={t(day ? 'core.date' : isProvider ? 'core.day' : 'core.dayAsked')} value={day ?? askedDay ?? t('core.dateNotSet')} note={!day && askedDay && ['agreed', 'ready'].includes(state.stage) ? t('core.agreeTime') : undefined} />
+        <Fact icon={<CalendarDays size={20} color={colors.textMuted} />} label={t(day ? 'core.date' : isProvider ? 'core.day' : 'core.dayAsked')} value={day ?? askedDay ?? t('core.dateNotSet')} note={(agreed ? !agreed.timed : Boolean(askedDay)) && ['agreed', 'ready'].includes(state.stage) ? t('core.agreeTime') : undefined} />
         {data.quote?.place || data.serviceRequest?.locationNote ? (
           <Fact icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.place')} value={(data.quote?.place || data.serviceRequest?.locationNote)!} />
         ) : null}

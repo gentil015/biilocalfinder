@@ -49,7 +49,8 @@ export class BookingsService {
       if (!clientProfile) return [];
       return this.prisma.booking.findMany({
         where: { clientId: clientProfile.id },
-        include: BOOKING_INCLUDE,
+        // So the app can ask for stars that are still missing.
+        include: { ...BOOKING_INCLUDE, review: { select: { id: true } } },
         orderBy: { createdAt: 'desc' },
         take: 100,
       });

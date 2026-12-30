@@ -80,7 +80,7 @@ export default function ReportsScreen() {
     enabled: asked.length >= 2 && !chosen,
   });
   const profile = useProvider(chosen && !chosen.name ? chosen.id : undefined);
-  const [category, setCategory] = useState<ReportCategory>(REPORT_CATEGORIES[0]);
+  const [category, setCategory] = useState<ReportCategory | null>(null);
   const [description, setDescription] = useState('');
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const reports = useQuery({ queryKey: ['reports', 'mine'], queryFn: () => parityCustomerApi.myReports() });
@@ -89,11 +89,12 @@ export default function ReportsScreen() {
   const create = useMutation({
     mutationFn: () =>
       parityCustomerApi.reportProvider(chosen!.id, {
-        category,
+        category: category!,
         description: description.trim(),
       }),
     onSuccess: async () => {
       setChosen(null);
+      setCategory(null);
       setQuery('');
       setDescription('');
       setNotice({ message: t('report.sent'), tone: 'success' });
@@ -105,6 +106,10 @@ export default function ReportsScreen() {
   const submit = () => {
     if (!chosen) {
       setNotice({ message: t('report.choose'), tone: 'error' });
+      return;
+    }
+    if (!category) {
+      setNotice({ message: t('promise.choose'), tone: 'error' });
       return;
     }
     if (description.trim().length < 20) {

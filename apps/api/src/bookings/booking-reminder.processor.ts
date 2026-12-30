@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { hasTime } from '../common/kigali-day';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 
@@ -11,6 +12,12 @@ const WINDOWS = [
   { key: 'reminder2hSentAt' as const, ms: 2 * HOUR, label: '2 hours' },
   { key: 'reminder30mSentAt' as const, ms: 30 * MINUTE, label: '30 minutes' },
 ];
+
+/**
+ * When only a day was agreed, midnight UTC is stored (02:00 in Kigali), so "2 hours before" would come at night.
+ * Those jobs get one reminder, between 08:00 and 21:00 on the day before.
+ */
+const DAY_ONLY = { from: 18 * HOUR, until: 5 * HOUR };
 
 // Runs every 5 minutes (ScheduledTasksService). Sends 24h/2h/30m
 // reminders for CONFIRMED upcoming bookings. Idempotent per-window via
@@ -52,6 +59,8 @@ export class BookingReminderProcessor implements OnModuleInit {
         if (!booking.scheduledAt) continue;
         const msLeft = booking.scheduledAt.getTime() - now.getTime();
         if (msLeft <= 0) continue;
+        const timed = hasTime(booking.scheduledAt);
+        if (!timed && (window.key !== 'reminder24hSentAt' || msLeft > DAY_ONLY.from || msLeft <= DAY_ONLY.until)) continue;
         // After downtime avoid blasting all windows at once: only send windows whose
         // interval is still meaningful (within window) and skip coarser windows when a
         // finer window is also due (e.g. 10 min left => send 30m only).
@@ -64,7 +73,9 @@ export class BookingReminderProcessor implements OnModuleInit {
         });
         if (claimed.count === 0) continue;
 
-        const when = booking.scheduledAt.toLocaleString('en-RW', { timeZone: 'Africa/Kigali' });
+        const when = timed
+          ? `in about ${window.label} (${booking.scheduledAt.toLocaleString('en-RW', { timeZone: 'Africa/Kigali' })})`
+          : `tomorrow (${booking.scheduledAt.toLocaleDateString('en-RW', { timeZone: 'UTC' })})`;
         const service = booking.serviceRequest?.service?.name ?? booking.serviceRequest?.title ?? 'your booking';
         const data = { bookingId: booking.id, reminder: window.key, scheduledAt: booking.scheduledAt.toISOString() };
 
@@ -72,7 +83,7 @@ export class BookingReminderProcessor implements OnModuleInit {
           userId: booking.client.userId,
           type: 'BOOKING_REMINDER',
           title: 'Upcoming booking reminder',
-          body: `Your ${service} booking with ${booking.provider.businessName} is in about ${window.label} (${when}).`,
+          body: `Your ${service} booking with ${booking.provider.businessName} is ${when}.`,
           data,
           eventKey: `booking:${booking.id}:${window.key}`,
           dedupeKey: `booking:${booking.id}:${window.key}`,
@@ -81,7 +92,7 @@ export class BookingReminderProcessor implements OnModuleInit {
           userId: booking.provider.userId,
           type: 'BOOKING_REMINDER',
           title: 'Upcoming booking reminder',
-          body: `You have a ${service} booking in about ${window.label} (${when}).`,
+          body: `You have a ${service} booking ${when}.`,
           data,
           eventKey: `booking:${booking.id}:${window.key}:provider`,
           dedupeKey: `booking:${booking.id}:${window.key}:provider`,

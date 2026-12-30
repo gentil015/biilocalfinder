@@ -40,3 +40,9 @@ export function jobHref({ request, booking }: ClientJob): Href {
   const bookingId = booking?.id ?? request.booking?.id;
   return bookingId ? { pathname: '/booking/[id]', params: { id: bookingId } } : { pathname: '/request/[id]', params: { id: request.id } };
 }
+
+const MONTH = 30 * 24 * 60 * 60_000;
+
+/** A job finished not long ago, still without stars. Older servers do not say it, so then nothing is asked. */
+export const needsStars = ({ booking }: ClientJob) =>
+  booking?.status === 'COMPLETED' && booking.review === null && Boolean(booking.completedAt) && Date.now() - new Date(booking.completedAt!).getTime() < MONTH;

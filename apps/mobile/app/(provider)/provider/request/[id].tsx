@@ -63,13 +63,12 @@ function quoteTone(status: QuoteStatus | string): Tone {
 }
 
 function requestStatusKey(status: string): TranslationKey {
-  if (status === 'OPEN') return 'journey.step.sent.label';
-  if (status === 'QUOTED' || status === 'NEGOTIATING') return 'journey.step.discussing.label';
+  if (status === 'QUOTED' || status === 'NEGOTIATING') return 'provider.priceSent';
   if (status === 'ACCEPTED') return 'booking.statusAccepted';
-  if (status === 'BOOKED') return 'journey.step.confirmed.label';
+  if (status === 'BOOKED') return 'booking.statusConfirmed';
   if (status === 'CANCELLED') return 'booking.statusCancelled';
   if (status === 'EXPIRED') return 'booking.statusExpired';
-  return 'journey.step.sent.label';
+  return 'core.new';
 }
 
 function quoteStatusKey(status: string): TranslationKey {
@@ -338,7 +337,8 @@ export default function ProviderRequestDetailScreen() {
               />
             ) : canQuote ? (
               <Button
-                label={t('core.sendPrice')}
+                label={t(latestQuote ? 'provider.changePrice' : 'core.sendPrice')}
+                variant={latestQuote ? 'secondary' : 'primary'}
                 style={styles.flexButton}
                 disabled={declineRequest.isPending}
                 onPress={openQuote}
@@ -353,7 +353,7 @@ export default function ProviderRequestDetailScreen() {
                 onPress={() => router.push({ pathname: '/messages/[id]', params: { id: data.conversationId! } })}
               />
             ) : null}
-            {canQuote && !data.quotes?.length ? (
+            {canQuote && !latestQuote ? (
               <Button label={t('core.skip')} variant="ghost" loading={declineRequest.isPending} onPress={() => setSkipOpen(true)} />
             ) : null}
           </View>

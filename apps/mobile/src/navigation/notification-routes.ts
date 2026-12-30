@@ -16,6 +16,8 @@ function stringData(data: Record<string, unknown> | null | undefined, key: strin
 /** Pages of the website that have another name in the app. */
 const PAGES: Record<string, Href> = {
   '/find': '/find',
+  '/promise': '/promise',
+  '/prices': '/prices',
   '/requests': '/requests',
   '/settings/notifications': '/notifications?tab=preferences',
   '/provider/dashboard': '/provider',

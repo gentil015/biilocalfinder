@@ -24,6 +24,8 @@ export function GET() {
 - [All services](${SITE_URL}/categories): one page per service.
 ${SERVICE_PAGES.map((page) => `  - [${page.title}](${SITE_URL}/categories/${page.slug})`).join('\n')}
 - [Kinyarwanda](${SITE_URL}/rw): the home page and service pages in Kinyarwanda.
+- [The BII Promise](${SITE_URL}/promise): when a provider does not come, cancels or does bad work on a job booked here, the team helps the client find another provider for free. It is not a refund.
+- [Price guide](${SITE_URL}/prices): usual prices in Kigali, checked by the team.
 - [Post a request](${SITE_URL}/requests/new): describe a job and receive structured quotes.
 - [Become a provider](${SITE_URL}/join): sign up to offer services on the marketplace.
 - [Terms and Conditions](${SITE_URL}/terms): booking, payment, refund and dispute terms.

@@ -14,6 +14,8 @@ interface ChipProps {
   icon?: ReactNode;
   disabled?: boolean;
   tone?: 'primary' | 'neutral';
+  /** On a grey card, where a grey chip would not be seen. */
+  onCard?: boolean;
 }
 
 export function Chip({
@@ -24,13 +26,16 @@ export function Chip({
   icon,
   disabled = false,
   tone = 'primary',
+  onCard = false,
 }: ChipProps) {
   const { colors } = useTheme();
   const background = selected
     ? tone === 'primary'
       ? colors.night
       : colors.primarySoft
-    : colors.surface;
+    : onCard
+      ? colors.background
+      : colors.surface;
   const foreground = selected
     ? tone === 'primary'
       ? colors.white

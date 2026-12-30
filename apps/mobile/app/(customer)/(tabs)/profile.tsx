@@ -1,7 +1,7 @@
 import { useI18n } from '@/src/i18n';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bookmark, Building2, CircleHelp, FileText, Images, Languages, LogOut, MapPin, Settings2, UserCheck, UserPlus, UserRound, BellRing, CalendarHeart, Gift } from '@/src/components/icons';
+import { Bookmark, Building2, CircleHelp, FileText, Images, Languages, LogOut, MapPin, Settings2, UserCheck, UserPlus, UserRound, BellRing, CalendarHeart, Gift, ShieldCheck, Tag } from '@/src/components/icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -169,6 +169,8 @@ function CustomerProfileScreen() {
         <MenuRow icon={<Gift size={18} color={iconColor} />} label={t('invite.title')} onPress={() => router.push('/invite')} />
         <MenuRow icon={<Bookmark size={18} color={iconColor} />} label={t('core.searchAlerts')} onPress={() => router.push('/saved-searches')} />
         <MenuRow icon={<MapPin size={18} color={iconColor} />} label={t('core.myArea')} onPress={() => router.push('/location')} />
+        <MenuRow icon={<ShieldCheck size={18} color={iconColor} />} label={t('promise.title')} onPress={() => router.push('/promise')} />
+        <MenuRow icon={<Tag size={18} color={iconColor} />} label={t('guide.title')} onPress={() => router.push('/prices')} />
         <MenuRow icon={<FileText size={18} color={iconColor} />} label={t('core.jobProblems')} onPress={() => router.push('/disputes')} />
         <MenuRow icon={<CircleHelp size={18} color={iconColor} />} label={t('core.help')} onPress={() => router.push('/assistant')} />
         <MenuRow icon={<Settings2 size={18} color={iconColor} />} label={t('core.settings')} onPress={() => router.push('/account')} />

@@ -43,6 +43,10 @@ export function notificationHref(item: NotificationLike, isProvider: boolean, is
       return '/admin/past-clients';
     case 'APP_FAULT':
       return '/admin/faults';
+    case 'PROMISE_ASKED':
+      return '/admin/promises';
+    case 'PROMISE_ABOUT_YOU':
+      return bookingId ? `/bookings/${bookingId}` : fallback;
     case 'FIND_SOMEONE_ASKED':
       return '/admin/find-someone';
     case 'HOME_REMINDER':

@@ -7,6 +7,8 @@ import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 
 interface ButtonProps {
   label: string;
+  /** Read aloud instead of the label when several buttons say the same. */
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'white';
   loading?: boolean;
@@ -21,6 +23,7 @@ interface ButtonProps {
 
 export function Button({
   label,
+  accessibilityLabel = label,
   onPress,
   variant = 'primary',
   loading = false,
@@ -49,7 +52,7 @@ export function Button({
   return (
     <Press
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={onPress}

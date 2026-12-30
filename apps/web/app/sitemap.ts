@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { API_URL } from '@/lib/api';
+import { guidePrices } from '@/lib/price-guide';
 import { absoluteUrl } from '@/lib/seo';
 import { serviceData } from '@/lib/service-data';
 import { SERVICE_PAGES } from '@/lib/service-pages';
@@ -7,7 +8,7 @@ import { SERVICE_PAGES } from '@/lib/service-pages';
 export const revalidate = 3600;
 
 // No made-up dates: a search engine stops trusting them when they are always "now".
-const STATIC_ROUTES: MetadataRoute.Sitemap = ['/', '/rw', '/search', '/categories', '/rw/categories', '/ideas', '/find', '/join', '/assistant', '/global', '/terms', '/privacy'].map(
+const STATIC_ROUTES: MetadataRoute.Sitemap = ['/', '/rw', '/search', '/categories', '/rw/categories', '/promise', '/rw/promise', '/ideas', '/find', '/join', '/assistant', '/global', '/terms', '/privacy'].map(
   (path) => ({ url: absoluteUrl(path) }),
 );
 
@@ -69,5 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter(({ providers }) => providers?.length)
     .flatMap(({ page }) => ['', '/rw'].map((language) => ({ url: absoluteUrl(`${language}/categories/${page.slug}`) })));
 
-  return [...STATIC_ROUTES, ...serviceRoutes, ...providerRoutes, ...offeringRoutes];
+  const priceRoutes = (await guidePrices()).length ? ['/prices', '/rw/prices'].map((path) => ({ url: absoluteUrl(path) })) : [];
+
+  return [...STATIC_ROUTES, ...priceRoutes, ...serviceRoutes, ...providerRoutes, ...offeringRoutes];
 }

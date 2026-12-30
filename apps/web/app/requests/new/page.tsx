@@ -5,7 +5,8 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Send, X } from 'lucide-react';
-import { ApiError, offeringsApi, providersApi, requestsApi, servicesApi } from '@/lib/api';
+import { GuideAmount } from '@/components/price-guide';
+import { ApiError, offeringsApi, priceGuideApi, type GuidePrice, providersApi, requestsApi, servicesApi } from '@/lib/api';
 import { SearchablePicker, type SearchableOption } from '@/components/ui/searchable-picker';
 import { FieldLabel } from '@/components/ui/field-label';
 import { useI18n } from '@/components/locale-provider';
@@ -116,6 +117,13 @@ function NewServiceRequestForm() {
       .catch(() => setServicesState('error'));
   }, []);
   useEffect(() => loadServices(), [loadServices]);
+
+  // A help while choosing; the form works without it.
+  const [prices, setPrices] = useState<GuidePrice[]>([]);
+  useEffect(() => {
+    priceGuideApi.published().then(setPrices, () => undefined);
+  }, []);
+  const usual = prices.find((price) => price.serviceId === form.serviceId);
 
   const loadOffering = useCallback(() => {
     setOfferingError(false);
@@ -323,6 +331,11 @@ function NewServiceRequestForm() {
             </p>
           )}
           {errorFor('serviceId')}
+          {usual && (
+            <p className="mt-2 text-sm text-ink-700" role="status">
+              {tr('Usual price in Kigali:')} <GuideAmount price={usual} />
+            </p>
+          )}
         </div>
 
         <div>

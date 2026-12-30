@@ -35,6 +35,8 @@ import { BoardsModule } from './boards/boards.module';
 import { PlansModule } from './plans/plans.module';
 import { FaultsModule } from './faults/faults.module';
 import { GrowthModule } from './growth/growth.module';
+import { PriceGuideModule } from './price-guide/price-guide.module';
+import { PromiseModule } from './promise/promise.module';
 import { HomeRemindersModule } from './home-reminders/home-reminders.module';
 import { WeeklyGoalModule } from './weekly-goal/weekly-goal.module';
 import { FilesModule } from './files/files.module';
@@ -109,6 +111,8 @@ function parseRedisUrl(url: string) {
     BoardsModule,
     PlansModule,
     GrowthModule,
+    PriceGuideModule,
+    PromiseModule,
     FaultsModule,
     HomeRemindersModule,
     WeeklyGoalModule,

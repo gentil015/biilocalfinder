@@ -7,6 +7,7 @@ import { Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-nati
 import { ArrowLeft, CalendarDays, ImagePlus, MapPin, MessageCircle, Phone, Star, Wallet, X } from '@/src/components/icons';
 import { AgainCard } from '@/src/components/domain/AgainCard';
 import { JobJourney, useJobWords } from '@/src/components/domain/JobJourney';
+import { BookingPromise } from '@/src/components/domain/Promise';
 import { useMoneyLabel } from '@/src/components/domain/Pricing';
 import { Button } from '@/src/components/ui/Button';
 import { Card } from '@/src/components/ui/Card';
@@ -217,6 +218,18 @@ export default function BookingScreen() {
         </Fold>
       </Card>
 
+      {isProvider ? null : (
+        <BookingPromise
+          job={{
+            bookingId: id,
+            status: data.status,
+            providerId: data.providerId,
+            serviceId: data.serviceRequest?.serviceId,
+            description: data.serviceRequest?.description,
+            place: data.serviceRequest?.locationNote,
+          }}
+        />
+      )}
       <Button
         label={t('core.reportProblem')}
         variant="ghost"

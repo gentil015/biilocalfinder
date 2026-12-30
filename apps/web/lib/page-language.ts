@@ -8,7 +8,7 @@ import type { LocaleCode } from '@/lib/locales';
  */
 const PREFIX = '/rw';
 
-const hasOwnPage = (path: string) => path === '/' || path === '/categories' || path.startsWith('/categories/');
+const hasOwnPage = (path: string) => ['/', '/categories', '/promise', '/prices'].includes(path) || path.startsWith('/categories/');
 
 /** The language a page's address asks for, or null when it follows the visitor. */
 export const pageLanguage = (pathname: string): LocaleCode | null =>

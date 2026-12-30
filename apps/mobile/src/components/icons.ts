@@ -124,3 +124,5 @@ export { default as Gift } from 'lucide-react-native/icons/gift';
 export { default as Repeat } from 'lucide-react-native/icons/repeat';
 export { default as House } from 'lucide-react-native/icons/house';
 export { default as UserCheck } from 'lucide-react-native/icons/user-check';
+export { default as CalendarX2 } from 'lucide-react-native/icons/calendar-x-2';
+export { default as UserX } from 'lucide-react-native/icons/user-x';

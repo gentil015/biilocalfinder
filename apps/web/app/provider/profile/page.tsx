@@ -175,14 +175,14 @@ export default function ProviderProfilePage() {
 
       <form onSubmit={onSubmit} className="grid gap-5 lg:grid-cols-[1fr_18rem] lg:items-start">
         <div className="space-y-5">
-          <Panel title={logoLabel} description={tr("Shown on your public profile, in search results and next to your messages.")}>
+          <Panel title={tr(logoLabel)} description={tr("Shown on your public profile, in search results and next to your messages.")}>
             <div className="flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingLogo}
                 className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50 text-ink-400 hover:border-brand-400 hover:text-brand-600 disabled:opacity-60"
-                aria-label={previewLogoUrl ? `Change ${logoLabel.toLowerCase()}` : `Upload ${logoLabel.toLowerCase()}`}
+                aria-label={tr(previewLogoUrl ? 'Change photo' : 'Upload photo')}
               >
                 {previewLogoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element

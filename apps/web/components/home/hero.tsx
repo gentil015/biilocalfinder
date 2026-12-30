@@ -2,7 +2,7 @@
 
 import Link from '@/components/link';
 import { useState } from 'react';
-import { Zap } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { AskAi } from '@/components/home/ask-ai';
 import { useI18n } from '@/components/locale-provider';
 import { Avatar } from '@/components/ui/avatar';
@@ -32,16 +32,11 @@ export function HomeHero({ firstName, providers }: { firstName?: string; provide
           {tr('Real people across Rwanda. See their prices and reviews, then ask. It is free for clients.')}
         </p>
         <AskAi onTopic={setTopic} />
-        <Link href="/requests/new?now=1" className="btn-secondary mt-4">
-          <Zap className="h-5 w-5" aria-hidden="true" />
-          {tr('I need someone now')}
+        <p className="mt-6 text-md text-ink-600">{tr('Not sure who to ask?')}</p>
+        <Link href="/requests/new" className="btn-secondary mt-2 h-auto min-h-12 whitespace-normal py-2 text-left max-sm:w-full">
+          <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {tr('Post your job and let providers write to you')}
         </Link>
-        <p className="mt-3 flex flex-wrap items-center gap-x-2 text-md text-ink-600">
-          {tr('Not sure who to ask?')}
-          <Link href="/requests/new" className="text-link">
-            {tr('Post your job and let providers write to you')}
-          </Link>
-        </p>
       </div>
 
       <div className="relative isolate flex min-h-[24rem] flex-col justify-end overflow-hidden rounded-3xl bg-ink-100 sm:min-h-[30rem]">

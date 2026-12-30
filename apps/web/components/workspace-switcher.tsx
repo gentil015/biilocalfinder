@@ -377,7 +377,7 @@ export function WorkspaceShell({
             <span className={tabIconClass(inMenu)}>
               <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </span>
-            {tr('Menu')}
+            <TabWords>{tr('Menu')}</TabWords>
           </button>
         </nav>
       )}
@@ -403,6 +403,11 @@ export function tabClass(active: boolean) {
 const tabIconClass = (active: boolean) =>
   `flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active ? 'bg-brand-700 text-white dark:text-home-night' : ''}`;
 
+/** Two short lines when needed, so no word of the menu is cut. */
+function TabWords({ children }: { children: string }) {
+  return <span className="line-clamp-2 max-w-full text-center leading-[0.8rem]">{children}</span>;
+}
+
 export function TabLink({
   href,
   label,
@@ -419,7 +424,7 @@ export function TabLink({
       <span className={tabIconClass(active)}>
         <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
       </span>
-      <span className="max-w-full truncate">{label}</span>
+      <TabWords>{label}</TabWords>
     </Link>
   );
 }

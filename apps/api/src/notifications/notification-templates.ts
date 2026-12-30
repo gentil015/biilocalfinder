@@ -27,9 +27,9 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     fr: { title: 'Nouvelle offre de prix', body: 'Une offre de {amount} {currency} vous attend.' },
   },
   QUOTE_ACCEPTED: {
-    en: { title: 'Price agreed', body: 'The price of {amount} {currency} was agreed. The booking is ready to confirm.' },
-    rw: { title: 'Igiciro cyemejwe', body: 'Igiciro cya {amount} {currency} cyemejwe. Ubu wakwemeza gahunda.' },
-    fr: { title: 'Prix convenu', body: 'Le prix de {amount} {currency} a été convenu. La réservation est prête à être confirmée.' },
+    en: { title: 'Price agreed', body: 'The price of {amount} {currency} was agreed. The job is booked.' },
+    rw: { title: 'Igiciro cyemejwe', body: 'Igiciro cya {amount} {currency} cyemejwe. Akazi karemejwe.' },
+    fr: { title: 'Prix convenu', body: 'Le prix de {amount} {currency} a été convenu. Le travail est réservé.' },
   },
   QUOTE_REJECTED: {
     en: { title: 'Quote declined', body: 'Your quote was declined. You can send a new one.' },
@@ -47,9 +47,9 @@ const COPY: Partial<Record<NotificationType, Partial<Record<NotificationLocale, 
     fr: { title: 'Nouveau message', body: 'Vous avez un nouveau message de {senderName}.' },
   },
   BOOKING_CREATED: {
-    en: { title: 'Price agreed', body: 'You agreed to {amount} {currency}. Confirm the booking when you are ready.' },
-    rw: { title: 'Igiciro cyemejwe', body: 'Wemeje {amount} {currency}. Emeza gahunda igihe ubishakiye.' },
-    fr: { title: 'Prix convenu', body: 'Vous avez accepté {amount} {currency}. Confirmez la réservation quand vous le souhaitez.' },
+    en: { title: 'Price agreed', body: 'You agreed to {amount} {currency}. The job is booked.' },
+    rw: { title: 'Igiciro cyemejwe', body: 'Wemeye {amount} {currency}. Akazi karemejwe.' },
+    fr: { title: 'Prix convenu', body: 'Vous avez accepté {amount} {currency}. Le travail est réservé.' },
   },
   BOOKING_REMINDER: {
     en: { title: 'Booking reminder', body: '{serviceName}: {when}. See the details or send a message.' },
@@ -310,8 +310,8 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
     es: { title: "Nueva oferta de precio", body: "Una oferta de precio de {amount} {currency} te está esperando." },
   },
   QUOTE_ACCEPTED: {
-    sw: { title: "Bei ilikubaliwa", body: "Bei ya {amount} {currency} ilikubaliwa. Uhifadhi uko tayari kuthibitishwa." },
-    es: { title: "Precio acordado", body: "Se acordó el precio de {amount} {currency}. La reserva está lista para confirmar." },
+    sw: { title: "Bei ilikubaliwa", body: "Bei ya {amount} {currency} ilikubaliwa. Kazi imethibitishwa." },
+    es: { title: "Precio acordado", body: "Se acordó el precio de {amount} {currency}. El trabajo está reservado." },
   },
   QUOTE_REJECTED: {
     sw: { title: "Nukuu imekataliwa", body: "Nukuu yako imekataliwa. Unaweza kutuma mpya." },
@@ -326,8 +326,8 @@ const COPY_EXTRA: Partial<Record<NotificationType, Partial<Record<'sw' | 'es', C
     es: { title: "Nuevo mensaje", body: "Tienes un nuevo mensaje de {senderName}." },
   },
   BOOKING_CREATED: {
-    sw: { title: "Bei ilikubaliwa", body: "Ulikubali {amount} {currency}. Thibitisha kuhifadhi ukiwa tayari." },
-    es: { title: "Precio acordado", body: "Usted aceptó {amount} {currency}. Confirma la reserva cuando estés listo." },
+    sw: { title: "Bei ilikubaliwa", body: "Ulikubali {amount} {currency}. Kazi imethibitishwa." },
+    es: { title: "Precio acordado", body: "Usted aceptó {amount} {currency}. El trabajo está reservado." },
   },
   BOOKING_REMINDER: {
     sw: { title: "Kikumbusho cha nafasi", body: "{serviceName}: {when}. Tazama maelezo au tuma ujumbe." },

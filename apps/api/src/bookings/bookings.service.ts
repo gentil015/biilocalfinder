@@ -321,7 +321,8 @@ export class BookingsService {
       dedupeKey: `booking-status:${id}:${dto.status}:${updated.updatedAt.toISOString()}`,
     });
 
-    if (dto.status === 'CONFIRMED') {
+    // Quiet: the card of the agreed price shows it, no second card.
+    if (dto.status === 'CONFIRMED' && !quiet) {
       await this.messaging.createConversationEvent({
         requestId: booking.serviceRequestId,
         providerId: booking.providerId,

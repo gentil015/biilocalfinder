@@ -62,7 +62,7 @@ export function QuoteThread({
       : quote.status === 'PENDING' && !waitingForMe
         ? { tone: 'alert-info', text: 'Offer sent. We will tell you when the client answers.' }
         : quote.status === 'ACCEPTED'
-          ? { tone: 'alert-success', text: 'The client accepted your offer. Open the booking to confirm it.' }
+          ? { tone: 'alert-success', text: 'The client accepted your offer. The job is booked.' }
           : quote.status === 'REJECTED'
             ? { tone: 'alert-error', text: 'The client chose not to take this offer.' }
             : null;

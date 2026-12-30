@@ -154,7 +154,7 @@ function CustomerProfileScreen() {
         </Card>
       ) : null}
 
-      {user && !user.emailVerified ? (
+      {user?.email && !user.emailVerified ? (
         <Card variant="muted">
           <Text style={[typography.small, { color: colors.textSecondary }]}>{t('core.confirmEmail')}</Text>
           <Button label={t("ui.verify-email")} variant="secondary" size="sm" onPress={() => router.push('/verify-email')} />

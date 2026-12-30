@@ -1,4 +1,5 @@
 import type { LocaleCatalog } from './locale-catalogs/types';
+import { formatRwDate } from './rw-dates';
 
 export const LOCALES = [
   {
@@ -942,7 +943,9 @@ export function interpolate(template: string, values: Record<string, string | nu
 export function createFormatters(code: LocaleCode) {
   return {
     date: (value: Date | string | number, options?: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(code, options ?? { dateStyle: 'medium' }).format(new Date(value)),
+      code === 'rw'
+        ? formatRwDate(new Date(value), options ?? { dateStyle: 'medium' })
+        : new Intl.DateTimeFormat(code, options ?? { dateStyle: 'medium' }).format(new Date(value)),
     number: (value: number, options?: Intl.NumberFormatOptions) =>
       new Intl.NumberFormat(code, options).format(value),
   };

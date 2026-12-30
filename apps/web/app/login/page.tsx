@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from '@/components/link';
 import { accountContact } from '@/lib/account-contact';
 import { authApi, ApiError } from '@/lib/api';
+import { AdminCodeStep, adminCodeRequest, type AdminCodeRequest } from '@/components/admin-code-step';
 import { AuthShell } from '@/components/auth-shell';
 import { FormError, PasswordField, SubmitButton } from '@/components/auth-fields';
 import { useAuth } from '@/components/auth-provider';
@@ -23,6 +24,7 @@ function LoginForm() {
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [codeRequest, setCodeRequest] = useState<AdminCodeRequest | null>(null);
 
   // Also for someone who opens this page while they are still logged in.
   useEffect(() => {
@@ -50,10 +52,20 @@ function LoginForm() {
         setError(t('login.failed'));
       }
     } catch (err) {
+      const request = adminCodeRequest(err);
+      if (request) return setCodeRequest(request);
       setError(err instanceof ApiError ? err.message : t('login.failed'));
     } finally {
       setLoading(false);
     }
+  }
+
+  if (codeRequest) {
+    return (
+      <AuthShell title="Type your admin code" subtitle="Admin accounts need a code from the email at every login.">
+        <AdminCodeStep request={codeRequest} onBack={() => setCodeRequest(null)} />
+      </AuthShell>
+    );
   }
 
   return (
@@ -111,7 +123,7 @@ function LoginForm() {
           {t('login.submit')}
         </SubmitButton>
       </form>
-      <GoogleAuthButton mode="login" next={next} onError={setError} />
+      <GoogleAuthButton mode="login" next={next} onError={setError} onAdminCode={setCodeRequest} />
       <p className="mt-5 text-sm text-ink-600">{t('auth.staySignedIn')}</p>
     </AuthShell>
   );

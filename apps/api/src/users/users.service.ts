@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { PasswordGuardService } from '../common/services/password-guard.service';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizePhone } from '../common/phone';
@@ -23,6 +24,7 @@ export class UsersService {
     private audit: AuditLogService,
     @Inject(STORAGE_SERVICE) private storage: StorageService,
     private notifications: NotificationsService,
+    private passwords: PasswordGuardService,
   ) {}
 
   async findById(id: string) {
@@ -234,7 +236,7 @@ export class UsersService {
     if (!user.passwordHash) {
       throw new BadRequestException('Set a password before deleting this account');
     }
-    if (!(await bcrypt.compare(password, user.passwordHash))) {
+    if (!(await this.passwords.matches({ account: user.id, place: 'logged-in', password, hash: user.passwordHash }))) {
       throw new UnauthorizedException('Incorrect password');
     }
 

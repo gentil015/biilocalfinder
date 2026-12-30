@@ -68,6 +68,10 @@ export const authApi = {
   login: (dto: LoginDto) =>
     apiRequest<AuthTokens>('/auth/login', { method: 'POST', body: JSON.stringify(dto), auth: false }),
 
+  /** The second step of an admin login. */
+  adminCode: (dto: { challenge: string; code: string }) =>
+    apiRequest<AuthTokens>('/auth/admin-code', { method: 'POST', body: JSON.stringify(dto), auth: false }),
+
   google: (dto: GoogleAuthDto) =>
     apiRequest<GoogleAuthResult>('/auth/google', { method: 'POST', body: JSON.stringify(dto), auth: false }),
 

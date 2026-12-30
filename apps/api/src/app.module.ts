@@ -75,7 +75,7 @@ function parseRedisUrl(url: string) {
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60000, limit: 100 }], errorMessage: 'Too many tries. Wait one minute, then try again.' }),
     BullModule.forRoot({ connection: parseRedisUrl(process.env.REDIS_URL ?? 'redis://localhost:6379') }),
     PrismaModule,
     CommonModule,

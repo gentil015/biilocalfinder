@@ -80,6 +80,16 @@ function classifyException(exception: unknown): { status: number; message: strin
   };
 }
 
+/** What the website and the app need to offer the next step. Nothing else leaves. */
+const NEXT_STEP_FIELDS = ['code', 'email', 'challenge', 'sentTo'] as const;
+
+function nextStep(exception: unknown): Record<string, string> {
+  const body = exception instanceof HttpException && exception.getStatus() < 500 ? exception.getResponse() : null;
+  if (!body || typeof body !== 'object') return {};
+  const values = body as Record<string, unknown>;
+  return Object.fromEntries(NEXT_STEP_FIELDS.flatMap((key) => (typeof values[key] === 'string' ? [[key, values[key] as string]] : [])));
+}
+
 // Centralized error handling: consistent API error shape, never leaks
 // internal error details/stack traces to clients.
 @Catch()
@@ -132,6 +142,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       path: request.originalUrl ?? request.url,
       timestamp: new Date().toISOString(),
       message,
+      ...nextStep(exception),
     });
   }
 }

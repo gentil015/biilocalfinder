@@ -516,6 +516,7 @@ model User {
   updatedAt                  DateTime   @updatedAt
 
   refreshTokens                RefreshToken[]
+  adminLoginCodes              AdminLoginCode[]
   jobAlerts                    JobAlert[]
   passwordResetTokens          PasswordResetToken[]
   clientProfile                ClientProfile?
@@ -3264,4 +3265,33 @@ model JobAlert {
   @@index([phone, createdAt])
   @@index([channel, createdAt])
   @@map("job_alerts")
+}
+
+/// One wrong password. Both values are hashes, and rows go after a day.
+model PasswordFailure {
+  id        String   @id @default(uuid())
+  account   String
+  /// The internet address it came from.
+  place     String
+  createdAt DateTime @default(now())
+
+  @@index([account, createdAt])
+  @@index([createdAt])
+  @@map("password_failures")
+}
+
+/// The code an admin gets by email after the right password.
+model AdminLoginCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("admin_login_codes")
 }

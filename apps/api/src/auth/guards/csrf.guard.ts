@@ -16,6 +16,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // a stale session cookie from signing in as a different user.
 const EXEMPT_PATHS = [
   /\/auth\/login$/,
+  /\/auth\/admin-code$/,
   /\/auth\/register$/,
   /\/auth\/google$/,
   /\/auth\/password-reset\/request$/,

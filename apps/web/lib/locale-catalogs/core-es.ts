@@ -1877,4 +1877,6 @@ export const CORE_COPY: Record<string, string> = {
   "My saved jobs": "Mis trabajos guardados",
   "Could not reach BII": "No se pudo conectar con BII",
   "Check your internet. You are still logged in.": "Revisa tu internet. Tu sesión sigue abierta.",
+  "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.": "Demasiadas contraseñas incorrectas. Espera 15 minutos o usa «¿Olvidaste tu contraseña?».",
+  "Too many tries. Wait one minute, then try again.": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
 };

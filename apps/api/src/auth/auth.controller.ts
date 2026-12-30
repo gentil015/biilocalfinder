@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
+import { AdminCodeDto } from './dto/admin-code.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
 import { GoogleLinkDto } from './dto/google-link.dto';
@@ -46,7 +47,15 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('login')
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.authService.login(dto, this.deviceLabel(req));
+    const session = await this.authService.login(dto, this.deviceLabel(req), req.ip);
+    return this.sendSession(req, res, session);
+  }
+
+  // The second step for an admin, after 403 with code=ADMIN_CODE_REQUIRED.
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('admin-code')
+  async adminCode(@Body() dto: AdminCodeDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const session = await this.authService.loginWithAdminCode(dto.challenge, dto.code, this.deviceLabel(req));
     return this.sendSession(req, res, session);
   }
 
@@ -75,7 +84,7 @@ export class AuthController {
   @Post('google/link')
   async googleLink(@Body() dto: GoogleLinkDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const identity = await this.googleAuthService.verifyIdToken(dto.idToken);
-    const session = await this.authService.linkGoogleToExistingAccount(identity, dto.password, this.deviceLabel(req));
+    const session = await this.authService.linkGoogleToExistingAccount(identity, dto.password, this.deviceLabel(req), req.ip);
     return this.sendSession(req, res, session);
   }
 

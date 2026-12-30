@@ -704,6 +704,7 @@ export const enCore = {
   "guide.ask": "Ask for a price",
   "jobPhone.title": "New jobs on your phone",
   "jobPhone.body": "We send new jobs by WhatsApp or SMS to the number in your account. You answer from there. Not at night.",
+  "auth.tooManyPasswords": "Too many wrong passwords. Wait 15 minutes, or use “Forgot password”.",
 } as const;
 
 export const rwCore = {
@@ -1408,6 +1409,7 @@ export const rwCore = {
   "guide.ask": "Saba igiciro",
   "jobPhone.title": "Akazi gashya kuri telefoni yawe",
   "jobPhone.body": "Twohereza akazi gashya kuri WhatsApp cyangwa SMS kuri nimero iri muri konti yawe. Usubiza uhereye aho. Si nijoro.",
+  "auth.tooManyPasswords": "Ijambo ry’ibanga ritari ryo ryanditswe inshuro nyinshi. Tegereza iminota 15, cyangwa ukoreshe “Wibagiwe ijambo ry’ibanga?”.",
 } as const;
 
 export const frCore = {
@@ -2112,6 +2114,7 @@ export const frCore = {
   "guide.ask": "Demander un prix",
   "jobPhone.title": "Nouveaux travaux sur votre téléphone",
   "jobPhone.body": "Nous envoyons les nouveaux travaux par WhatsApp ou SMS au numéro de votre compte. Vous répondez de là. Pas la nuit.",
+  "auth.tooManyPasswords": "Trop de mots de passe faux. Attendez 15 minutes, ou utilisez « Mot de passe oublié ».",
 } as const;
 
 export const swCore = {
@@ -2816,6 +2819,7 @@ export const swCore = {
   "guide.ask": "Omba bei",
   "jobPhone.title": "Kazi mpya kwenye simu yako",
   "jobPhone.body": "Tunatuma kazi mpya kwa WhatsApp au SMS kwa namba iliyo kwenye akaunti yako. Unajibu kutoka hapo. Si usiku.",
+  "auth.tooManyPasswords": "Nenosiri lisilo sahihi limeandikwa mara nyingi. Subiri dakika 15, au tumia “Umesahau nenosiri”.",
 } as const;
 
 export const esCore = {
@@ -3520,4 +3524,5 @@ export const esCore = {
   "guide.ask": "Pedir precio",
   "jobPhone.title": "Trabajos nuevos en tu teléfono",
   "jobPhone.body": "Enviamos trabajos nuevos por WhatsApp o SMS al número de tu cuenta. Respondes desde ahí. No de noche.",
+  "auth.tooManyPasswords": "Demasiadas contraseñas incorrectas. Espera 15 minutos o usa «¿Olvidaste tu contraseña?».",
 } as const;

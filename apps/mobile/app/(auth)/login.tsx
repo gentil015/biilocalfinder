@@ -8,6 +8,7 @@ import { type Control, type FieldPath, type FieldValues, useController, useForm 
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { z } from 'zod';
+import { AdminCodeStep, adminCodeRequest, type AdminCodeRequest } from '@/src/components/auth/AdminCodeStep';
 import { GoogleAuthButton } from '@/src/components/auth/GoogleAuthButton';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Button } from '@/src/components/ui/Button';
@@ -18,6 +19,7 @@ import { Notice } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
 import { goOnAfterAuth } from '@/src/navigation/after-auth';
 import { authApi } from '@/src/services/api/endpoints/auth';
+import type { AuthTokens } from '@/src/types/api';
 import { accountContact } from '@/src/utils/account-contact';
 import { toApiError } from '@/src/services/api/errors';
 import { useAppStore } from '@/src/stores/app.store';
@@ -39,6 +41,7 @@ export default function LoginScreen() {
   };
   const signIn = useAuthStore((state) => state.signIn);
   const [formError, setFormError] = useState<string | null>(null);
+  const [codeRequest, setCodeRequest] = useState<AdminCodeRequest | null>(null);
   const submitInFlight = useRef(false);
   const {
     handleSubmit,
@@ -49,17 +52,22 @@ export default function LoginScreen() {
     defaultValues: { email: '', password: '' },
   });
 
+  const enter = async (tokens: AuthTokens) => {
+    await signIn(tokens);
+    const role = useAuthStore.getState().user?.role;
+    if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
+    goOnAfterAuth(router, role, params);
+  };
+
   const onSubmit = async (values: LoginValues) => {
     if (submitInFlight.current) return;
     submitInFlight.current = true;
     setFormError(null);
     try {
-      const tokens = await authApi.login({ ...accountContact(values.email), password: values.password });
-      await signIn(tokens);
-      const role = useAuthStore.getState().user?.role;
-      if (role === 'PROVIDER') await useAppStore.getState().setActiveExperience('provider');
-      goOnAfterAuth(router, role, params);
+      await enter(await authApi.login({ ...accountContact(values.email), password: values.password }));
     } catch (error) {
+      const request = adminCodeRequest(error);
+      if (request) return setCodeRequest(request);
       const err = toApiError(error);
       const prefix =
         err.kind === 'network' || err.kind === 'timeout'
@@ -67,7 +75,7 @@ export default function LoginScreen() {
           : err.kind === 'server'
             ? t('auth.serverProblem')
             : '';
-      setFormError(`${prefix}${err.message}`);
+      setFormError(err.code === 'TOO_MANY_PASSWORDS' ? t('auth.tooManyPasswords') : `${prefix}${err.message}`);
     } finally {
       submitInFlight.current = false;
     }
@@ -78,6 +86,7 @@ export default function LoginScreen() {
       <PageHero picture={<Image source={require('../../assets/rooms/home.webp')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="right" accessible={false} />} back={router.canGoBack()} eyebrow={t('ui.bii-localfinder')} title={t("ui.welcome-back")} subtitle={t("ui.sign-in-to-manage-your")} />
 
       <View style={styles.body}>
+      {codeRequest ? <AdminCodeStep request={codeRequest} onSession={enter} onBack={() => setCodeRequest(null)} /> : <>
       <Card variant="elevated" style={styles.formCard}>
         <View style={styles.formHeader}>
           <Text style={[typography.h3, { color: colors.text }]}>{t("ui.sign-in-to-your-account")}</Text>
@@ -124,7 +133,7 @@ export default function LoginScreen() {
           fullWidth
           iconAfter icon={<ArrowRight size={17} />}
         />
-        <GoogleAuthButton mode="login" messageProviderId={params.messageProviderId} redirect={params.redirect} onError={setFormError} />
+        <GoogleAuthButton mode="login" messageProviderId={params.messageProviderId} redirect={params.redirect} onError={setFormError} onAdminCode={setCodeRequest} />
       </View>
 
       <View style={styles.footer}>
@@ -134,6 +143,7 @@ export default function LoginScreen() {
         </Link>
       </View>
       <Button label={t('core.lookFirst')} variant="ghost" size="sm" onPress={() => router.replace('/home')} />
+      </>}
       </View>
     </Screen>
   );

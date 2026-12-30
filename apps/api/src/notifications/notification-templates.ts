@@ -553,6 +553,15 @@ const NEEDED_NOW: Record<NotificationLocale, { title: string; body: string }> = 
   es: { title: '{serviceName}: lo necesitan ahora', body: '{clientName} necesita a alguien ahora. Envía tu precio rápido.' },
 };
 
+/** We finished setup for a provider who asked for help. */
+const SETUP_DONE: Record<NotificationLocale, { title: string; body: string }> = {
+  en: { title: 'Your page is online', body: 'We finished your setup with what you told us. Check your services and prices, and add photos of your work.' },
+  rw: { title: 'Urupapuro rwawe ruri ku murongo', body: 'Twujuje konti yawe dukurikije ibyo watubwiye. Reba serivisi n’ibiciro byawe, wongereho amafoto y’akazi kawe.' },
+  fr: { title: 'Votre page est en ligne', body: 'Nous avons terminé votre profil avec ce que vous nous avez dit. Vérifiez vos services et vos prix, et ajoutez des photos de votre travail.' },
+  sw: { title: 'Ukurasa wako uko mtandaoni', body: 'Tumekamilisha wasifu wako kwa yale uliyotuambia. Angalia huduma na bei zako, na uongeze picha za kazi yako.' },
+  es: { title: 'Tu página está en línea', body: 'Terminamos tu perfil con lo que nos dijiste. Revisa tus servicios y precios, y añade fotos de tu trabajo.' },
+};
+
 export function translateNotification(input: NotificationCopyInput): { title: string; body?: string } {
   // An admin wrote this one in full.
   if (input.data?.broadcastId) return { title: input.title, body: input.body };
@@ -562,7 +571,9 @@ export function translateNotification(input: NotificationCopyInput): { title: st
       ? NEEDED_NOW
       : input.type === 'CHAT_NO_QUOTE_REMINDER' && input.data?.audience === 'CLIENT'
         ? ASK_FOR_PRICE
-        : undefined;
+        : input.type === 'SYSTEM_ANNOUNCEMENT' && input.data?.setupDone
+          ? SETUP_DONE
+          : undefined;
   const entry = special?.[locale] ?? COPY[input.type]?.[locale] ?? COPY_EXTRA[input.type]?.[locale as 'sw' | 'es'];
   if (!entry) return { title: input.title, body: input.body };
   const data = input.data?.deviceName === 'a new device' ? { ...input.data, deviceName: NEW_DEVICE[locale] } : input.data;

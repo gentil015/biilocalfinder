@@ -1910,4 +1910,10 @@ export const CORE_COPY: Record<string, string> = {
   "This is an old chat. You can read it, but not write in it.": "Este es un chat antiguo. Puedes leerlo, pero no escribir en él.",
   "Send a request first. The chat with this provider opens with it.": "Envía primero una solicitud. El chat con este proveedor se abre con ella.",
   "This old chat is closed for new messages. Send a request to talk to this provider.": "Este chat antiguo ya no acepta mensajes. Envía una solicitud para hablar con este proveedor.",
+  "Send quote": "Enviar precio",
+  "The client can accept it here in the chat. Then the booking is made.": "El cliente puede aceptarlo aquí en el chat. Entonces se hace la reserva.",
+  "Where the job will be done": "Dónde se hará el trabajo",
+  "Ready to give a price? The client can accept it here.": "¿Listo para dar un precio? El cliente puede aceptarlo aquí.",
+  "Declined": "Rechazado",
+  "Replaced by a newer price": "Sustituido por un precio más nuevo",
 };

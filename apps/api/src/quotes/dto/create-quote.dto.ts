@@ -58,6 +58,12 @@ export class CreateQuoteDto {
   @IsDateString()
   proposedDate?: string;
 
+  @ApiPropertyOptional({ description: 'Where the job will be done' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  place?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

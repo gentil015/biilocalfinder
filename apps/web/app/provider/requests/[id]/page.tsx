@@ -166,7 +166,7 @@ export default function ProviderRequestDetailPage() {
         {myQuote ? (
           <QuoteThread quote={myQuote} viewerRole="PROVIDER" onChanged={load} />
         ) : acceptsQuotes ? (
-          <SendQuoteForm requestId={request.id} currency={request.serviceOffering?.currency} onSent={load} />
+          <SendQuoteForm request={request} onSent={load} />
         ) : (
           <div className="alert alert-info">{tr('This request is closed and no longer takes offers.')}</div>
         )}

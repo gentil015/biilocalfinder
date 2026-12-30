@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { MessageKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { refreshChatCards } from '../messaging/refresh-cards';
 import { MessagingService } from '../messaging/messaging.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ProviderContextService } from '../providers/provider-context.service';
@@ -25,6 +26,7 @@ const BOOKING_INCLUDE = {
   },
   statusHistory: { orderBy: { createdAt: 'asc' as const } },
   agreement: true,
+  quote: { select: { place: true } },
 };
 
 @Injectable()
@@ -140,6 +142,7 @@ export class BookingsService {
           },
         }).catch(() => undefined);
       }
+      await refreshChatCards(tx, booking.serviceRequestId);
       return b;
     });
 
@@ -329,6 +332,8 @@ export class BookingsService {
         ...(booking.agreementId ? { agreementId: booking.agreementId } : {}),
         body: null,
       });
+    } else {
+      await refreshChatCards(this.prisma, booking.serviceRequestId);
     }
 
     if (dto.status === 'CANCELLED') {

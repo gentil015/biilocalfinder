@@ -192,8 +192,8 @@ export default function BookingScreen() {
 
       <Card>
         <Fact icon={<CalendarDays size={20} color={colors.textMuted} />} label={t(day ? 'core.date' : isProvider ? 'core.day' : 'core.dayAsked')} value={day ?? askedDay ?? t('core.dateNotSet')} note={!day && askedDay && ['agreed', 'ready'].includes(state.stage) ? t('core.agreeTime') : undefined} />
-        {data.serviceRequest?.locationNote ? (
-          <Fact icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.place')} value={data.serviceRequest.locationNote} />
+        {data.quote?.place || data.serviceRequest?.locationNote ? (
+          <Fact icon={<MapPin size={20} color={colors.textMuted} />} label={t('core.place')} value={(data.quote?.place || data.serviceRequest?.locationNote)!} />
         ) : null}
         <Fact
           icon={<Wallet size={20} color={colors.textMuted} />}

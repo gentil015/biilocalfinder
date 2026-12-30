@@ -73,6 +73,8 @@ const MESSAGE_INCLUDE = {
       description: true,
       estimatedDuration: true,
       proposedDate: true,
+      place: true,
+      expiresAt: true,
       status: true,
     },
   },

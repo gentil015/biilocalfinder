@@ -1771,6 +1771,7 @@ export const quotesApi = {
     currency?: string;
     estimatedDuration?: string;
     proposedDate?: string;
+    place?: string;
     description?: string;
     materials?: string;
     includedItems?: string[];

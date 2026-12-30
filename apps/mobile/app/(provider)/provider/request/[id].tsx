@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image as ExpoImage } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,11 +13,10 @@ import {
   User,
   X,
 } from '@/src/components/icons';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
-import { z } from 'zod';
+import { SendQuoteSheet } from '@/src/components/domain/SendQuoteSheet';
 import { usePricingLabel } from '@/src/components/domain/Pricing';
 import { PageHero } from '@/src/components/layout/PageHero';
 import { Badge } from '@/src/components/ui/Badges';
@@ -27,7 +25,6 @@ import { Button } from '@/src/components/ui/Button';
 import { ConfirmDialog } from '@/src/components/ui/ConfirmDialog';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { FormInput } from '@/src/components/ui/FormInput';
 import { IconButton } from '@/src/components/ui/IconButton';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
 import { Screen } from '@/src/components/ui/Screen';
@@ -41,10 +38,8 @@ import { needsNow } from '@/src/utils/now';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius as radiusTokens, spacing } from '@/src/theme/metrics';
 import { formatDate, formatMoney, formatTime, humanize } from '@/src/utils/format';
-import { quoteFormSchema } from '@/src/utils/validation';
 import type { QuoteItem, QuoteRevision, QuoteStatus, ServiceRequestItem } from '@/src/types/api';
 
-type Values = z.infer<typeof quoteFormSchema>;
 type NoticeState = { message: string; tone: NoticeTone } | null;
 type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 type StepIcon = 'quote' | 'check' | 'message' | 'closed';
@@ -182,32 +177,8 @@ export default function ProviderRequestDetailScreen() {
   const [showOffering, setShowOffering] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [notice, setNotice] = useState<NoticeState>(null);
-  const hydratedQuoteRef = useRef<string | null>(null);
   const request = useRequest(id);
   const quotes = useQuotes(id);
-  const {
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<Values>({
-    resolver: zodResolver(quoteFormSchema),
-    defaultValues: { requestId: id ?? '', price: '', estimatedDuration: '', description: '', materials: '' },
-  });
-
-  useEffect(() => {
-    if (!id || hydratedQuoteRef.current === id) return;
-    const parsedPrice = typeof price === 'string' && price.trim() !== '' && Number.isFinite(Number(price)) ? price : '';
-    reset({
-      requestId: id,
-      price: parsedPrice,
-      estimatedDuration: typeof estimatedDuration === 'string' ? estimatedDuration : '',
-      description: typeof description === 'string' ? description : '',
-      materials: '',
-    });
-    hydratedQuoteRef.current = id;
-  }, [id, price, estimatedDuration, description, reset]);
-
   useEffect(() => {
     setShowHistory(false);
     setShowOffering(false);
@@ -221,25 +192,6 @@ export default function ProviderRequestDetailScreen() {
       queryClient.invalidateQueries({ queryKey: queryKeys.incomingRequests }),
     ]);
   };
-  const createQuote = useMutation({
-    mutationFn: (values: Values) =>
-      requestsApi.createQuote({
-        requestId: values.requestId,
-        price: Number(values.price),
-        currency: request.data?.serviceOffering?.currency ?? undefined,
-        estimatedDuration: values.estimatedDuration || undefined,
-        description: values.description || undefined,
-        materials: values.materials || undefined,
-      }),
-    onSuccess: async () => {
-      await invalidate();
-      setShowQuote(false);
-      reset({ requestId: id ?? '', price: '', estimatedDuration: '', description: '', materials: '' });
-      setNotice({ message: t('provider.requestDetail.quoteSentNotice'), tone: 'success' });
-    },
-    onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
-  });
-
   const revisionResponse = useMutation({
     mutationFn: ({ revisionId, action }: { revisionId: string; action: 'accept' | 'reject' }) =>
       action === 'accept' ? requestsApi.acceptRevision(revisionId) : requestsApi.rejectRevision(revisionId),
@@ -589,52 +541,17 @@ export default function ProviderRequestDetailScreen() {
         ) : null}
       </View>
 
-      <BottomSheet
+      <SendQuoteSheet
+        request={data}
         visible={showQuote && canQuote}
-        title={t('provider.requestDetail.quoteSheet')}
+        initial={{ price: Number.isFinite(Number(price)) ? price : '', estimatedDuration: estimatedDuration ?? '', description: description ?? '' }}
         onClose={() => setShowQuote(false)}
-        footer={
-          <Button
-            label={t('provider.requestDetail.submitQuote')}
-            onPress={handleSubmit((values) => createQuote.mutate(values))}
-            loading={createQuote.isPending}
-            fullWidth
-          />
-        }
-      >
-        <View style={styles.sheetContent}>
-          <Text style={[typography.small, { color: colors.textMuted }]}>
-            {t('provider.requestDetail.forRequest', { title: data.title })}
-          </Text>
-          <FormInput label={t('pricing.yourPrice')} control={control} name="price" error={errors.price?.message} keyboardType="numeric" required />
-          <FormInput
-            label={t('provider.services.durationLabel')}
-            control={control}
-            name="estimatedDuration"
-            error={errors.estimatedDuration?.message}
-            placeholder={t('provider.services.durationPlaceholder')}
-            optional
-          />
-          <FormInput
-            label={t('provider.requestDetail.included')}
-            control={control}
-            name="description"
-            error={errors.description?.message}
-            multiline
-            numberOfLines={3}
-            optional
-          />
-          <FormInput
-            label={t('provider.requestDetail.materials')}
-            control={control}
-            name="materials"
-            error={errors.materials?.message}
-            multiline
-            numberOfLines={2}
-            optional
-          />
-        </View>
-      </BottomSheet>
+        onSent={() => {
+          setShowQuote(false);
+          setNotice({ message: t('provider.requestDetail.quoteSentNotice'), tone: 'success' });
+          void invalidate();
+        }}
+      />
 
       <BottomSheet
         visible={showOffering && Boolean(data.serviceOffering)}

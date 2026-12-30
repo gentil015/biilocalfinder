@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { isNow, kigaliToday } from '../common/kigali-day';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { refreshChatCards } from '../messaging/refresh-cards';
 import { NotificationsService } from '../notifications/notifications.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
 import { ServiceOfferingsService } from '../service-offerings/service-offerings.service';
@@ -499,6 +500,7 @@ export class ServiceRequestsService {
         where: { requestId: id, status: 'PENDING' },
         data: { status: 'REJECTED' },
       }),
+      refreshChatCards(this.prisma, id),
     ]);
 
     if (providerIds.length > 0) {

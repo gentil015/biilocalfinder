@@ -3,6 +3,14 @@
  * website. Merged into the dictionaries in ./messages.
  */
 export const enCore = {
+  "core.sendQuote": "Send quote",
+  "core.quotePlace": "Where the job will be done",
+  "core.quoteReady": "Ready to give a price? The client can accept it here.",
+  "core.offerWaiting": "Waiting for an answer",
+  "core.offerAccepted": "Accepted",
+  "core.offerDeclined": "Declined",
+  "core.offerReplaced": "Replaced by a newer price",
+  "core.offerExpired": "Expired",
   "core.oldChat": "This is an old chat. You can read it, but not write in it.",
   "core.home": "Home",
   "core.search": "Search",
@@ -734,6 +742,14 @@ export const enCore = {
 } as const;
 
 export const rwCore = {
+  "core.sendQuote": "Ohereza igiciro",
+  "core.quotePlace": "Aho akazi kazakorerwa",
+  "core.quoteReady": "Witeguye gutanga igiciro? Umukiriya ashobora kucyemera hano.",
+  "core.offerWaiting": "Hategerejwe igisubizo",
+  "core.offerAccepted": "Byemewe",
+  "core.offerDeclined": "Byanzwe",
+  "core.offerReplaced": "Cyasimbuwe n'igiciro gishya",
+  "core.offerExpired": "Byarangiye",
   "core.oldChat": "Iki ni ikiganiro cya kera. Ushobora kugisoma, ariko ntushobora kucyandikamo.",
   "core.home": "Ahabanza",
   "core.search": "Shakisha",
@@ -1465,6 +1481,14 @@ export const rwCore = {
 } as const;
 
 export const frCore = {
+  "core.sendQuote": "Envoyer un prix",
+  "core.quotePlace": "Où le travail sera fait",
+  "core.quoteReady": "Prêt à donner un prix ? Le client peut l'accepter ici.",
+  "core.offerWaiting": "En attente de réponse",
+  "core.offerAccepted": "Accepté",
+  "core.offerDeclined": "Refusé",
+  "core.offerReplaced": "Remplacé par un prix plus récent",
+  "core.offerExpired": "Expiré",
   "core.oldChat": "Ceci est une ancienne discussion. Vous pouvez la lire, mais pas y écrire.",
   "core.home": "Accueil",
   "core.search": "Rechercher",
@@ -2196,6 +2220,14 @@ export const frCore = {
 } as const;
 
 export const swCore = {
+  "core.sendQuote": "Tuma bei",
+  "core.quotePlace": "Mahali kazi itafanyika",
+  "core.quoteReady": "Uko tayari kutoa bei? Mteja anaweza kuikubali hapa.",
+  "core.offerWaiting": "Inasubiri jibu",
+  "core.offerAccepted": "Imekubaliwa",
+  "core.offerDeclined": "Imekataliwa",
+  "core.offerReplaced": "Imebadilishwa na bei mpya",
+  "core.offerExpired": "Imeisha muda",
   "core.oldChat": "Haya ni mazungumzo ya zamani. Unaweza kuyasoma, lakini huwezi kuandika.",
   "core.home": "Nyumbani",
   "core.search": "Tafuta",
@@ -2927,6 +2959,14 @@ export const swCore = {
 } as const;
 
 export const esCore = {
+  "core.sendQuote": "Enviar precio",
+  "core.quotePlace": "Dónde se hará el trabajo",
+  "core.quoteReady": "¿Listo para dar un precio? El cliente puede aceptarlo aquí.",
+  "core.offerWaiting": "Esperando respuesta",
+  "core.offerAccepted": "Aceptado",
+  "core.offerDeclined": "Rechazado",
+  "core.offerReplaced": "Sustituido por un precio más nuevo",
+  "core.offerExpired": "Caducado",
   "core.oldChat": "Este es un chat antiguo. Puedes leerlo, pero no escribir en él.",
   "core.home": "Inicio",
   "core.search": "Buscar",

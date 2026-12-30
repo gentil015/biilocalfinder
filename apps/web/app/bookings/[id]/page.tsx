@@ -162,6 +162,12 @@ export default function BookingDetailPage() {
                 : t('booking.page.dateNotSet')}
             </dd>
           </div>
+          {(booking.quote?.place || booking.serviceRequest?.locationNote) && (
+            <div className="border-t border-ink-200 pt-4 sm:col-span-2">
+              <dt className="text-sm text-ink-600">{tr('Place')}</dt>
+              <dd className="wrap-anywhere mt-0.5 text-ink-900">{booking.quote?.place || booking.serviceRequest.locationNote}</dd>
+            </div>
+          )}
           {(booking.agreement?.conditions || booking.status === 'ACCEPTED') && (
             <div className="border-t border-ink-200 pt-4 sm:col-span-2">
               <dt className="text-sm text-ink-600">{t('pricing.conditions')}</dt>

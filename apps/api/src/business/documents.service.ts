@@ -153,6 +153,7 @@ export class DocumentsService {
     sheet.row(t.price, money(Number(quote.price), quote.currency), true);
     if (quote.estimatedDuration) sheet.row(t.duration, quote.estimatedDuration);
     if (quote.proposedDate) sheet.row(t.plannedDate, day(quote.proposedDate));
+    if (quote.place) sheet.row(t.place, quote.place);
     if (quote.expiresAt) sheet.row(t.validUntil, day(quote.expiresAt));
     if (quote.materials) sheet.row(t.materials, quote.materials);
     sheet.list(t.included, quote.includedItems);

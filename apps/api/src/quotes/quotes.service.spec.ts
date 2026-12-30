@@ -79,4 +79,34 @@ describe('QuotesService', () => {
       request: { client: { userId: 'client-user' }, status: { in: ['OPEN', 'QUOTED', 'NEGOTIATING'] } },
     });
   });
+
+  it('writes the day and place on the price and puts it in the chat', async () => {
+    const created = { id: 'q1', currency: 'RWF' };
+    const prisma = {
+      accountRestriction: { findFirst: jest.fn().mockResolvedValue(null) },
+      serviceRequest: { findUnique: jest.fn().mockResolvedValue({ id: 'r1', clientId: 'c1', providerId: 'p1', status: 'OPEN' }), update: jest.fn() },
+      serviceRequestProviderMatch: { findUnique: jest.fn().mockResolvedValue(null) },
+      clientProfile: { findUniqueOrThrow: jest.fn().mockResolvedValue({ userId: 'client-user' }) },
+      quote: { create: jest.fn().mockResolvedValue(created) },
+    };
+    const messaging = { createConversationEvent: jest.fn() };
+    const providerContext = { resolveForUser: jest.fn().mockResolvedValue({ id: 'p1', businessName: 'Keza', onboardingStep: 'COMPLETED' }) };
+    const service = new QuotesService(prisma as any, { notify: jest.fn() } as any, messaging as any, {} as any, {} as any, providerContext as any);
+    await service.create('u1', { requestId: 'r1', price: 45000, proposedDate: '2027-02-10', place: ' Kimironko ' });
+    expect(prisma.quote.create.mock.calls[0][0].data).toMatchObject({ place: 'Kimironko', proposedDate: new Date('2027-02-10') });
+    expect(messaging.createConversationEvent).toHaveBeenCalledWith(expect.objectContaining({ kind: 'PRICE_OFFER', quoteId: 'q1', providerId: 'p1' }));
+  });
+
+  it('marks the chat cards as changed when a price is declined', async () => {
+    const { service, prisma } = setup('CLIENT', null);
+    Object.assign(prisma.quote, { update: jest.fn().mockResolvedValue({ status: 'REJECTED' }) });
+    const updateMany = jest.fn();
+    Object.assign(prisma, { message: { updateMany } });
+    (service as any).notifications = { notify: jest.fn() };
+    await service.reject('q1', 'u1');
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { conversation: { serviceRequestId: 'r1' }, kind: { not: 'TEXT' } },
+      data: { updatedAt: expect.any(Date) },
+    });
+  });
 });

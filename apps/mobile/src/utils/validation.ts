@@ -98,6 +98,7 @@ export const quoteFormSchema = z.object({
     .string()
     .min(1, 'Enter a valid price')
     .refine((value) => Number.isFinite(Number(value)) && Number(value) >= 0, 'Enter a valid price'),
+  place: z.string().max(200).optional(),
   estimatedDuration: z.string().max(100).optional(),
   description: z.string().max(2000).optional(),
   materials: z.string().max(1000).optional(),

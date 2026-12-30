@@ -336,6 +336,9 @@ export interface PriceQuoteDetail {
   description?: string | null;
   estimatedDuration?: string | number | null;
   proposedDate?: string | null;
+  place?: string | null;
+  expiresAt?: string | null;
+  revisions?: PriceQuoteRevisionDetail[];
   status: QuoteStatus | string;
 }
 
@@ -458,6 +461,7 @@ export interface BookingItem {
   client?: { id: string; firstName?: string; lastName?: string; avatarUrl?: string | null } | null;
   viewerRole?: 'CLIENT' | 'PROVIDER';
   contact?: { phone?: string | null; email?: string | null } | null;
+  quote?: { place?: string | null } | null;
 }
 
 export interface ConversationItem {

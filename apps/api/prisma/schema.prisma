@@ -1509,6 +1509,7 @@ model Quote {
   currency          String      @default("RWF")
   estimatedDuration String?
   proposedDate      DateTime?
+  place             String? // where the job will be done
   description       String?
   // What the client is paying for, spelled out so quotes are comparable
   // apples-to-apples instead of a bare number (spec item 4).

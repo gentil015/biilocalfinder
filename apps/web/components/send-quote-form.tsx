@@ -82,13 +82,26 @@ function ListEditor({
   );
 }
 
-export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }: { requestId: string; currency?: string | null; onSent: () => void }) {
+type QuotedRequest = {
+  id: string;
+  preferredDate?: string | null;
+  locationNote?: string | null;
+  location?: { name?: string | null } | null;
+  serviceOffering?: { currency?: string | null } | null;
+};
+
+/** `inChat`: shown in a sheet that already has its own title and frame. */
+export function SendQuoteForm({ request, inChat, onSent }: { request: QuotedRequest; inChat?: boolean; onSent: () => void }) {
   const { t, translateMessage: tr } = useI18n();
   // The API records RWF when none is given, so always show which currency it is.
-  const currency = offeringCurrency || 'RWF';
+  const currency = request.serviceOffering?.currency || 'RWF';
+  const today = new Date().toLocaleDateString('en-CA');
   const [price, setPrice] = useState('');
   const [estimatedDuration, setEstimatedDuration] = useState('');
-  const [proposedDate, setProposedDate] = useState('');
+  // The client already said when and where; the provider only changes what is different.
+  const asked = request.preferredDate?.slice(0, 10) ?? '';
+  const [proposedDate, setProposedDate] = useState(asked >= today ? asked : '');
+  const [place, setPlace] = useState((request.locationNote?.trim() || request.location?.name || '').slice(0, 200));
   const [expiresAt, setExpiresAt] = useState('');
   const [description, setDescription] = useState('');
   const [materials, setMaterials] = useState('');
@@ -149,6 +162,7 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
   const priceId = useId();
   const durationId = useId();
   const proposedDateId = useId();
+  const placeId = useId();
   const expiresAtId = useId();
   const descriptionId = useId();
   const materialsId = useId();
@@ -176,11 +190,12 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
     setBusy(true);
     try {
       await quotesApi.create({
-        requestId,
+        requestId: request.id,
         price: Number(price),
         currency: currency || undefined,
         estimatedDuration: estimatedDuration || undefined,
         proposedDate: proposedDate || undefined,
+        place: place.trim() || undefined,
         expiresAt: expiresAt || undefined,
         description: description || undefined,
         materials: materials || undefined,
@@ -197,10 +212,10 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
   }
 
   return (
-    <form onSubmit={submit} className="surface-card space-y-5 p-5 sm:p-6">
+    <form onSubmit={submit} className={inChat ? 'space-y-5' : 'surface-card space-y-5 p-5 sm:p-6'}>
       <div>
-        <h2 className="card-title">{tr('Send my price')}</h2>
-        <p className="hint">{tr('The client compares offers and picks one. They pay you directly.')}</p>
+        {!inChat && <h2 className="card-title">{tr('Send my price')}</h2>}
+        <p className="hint">{tr(inChat ? 'The client can accept it here in the chat. Then the booking is made.' : 'The client compares offers and picks one. They pay you directly.')}</p>
       </div>
 
       {saved.length > 0 && (
@@ -235,6 +250,15 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
         </div>
 
       <div className="field">
+        <FieldLabel htmlFor={proposedDateId} label={tr('Date')} optional />
+        <input id={proposedDateId} type="date" min={today} value={proposedDate} onChange={(e) => setProposedDate(e.target.value)} />
+      </div>
+      <div className="field">
+        <FieldLabel htmlFor={placeId} label={tr('Place')} optional />
+        <input id={placeId} maxLength={200} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={tr('Where the job will be done')} />
+      </div>
+
+      <div className="field">
         <FieldLabel htmlFor={descriptionId} label={tr('Message to the client')} optional />
         <textarea
           id={descriptionId}
@@ -260,21 +284,10 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
             onChange={(e) => setEstimatedDuration(e.target.value)}
           />
         </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="field">
-          <FieldLabel htmlFor={proposedDateId} label={tr('Proposed date')} optional />
-          <input
-            id={proposedDateId}
-            type="date"
-            value={proposedDate}
-            onChange={(e) => setProposedDate(e.target.value)}
-          />
-        </div>
         <div className="field">
           <FieldLabel htmlFor={expiresAtId} label={tr('Offer valid until')} optional />
           <input id={expiresAtId} type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
         </div>
-      </div>
 
       <div className="field">
         <FieldLabel htmlFor={materialsId} label={tr('Materials')} optional />
@@ -364,7 +377,7 @@ export function SendQuoteForm({ requestId, currency: offeringCurrency, onSent }:
       )}
 
       <button disabled={busy || uploading} aria-busy={busy} className="btn-primary btn-lg w-full">
-        {busy ? tr('Sending…') : tr('Send my price')}
+        {busy ? tr('Sending…') : tr(inChat ? 'Send quote' : 'Send my price')}
       </button>
     </form>
   );

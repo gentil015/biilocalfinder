@@ -1917,4 +1917,10 @@ export const CORE_COPY: Record<string, string> = {
   "This is an old chat. You can read it, but not write in it.": "Iki ni ikiganiro cya kera. Ushobora kugisoma, ariko ntushobora kucyandikamo.",
   "Send a request first. The chat with this provider opens with it.": "Banza wohereze ubusabe. Ikiganiro n'uyu utanga serivisi gifungukana na bwo.",
   "This old chat is closed for new messages. Send a request to talk to this provider.": "Iki kiganiro cya kera ntikicyakira ubutumwa bushya. Ohereza ubusabe kugira ngo uvugane n'uyu utanga serivisi.",
+  "Send quote": "Ohereza igiciro",
+  "The client can accept it here in the chat. Then the booking is made.": "Umukiriya ashobora kucyemera hano mu kiganiro. Ubwo gahunda ihita ikorwa.",
+  "Where the job will be done": "Aho akazi kazakorerwa",
+  "Ready to give a price? The client can accept it here.": "Witeguye gutanga igiciro? Umukiriya ashobora kucyemera hano.",
+  "Declined": "Byanzwe",
+  "Replaced by a newer price": "Cyasimbuwe n'igiciro gishya",
 };

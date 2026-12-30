@@ -1910,4 +1910,10 @@ export const CORE_COPY: Record<string, string> = {
   "This is an old chat. You can read it, but not write in it.": "Haya ni mazungumzo ya zamani. Unaweza kuyasoma, lakini huwezi kuandika.",
   "Send a request first. The chat with this provider opens with it.": "Tuma ombi kwanza. Mazungumzo na mtoa huduma huyu hufunguka pamoja nalo.",
   "This old chat is closed for new messages. Send a request to talk to this provider.": "Mazungumzo haya ya zamani hayapokei ujumbe mpya. Tuma ombi ili uzungumze na mtoa huduma huyu.",
+  "Send quote": "Tuma bei",
+  "The client can accept it here in the chat. Then the booking is made.": "Mteja anaweza kuikubali hapa kwenye mazungumzo. Kisha uhifadhi unafanyika.",
+  "Where the job will be done": "Mahali kazi itafanyika",
+  "Ready to give a price? The client can accept it here.": "Uko tayari kutoa bei? Mteja anaweza kuikubali hapa.",
+  "Declined": "Imekataliwa",
+  "Replaced by a newer price": "Imebadilishwa na bei mpya",
 };

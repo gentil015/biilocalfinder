@@ -72,7 +72,7 @@ function strength(score: number) {
 }
 
 export default function PersonalizationSettingsScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -245,7 +245,7 @@ export default function PersonalizationSettingsScreen() {
               <ErrorState message={t("ui.categories-could-not-be-loaded")} onRetry={() => void categories.refetch()} />
             ) : categoryOptions.length ? (
               <SearchableChips
-                options={categoryOptions.map((category) => ({ id: category.id, label: category.name }))}
+                options={categoryOptions.map((category) => ({ id: category.id, label: workName(category.name) }))}
                 selectedIds={preferredCategories}
                 onSelect={toggleCategory}
                 disabled={patch.isPending}
@@ -264,7 +264,7 @@ export default function PersonalizationSettingsScreen() {
               <ErrorState message={t("provider.services.loadServicesError")} onRetry={() => void services.refetch()} />
             ) : serviceOptions.length ? (
               <SearchableChips
-                options={serviceOptions.map((service) => ({ id: service.id, label: service.name }))}
+                options={serviceOptions.map((service) => ({ id: service.id, label: workName(service.name) }))}
                 selectedIds={preferredServices}
                 onSelect={toggleService}
                 disabled={patch.isPending}
@@ -305,7 +305,7 @@ export default function PersonalizationSettingsScreen() {
                     <View style={styles.interestRow}>
                       <View style={{ flex: 1, gap: spacing.xs }}>
                         <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                          {interest.serviceName ?? interest.categoryName ?? t("ui.interest-2")}
+                          {workName(interest.serviceName ?? interest.categoryName) || t("ui.interest-2")}
                         </Text>
                         <Text style={[typography.caption, { color: colors.textMuted }]}>
                           {interest.serviceName ? t("catalog.service") : t("ui.category")} · {label} {t("ui.interest")}

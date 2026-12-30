@@ -22,13 +22,12 @@ import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import { PROBLEM_LABEL, splitProblem } from '@/src/utils/dispute';
-import { formatServiceTitle } from '@/src/utils/format';
 
 const MIN_WORDS = 5;
 
 /** Which job, what kind of problem, what happened. Photos are added on the next page. */
 export default function NewProblemScreen() {
-  const { t } = useI18n();
+  const { t, workTitle } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const params = useLocalSearchParams<{ bookingId?: string }>();
   const router = useRouter();
@@ -75,7 +74,7 @@ export default function NewProblemScreen() {
             {jobs.map((job) => (
               <Chip
                 key={job.id}
-                label={formatServiceTitle(job.request?.title ?? t('booking.fallbackTitle'))}
+                label={workTitle(job.request?.title ?? t('booking.fallbackTitle'))}
                 selected={bookingId === job.id}
                 onPress={() => setBookingId(job.id)}
               />

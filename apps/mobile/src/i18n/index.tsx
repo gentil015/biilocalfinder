@@ -24,6 +24,9 @@ import {
   type TranslationKey,
 } from './messages';
 
+import { serviceNameIn } from './service-names';
+import { formatServiceTitle } from '@/src/utils/format';
+
 export {
   APP_LOCALES,
   DEFAULT_LOCALE,
@@ -84,6 +87,10 @@ interface I18nValue {
   /** False until the saved/detected language has been read from disk. */
   hydrated: boolean;
   t: (key: TranslationKey, values?: Record<string, string | number>) => string;
+  /** A trade or service in the reader's language; a name people wrote themselves stays as it is. */
+  workName: (name?: string | null) => string;
+  /** The same, written as a title. */
+  workTitle: (name?: string | null) => string;
   date: (value: string | number | Date, options?: Intl.DateTimeFormatOptions) => string;
   number: (value: number, options?: Intl.NumberFormatOptions) => string;
   /**
@@ -204,6 +211,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       localeName: localeMeta(locale).nativeName,
       hydrated,
       t: (key, values) => interpolate(dictionaries[locale][key] ?? en[key] ?? key, values),
+      workName: (name) => serviceNameIn(locale, name) ?? name ?? '',
+      workTitle: (name) => serviceNameIn(locale, name) ?? formatServiceTitle(name),
       date: safeFormatDate,
       number: safeFormatNumber,
       setLocale,

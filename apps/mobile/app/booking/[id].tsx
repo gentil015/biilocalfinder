@@ -31,7 +31,7 @@ import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, hit, radius, spacing, typography } from '@/src/theme/metrics';
 import type { TranslationKey } from '@/src/i18n';
-import { formatBusinessName, formatDisplayName, formatServiceTitle } from '@/src/utils/format';
+import { formatBusinessName, formatDisplayName, } from '@/src/utils/format';
 import { travelDay } from '@/src/utils/now';
 import { jobState, type JobStage } from '@/src/utils/job-journey';
 
@@ -67,7 +67,7 @@ export default function BookingScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
-  const { t, date } = useI18n();
+  const { t, date, workTitle } = useI18n();
   const statusLabels = useStatusLabels();
   const money = useMoneyLabel();
   const jobWords = useJobWords();
@@ -141,7 +141,7 @@ export default function BookingScreen() {
       {back}
       <View style={styles.tight}>
         <Text accessibilityRole="header" style={[typography.h1, { color: colors.text }]}>
-          {formatServiceTitle(data.request?.title ?? t('booking.fallbackTitle'))}
+          {workTitle(data.request?.title ?? t('booking.fallbackTitle'))}
         </Text>
         <Text style={[typography.body, { color: colors.textSecondary }]}>{otherSide}</Text>
       </View>
@@ -163,7 +163,7 @@ export default function BookingScreen() {
         <AgainCard
           bookingId={id}
           provider={otherSide}
-          title={formatServiceTitle(data.request?.title ?? t('booking.fallbackTitle'))}
+          title={workTitle(data.request?.title ?? t('booking.fallbackTitle'))}
           ask={{
             providerId: data.providerId,
             ...(data.serviceRequest?.serviceId ? { serviceId: data.serviceRequest.serviceId } : {}),
@@ -307,7 +307,7 @@ function Stars({ value, onChange, name }: { value: number; onChange: (stars: num
 
 function ReviewForm({ bookingId, onSent }: { bookingId: string; onSent: () => void }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, workTitle } = useI18n();
   const [rating, setRating] = useState(0);
   const [details, setDetails] = useState<Partial<Record<(typeof DETAILS)[number]['key'], number>>>({});
   const [comment, setComment] = useState('');

@@ -1,21 +1,22 @@
-import { useI18n } from '@/src/i18n';
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Flag } from '@/src/components/icons';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
 import { AppScreenHeader } from '@/src/components/ui/AppScreenHeader';
-import { Badge } from '@/src/components/ui/Badges';
+import { Avatar, Badge } from '@/src/components/ui/Badges';
 import { Button } from '@/src/components/ui/Button';
 import { RoleGuardLoading } from '@/src/components/layout/RoleGuardLoading';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
 import { Chip } from '@/src/components/ui/Chip';
 import { Input } from '@/src/components/ui/Input';
 import { Notice, type NoticeTone } from '@/src/components/ui/Notice';
+import { Press } from '@/src/components/ui/Press';
+import { SearchBar } from '@/src/components/ui/SearchBar';
 import { Screen } from '@/src/components/ui/Screen';
 import { Skeleton } from '@/src/components/ui/Skeleton';
-import { EmptyState, ErrorState } from '@/src/components/ui/States';
+import { ErrorState } from '@/src/components/ui/States';
 import {
   REPORT_CATEGORIES,
   parityCustomerApi,
@@ -23,10 +24,12 @@ import {
   type TrustReport,
 } from '@/src/services/api/endpoints/parity-customer';
 import { toApiError } from '@/src/services/api/errors';
+import { useProvider } from '@/src/hooks/queries';
+import { discoveryApi } from '@/src/services/api/endpoints/discovery';
 import { useRoleGuard } from '@/src/hooks/useRoleGuard';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
-import { formatDate, humanize } from '@/src/utils/format';
+import { formatBusinessName, formatDate, humanize } from '@/src/utils/format';
 
 type ReportRow = {
   id: string;
@@ -38,8 +41,6 @@ type ReportRow = {
   resolution?: string | null;
 };
 
-const browseRoute: Href = '/explore';
-
 function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger' {
   if (status === 'RESOLVED' || status === 'DISMISSED') return 'success';
   if (status === 'ESCALATED') return 'danger';
@@ -49,7 +50,7 @@ function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger
 function asRow(report: TrustReport, t: ReturnType<typeof useI18n>['t']): ReportRow {
   return {
     id: report.id,
-    title: humanize(report.category),
+    title: t(`report.${report.category}` as TranslationKey),
     details: report.description,
     meta: t('reports.providerMeta', {
       name: [report.reportedUser?.firstName, report.reportedUser?.lastName].filter(Boolean).join(' ') || t('reports.reportedProvider'),
@@ -64,10 +65,21 @@ export default function ReportsScreen() {
   const { t } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const params = useLocalSearchParams<{ providerId?: string }>();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
-  const [providerId, setProviderId] = useState(typeof params.providerId === 'string' ? params.providerId : '');
+  const [chosen, setChosen] = useState<{ id: string; name?: string } | null>(params.providerId ? { id: params.providerId } : null);
+  const [query, setQuery] = useState('');
+  const [asked, setAsked] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(query.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const found = useQuery({
+    queryKey: ['reports', 'who', asked],
+    queryFn: () => discoveryApi.searchProviders({ q: asked, limit: 6 }),
+    enabled: asked.length >= 2 && !chosen,
+  });
+  const profile = useProvider(chosen && !chosen.name ? chosen.id : undefined);
   const [category, setCategory] = useState<ReportCategory>(REPORT_CATEGORIES[0]);
   const [description, setDescription] = useState('');
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
@@ -76,38 +88,41 @@ export default function ReportsScreen() {
 
   const create = useMutation({
     mutationFn: () =>
-      parityCustomerApi.reportProvider(providerId.trim(), {
+      parityCustomerApi.reportProvider(chosen!.id, {
         category,
         description: description.trim(),
       }),
     onSuccess: async () => {
-      setProviderId('');
+      setChosen(null);
+      setQuery('');
       setDescription('');
-      setNotice({ message: t("ui.report-sent-to-the-trust"), tone: 'success' });
+      setNotice({ message: t('report.sent'), tone: 'success' });
       await queryClient.invalidateQueries({ queryKey: ['reports'] });
     },
     onError: (error) => setNotice({ message: toApiError(error).message, tone: 'error' }),
   });
 
   const submit = () => {
-    if (!providerId.trim()) {
-      setNotice({ message: t("ui.enter-the-provider-id-you"), tone: 'error' });
+    if (!chosen) {
+      setNotice({ message: t('report.choose'), tone: 'error' });
       return;
     }
     if (description.trim().length < 20) {
-      setNotice({ message: t("ui.describe-what-happened-in-at"), tone: 'error' });
+      setNotice({ message: t('report.write'), tone: 'error' });
       return;
     }
     setNotice(null);
     create.mutate();
   };
 
+  const categoryName = (category: string) =>
+    (REPORT_CATEGORIES as readonly string[]).includes(category) ? t(`report.${category}` as TranslationKey) : humanize(category);
   const rows: ReportRow[] = [
     ...(reports.data ?? []).map((report) => ({
       id: report.id,
-      title: report.reason || humanize(report.category),
+      title: report.reason || categoryName(report.category),
       details: report.details,
-      meta: `${humanize(report.targetType)} · ${humanize(report.category)}`,
+      meta: categoryName(report.category),
       status: report.status,
       createdAt: report.createdAt,
       resolution: report.resolution,
@@ -121,45 +136,66 @@ export default function ReportsScreen() {
     <Screen contentStyle={{ gap: spacing.lg }}>
       <AppScreenHeader
         title={t("ui.my-reports")}
-        eyebrow={t("ui.trust-and-safety")}
-        subtitle={t("ui.send-a-report-and-follow")}
+        subtitle={t('report.private')}
       />
       <Notice message={notice?.message ?? null} tone={notice?.tone} />
 
       <Card>
-        <SectionHeader title={t("ui.report-a-provider")} subtitle={t("ui.reports-go-to-the-trust")} />
-        <Input label={t("ui.provider-id")} value={providerId} onChangeText={setProviderId} placeholder={t("ui.provider-uuid")} autoCapitalize="none" />
-        {typeof params.providerId === 'string' && params.providerId ? (
-          <View style={styles.target}>
-            <Badge label={t("ui.provider-from-this-profile")} tone="accent" />
-            <Input label={t("ui.reporting")} value={params.providerId} onChangeText={() => undefined} editable={false} autoCapitalize="none" />
+        <SectionHeader title={t("ui.report-a-provider")} />
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('report.who')}</Text>
+        {chosen ? (
+          <View style={styles.person}>
+            <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>
+              {formatBusinessName(chosen.name ?? profile.data?.businessName) || '…'}
+            </Text>
+            <Button label={t('setup.change')} variant="ghost" size="sm" onPress={() => setChosen(null)} />
           </View>
-        ) : null}
-        <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.category")}</Text>
+        ) : (
+          <>
+            <SearchBar outlined value={query} onChangeText={setQuery} placeholder={t('report.search')} />
+            {asked.length >= 2 && found.isFetching ? <Skeleton height={48} /> : null}
+            {found.data?.items.map((provider) => (
+              <Press
+                key={provider.id}
+                accessibilityRole="button"
+                accessibilityLabel={provider.businessName}
+                onPress={() => setChosen({ id: provider.id, name: provider.businessName })}
+                style={styles.person}
+              >
+                <Avatar uri={provider.logoUrl ?? provider.avatarUrl} name={provider.businessName} size={40} />
+                <Text style={[typography.body, { color: colors.text, flex: 1 }]}>{formatBusinessName(provider.businessName)}</Text>
+              </Press>
+            ))}
+            {found.data && !found.data.items.length && !found.isFetching ? (
+              <Text style={[typography.small, { color: colors.textSecondary }]}>{t('report.nobody')}</Text>
+            ) : null}
+          </>
+        )}
+        <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('report.what')}</Text>
         <View style={styles.categories}>
           {REPORT_CATEGORIES.map((option) => (
             <Chip
               key={option}
-              label={humanize(option)}
+              onCard
+              label={t(`report.${option}`)}
               selected={category === option}
               onPress={() => setCategory(option)}
             />
           ))}
         </View>
         <Input
-          label={t("provider.services.descriptionLabel")}
+          label={t('core.tellUs')}
           value={description}
           onChangeText={setDescription}
-          placeholder={t("ui.explain-what-happened-and-why")}
           multiline
           numberOfLines={5}
-          hint={`${description.trim().length}/20 characters minimum`}
+          hint={description.trim().length < 20 ? t('report.write') : undefined}
         />
-        <Button label={t("ui.submit-report")} variant="secondary" onPress={submit} loading={create.isPending} fullWidth />
+        <Button label={t("ui.submit-report")} onPress={submit} loading={create.isPending} fullWidth />
       </Card>
 
       <View style={{ gap: spacing.sm }}>
-        <SectionHeader title={t("ui.reports-you-have-sent")} subtitle={t("ui.generic-reports-and-provider-safety")} />
+        <SectionHeader title={t('report.list')} />
         {reports.isError || trustReports.isError ? (
           <ErrorState
             message={t("ui.your-reports-could-not-be")}
@@ -192,13 +228,7 @@ export default function ReportsScreen() {
             </Card>
           ))
         ) : (
-          <EmptyState
-            icon={<Flag size={24} color={colors.primary} />}
-            title={t("ui.no-reports-yet")}
-            message={t("ui.reports-you-send-from-a")}
-            actionLabel={t("ui.find-providers")}
-            onAction={() => router.push(browseRoute)}
-          />
+          <Text style={[typography.body, { color: colors.textSecondary }]}>{t('report.none')}</Text>
         )}
       </View>
     </Screen>
@@ -206,7 +236,7 @@ export default function ReportsScreen() {
 }
 
 const styles = StyleSheet.create({
-  target: { gap: 8, paddingTop: 4 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   resolution: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },

@@ -28,7 +28,7 @@ export const QUOTE_ATTACHMENT_PREFIX = 'quote-attachments';
 
 const QUOTE_INCLUDE = {
   revisions: { orderBy: { createdAt: 'asc' as const } },
-  provider: { select: { id: true, businessName: true } },
+  provider: { select: { id: true, businessName: true, logoUrl: true, rating: true, reviewCount: true, user: { select: { avatarUrl: true } } } },
   request: true,
   attachments: true,
 };

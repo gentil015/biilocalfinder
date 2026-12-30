@@ -40,7 +40,7 @@ import { ThemeProvider } from '@/src/theme/ThemeProvider';
 
 const open = (Component: ComponentType) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } })}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } })}>
       <ThemeProvider>
         <I18nProvider>
           <Component />

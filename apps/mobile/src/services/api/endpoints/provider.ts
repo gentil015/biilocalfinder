@@ -22,7 +22,7 @@ export const providerApi = {
   updateProfile: async (dto: Record<string, unknown>) =>
     normalizeProvider(await apiRequest<ProviderDetail>('/providers/me/profile', { method: 'PATCH', body: JSON.stringify(dto) })),
   updateLocation: (dto: { label?: string; addressLine?: string; city?: string; latitude: number; longitude: number }) =>
-    apiRequest<ProviderDetail>('/providers/me/location', { method: 'PATCH', body: JSON.stringify(dto) }),
+    apiRequest<unknown>('/providers/me/location', { method: 'PATCH', body: JSON.stringify(dto) }),
   onboarding: () => apiRequest<ProviderOnboarding>('/providers/me/onboarding'),
   setType: (providerType: ProviderType) =>
     apiRequest<Record<string, unknown>>('/providers/me/onboarding/type', {

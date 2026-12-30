@@ -25,7 +25,7 @@ import { needsNow } from '@/src/utils/now';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { QuoteItem } from '@/src/types/api';
-import { formatBusinessName, formatMoney, formatServiceTitle } from '@/src/utils/format';
+import { formatBusinessName, formatMoney, } from '@/src/utils/format';
 import { isOpenPrice, jobState, openSuggestion } from '@/src/utils/job-journey';
 
 /** The price the client would pay by saying yes now. */
@@ -40,7 +40,7 @@ export default function RequestScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
-  const { t, date } = useI18n();
+  const { t, date, workName, workTitle } = useI18n();
   const words = useJobWords();
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -143,7 +143,7 @@ export default function RequestScreen() {
         <RefreshControl refreshing={request.isRefetching || quotes.isRefetching} onRefresh={() => void refresh()} tintColor={colors.text} />
       }
     >
-      <PageHero back eyebrow={data.service?.name ?? direct} title={formatServiceTitle(data.title)} />
+      <PageHero back eyebrow={workName(data.service?.name) || direct} title={workTitle(data.title)} />
       <View style={styles.body}>
         <JobJourney state={state} title={now.title} body={state.stage === 'waiting' && direct ? t('core.jobWaitingOne', { provider: direct }) : now.body}>
           {state.stage === 'waiting' ? <NextSteps /> : null}

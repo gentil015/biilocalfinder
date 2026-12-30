@@ -31,7 +31,7 @@ import { elevation } from '@/src/theme/elevation';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { borderWidth, radius, spacing, typography } from '@/src/theme/metrics';
 import type { OfferingItem } from '@/src/types/api';
-import { formatAddress, formatBusinessName, formatDate, formatServiceTitle } from '@/src/utils/format';
+import { formatAddress, formatBusinessName, formatDate, } from '@/src/utils/format';
 
 const FIRST_REVIEWS = 3;
 const FIRST_SERVICES = 6;
@@ -46,7 +46,7 @@ export default function ProviderScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
-  const { t, date } = useI18n();
+  const { t, date, workTitle } = useI18n();
   const availabilityText = useAvailabilityText();
   const money = useMoneyLabel();
   const priceOf = usePricingLabel();
@@ -158,7 +158,7 @@ export default function ProviderScreen() {
             <Card style={styles.list}>
               {(allServices ? offerings : offerings.slice(0, FIRST_SERVICES)).map((offering, index) => (
                 <View key={offering.id} style={[styles.service, index > 0 && { borderTopWidth: borderWidth.thin, borderTopColor: colors.border }]}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{formatServiceTitle(offering.title ?? offering.service?.name)}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{workTitle(offering.title ?? offering.service?.name)}</Text>
                   <Text style={[typography.h3, { color: colors.primary }]}>{priceOf(offering)}</Text>
                   {offering.description ? <Text style={small} numberOfLines={3}>{offering.description}</Text> : null}
                   <Button label={t('core.askPrice')} variant="secondary" size="sm" onPress={() => ask(offering)} />

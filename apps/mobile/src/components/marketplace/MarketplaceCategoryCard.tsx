@@ -15,12 +15,12 @@ export function MarketplaceCategoryCard({
   onPress: () => void;
   selected?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t('ui.explore-categories')}: ${category.name}`}
+      accessibilityLabel={`${t('ui.explore-categories')}: ${workName(category.name)}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -41,7 +41,7 @@ export function MarketplaceCategoryCard({
       <View style={styles.content}>
         <View style={styles.text}>
           <Text style={[typography.bodyStrong, styles.title, { color: colors.white }]} numberOfLines={1}>
-            {category.name}
+            {workName(category.name)}
           </Text>
           <Text style={[typography.caption, styles.hint]} numberOfLines={1}>
             {category.hint}

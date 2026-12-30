@@ -69,7 +69,7 @@ function recordTone(status?: string): 'neutral' | 'success' | 'warning' | 'dange
 }
 
 export default function VerificationScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const statusLabels = useStatusLabels();
   const { ready } = useRoleGuard(['PROVIDER']);
   const queryClient = useQueryClient();
@@ -292,7 +292,7 @@ export default function VerificationScreen() {
               {serviceOfferings.map((offering) => (
                 <Chip
                   key={offering.id}
-                  label={offering.title ?? offering.service?.name ?? t("provider.services.offeringFallback")}
+                  label={workName(offering.title ?? offering.service?.name) || t("provider.services.offeringFallback")}
                   selected={offering.id === serviceOfferingId}
                   onPress={() => setServiceOfferingId(offering.id)}
                 />

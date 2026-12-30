@@ -24,7 +24,7 @@ export function ProviderCard({
   isFavorite?: boolean;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const money = useMoneyLabel();
   const imageUri = provider.logoUrl ?? provider.avatarUrl;
   const locationLabel = [formatAddress(provider.location?.city ?? provider.city), provider.distanceKm != null ? `${provider.distanceKm.toFixed(1)} km` : null]
@@ -32,7 +32,7 @@ export function ProviderCard({
     .join(' · ');
   const place = locationLabel || (provider.servesArea ? t('providerCard.servesArea') : '');
   const displayName = formatBusinessName(provider.businessName);
-  const doing = provider.serviceNames?.join(' · ');
+  const doing = provider.serviceNames?.map(workName).join(' · ');
 
   const rated = typeof provider.rating === 'number' && Number.isFinite(provider.rating) && provider.rating > 0;
 

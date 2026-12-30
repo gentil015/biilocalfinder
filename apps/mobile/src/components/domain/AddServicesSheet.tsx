@@ -37,7 +37,7 @@ interface Props {
 
 /** Tap your trade, tick what you do, add prices if you have them. */
 export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { colors } = useTheme();
   const services = useQuery({ queryKey: ['services', 'to-offer'], queryFn: () => discoveryApi.services() as Promise<ServiceWithCategory[]> });
   const room = useSubscriptionUsage().data?.remainingServiceSlots ?? null;
@@ -62,13 +62,13 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
   }).map((result) => readAttributes(result.data));
 
   const trades = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; rank: number }>();
+    const map = new Map<string, { id: string; name: string; of: string; rank: number }>();
     for (const { categoryId, category } of all) {
       const rank = GROUPS.findIndex((group) => category?.slug?.startsWith(group));
-      if (category) map.set(categoryId, { id: categoryId, name: category.name, rank: rank < 0 ? GROUPS.length : rank });
+      if (category) map.set(categoryId, { id: categoryId, name: workName(category.name), of: category.name, rank: rank < 0 ? GROUPS.length : rank });
     }
     return [...map.values()].sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
-  }, [all]);
+  }, [all, workName]);
 
   const needle = query.trim().toLowerCase();
   const searching = needle.length >= 2;
@@ -91,7 +91,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
   const waiting = searching && found?.query !== needle;
   const shown = all.filter((service) =>
     searching
-      ? `${service.name} ${service.category?.name}`.toLowerCase().includes(needle) || (!waiting && found!.ids.includes(service.id))
+      ? `${service.name} ${workName(service.name)} ${service.category?.name} ${workName(service.category?.name)}`.toLowerCase().includes(needle) || (!waiting && found!.ids.includes(service.id))
       : service.categoryId === trade,
   );
 
@@ -106,7 +106,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
     const problem = !picked.length
       ? t('choose.none')
       : wrong
-        ? t('choose.badPrice', { name: wrong.name })
+        ? t('choose.badPrice', { name: workName(wrong.name) })
         : missing
           ? t('provider.services.requiredAttribute', { name: missing.name })
           : null;
@@ -170,7 +170,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
                     onPress={() => setTrade(item.id)}
                     style={[styles.trade, { backgroundColor: colors.surfaceAlt }]}
                   >
-                    <TradePicture of={[item.name]} size={56} />
+                    <TradePicture of={[item.of]} size={56} />
                     <Text style={[typography.caption, { color: colors.text, textAlign: 'center', fontWeight: '600' }]}>{item.name}</Text>
                     {count ? (
                       <View style={[styles.count, { backgroundColor: colors.night }]}>
@@ -198,7 +198,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
                   <Press
                     key={service.id}
                     accessibilityRole="checkbox"
-                    accessibilityLabel={service.name}
+                    accessibilityLabel={workName(service.name)}
                     accessibilityState={{ checked: on, disabled: closed }}
                     disabled={closed}
                     onPress={() => toggle(service.id)}
@@ -208,8 +208,8 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
                       {on ? <Check size={16} color={colors.white} /> : null}
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[typography.body, { color: colors.text }]}>{service.name}</Text>
-                      {searching && service.category ? <Text style={[typography.caption, { color: colors.textMuted }]}>{service.category.name}</Text> : null}
+                      <Text style={[typography.body, { color: colors.text }]}>{workName(service.name)}</Text>
+                      {searching && service.category ? <Text style={[typography.caption, { color: colors.textMuted }]}>{workName(service.category.name)}</Text> : null}
                     </View>
                     {has ? <Text style={[typography.caption, { color: colors.textMuted }]}>{t('choose.has')}</Text> : null}
                   </Press>
@@ -232,7 +232,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
             {picked.map((service) => (
               <View key={service.id} style={styles.price}>
                 <Input
-                  label={t('choose.price', { name: service.name })}
+                  label={t('choose.price', { name: workName(service.name) })}
                   value={prices[service.id]!}
                   onChangeText={(text) => setPrices((now) => ({ ...now, [service.id]: text.replace(/[^0-9]/g, '') }))}
                   keyboardType="number-pad"
@@ -241,7 +241,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
                   containerStyle={{ flex: 1 }}
                 />
                 {saved.current.has(service.id) ? null : (
-                  <IconButton icon={<X size={18} />} label={t('choose.remove', { name: service.name })} variant="ghost" size={hit.min} onPress={() => toggle(service.id)} />
+                  <IconButton icon={<X size={18} />} label={t('choose.remove', { name: workName(service.name) })} variant="ghost" size={hit.min} onPress={() => toggle(service.id)} />
                 )}
               </View>
             ))}

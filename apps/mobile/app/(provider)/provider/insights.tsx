@@ -11,7 +11,7 @@ import { Screen } from '@/src/components/ui/Screen';
 import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { ErrorState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
-import { useI18n } from '@/src/i18n';
+import { useI18n, type TranslationKey } from '@/src/i18n';
 import { parityProviderApi } from '@/src/services/api/endpoints/parity-provider';
 import { toApiError } from '@/src/services/api/errors';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -31,9 +31,24 @@ const ROUTES: Record<string, Href> = {
   IMPROVE_CONVERSION: '/provider/portfolio',
 };
 
+/** Our own short words; the server's are long and only in English. */
+const TIPS: Record<string, TranslationKey> = {
+  DESCRIPTION: 'tip.DESCRIPTION',
+  LOCATION: 'tip.LOCATION',
+  SERVICES: 'tip.SERVICES',
+  ADD_SERVICES: 'tip.SERVICES',
+  PORTFOLIO: 'tip.PORTFOLIO',
+  ADD_PORTFOLIO: 'tip.PORTFOLIO',
+  IMPROVE_CONVERSION: 'tip.PORTFOLIO',
+  AVAILABILITY: 'tip.AVAILABILITY',
+  SET_AVAILABILITY: 'tip.AVAILABILITY',
+  PRICING: 'tip.PRICING',
+  GET_VERIFIED: 'core.getVerified',
+};
+
 /** What still to finish, most useful first. Finished steps are folded away. */
 export default function GetMoreClientsScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const router = useRouter();
   const { colors } = useTheme();
   const insights = useQuery({ queryKey: ['provider', 'parity', 'insights'], queryFn: () => parityProviderApi.insights() });
@@ -44,6 +59,7 @@ export default function GetMoreClientsScreen() {
   const covered = new Set(missing.map((item) => ROUTES[item.id]));
   const ideas = (insights.data?.recommendedActions ?? []).filter((item) => !covered.has(ROUTES[item.action]));
   const wanted = insights.data?.opportunities ?? [];
+  const tip = (id: string, label: string) => (TIPS[id] ? t(TIPS[id]) : label);
   const small = [typography.small, { color: colors.textSecondary }];
 
   return (
@@ -65,7 +81,7 @@ export default function GetMoreClientsScreen() {
             <MenuRow
               key={item.id}
               icon={<Circle size={18} color={colors.textMuted} />}
-              label={item.label}
+              label={tip(item.id, item.label)}
               onPress={() => router.push(ROUTES[item.id] ?? '/provider/profile')}
             />
           ))}
@@ -82,7 +98,7 @@ export default function GetMoreClientsScreen() {
               <MenuRow
                 key={item.action}
                 icon={<ChevronRight size={18} color={colors.primaryDark} />}
-                label={item.label}
+                label={tip(item.action, item.label)}
                 onPress={() => router.push(ROUTES[item.action] ?? '/provider/profile')}
               />
             ))}
@@ -98,7 +114,7 @@ export default function GetMoreClientsScreen() {
               <View key={item.serviceId} style={styles.row}>
                 <TrendingUp size={18} color={colors.primaryDark} />
                 <View style={styles.fill}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{item.serviceName}</Text>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>{workName(item.serviceName)}</Text>
                   <Text style={small}>± {item.approximateInterestedUsers} {t('core.peopleInterested')}</Text>
                 </View>
               </View>
@@ -113,7 +129,7 @@ export default function GetMoreClientsScreen() {
             {done.map((item) => (
               <View key={item.id} style={styles.row}>
                 <Check size={18} color={colors.success} />
-                <Text style={small}>{item.label}</Text>
+                <Text style={small}>{tip(item.id, item.label)}</Text>
               </View>
             ))}
           </Fold>

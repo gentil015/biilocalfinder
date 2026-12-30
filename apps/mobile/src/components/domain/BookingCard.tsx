@@ -8,17 +8,17 @@ import { Card } from '@/src/components/ui/Card';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import type { BookingItem } from '@/src/types/api';
-import { formatBusinessName, formatDate, formatDisplayName, formatMoney, formatServiceTitle, } from '@/src/utils/format';
+import { formatBusinessName, formatDate, formatDisplayName, formatMoney, } from '@/src/utils/format';
 
 export function BookingCard({ booking, onPress }: { booking: BookingItem; onPress?: () => void }) {
-  const { t } = useI18n();
+  const { t, workTitle } = useI18n();
   const statusLabels = useStatusLabels();
   const { colors } = useTheme();
   const content = (
     <>
       <View style={styles.header}>
         <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]} numberOfLines={2}>
-          {formatServiceTitle(booking.request?.title ?? t("booking.fallbackTitle"))}
+          {workTitle(booking.request?.title ?? t("booking.fallbackTitle"))}
         </Text>
         <Badge
           label={statusLabels.booking(booking.status)}

@@ -21,7 +21,6 @@ import { useProviderSearch, useService, useServices } from '@/src/hooks/queries'
 import { useAppStore } from '@/src/stores/app.store';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
-import { formatCategoryName, formatServiceTitle } from '@/src/utils/format';
 
 const SORTS: { labelKey: TranslationKey; value: string }[] = [
   { labelKey: 'explore.sort.recommended', value: 'recommended' },
@@ -37,7 +36,7 @@ const STEPS: { titleKey: TranslationKey; bodyKey: TranslationKey }[] = [
 ];
 
 export default function ServiceDetailScreen() {
-  const { t } = useI18n();
+  const { t, locale, workName, workTitle } = useI18n();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
@@ -66,10 +65,10 @@ export default function ServiceDetailScreen() {
 
   const categoryLabel = [service.data?.category?.parent?.name, service.data?.category?.name]
     .filter(Boolean)
-    .map((name) => formatCategoryName(name))
+    .map((name) => workTitle(name))
     .join(' › ');
   const relatedServices = (related.data ?? []).filter((item) => item.id !== id).slice(0, 8);
-  const title = service.data ? formatServiceTitle(service.data.name) : t("catalog.service");
+  const title = service.data ? workTitle(service.data.name) : t("catalog.service");
   const providerCount = service.data?.providerCount ?? 0;
 
   const requestService = () => {
@@ -99,19 +98,18 @@ export default function ServiceDetailScreen() {
               <TradePicture of={[service.data.category?.name, service.data.name]} size={204} />
             </View>
             <View style={styles.heroTop}>
-              <Badge label={service.data.category?.name ?? t("catalog.service")} tone="accent" />
+              <Badge label={workName(service.data.category?.name) || t("catalog.service")} tone="accent" />
             </View>
             <View style={styles.heroText}>
               <Text style={[typography.h1, { color: colors.text }]}>{title}</Text>
               <Text style={[typography.body, { color: colors.textSecondary }]}>
-                {service.data.description ??
-                  `Find trusted professionals for ${title.toLowerCase()} and request quotes that fit your budget.`}
+                {(locale === 'en' && service.data.description) || t('service.find')}
               </Text>
             </View>
             <View style={styles.stats}>
               <Stat
                 icon={<Users size={15} color={colors.primaryDark} />}
-                label={`${providerCount} professional${providerCount === 1 ? '' : 's'}`}
+                label={t(providerCount === 1 ? 'catalog.professionalCountOne' : 'catalog.professionalCount', { count: providerCount })}
               />
               <Stat
                 icon={<Tag size={15} color={colors.primaryDark} />}
@@ -136,7 +134,7 @@ export default function ServiceDetailScreen() {
               title={t("ui.available-professionals")}
               subtitle={
                 providerCount
-                  ? `${providerCount} professional${providerCount === 1 ? '' : 's'} offer this service`
+                  ? t(providerCount === 1 ? 'catalog.professionalCountOne' : 'catalog.professionalCount', { count: providerCount })
                   : t("ui.post-a-request-and-matching-professionals-wi")
               }
             />
@@ -209,7 +207,7 @@ export default function ServiceDetailScreen() {
             <View style={styles.section}>
               <SectionHeader
                 title={t("ui.related-services")}
-                subtitle={`More in ${service.data.category?.name ?? 'this category'}`}
+                subtitle={workName(service.data.category?.name)}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedRow}>
                 {relatedServices.map((item) => (

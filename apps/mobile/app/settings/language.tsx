@@ -10,15 +10,13 @@ import { APP_LOCALES, useI18n, type AppLocale } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 
-const SAMPLE_DATE = new Date(2026, 0, 15);
-
 /**
  * Language settings for signed-in users and onboarding. Rows show each
  * language in its own script, with the English name as a gloss, so someone who
  * cannot read the current language can still find theirs.
  */
 export default function LanguageSettingsScreen() {
-  const { locale, setLocale, t, date } = useI18n();
+  const { locale, setLocale, t } = useI18n();
   const { colors, borderWidth } = useTheme();
   const [saving, setSaving] = useState<AppLocale | null>(null);
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
@@ -82,9 +80,6 @@ export default function LanguageSettingsScreen() {
                     {option.englishName}
                   </Text>
                 ) : null}
-                <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  {date(SAMPLE_DATE, { dateStyle: 'long' })}
-                </Text>
               </View>
               {active ? (
                 <Text style={[typography.caption, { color: colors.primaryDark }]}>

@@ -8,16 +8,16 @@ import { useI18n } from '@/src/i18n';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { spacing, typography } from '@/src/theme/metrics';
 import type { ClientJob } from '@/src/features/jobs/use-client-jobs';
-import { formatBusinessName, formatMoney, formatServiceTitle } from '@/src/utils/format';
+import { formatBusinessName, formatMoney, } from '@/src/utils/format';
 
 /** One job in a list: what it is, where it stands, and who does it. */
 export function JobCard({ job, onPress }: { job: ClientJob; onPress: () => void }) {
   const { colors } = useTheme();
-  const { date } = useI18n();
+  const { date, workTitle } = useI18n();
   const words = useJobWords();
   const { request, booking, state } = job;
   const who = formatBusinessName(booking?.provider?.businessName ?? request.provider?.businessName ?? '');
-  const title = formatServiceTitle(request.title || request.service?.name);
+  const title = workTitle(request.title || request.service?.name);
   const day = booking?.scheduledAt ?? request.preferredDate;
   const facts = [
     booking ? who : '',

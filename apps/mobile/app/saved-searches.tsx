@@ -42,7 +42,7 @@ function flattenCategories(categories: Array<CategoryOption & { children?: Categ
 }
 
 export default function SavedSearchesScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const params = useLocalSearchParams<{
     name?: string;
@@ -162,7 +162,7 @@ export default function SavedSearchesScreen() {
           <View style={{ gap: spacing.sm }}>
             <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("ui.category")}</Text>
             <SearchableChips
-              options={categoryOptions.map((category) => ({ id: category.id, label: category.name }))}
+              options={categoryOptions.map((category) => ({ id: category.id, label: workName(category.name) }))}
               selectedIds={categoryId ? [categoryId] : []}
               onSelect={(id) => { setCategoryId(id); setServiceId(''); }}
               onClear={() => { setCategoryId(''); setServiceId(''); }}
@@ -181,7 +181,7 @@ export default function SavedSearchesScreen() {
             <View style={{ gap: spacing.sm }}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>{t("catalog.service")}</Text>
               <SearchableChips
-                options={services.data.map((service) => ({ id: service.id, label: service.name }))}
+                options={services.data.map((service) => ({ id: service.id, label: workName(service.name) }))}
                 selectedIds={serviceId ? [serviceId] : []}
                 onSelect={setServiceId}
                 onClear={() => setServiceId('')}
@@ -218,7 +218,7 @@ export default function SavedSearchesScreen() {
           </View>
         ) : saved.data?.length ? (
           saved.data.map((search) => {
-            const facets = [search.category?.name, search.service?.name, search.city, search.verifiedOnly ? t("ui.verified-only") : null].filter(Boolean);
+            const facets = [workName(search.category?.name), workName(search.service?.name), search.city, search.verifiedOnly ? t("ui.verified-only") : null].filter(Boolean);
             const deleting = remove.isPending && remove.variables === search.id;
             return (
               <Card key={search.id} variant="elevated">

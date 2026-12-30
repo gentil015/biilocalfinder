@@ -170,7 +170,7 @@ export default function ProviderRequestDetailScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { colors, spacing, radius, typography, borderWidth, hit, layout } = useTheme();
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const pricingLabel = usePricingLabel();
   const [showQuote, setShowQuote] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -262,7 +262,7 @@ export default function ProviderRequestDetailScreen() {
   const assignedName = data.assignedTo
     ? [data.assignedTo.firstName, data.assignedTo.lastName].filter(Boolean).join(' ')
     : '';
-  const serviceName = data.service?.name ?? humanize(String(data.serviceId));
+  const serviceName = workName(data.service?.name) || t('catalog.service');
   const images = requestImages(data.images);
   const visibleImages = images.filter((image) => image.uri);
   const attachmentLabels = images.filter((image) => !image.uri).map((image) => image.label);
@@ -446,7 +446,7 @@ export default function ProviderRequestDetailScreen() {
                 </View>
                 <View style={styles.offeringRow}>
                   <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>
-                    {data.serviceOffering.title ?? serviceName}
+                    {workName(data.serviceOffering.title) || serviceName}
                   </Text>
                   <Button
                     label={t('catalog.viewDetails')}
@@ -560,7 +560,7 @@ export default function ProviderRequestDetailScreen() {
       >
         {data.serviceOffering ? (
           <View style={styles.sheetContent}>
-            <Text style={[typography.h3, { color: colors.text }]}>{data.serviceOffering.title ?? serviceName}</Text>
+            <Text style={[typography.h3, { color: colors.text }]}>{workName(data.serviceOffering.title) || serviceName}</Text>
             {data.serviceOffering.description ? (
               <Text style={[typography.body, { color: colors.textSecondary }]}>{data.serviceOffering.description}</Text>
             ) : null}
@@ -678,7 +678,7 @@ function QuoteSummary({
   cardStyle: StyleProp<ViewStyle>;
 }) {
   const { colors, radius, typography } = useTheme();
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const needsProviderResponse = pendingRevision?.revision.proposedBy === 'CLIENT';
   return (
     <Card variant="elevated" style={cardStyle}>

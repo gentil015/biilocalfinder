@@ -128,7 +128,7 @@ function TurnSuggestions({
   onService: (id: string) => void;
   onProvider: (id: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { colors } = useTheme();
   const routes = result.actions
     .map((action, index) => ({ action, index, route: toRoute(action, result.role) }))
@@ -173,7 +173,7 @@ function TurnSuggestions({
           {result.suggestions.services.map((service) => (
             <Card key={service.id} variant="muted" onPress={() => onService(service.id)}>
               <View style={styles.row}>
-                <Text style={[typography.small, { color: colors.text, flex: 1 }]}>{service.name}</Text>
+                <Text style={[typography.small, { color: colors.text, flex: 1 }]}>{workName(service.name)}</Text>
                 <Badge label={`${service.providerCount} providers`} />
               </View>
             </Card>
@@ -202,7 +202,7 @@ function TurnSuggestions({
 }
 
 export default function AssistantScreen() {
-  const { t } = useI18n();
+  const { t, workName } = useI18n();
   const { ready } = useRoleGuard(['CLIENT', 'PROVIDER']);
   const router = useRouter();
   const { colors } = useTheme();

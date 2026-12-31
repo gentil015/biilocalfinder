@@ -78,6 +78,11 @@ const CONCEPTS: Array<{ triggers: string[]; expand: string[] }> = [
   { triggers: ['software', 'website', 'web', 'app', 'apps', 'developer', 'programmer', 'engineer', 'porogaramu', 'urubuga', 'logiciel', 'developpeur', 'desarrollador', 'programa', 'programu', 'tovuti'], expand: ['software', 'website', 'app', 'development'] },
   { triggers: ['computer', 'laptop', 'phone', 'software', 'network', 'it', 'ordinateur', 'computadora', 'kompyuta'], expand: ['technology', 'computer', 'repair'] },
   { triggers: ['tailor', 'tailoring', 'sewing', 'clothes', 'umudozi', 'couture', 'costura', 'cherehani'], expand: ['tailoring', 'sewing'] },
+  { triggers: ['laundry', 'ironing', 'kumesa', 'gufura', 'lessive', 'repassage', 'lavanderia', 'kufua'], expand: ['laundry', 'ironing'] },
+  { triggers: ['solar', 'generator', 'inverter', 'imirasire', 'moteri', 'solaire', 'jenereta'], expand: ['solar', 'generator', 'battery', 'electrical'] },
+  { triggers: ['cake', 'gato', 'keki', 'gateau', 'tarta'], expand: ['cakes'] },
+  { triggers: ['translate', 'translation', 'translator', 'traduction', 'traducteur', 'traduccion', 'tafsiri', 'umusemuzi'], expand: ['translation', 'document'] },
+  { triggers: ['loan', 'inguzanyo', 'pret', 'prestamo', 'mkopo'], expand: ['loan'] },
   { triggers: ['refrigerator', 'fridge', 'appliance', 'tv', 'television', 'frigo', 'refrigerador', 'friji'], expand: ['appliance', 'repair'] },
 ];
 
@@ -184,6 +189,12 @@ export function bestServiceMatch<T extends RetrievableService>(services: T[], me
     if (score > 0 && (!best || score > best.score)) best = { service, score };
   }
   return best?.service;
+}
+
+/** How well a service's own name answers the words, in any of the languages we know. */
+export function nameCloseness(text: string): (name: string) => number {
+  const query = expandQuery(tokenize(text));
+  return (name) => scoreService({ key: '', name }, query);
 }
 
 /** Distinct categories present in the catalog, as `{ key, name }` pairs. */

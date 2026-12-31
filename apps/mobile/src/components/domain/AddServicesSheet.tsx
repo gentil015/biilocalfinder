@@ -94,6 +94,8 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
       ? `${service.name} ${workName(service.name)} ${service.category?.name} ${workName(service.category?.name)}`.toLowerCase().includes(needle) || (!waiting && found!.ids.includes(service.id))
       : service.categoryId === trade,
   );
+  // The closest first: a service whose own name has the words, then in the server's order.
+  if (searching && !waiting) shown.sort((a, b) => found!.ids.indexOf(a.id) - found!.ids.indexOf(b.id));
 
   const toggle = (id: string) => {
     setError(null);

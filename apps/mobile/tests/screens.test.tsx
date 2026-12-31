@@ -185,6 +185,11 @@ describe('new request', () => {
   });
 
   it('picks a day months ahead in the calendar', async () => {
+    // Only the date is fixed: on the last days of a month the calendar opens on the next one.
+    jest.useFakeTimers({
+      now: new Date(2027, 0, 12, 10),
+      doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+    });
     await open(NewRequest);
     await fill();
     await fireEvent.press(screen.getByLabelText('Pick a day'));
@@ -195,6 +200,7 @@ describe('new request', () => {
     await fireEvent.press(screen.getByLabelText(new Intl.DateTimeFormat('en', { dateStyle: 'full' }).format(wanted)));
     await fireEvent.press(screen.getByLabelText('Send request'));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ preferredDate: isoDate(wanted) })));
+    jest.useRealTimers();
   });
 
   it('lets a guest write it all, makes the account, and keeps every answer', async () => {

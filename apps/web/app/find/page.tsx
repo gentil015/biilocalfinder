@@ -93,9 +93,16 @@ function ProviderMatch({
   );
 }
 
-function FindForMe() {
+/** Reads what another page passed on. Alone in here, so the page itself is in the first HTML. */
+function HandedOver({ onRead }: { onRead: (sentence: string) => void }) {
+  const sentence = useSearchParams().get('q')?.trim() ?? '';
+  useEffect(() => onRead(sentence), [onRead, sentence]);
+  return null;
+}
+
+export default function FindForMePage() {
   const router = useRouter();
-  const handedOver = useSearchParams().get('q')?.trim() ?? '';
+  const [handedOver, setHandedOver] = useState('');
   const startedFor = useRef<string | null>(null);
   const { user } = useAuth();
   const { locale, translateMessage: tr } = useI18n();
@@ -232,6 +239,7 @@ function FindForMe() {
 
   return (
     <main className="page-narrow py-6 md:py-10">
+      <Suspense fallback={null}><HandedOver onRead={setHandedOver} /></Suspense>
       <div>
         <h1 className="page-title">
           {tr('Find someone for me')}
@@ -464,13 +472,5 @@ function FindForMe() {
         )}
       </div>
     </main>
-  );
-}
-
-export default function FindForMePage() {
-  return (
-    <Suspense fallback={null}>
-      <FindForMe />
-    </Suspense>
   );
 }

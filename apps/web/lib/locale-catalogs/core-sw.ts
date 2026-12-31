@@ -1670,6 +1670,8 @@ export const CORE_COPY: Record<string, string> = {
   "You agree the price together and pay the provider directly, not on this site.": "Mnakubaliana bei na unamlipa mtoa huduma moja kwa moja, si kwenye tovuti hii.",
   "What if I find nobody?": "Nisipopata mtu je?",
   "Describe your job. Providers can see it and send you a price.": "Eleza kazi yako. Watoa huduma wataiona na kukutumia bei.",
+  "Jobs you can ask for": "Kazi unazoweza kuomba",
+  "Choose one to describe it and get a price for free.": "Chagua moja, ielezee na upate bei bila malipo.",
   "Ask before you agree": "Uliza kabla ya kukubali",
   "Good to know": "Vizuri kujua",
   "Other services": "Huduma nyingine",

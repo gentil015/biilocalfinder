@@ -37,7 +37,7 @@ export async function ServiceRoute({ slug, language }: { slug: string; language:
   const page = pageFor(slug);
   const tr = await wordsIn(language);
   const addressOf = (path: string) => absoluteUrl(language === 'rw' ? kinyarwandaPath(path)! : path);
-  const [{ categoryId, providers }, prices] = await Promise.all([serviceData(page), guidePrices()]);
+  const [{ categoryId, providers, jobs }, prices] = await Promise.all([serviceData(page), guidePrices()]);
   const url = addressOf(`/categories/${page.slug}`);
 
   const structuredData = {
@@ -80,7 +80,7 @@ export async function ServiceRoute({ slug, language }: { slug: string; language:
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-      <CategoryView page={page} categoryId={categoryId} initialProviders={providers} prices={prices.filter((price) => price.category.slug === page.category)} />
+      <CategoryView page={page} categoryId={categoryId} initialProviders={providers} jobs={jobs} prices={prices.filter((price) => price.category.slug === page.category)} />
     </>
   );
 }

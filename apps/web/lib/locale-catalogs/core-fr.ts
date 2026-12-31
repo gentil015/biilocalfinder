@@ -1892,6 +1892,8 @@ export const CORE_COPY: Record<string, string> = {
   "You agree the price together and pay the provider directly, not on this site.": "Vous convenez du prix ensemble et payez le prestataire directement, pas sur ce site.",
   "What if I find nobody?": "Et si je ne trouve personne ?",
   "Describe your job. Providers can see it and send you a price.": "Décrivez votre travail. Les prestataires le voient et peuvent vous envoyer un prix.",
+  "Jobs you can ask for": "Travaux que vous pouvez demander",
+  "Choose one to describe it and get a price for free.": "Choisissez-en un, décrivez-le et recevez un prix gratuitement.",
   "Ask before you agree": "À demander avant d’accepter",
   "Good to know": "Bon à savoir",
   "Other services": "Autres services",

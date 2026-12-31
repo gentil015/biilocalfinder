@@ -15,7 +15,9 @@ import {
   SITE_URL,
   absoluteImageUrl,
   absoluteUrl,
-  truncateText,
+  offeringDescription,
+  offeringName,
+  offeringTitle,
 } from '@/lib/seo';
 import { jsonLd } from '@/lib/json-ld';
 import { servicePath } from '@/lib/service-pages';
@@ -29,22 +31,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   try {
     const offering: any = await getOffering(id);
     const provider = offering.provider;
-    const serviceName = offering.title || offering.service?.name || 'Local service';
-    const city = provider?.location?.city;
-    const title = `${serviceName}${provider?.businessName ? ` by ${provider.businessName}` : ''}${
-      city ? ` in ${city}` : ''
-    }`;
-    const description = truncateText(
-      offering.description ||
-        `Request ${serviceName} from ${provider?.businessName ?? 'a local provider'}${
-          city ? ` in ${city}` : ' near you'
-        }. Compare a clear quote and book directly on ${SITE_NAME}.`,
-    );
+    const serviceName = offeringName(offering);
+    const title = offeringTitle(offering);
+    const description = offeringDescription(offering);
     const canonical = `/service-offerings/${offering.id}`;
     const image = absoluteImageUrl(provider?.logoUrl ?? provider?.user?.avatarUrl);
 
     return {
-      title,
+      // Search engines cut long titles, so a long one goes without our name.
+      title: title.length > 50 ? { absolute: title } : title,
       description,
       alternates: { canonical },
       openGraph: {
@@ -89,7 +84,7 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
   const provider = offering.provider;
   const providerImage = provider.logoUrl ?? provider.user?.avatarUrl ?? null;
   const requestHref = `/requests/new?providerId=${provider.id}&serviceOfferingId=${offering.id}&serviceId=${offering.service.id}`;
-  const serviceName = offering.title || offering.service?.name || 'Local service';
+  const serviceName = offeringName(offering);
   const serviceUrl = absoluteUrl(`/service-offerings/${offering.id}`);
   const providerUrl = absoluteUrl(`/providers/${provider.id}`);
   const categoryName = offering.service?.category?.name;
@@ -124,7 +119,7 @@ export default async function ServiceOfferingPage({ params }: { params: Promise<
               }
             : {}),
         },
-        ...(provider.location?.city ? { areaServed: provider.location.city } : {}),
+        ...(provider.location?.city ? { areaServed: provider.location.city } : { areaServed: 'Rwanda' }),
         ...(Number(provider.reviewCount) > 0 && Number(provider.rating) > 0
           ? {
               aggregateRating: {

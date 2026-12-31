@@ -13,6 +13,7 @@ import { ServicePrices } from '@/components/price-guide';
 import { searchApi, type GuidePrice, type ProviderSearchItem } from '@/lib/api';
 import { ServiceLinks } from '@/components/service-list';
 import { trackSearch } from '@/lib/visit';
+import type { ServiceJob } from '@/lib/service-data';
 import type { ServicePage } from '@/lib/service-pages';
 
 type FilterValue = 'all' | 'top' | 'under30' | 'nearby';
@@ -38,11 +39,13 @@ export function CategoryView({
   page,
   categoryId,
   initialProviders,
+  jobs,
   prices,
 }: {
   page: ServicePage;
   categoryId?: string;
   initialProviders: ProviderSearchItem[] | null;
+  jobs: ServiceJob[];
   prices: GuidePrice[];
 }) {
   const { translateMessage: tr } = useI18n();
@@ -181,6 +184,20 @@ export function CategoryView({
             <li key={provider.id}><ProviderCard provider={provider} /></li>
           ))}
         </ul>
+      )}
+
+      {jobs.length > 0 && (
+        <section aria-labelledby="jobs-heading" className="mt-12 md:mt-16">
+          <h2 id="jobs-heading" className="section-title">{tr('Jobs you can ask for')}</h2>
+          <p className="body-text mt-1">{tr('Choose one to describe it and get a price for free.')}</p>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {jobs.map((job) => (
+              <li key={job.id}>
+                <Link href={`/requests/new?serviceId=${job.id}`} prefetch={false} rel="nofollow" className="chip-interactive">{tr(job.name)}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <ServicePrices prices={prices} />

@@ -6,6 +6,7 @@ import { CreateServiceDto } from './dto/create-service.dto';
 import { SearchServicesDto } from './dto/search-services.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { ALLOWED_CATEGORY_SLUGS } from '../categories/allowed-categories';
+import { nameCloseness } from '../common/utils/service-retrieval';
 import { jobsIn } from '../search/job-words';
 
 const SERVICE_CATEGORY_INCLUDE = {
@@ -85,8 +86,10 @@ export class ServicesService {
       return job < 0 ? 5 : 4 + job / 10;
     };
 
+    // "gato" means catering, and cakes before buffets.
+    const close = nameCloseness(q);
     const items = enriched
-      .sort((a, b) => score(a) - score(b) || b.providerCount - a.providerCount || a.name.localeCompare(b.name))
+      .sort((a, b) => score(a) - score(b) || close(b.name) - close(a.name) || b.providerCount - a.providerCount || a.name.localeCompare(b.name))
       .slice(0, limit);
     return { items, total };
   }

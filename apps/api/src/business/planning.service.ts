@@ -1,3 +1,4 @@
+import { hasTime } from '../common/kigali-day';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { WorkspaceMembership } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -26,11 +27,6 @@ export interface CalendarJob {
   branchId: string | null;
   place: string | null;
   clash: boolean;
-}
-
-/** Offers carry a day without a time, stored as midnight UTC. Nobody plans a job for 02:00 in Kigali. */
-export function hasTime(date: Date | null): boolean {
-  return !!date && date.getTime() % (24 * 60 * 60 * 1000) !== 0;
 }
 
 /** Marks jobs that overlap another job of the same person. */

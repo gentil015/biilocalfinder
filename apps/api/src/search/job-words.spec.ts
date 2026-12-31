@@ -34,11 +34,19 @@ describe('jobsIn', () => {
     ['comptable', 'business-accounting-and-tax'],
     ['imisoro', 'business-accounting-and-tax'],
     ['drone', 'music-film-film-making'],
+    ['gato y’isabukuru', 'events-catering'],
+    ['kumesa imyenda', 'home-services-cleaning'],
+    ['solar panels', 'home-services-electrical'],
+    ['baby shower', 'events-event-planning'],
+    ['shower is broken', 'home-services-plumbing'],
+    ['translator', 'business-business-advice'],
+    ['laptop screen', 'technology-computer-and-phone-repair'],
   ])('%s', (text, slug) => expect(first(text)).toBe(slug));
 
   it('knows the name of every category and service we offer', () => {
     for (const { slug, name, services } of CATEGORIES) {
       expect([name, first(name)]).toEqual([name, slug]);
+      expect(new Set(services).size).toBe(services.length);
       for (const service of services) {
         // Some, such as "Wall preparation", have no word people search by; they must only not mislead.
         const found = jobsIn(service);

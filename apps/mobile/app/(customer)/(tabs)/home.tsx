@@ -6,6 +6,7 @@ import { AlertsCard } from '@/src/components/domain/AlertsCard';
 import { HowItWorks } from '@/src/components/domain/HowItWorks';
 import { IdeaTile } from '@/src/components/domain/IdeaTile';
 import { JobCard } from '@/src/components/domain/JobCard';
+import { RateCard } from '@/src/components/domain/RateCard';
 import { PhotoBanners, type PhotoBanner } from '@/src/components/domain/PhotoBanners';
 import { PricesLink } from '@/src/components/domain/PriceGuide';
 import { PromiseBand } from '@/src/components/domain/Promise';
@@ -23,7 +24,7 @@ import { ListSkeleton } from '@/src/components/ui/Skeleton';
 import { EmptyState } from '@/src/components/ui/States';
 import { Text } from '@/src/components/ui/Typography';
 import { ENOUGH_IDEAS, useHomeIdeas } from '@/src/features/ideas/use-ideas';
-import { jobHref, useClientJobs } from '@/src/features/jobs/use-client-jobs';
+import { jobHref, needsStars, useClientJobs } from '@/src/features/jobs/use-client-jobs';
 import { AskBar, AskExamples } from '@/src/features/find/AskAi';
 import { useCategories, useNotifications, useProviderSearch } from '@/src/hooks/queries';
 import { useI18n } from '@/src/i18n';
@@ -54,7 +55,8 @@ export default function CustomerHomeScreen() {
 
   const ideas = useHomeIdeas();
   const clientJobs = useClientJobs();
-  const { turn, booked, waiting } = clientJobs.groups;
+  const { turn, booked, waiting, past } = clientJobs.groups;
+  const unrated = past.find(needsStars);
   const jobs = [...turn, ...booked, ...waiting].slice(0, 3);
 
   const refreshing = categories.isRefetching || clientJobs.isRefetching || providers.isRefetching;
@@ -133,6 +135,8 @@ export default function CustomerHomeScreen() {
         <AskBar />
         <Button label={t('core.needNow')} icon={<Zap size={18} />} variant="secondary" onPress={() => router.push({ pathname: '/request/new', params: { now: '1' } })} fullWidth />
       </View>
+
+      {unrated ? <View style={styles.side}><RateCard job={unrated} onPress={() => router.push(jobHref(unrated))} /></View> : null}
 
       {jobs.length > 0 ? (
         <View style={styles.side}>

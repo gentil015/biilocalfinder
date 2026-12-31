@@ -858,6 +858,10 @@ export const enCore = {
   "place.noPhone": "Your phone did not give your place. Write its name above.",
   "report.private": "Only our team reads what you write.",
   "plan.notHere": "You cannot change your plan in this app.",
+  "provider.priceSent": "Price sent",
+  "provider.changePrice": "Change my price",
+  "rate.ask": "How was {name}?",
+  "rate.press": "Press to give stars",
 } as const;
 
 export const rwCore = {
@@ -1716,6 +1720,10 @@ export const rwCore = {
   "place.noPhone": "Telefoni yawe ntiyatanze aho uri. Andika izina ryaho hejuru.",
   "report.private": "Ibyo wandika bisomwa n’itsinda ryacu gusa.",
   "plan.notHere": "Ntushobora guhindura ifatabuguzi muri iyi porogaramu.",
+  "provider.priceSent": "Igiciro cyoherejwe",
+  "provider.changePrice": "Hindura igiciro cyanjye",
+  "rate.ask": "{name} yakoze ate?",
+  "rate.press": "Kanda utange inyenyeri",
 } as const;
 
 export const frCore = {
@@ -2574,6 +2582,10 @@ export const frCore = {
   "place.noPhone": "Votre téléphone n’a pas donné votre position. Écrivez le nom du lieu ci-dessus.",
   "report.private": "Seule notre équipe lit ce que vous écrivez.",
   "plan.notHere": "Vous ne pouvez pas changer de forfait dans cette application.",
+  "provider.priceSent": "Prix envoyé",
+  "provider.changePrice": "Changer mon prix",
+  "rate.ask": "Comment était {name} ?",
+  "rate.press": "Appuyez pour donner des étoiles",
 } as const;
 
 export const swCore = {
@@ -3432,6 +3444,10 @@ export const swCore = {
   "place.noPhone": "Simu yako haikutoa mahali ulipo. Andika jina lake hapo juu.",
   "report.private": "Timu yetu pekee ndiyo inasoma unachoandika.",
   "plan.notHere": "Huwezi kubadilisha mpango ndani ya programu hii.",
+  "provider.priceSent": "Bei imetumwa",
+  "provider.changePrice": "Badilisha bei yangu",
+  "rate.ask": "{name} alifanyaje kazi?",
+  "rate.press": "Bonyeza utoe nyota",
 } as const;
 
 export const esCore = {
@@ -4290,4 +4306,8 @@ export const esCore = {
   "place.noPhone": "Tu teléfono no dio tu ubicación. Escribe el nombre del lugar arriba.",
   "report.private": "Solo nuestro equipo lee lo que escribes.",
   "plan.notHere": "No puedes cambiar de plan en esta aplicación.",
+  "provider.priceSent": "Precio enviado",
+  "provider.changePrice": "Cambiar mi precio",
+  "rate.ask": "¿Qué tal {name}?",
+  "rate.press": "Pulsa para dar estrellas",
 } as const;

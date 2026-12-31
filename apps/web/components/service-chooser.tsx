@@ -143,6 +143,8 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
       ? `${service.name} ${tr(service.name)} ${service.category?.name} ${tr(service.category?.name ?? '')}`.toLowerCase().includes(needle) || (!waiting && found!.ids.includes(service.id))
       : service.categoryId === trade,
   );
+  // The closest first: a service whose own name has the words, then in the server's order.
+  if (searching && !waiting) shown.sort((a, b) => found!.ids.indexOf(a.id) - found!.ids.indexOf(b.id));
 
   if (choice.failed) {
     return (

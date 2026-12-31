@@ -21,7 +21,7 @@ import { useI18n } from '@/src/i18n';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { requestsApi } from '@/src/services/api/endpoints/requests';
 import { toApiError } from '@/src/services/api/errors';
-import { needsNow } from '@/src/utils/now';
+import { bookedDay, needsNow } from '@/src/utils/now';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { radius, spacing, typography } from '@/src/theme/metrics';
 import type { QuoteItem } from '@/src/types/api';
@@ -121,7 +121,7 @@ export default function RequestScreen() {
   const now = words(
     state,
     formatBusinessName(chosen?.provider?.businessName ?? data.provider?.businessName ?? ''),
-    data.booking?.scheduledAt ? date(data.booking.scheduledAt, { dateStyle: 'medium', timeStyle: 'short' }) : undefined,
+    bookedDay(date, data.booking?.scheduledAt, data)?.text,
   );
   const photos = photoLinks(data.images);
   const place = data.locationNote || data.location?.label || data.location?.city;

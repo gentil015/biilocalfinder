@@ -449,6 +449,9 @@ export interface BookingItem {
     price: string | number;
     currency?: string;
   } | null;
+  /** Null when the client can still give stars; only in the client's own list. */
+  review?: { id: string } | null;
+  completedAt?: string | null;
   scheduledAt?: string | null;
   onTheWayAt?: string | null;
   arriveBy?: string | null;

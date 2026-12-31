@@ -33,6 +33,11 @@ describe('NotificationContextService', () => {
     expect(await build({ serviceRequest: request }).fill('NEW_SERVICE_REQUEST', 'up', { requestId: 'r' })).toEqual({ requestId: 'r' });
   });
 
+  it('writes only the day when no hour was agreed', () => {
+    expect(readableTime('2027-01-10T00:00:00Z', 'Africa/Kigali')).toBe('10/01');
+    expect(readableTime('2027-01-10T00:00:00Z', 'America/New_York')).toBe('10/01');
+  });
+
   it('survives a wrong time zone', () => {
     expect(readableTime('2026-12-28T12:00:00Z', 'Nowhere/Here')).toBe('28/12, 14:00');
     expect(readableTime('soon')).toBeUndefined();

@@ -31,6 +31,14 @@ describe('ServicesService', () => {
     expect(prisma.service.findMany.mock.calls[0][0].where.OR).toContainEqual({ category: { slug: 'events-photography' } });
   });
 
+  it('puts cakes before buffets for the word of the client', async () => {
+    const catering = { id: 'cat-2', name: 'Catering', slug: 'events-catering', isActive: true };
+    prisma.service.findMany.mockResolvedValue(['Buffet catering', 'Wedding cakes'].map((name) => ({ ...buildService(name, name), category: catering })));
+    prisma.serviceOffering.groupBy.mockResolvedValue([]);
+    const { items } = await service.search({ q: 'gato' } as any);
+    expect(items.map(({ name }) => name)).toEqual(['Wedding cakes', 'Buffet catering']);
+  });
+
   it('enriches search results with provider counts and a starting price', async () => {
     prisma.service.findMany.mockResolvedValue([
       buildService('s1', 'Plumbing repair'),

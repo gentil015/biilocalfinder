@@ -47,10 +47,12 @@ import WhereIWork from '@/app/(provider)/provider/service-areas';
 import Messages from '@/app/messages';
 import Reports from '@/app/reports';
 import { Avatar } from '@/src/components/ui/Badges';
+import { needsStars, type ClientJob } from '@/src/features/jobs/use-client-jobs';
 import { I18nProvider } from '@/src/i18n';
 import { serviceNameIn } from '@/src/i18n/service-names';
 import { normalizeProvider } from '@/src/services/api/normalizers';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
+import { bookedDay } from '@/src/utils/now';
 
 const open = (Component: ComponentType) =>
   render(
@@ -71,6 +73,29 @@ beforeEach(() => {
   mockParams = {};
   mockUser = { id: 'me', role: 'PROVIDER' };
   for (const store of [mockData, mockApi]) for (const key of Object.keys(store)) delete store[key];
+});
+
+describe('a job after it was booked', () => {
+  const format = (at: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Kigali', ...options }).format(new Date(at));
+
+  it('never says 02:00 when only a day was agreed', () => {
+    const day = bookedDay(format, '2027-01-10T00:00:00.000Z');
+    expect(day?.timed).toBe(false);
+    expect(day?.text).not.toMatch(/\d:\d\d/);
+    expect(bookedDay(format, '2027-01-10T00:00:00.000Z', { preferredDate: '2027-01-10T00:00:00.000Z', preferredTime: '09:00' })?.text).toMatch(/09:00/);
+    // Another day than the client asked: the asked hour does not count any more.
+    expect(bookedDay(format, '2027-01-11T00:00:00.000Z', { preferredDate: '2027-01-10T00:00:00.000Z', preferredTime: '09:00' })?.timed).toBe(false);
+    expect(bookedDay(format, '2027-01-10T08:00:00.000Z')?.text).toMatch(/10:00/);
+  });
+
+  it('asks for stars only when they are missing', () => {
+    const job = (booking: object) => ({ booking: { status: 'COMPLETED', completedAt: new Date().toISOString(), review: null, ...booking } }) as unknown as ClientJob;
+    expect(needsStars(job({}))).toBe(true);
+    expect(needsStars(job({ review: { id: 'r1' } }))).toBe(false);
+    expect(needsStars(job({ review: undefined }))).toBe(false);
+    expect(needsStars(job({ status: 'CONFIRMED' }))).toBe(false);
+    expect(needsStars(job({ completedAt: '2020-01-01T00:00:00Z' }))).toBe(false);
+  });
 });
 
 describe('setting up a provider page', () => {
@@ -153,8 +178,12 @@ it('finds the person to report by name', async () => {
   expect(screen.queryByText(/UUID/)).toBeNull();
   await type(/Write their name/, 'Bad');
   await press('Bad Pipes');
-  await press('Tries to steal money');
   await type(/Tell us what happened/, 'He asked for money and never came.');
+  await press('Submit report');
+  // No reason is chosen for them.
+  expect(await screen.findByText('Choose what happened.')).toBeTruthy();
+  expect(mockApi.reportProvider).not.toHaveBeenCalled();
+  await press('Tries to steal money');
   await press('Submit report');
   await waitFor(() => expect(mockApi.reportProvider).toHaveBeenCalledWith('p9', expect.objectContaining({ category: 'SUSPECTED_SCAM' })));
 });

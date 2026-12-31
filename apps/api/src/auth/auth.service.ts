@@ -22,7 +22,7 @@ import { LoginDto } from './dto/login.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
 import { GoogleCompleteRegistrationDto } from './dto/google-complete-registration.dto';
 import { VerifiedGoogleIdentity } from './google-auth.service';
-import { adminLoginCodeEmail, passwordResetCodeEmail } from './auth-email-templates';
+import { adminLoginCodeEmail, newUserEmail, passwordResetCodeEmail } from './auth-email-templates';
 import { passwordResetCodeSms } from './auth-sms-templates';
 import { AccountContactDto } from './dto/account-contact.dto';
 import { EMAIL_SENDER, EmailSender } from '../notifications/channels/email-sender';
@@ -31,6 +31,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { ACCEPTED_TERMS_VERSIONS, TERMS_DOCUMENT_TYPE } from '../legal/terms.constants';
 import { normalizeCountryCode, DEFAULT_COUNTRY_CODE } from '../common/country';
 import { normalizePhone } from '../common/phone';
+import { keepAwake } from '../common/utils/background';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { PasswordGuardService } from '../common/services/password-guard.service';
 
@@ -179,21 +180,26 @@ export class AuthService {
       throw err;
     }
 
+    await this.welcome(user, 'password');
+
+    return this.issueTokens(user.id, user.email, user.role);
+  }
+
+  /** The new user gets a welcome; whoever runs the platform gets an email. */
+  private async welcome(user: User, source: 'password' | 'google') {
+    const to = process.env.ADMIN_CODE_EMAIL?.trim();
+    if (to) {
+      // After the answer: a slow or failing mail server must not stop a sign-up. The sender logs a failure.
+      keepAwake(this.emailSender.send(newUserEmail(to, user, source)).catch(() => undefined));
+    }
     await this.notifications.notify({
       userId: user.id,
       type: 'ACCOUNT_WELCOME',
       title: 'Welcome to Bii LocalFinder',
       body: 'Your account is ready. Complete your profile to get started.',
-      data: {
-        role: user.role,
-        source: 'password',
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-      },
+      data: { role: user.role, source, firstName: user.firstName, lastName: user.lastName },
       dedupeKey: `account-welcome:${user.id}`,
     });
-
-    return this.issueTokens(user.id, user.email, user.role);
   }
 
   // Mirrors the slug de-duplication in
@@ -680,19 +686,7 @@ export class AuthService {
       throw err;
     }
 
-    await this.notifications.notify({
-      userId: user.id,
-      type: 'ACCOUNT_WELCOME',
-      title: 'Welcome to Bii LocalFinder',
-      body: 'Your account is ready. Complete your profile to get started.',
-      data: {
-        role: user.role,
-        source: 'google',
-        firstName: identity.firstName,
-        lastName: identity.lastName,
-      },
-      dedupeKey: `account-welcome:${user.id}`,
-    });
+    await this.welcome(user, 'google');
 
     return this.issueTokens(user.id, user.email, user.role);
   }

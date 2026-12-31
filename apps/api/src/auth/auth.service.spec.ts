@@ -111,7 +111,7 @@ describe('AuthService', () => {
 
   it('creates a Workspace, Provider, and OWNER membership for a PROVIDER signup, atomically', async () => {
     prisma.user.findFirst.mockResolvedValue(null);
-    const createdUser = { id: 'user-1', email: 'plumber@example.com', role: 'PROVIDER' };
+    const createdUser = { id: 'user-1', email: 'plumber@example.com', role: 'PROVIDER', firstName: 'Jean', lastName: 'Plumber' };
     const tx = {
       user: { create: jest.fn().mockResolvedValue(createdUser) },
       securityEvent: { create: jest.fn().mockResolvedValue({ id: 'event-1' }) },
@@ -175,6 +175,35 @@ describe('AuthService', () => {
         dedupeKey: 'account-welcome:user-1',
       }),
     );
+  });
+
+  describe('the email about a new user', () => {
+    const user = { id: 'user-1', email: null, phone: '+250788123456', role: 'CLIENT', firstName: 'Aline', lastName: '<b>K</b>' };
+    const signUp = () => {
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.$transaction = jest.fn().mockResolvedValue(user);
+      jest.spyOn(service as any, 'issueTokens').mockResolvedValue({ accessToken: 'a' });
+      return service.register({ phone: '0788123456', password: 'password123', firstName: 'Aline', lastName: 'K', role: 'CLIENT' as any, ...termsAcceptance });
+    };
+    afterEach(() => delete process.env.ADMIN_CODE_EMAIL);
+
+    it('goes to whoever runs the platform, and the sign-up works when it fails', async () => {
+      process.env.ADMIN_CODE_EMAIL = 'keeper@example.com';
+      emailSender.send.mockRejectedValue(new Error('mail server is down'));
+      await expect(signUp()).resolves.toEqual({ accessToken: 'a' });
+      expect(emailSender.send).toHaveBeenCalledTimes(1);
+      const [email] = emailSender.send.mock.calls[0];
+      expect(email).toMatchObject({ to: 'keeper@example.com', subject: expect.stringMatching(/^New client: Aline/) });
+      expect(email.body).toContain('Phone: +250788123456');
+      expect(email.body).toContain('/admin/users/user-1');
+      expect(email.body).not.toContain('password123');
+      expect(email.html).not.toContain('<b>K</b>');
+    });
+
+    it('is not sent when no inbox is chosen', async () => {
+      await signUp();
+      expect(emailSender.send).not.toHaveBeenCalled();
+    });
   });
 
   it('maps a unique-constraint violation to 409, so a registration racing the duplicate pre-check is not a 500', async () => {

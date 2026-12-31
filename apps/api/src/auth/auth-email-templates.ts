@@ -65,6 +65,44 @@ export function adminLoginCodeEmail(to: string, firstName: string, code: string,
   };
 }
 
+/** Tells whoever runs the platform that someone joined. */
+export function newUserEmail(
+  to: string,
+  user: { id: string; firstName: string; lastName: string; role: string; email?: string | null; phone?: string | null; createdAt?: Date },
+  source: 'password' | 'google',
+): EmailMessage {
+  const kind = user.role === 'PROVIDER' ? 'provider' : 'client';
+  // A name is free text: it must stay on one line in the subject.
+  const name = `${user.firstName} ${user.lastName}`.replace(/\s+/g, ' ').trim().slice(0, 80);
+  const joined = (user.createdAt ?? new Date()).toLocaleString('en-GB', { timeZone: 'Africa/Kigali', dateStyle: 'medium', timeStyle: 'short' });
+  const facts: [string, string][] = [
+    ['Name', name],
+    ['Joined as', kind],
+    ['Phone', user.phone || 'not given'],
+    ['Email', user.email || 'not given'],
+    ['Signed up with', source === 'google' ? 'Google' : 'a password'],
+    ['Time in Kigali', joined],
+  ];
+  const href = `${emailWebBaseUrl()}/admin/users/${user.id}`;
+  return {
+    to,
+    subject: `New ${kind}: ${name}`,
+    body: [`A new ${kind} joined BII LocalFinder.`, '', ...facts.map(([label, value]) => `${label}: ${value}`), '', `See the account: ${href}`].join('\n'),
+    html: `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#17181a;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:24px;padding:32px;">
+      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">A new ${kind} joined</h1>
+      <table role="presentation" style="margin:0 0 24px;font-size:15px;line-height:1.6;border-collapse:collapse;">
+        ${facts.map(([label, value]) => `<tr><td style="padding:4px 16px 4px 0;color:#4a4c51;">${label}</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(value)}</td></tr>`).join('')}
+      </table>
+      <a href="${escapeHtml(href)}" style="display:inline-block;background:#17181a;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:15px;font-weight:600;">See the account</a>
+    </div>
+  </body>
+</html>`,
+  };
+}
+
 export function emailVerificationCodeEmail(to: string, firstName: string, code: string): EmailMessage {
   return {
     to,

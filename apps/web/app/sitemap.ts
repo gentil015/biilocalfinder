@@ -1,9 +1,9 @@
 import type { MetadataRoute } from 'next';
 import { API_URL } from '@/lib/api';
-import { guidePrices } from '@/lib/price-guide';
+import type { CategoryNode } from '@/lib/categories';
+import { readPublic } from '@/lib/home-data';
 import { absoluteUrl } from '@/lib/seo';
-import { serviceData } from '@/lib/service-data';
-import { SERVICE_PAGES } from '@/lib/service-pages';
+import { categoryIdOf, SERVICE_PAGES } from '@/lib/service-pages';
 
 export const revalidate = 3600;
 
@@ -22,7 +22,7 @@ async function loadProviderIds() {
       next: { revalidate },
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) break;
+    if (!response.ok) throw new Error(`Provider search answered ${response.status}`);
 
     const result = (await response.json()) as { items?: { id: string }[]; total?: number };
     const items = result.items ?? [];
@@ -33,44 +33,57 @@ async function loadProviderIds() {
   return Array.from(ids);
 }
 
-async function loadServiceOfferingEntries() {
-  const response = await fetch(`${API_URL}/api/service-offerings`, {
-    next: { revalidate },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) return [] as { id: string; updatedAt?: string }[];
-  const result = (await response.json()) as { id: string; updatedAt?: string }[];
-  return Array.isArray(result) ? result : [];
+type Offering = { id: string; providerId: string; updatedAt?: string; service?: { category?: { slug?: string } } };
+
+/** The most the API gives in one answer. */
+const OFFERINGS_LIMIT = 100;
+const WAIT = 8000;
+const read = <T,>(path: string) => readPublic<T>(path, WAIT, revalidate);
+
+/**
+ * The services someone offers; the empty pages say "noindex". The offerings
+ * tell us in one request. Only when that list is full do we ask about the
+ * services that are not in it. Offerings also come from other countries; the
+ * service pages show only providers the search finds.
+ */
+async function offeredServices(offerings: Offering[], providerIds: string[]) {
+  const found = new Set(providerIds);
+  const offered = new Set(offerings.filter(({ providerId }) => found.has(providerId)).map((offering) => offering.service?.category?.slug));
+  const unseen = offerings.length < OFFERINGS_LIMIT ? [] : SERVICE_PAGES.filter((page) => !offered.has(page.category));
+  if (unseen.length) {
+    const tree = await read<CategoryNode[]>('/categories');
+    await Promise.all(
+      unseen.map(async (page) => {
+        const categoryId = categoryIdOf(page, tree);
+        if (categoryId && (await read<{ items: unknown[] }>(`/search/providers?limit=1&categoryId=${categoryId}`))?.items.length) offered.add(page.category);
+      }),
+    );
+  }
+  return SERVICE_PAGES.filter((page) => offered.has(page.category));
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let providerRoutes: MetadataRoute.Sitemap = [];
-  let offeringRoutes: MetadataRoute.Sitemap = [];
+  const [providerIds, offerings, prices] = await Promise.all([
+    loadProviderIds().catch(() => null),
+    read<Offering[]>(`/service-offerings?limit=${OFFERINGS_LIMIT}`),
+    read<unknown[]>('/price-guide'),
+  ]);
 
-  try {
-    const ids = await loadProviderIds();
-    providerRoutes = ids.map((id) => ({ url: absoluteUrl(`/providers/${id}`) }));
-  } catch {
-    providerRoutes = [];
+  // An error keeps the last good sitemap. Without it, a short fault would take
+  // all providers out of the sitemap for an hour. A build has no older one.
+  if ((!providerIds || !offerings) && process.env.NEXT_PHASE !== 'phase-production-build') {
+    throw new Error('The API did not answer; keeping the sitemap we have.');
   }
 
-  try {
-    const entries = await loadServiceOfferingEntries();
-    offeringRoutes = entries.map((entry) => ({
-      url: absoluteUrl(`/service-offerings/${entry.id}`),
-      ...(entry.updatedAt ? { lastModified: new Date(entry.updatedAt) } : {}),
-    }));
-  } catch {
-    offeringRoutes = [];
-  }
-
-  // Only services someone offers; the empty pages say "noindex".
-  const services = await Promise.all(SERVICE_PAGES.map(async (page) => ({ page, ...(await serviceData(page)) })));
-  const serviceRoutes = services
-    .filter(({ providers }) => providers?.length)
-    .flatMap(({ page }) => ['', '/rw'].map((language) => ({ url: absoluteUrl(`${language}/categories/${page.slug}`) })));
-
-  const priceRoutes = (await guidePrices()).length ? ['/prices', '/rw/prices'].map((path) => ({ url: absoluteUrl(path) })) : [];
+  const providerRoutes = (providerIds ?? []).map((id) => ({ url: absoluteUrl(`/providers/${id}`) }));
+  const offeringRoutes = (offerings ?? []).map((offering) => ({
+    url: absoluteUrl(`/service-offerings/${offering.id}`),
+    ...(offering.updatedAt ? { lastModified: new Date(offering.updatedAt) } : {}),
+  }));
+  const serviceRoutes = (await offeredServices(offerings ?? [], providerIds ?? [])).flatMap((page) =>
+    ['', '/rw'].map((language) => ({ url: absoluteUrl(`${language}/categories/${page.slug}`) })),
+  );
+  const priceRoutes = prices?.length ? ['/prices', '/rw/prices'].map((path) => ({ url: absoluteUrl(path) })) : [];
 
   return [...STATIC_ROUTES, ...priceRoutes, ...serviceRoutes, ...providerRoutes, ...offeringRoutes];
 }

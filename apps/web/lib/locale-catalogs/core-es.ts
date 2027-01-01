@@ -2162,7 +2162,6 @@ export const CORE_COPY: Record<string, string> = {
   "Stock counting": "Recuento de inventario",
   "Accounting software setup": "Instalación de software contable",
   "Connected AI assistants": "Asistentes de IA conectados",
-  "These assistants can see your bookings. You can end a connection at any time.": "Estos asistentes pueden ver tus reservas. Puedes terminar una conexión en cualquier momento.",
   "No assistant is connected": "No hay ningún asistente conectado",
   "When you connect Claude or another AI assistant to BII LocalFinder, you see it here.": "Cuando conectes Claude u otro asistente de IA a BII LocalFinder, lo verás aquí.",
   "Connected on {date}": "Conectado el {date}",
@@ -2190,4 +2189,10 @@ export const CORE_COPY: Record<string, string> = {
   "An admin account cannot be connected to an assistant.": "Una cuenta de administrador no se puede conectar a un asistente.",
   "Checking the connection…": "Comprobando la conexión…",
   "Could not connect. Try again.": "No se pudo conectar. Inténtalo de nuevo.",
+  "Ask a provider for a price, after you agree": "Pedir un precio a un proveedor, cuando tú lo apruebes",
+  "Cancel a request or a booking, after you agree": "Cancelar una solicitud o una reserva, cuando tú lo apruebes",
+  "Accept a price or pay. Only you can do that": "Aceptar un precio o pagar. Solo tú puedes hacerlo",
+  "You let these assistants into your account. You can end a connection at any time.": "Has dado a estos asistentes acceso a tu cuenta. Puedes terminar una conexión en cualquier momento.",
+  "Sees your bookings, asks for prices and cancels": "Ve tus reservas, pide precios y cancela",
+  "Only sees your bookings": "Solo ve tus reservas",
 };

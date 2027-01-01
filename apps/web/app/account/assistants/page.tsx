@@ -37,7 +37,7 @@ export default function ConnectedAssistantsPage() {
     <main className="page-narrow py-6 md:py-10">
       <PageHeader
         title="Connected AI assistants"
-        description="These assistants can see your bookings. You can end a connection at any time."
+        description="You let these assistants into your account. You can end a connection at any time."
         back={{ href: '/account', label: 'Account' }}
       />
       {failed ? (
@@ -57,6 +57,9 @@ export default function ConnectedAssistantsPage() {
               <Bot className="h-5 w-5 shrink-0 text-ink-500" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-md font-semibold text-ink-900">{assistantName(item.name, tr)}</p>
+                <p className="text-sm text-ink-800">
+                  {tr(item.scopes.includes('bookings:write') ? 'Sees your bookings, asks for prices and cancels' : 'Only sees your bookings')}
+                </p>
                 <p className="text-sm text-ink-600">{tr('Connected on {date}').replace('{date}', formats.date(item.createdAt))}</p>
                 {item.lastUsedAt && (
                   <p className="text-sm text-ink-600">{tr('Last used {date}').replace('{date}', formats.date(item.lastUsedAt))}</p>

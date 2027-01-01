@@ -15,6 +15,6 @@ import { BookingReminderProcessor } from './booking-reminder.processor';
   ],
   controllers: [BookingsController],
   providers: [BookingsService, BookingStateMachine, BookingReminderProcessor],
-  exports: [BookingsService],
+  exports: [BookingsService, BookingStateMachine],
 })
 export class BookingsModule {}

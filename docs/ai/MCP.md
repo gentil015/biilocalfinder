@@ -9,8 +9,8 @@ searches and decides. We pay for no AI model in this path.
 | Phase | What | State |
 | --- | --- | --- |
 | 1 | MCP server and 9 read-only tools, without sign-in | Live and tested there with the official client. Not yet tried inside Claude |
-| 2 | Sign-in for assistants (OAuth 2.1), consent page, list of connected assistants, 4 tools for own bookings and contact details | Built and tested on a local copy with the official client and a browser. Not yet tried inside Claude: that needs it on the live API |
-| 3 | Ask for a price, accept a price, cancel | Planned |
+| 2 | Sign-in for assistants (OAuth 2.1), consent page, list of connected assistants, 4 tools for own bookings and contact details | Live. The addresses and refusals are tested there; the whole sign-in on a local copy, with the official client and a browser. Not yet tried inside Claude |
+| 3 | Ask a provider for a price, see the answers, cancel. The customer accepts a price on the website | Built and tested on a local copy, the whole way to a booking. Not live yet |
 | 4 | Limits per customer, audit page for admins, listing in the Claude directory | Planned |
 
 ## What the code already had
@@ -37,7 +37,8 @@ There is no "create booking" in the marketplace, and the integration must not in
 3. The client **accepts** it. Only that creates a booking (`QuotesService.accept`).
 
 So an assistant cannot finish a booking in one step: a provider has to answer first, which can take minutes or hours.
-`create_booking` will therefore send the request, and a further tool will accept a price.
+`create_booking` sends the request. `get_price_requests` shows the answers, each with a link to the page where the
+customer accepts. No tool accepts a price: that is the moment it becomes a booking, and we want to know that a person did it.
 Working days are what providers shared. No hour is held for anyone.
 
 ### Gaps that matter for outside assistants
@@ -63,8 +64,12 @@ flowchart LR
   O -- "key with few rights" --> M
   M --> C[McpCustomerService]
   C --> B
-  C -. "phase 3" .-> Q[Requests, quotes, notifications]
+  M --> T[McpActionsService]
+  T --> B
+  T --> Q[Requests and notifications]
+  C --> Q
   B[Bookings] --> D
+  Q --> D
 ```
 
 - It runs inside the API (`apps/api/src/mcp`), so there is no new server to pay for.
@@ -78,6 +83,7 @@ flowchart LR
 | `mcp-server.ts` | Tools, their arguments and descriptions |
 | `mcp-marketplace.service.ts` | Open tools: calls the services of the marketplace and shapes the answer |
 | `mcp-customer.service.ts` | Private tools: bookings of the signed-in customer |
+| `mcp-actions.service.ts` | Changes in two steps: prepare, then carry out once |
 | `mcp-scopes.ts` | Which tools need a sign-in, and which right |
 | `oauth/` | Sign-in: metadata, registration, codes, keys, list of connections |
 | `apps/web/app/connect-ai` | The page where the customer says yes or no |
@@ -113,7 +119,16 @@ Only after the customer signed in, with the right `bookings:read`:
 
 The customer is always the owner of the key. There is no argument for another person.
 
-Planned with the right `bookings:write`: `create_booking`, `cancel_booking`, and a tool that accepts a price.
+| `get_price_requests` | none. Open requests, prices, and the link to accept |
+
+With the right `bookings:write` (it includes reading):
+
+| Tool | Arguments | What it does |
+| --- | --- | --- |
+| `prepare_booking` | `offering_id`, `description`, `place`, `date`, `time?`, `budget_max?` | Saves and shows the request. Sends nothing |
+| `create_booking` | `draft_id` | Sends exactly that request, once |
+| `prepare_cancellation` | `booking_id` or `request_id`, `reason?` | Shows what would be cancelled |
+| `cancel_booking` | `draft_id` | Cancels exactly that, once |
 
 ## Security
 
@@ -156,10 +171,37 @@ sequenceDiagram
 - Connecting, disconnecting and every private read go to the audit log, without the content.
 - Old codes, keys and unused registrations are deleted each night. Ended connections are kept for a year.
 
-**Plan for bookings (phase 3)**
-- Two steps. The first saves a draft and returns every detail. The second works once, for the same customer, for a short
-  time, and uses the saved draft, not new arguments.
-- Each change goes to the audit log with the connection that made it.
+**Changes**
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant A as Assistant
+  participant M as API
+  participant P as Provider
+  A->>M: prepare_booking
+  M-->>A: all details and a draft_id (15 minutes)
+  A->>C: is this right?
+  C->>A: yes
+  A->>M: create_booking with the draft_id
+  M->>P: new request, as from the website
+  P->>M: a price
+  A->>M: get_price_requests
+  M-->>C: the price and a link
+  C->>M: accepts on the website: now it is a booking
+```
+
+- The second step takes only the `draft_id`. What is sent is what was saved and shown, not what an assistant says later.
+- A draft belongs to one connection, lasts 15 minutes and works once. Asking again returns the first result.
+  A draft that broke half way is never repeated, because we cannot know how far it came.
+- The customer's row is locked while a draft is taken, so two calls at the same moment send one request.
+- Refused: a day on which the provider is closed, a service that is gone, a second request for the same service to the
+  same provider within 3 days, more than 10 requests a day, more than 40 drafts an hour. These limits are for assistants only.
+- `BookingStateMachine` decides what can be cancelled. All messages come from the same services as on the website.
+- Every change goes to the audit log with its connection.
+- What we cannot check: that the assistant really asked the customer before the second step. That is why the two acting
+  tools are marked as such (Claude asks its user before using them), a request costs nothing and can be cancelled, the
+  customer gets our usual message when it is sent, and accepting a price is not possible here.
 
 ## Settings
 
@@ -168,7 +210,7 @@ sequenceDiagram
 | `MCP_ENABLED` | API | Optional. `false` switches the MCP address off |
 | `WEB_URL` | API | Already used for links in emails; also for links in answers |
 
-There is no secret to add. The database gets four new tables (`20270121090000_assistant_connections`); nothing old changes.
+There is no secret to add. The database gets five new tables (`…_assistant_connections`, `…_assistant_drafts`); nothing old changes.
 
 ## Deploy
 
@@ -195,8 +237,16 @@ Other assistants with remote MCP use the same address; each has its own steps an
 
 > I need a plumber in Kigali. My kitchen pipe is leaking. Who is free today?
 
-`search_providers { "query": "plumber", "place": "Kigali", "available_on": "2027-01-04" }` → real providers, with distance,
+**Find.** `search_providers { "query": "plumber", "place": "Kigali", "available_on": "2027-01-04" }` → real providers, with distance,
 listed price, rating and whether they work that day.
+
+> Ask the first one to come Tuesday at 9. It is in Remera.
+
+`get_provider_services` → `prepare_booking` → Claude shows the details → the customer says yes → `create_booking`.
+
+> Did they answer?
+
+`get_price_requests` → the price, and the link to accept it.
 
 ## Test
 

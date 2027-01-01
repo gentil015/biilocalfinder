@@ -3442,6 +3442,7 @@ model AssistantConnection {
   client AssistantClient  @relation(fields: [clientId], references: [id])
   tokens AssistantToken[]
   codes  AssistantCode[]
+  drafts AssistantDraft[]
 
   @@index([userId, endedAt])
   @@index([clientId])
@@ -3481,4 +3482,29 @@ model AssistantToken {
   @@index([connectionId])
   @@index([expiresAt])
   @@map("assistant_tokens")
+}
+
+/// What an assistant wants to do for a customer, kept here between showing it
+/// and doing it. It works once, and only for the connection that made it.
+model AssistantDraft {
+  id           String    @id @default(uuid())
+  connectionId String
+  userId       String
+  /// REQUEST, CANCEL_REQUEST or CANCEL_BOOKING
+  kind         String
+  /// The offer, request or booking it is about.
+  target       String
+  payload      Json
+  expiresAt    DateTime
+  usedAt       DateTime?
+  /// Set when it was carried out.
+  resultId     String?
+  createdAt    DateTime  @default(now())
+
+  connection AssistantConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId])
+  @@index([userId, usedAt])
+  @@index([expiresAt])
+  @@map("assistant_drafts")
 }

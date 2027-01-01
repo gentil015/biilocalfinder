@@ -1,8 +1,12 @@
 import { isLive } from '../../common/utils/is-live';
 
 /** What a customer can allow. Each one needs a line on the consent page of the website. */
-export const SCOPES = ['bookings:read'] as const;
+export const SCOPES = ['bookings:read', 'bookings:write'] as const;
 export type AssistantScope = (typeof SCOPES)[number];
+
+/** Nobody can usefully change bookings without seeing them, so writing includes reading. */
+export const withReading = (scopes: readonly string[]): AssistantScope[] =>
+  SCOPES.filter((scope) => scopes.includes(scope) || (scope === 'bookings:read' && scopes.includes('bookings:write')));
 
 /** Root addresses, outside the `api` prefix. */
 export const WELL_KNOWN = [

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Bot } from 'lucide-react';
+import Link from '@/components/link';
 import { useI18n } from '@/components/locale-provider';
 import { EmptyState, ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 import { assistantsApi, type AssistantConnection } from '@/lib/api';
@@ -49,6 +50,7 @@ export default function ConnectedAssistantsPage() {
           icon={Bot}
           title="No assistant is connected"
           body="When you connect Claude or another AI assistant to BII LocalFinder, you see it here."
+          action={<Link href="/ai-assistants" className="btn-secondary">{tr('How to connect')}</Link>}
         />
       ) : (
         <ul className="surface-card divide-y divide-ink-200">

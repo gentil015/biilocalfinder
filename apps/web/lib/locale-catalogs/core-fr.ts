@@ -2414,4 +2414,6 @@ export const CORE_COPY: Record<string, string> = {
   "You let these assistants into your account. You can end a connection at any time.": "Vous avez donné à ces assistants un accès à votre compte. Vous pouvez arrêter une connexion à tout moment.",
   "Sees your bookings, asks for prices and cancels": "Voit vos réservations, demande des prix et annule",
   "Only sees your bookings": "Voit seulement vos réservations",
+  "Use it in Claude": "L’utiliser dans Claude",
+  "How to connect": "Comment connecter",
 };

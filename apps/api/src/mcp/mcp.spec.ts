@@ -15,6 +15,7 @@ import { ServicesService } from '../services/services.service';
 import { McpController } from './mcp.controller';
 import { McpActionsService } from './mcp-actions.service';
 import { McpCustomerService } from './mcp-customer.service';
+import { McpUsageService } from './mcp-usage.service';
 import { McpMarketplaceService } from './mcp-marketplace.service';
 import { OAuthService } from './oauth/oauth.service';
 
@@ -41,6 +42,7 @@ describe('MCP server', () => {
   const offerings = { listPublic: jest.fn() };
   const services = { search: jest.fn() };
   const prisma = { provider: { findFirst: jest.fn() } };
+  const usage = { count: jest.fn() };
   let app: INestApplication;
   let url: URL;
   let client: Client;
@@ -53,6 +55,7 @@ describe('MCP server', () => {
         AiSafetyService,
         { provide: McpCustomerService, useValue: {} },
         { provide: McpActionsService, useValue: {} },
+        { provide: McpUsageService, useValue: usage },
         { provide: OAuthService, useValue: {} },
         { provide: PROVIDER_SEARCH_SERVICE, useValue: search },
         { provide: MAP_PROVIDER, useValue: map },
@@ -196,6 +199,13 @@ describe('MCP server', () => {
     const { text, data } = await call('get_provider_details', { provider_id: A });
     expect(data).toMatchObject({ name: 'Aline', rating: 5, identity_checked: true, finished_jobs: 2 });
     for (const secret of ['secret-user', '0788', 'Eric']) expect(text).not.toContain(secret);
+  });
+
+  it('counts tools, without who or what', async () => {
+    await call('get_localfinder_information');
+    providers.getPublicProfile.mockRejectedValue(new Error('broken'));
+    await call('get_provider_details', { provider_id: A });
+    expect(usage.count.mock.calls).toEqual([['get_localfinder_information', 'calls'], ['get_provider_details', 'failed']]);
   });
 
   it('passes on a clear refusal, but not what broke inside', async () => {

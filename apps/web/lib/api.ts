@@ -2597,6 +2597,21 @@ export interface Fault {
   lastAt: string;
 }
 
+export type AssistantOverview = {
+  days: number;
+  connected: { name: string; customers: number }[];
+  requests: number;
+  bookings: number;
+  cancelled: number;
+  tools: { tool: string; calls: number; refused: number; failed: number }[];
+  latest: (AssistantConnection & { user: { id: string; firstName: string; lastName: string } })[];
+};
+
+export const adminAssistantsApi = {
+  overview: () => authRequest<AssistantOverview>('/admin/assistants'),
+  end: (id: string) => authRequest<{ success: boolean }>(`/admin/assistants/${id}`, { method: 'DELETE' }),
+};
+
 export const faultsApi = {
   list: (fixed: boolean) => authRequest<Fault[]>(`/admin/faults${fixed ? '?fixed=1' : ''}`),
   setFixed: (id: string, fixed: boolean) => authRequest<{ ok: boolean }>(`/admin/faults/${id}/fixed`, { method: fixed ? 'PUT' : 'DELETE' }),

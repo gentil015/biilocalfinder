@@ -7,6 +7,7 @@ import { McpActionsService } from './mcp-actions.service';
 import { McpCustomerService } from './mcp-customer.service';
 import { McpMarketplaceService } from './mcp-marketplace.service';
 import { scopesNeeded } from './mcp-scopes';
+import { McpUsageService } from './mcp-usage.service';
 import { resourceMetadataUrl, SCOPES, withReading } from './oauth/oauth-metadata';
 import { OAuthService } from './oauth/oauth.service';
 
@@ -41,6 +42,7 @@ export class McpController {
     private customer: McpCustomerService,
     private actions: McpActionsService,
     private oauth: OAuthService,
+    private usage: McpUsageService,
   ) {}
 
   @Throttle(PER_ADDRESS)
@@ -52,6 +54,10 @@ export class McpController {
 
     const key = /^Bearer (.+)$/i.exec(req.headers.authorization ?? '')?.[1].trim();
     const access = key ? await this.oauth.access(key) : null;
+    if (access?.limited) {
+      res.setHeader('Retry-After', '900');
+      return refuse(res, 429, 'Too many calls in one hour. Try again later, or use the website.');
+    }
     const needed = scopesNeeded(req.body);
     // Searching is open to all. A key that stopped working is always reported, so the assistant gets a new one.
     if (!access && (key || needed.length)) return askToSignIn(res, 401, 'invalid_token', key ? 'The sign-in ended.' : 'Sign in to BII LocalFinder first.', needed);
@@ -64,7 +70,7 @@ export class McpController {
       import('./mcp-server'),
       import('@modelcontextprotocol/sdk/server/streamableHttp.js'),
     ]);
-    const server = buildMcpServer(this.marketplace, this.customer, this.actions, access, this.logger);
+    const server = buildMcpServer(this.marketplace, this.customer, this.actions, access, this.usage, this.logger);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on('close', () => {
       void transport.close();

@@ -2202,4 +2202,6 @@ export const CORE_COPY: Record<string, string> = {
   "You let these assistants into your account. You can end a connection at any time.": "Aba bafasha wabemereye kugera kuri konti yawe. Ushobora guhagarika uko guhuzwa igihe cyose.",
   "Sees your bookings, asks for prices and cancels": "Abona ibyo wasabye, asaba ibiciro kandi ahagarika",
   "Only sees your bookings": "Abona gusa ibyo wasabye",
+  "Use it in Claude": "Yikoreshe muri Claude",
+  "How to connect": "Uko bahuza",
 };

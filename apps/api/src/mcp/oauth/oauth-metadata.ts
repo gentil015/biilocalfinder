@@ -1,3 +1,4 @@
+import { emailWebBaseUrl } from '../../common/utils/email-web-url';
 import { isLive } from '../../common/utils/is-live';
 
 /** What a customer can allow. Each one needs a line on the consent page of the website. */
@@ -32,6 +33,9 @@ export const protectedResource = () => ({
   authorization_servers: [apiBaseUrl()],
   scopes_supported: SCOPES,
   bearer_methods_supported: ['header'],
+  resource_documentation: `${emailWebBaseUrl()}/ai-assistants`,
+  resource_policy_uri: `${emailWebBaseUrl()}/privacy#ai`,
+  resource_tos_uri: `${emailWebBaseUrl()}/terms`,
 });
 
 /** RFC 8414: how to sign in. */

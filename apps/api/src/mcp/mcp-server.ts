@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { McpActionsService } from './mcp-actions.service';
 import type { McpCustomerService } from './mcp-customer.service';
 import { MAX_COMPARE, McpMarketplaceService } from './mcp-marketplace.service';
+import type { McpUsageService } from './mcp-usage.service';
 import type { AssistantAccess } from './oauth/oauth.service';
 
 const id = (what: string) => z.guid().describe(what);
@@ -38,9 +39,9 @@ const ABOUT = [
  * A server for one request. Each tool is a thin door to a service the website
  * and the app use too; no rule of the marketplace lives here.
  */
-export function buildMcpServer(market: McpMarketplaceService, customer: McpCustomerService, actions: McpActionsService, access: AssistantAccess | null, logger: Logger) {
+export function buildMcpServer(market: McpMarketplaceService, customer: McpCustomerService, actions: McpActionsService, access: AssistantAccess | null, usage: McpUsageService, logger: Logger) {
   const server = new McpServer(
-    { name: 'bii-localfinder', title: 'BII LocalFinder', version: '1.0.0', websiteUrl: 'https://biilocalfinder.com' },
+    { name: 'bii-localfinder', title: 'BII LocalFinder', version: '1.0.0', websiteUrl: 'https://biilocalfinder.com', icons: [{ src: 'https://biilocalfinder.com/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }] },
     { instructions: ABOUT },
   );
 
@@ -67,10 +68,12 @@ export function buildMcpServer(market: McpMarketplaceService, customer: McpCusto
         const started = Date.now();
         try {
           const answer = await run(args);
+          usage.count(name, 'calls');
           logger.log(`${name} ok ${Date.now() - started}ms`);
           return { content: [{ type: 'text' as const, text: JSON.stringify(answer) }] };
         } catch (error) {
           const known = error instanceof HttpException;
+          usage.count(name, known ? 'refused' : 'failed');
           // What a person asked for is private; only the kind of failure is kept.
           if (known) logger.log(`${name} refused ${error.getStatus()}`);
           else logger.error(`${name} failed`, error instanceof Error ? error.stack : undefined);

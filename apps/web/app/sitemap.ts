@@ -8,7 +8,7 @@ import { SERVICE_PAGES } from '@/lib/service-pages';
 export const revalidate = 3600;
 
 // No made-up dates: a search engine stops trusting them when they are always "now".
-const STATIC_ROUTES: MetadataRoute.Sitemap = ['/', '/rw', '/search', '/categories', '/rw/categories', '/promise', '/rw/promise', '/ideas', '/find', '/join', '/assistant', '/global', '/terms', '/privacy'].map(
+const STATIC_ROUTES: MetadataRoute.Sitemap = ['/', '/rw', '/search', '/categories', '/rw/categories', '/promise', '/rw/promise', '/ideas', '/find', '/join', '/assistant', '/ai-assistants', '/global', '/terms', '/privacy'].map(
   (path) => ({ url: absoluteUrl(path) }),
 );
 

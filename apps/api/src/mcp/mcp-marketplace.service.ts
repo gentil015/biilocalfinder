@@ -193,6 +193,7 @@ export class McpMarketplaceService {
       ],
       payment: 'The client pays the provider directly. BII LocalFinder does not take or hold the money for the job.',
       identity_check: 'identity_checked means that the team checked a document, and team_badge that the team gave this provider a badge. Neither is a promise about the quality of the work.',
+      search_order: 'By how well a provider fits, distance, rating and checks. Providers with a paid plan can get a better place.',
       when_a_job_goes_wrong: 'For a job booked on BII LocalFinder, tell the team within 7 days. They help to find another provider for free. It is not a refund.',
       languages: ['Kinyarwanda', 'English', 'French', 'Swahili', 'Spanish'],
       links: {
@@ -200,6 +201,7 @@ export class McpMarketplaceService {
         search: `${site}/search`,
         help_when_a_job_goes_wrong: `${site}/promise`,
         help: `${site}/assistant`,
+        use_in_ai_assistants: `${site}/ai-assistants`,
         terms: `${site}/terms`,
         privacy: `${site}/privacy`,
       },

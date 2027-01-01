@@ -27,6 +27,7 @@ function makePrisma() {
     clientProfile: { findUnique: jest.fn().mockResolvedValue(null) },
     workspaceMembership: { findMany: jest.fn().mockResolvedValue([]) },
     serviceOffering: { findMany: jest.fn().mockResolvedValue([]) },
+    service: { findMany: jest.fn().mockResolvedValue([]) },
     serviceRequest: { findMany: jest.fn().mockResolvedValue([]) },
     booking: { findMany: jest.fn().mockResolvedValue([]) },
     quote: { findMany: jest.fn().mockResolvedValue([]) },

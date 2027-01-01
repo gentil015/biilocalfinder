@@ -19,6 +19,7 @@ function setup({ side = 'CLIENT', status = 'ASKED', booking = 'COMPLETED', offer
   };
   const create = (id: string) => jest.fn().mockResolvedValue({ id });
   const prisma: any = {
+    service: { findMany: jest.fn().mockResolvedValue([]) },
     regularBooking: {
       create: jest.fn().mockResolvedValue({ id: 'g1' }),
       findUnique: jest.fn(async () => ({ ...row })),

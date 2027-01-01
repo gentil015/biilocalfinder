@@ -11,7 +11,7 @@ import { useI18n } from '@/components/locale-provider';
 import { PlaceInput } from '@/components/service-input';
 import { FieldLabel } from '@/components/ui/field-label';
 import { LoadingBlock } from '@/components/ui/page';
-import { ServiceChooser, useServiceChoice } from '@/components/service-chooser';
+import { isGeneral, ServiceChooser, useServiceChoice } from '@/components/service-chooser';
 import {
   ApiError,
   authApi,
@@ -165,7 +165,7 @@ export function JoinForm() {
         setStep(`${tr('Adding your photos…')} ${index + 1}/${photos.length}`);
         try {
           const { key, url } = await filesApi.uploadImage(photo.file);
-          if (!now.projectId) now.projectId = (await portfolioApi.create({ title: choice.picked[0].name, serviceId: choice.picked[0].id })).id;
+          if (!now.projectId) now.projectId = (await portfolioApi.create({ title: isGeneral(choice.picked[0]) ? choice.picked[0].category.name : choice.picked[0].name, serviceId: choice.picked[0].id })).id;
           await portfolioApi.addImage(now.projectId, { url, storageKey: key });
           now.photos.add(photo.url);
         } catch {

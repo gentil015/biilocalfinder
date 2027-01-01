@@ -7,7 +7,7 @@ const mockCreate = jest.fn();
 jest.mock('@/src/services/api/endpoints/provider', () => ({ providerApi: { createOffering: (...args: unknown[]) => mockCreate(...args) } }));
 const plumbing = { id: 'c1', name: 'Plumbing', slug: 'home-services-plumbing' };
 const film = { id: 'c2', name: 'Film making', slug: 'music-film-film-making' };
-const mockServices = [
+const mockServices: { id: string; name: string; slug?: string; categoryId: string; category: typeof plumbing }[] = [
   { id: 's9', name: 'Short films', categoryId: 'c2', category: film },
   { id: 's1', name: 'Leak fixing', categoryId: 'c1', category: plumbing },
   { id: 's2', name: 'Pipe repair', categoryId: 'c1', category: plumbing },
@@ -41,6 +41,7 @@ const press = async (label: string | RegExp) => fireEvent.press(await screen.fin
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockServices.splice(4);
   mockUsage.data = { remainingServiceSlots: 3 };
   mockCreate.mockResolvedValue({});
 });
@@ -96,4 +97,41 @@ it('finds a service by a Kinyarwanda word, and shows home trades first', async (
   await fireEvent.changeText(screen.getByPlaceholderText(/plumber/), 'umuplombiye');
   expect(await screen.findByLabelText('Pipe repair')).toBeTruthy();
   expect(screen.queryByLabelText('Leak fixing')).toBeNull();
+});
+
+describe('with a general service for the trade', () => {
+  beforeEach(() => void mockServices.push({ id: 'g1', name: 'Plumbing (general)', slug: 'general', categoryId: 'c1', category: plumbing }));
+
+  it('needs one tap, and asks no question or price', async () => {
+    await open();
+    await press('Plumbing');
+    expect(screen.getByText('This is enough to start. You can choose exact services later.')).toBeTruthy();
+    expect(screen.queryByText(/Service Type/)).toBeNull();
+    // The pictures are gone until someone asks for them.
+    expect(screen.queryByLabelText('Film making')).toBeNull();
+    await press('Add other work');
+    expect(screen.getByLabelText('Film making')).toBeTruthy();
+    await press('Add (1)');
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(false));
+    expect(mockCreate.mock.calls).toEqual([[{ serviceId: 'g1', pricingMode: 'DISCUSS', basePrice: undefined, attributeValues: {} }]]);
+  });
+
+  it('lets an exact service take its place, also on a full plan', async () => {
+    mockUsage.data = { remainingServiceSlots: 1 };
+    await open();
+    await press('Plumbing');
+    await press('Choose exact services now: Plumbing');
+    expect(screen.queryByLabelText('Plumbing (general)')).toBeNull();
+    await press('Leak fixing');
+    await press('Residential');
+    await press('Add (1)');
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(mockCreate.mock.calls.map(([dto]) => dto.serviceId)).toEqual(['s1']);
+  });
+
+  it('opens the exact services for someone who has the trade already', async () => {
+    await open(['g1']);
+    await press('Plumbing');
+    expect(await screen.findByLabelText('Leak fixing')).toBeTruthy();
+  });
 });

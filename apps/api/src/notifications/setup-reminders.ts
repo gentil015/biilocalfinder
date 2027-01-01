@@ -25,11 +25,11 @@ const WORDS: Record<SetupStep, Record<NotificationLocale, Words>> = {
     es: { title: 'Los clientes aún no te encuentran', body: 'Añade dónde trabajas y unas palabras sobre ti. Después podrás añadir tus servicios.' },
   },
   service: {
-    en: { title: 'Add your first service', body: 'Tell clients what you do. One service is enough to start, and you can add more later.' },
-    rw: { title: 'Ongeraho serivisi ya mbere', body: 'Bwira abakiriya icyo ukora. Serivisi imwe irahagije gutangira, izindi uzongeraho nyuma.' },
-    fr: { title: 'Ajoutez votre premier service', body: 'Dites aux clients ce que vous faites. Un service suffit pour commencer, vous en ajouterez d’autres plus tard.' },
-    sw: { title: 'Ongeza huduma yako ya kwanza', body: 'Waambie wateja unachofanya. Huduma moja inatosha kuanza, unaweza kuongeza zaidi baadaye.' },
-    es: { title: 'Añade tu primer servicio', body: 'Di a los clientes qué haces. Un servicio basta para empezar, y puedes añadir más después.' },
+    en: { title: 'Add your first service', body: 'Tap the work you do, for example plumbing. That is enough to start. You can choose exact services later.' },
+    rw: { title: 'Ongeraho serivisi ya mbere', body: 'Kanda ku kazi ukora, urugero amazi. Ibyo birahagije gutangira. Serivisi zihariye uzazihitamo nyuma.' },
+    fr: { title: 'Ajoutez votre premier service', body: 'Touchez votre métier, par exemple la plomberie. Cela suffit pour commencer. Vous choisirez les services exacts plus tard.' },
+    sw: { title: 'Ongeza huduma yako ya kwanza', body: 'Gusa kazi unayofanya, kwa mfano mabomba. Hiyo inatosha kuanza. Utachagua huduma kamili baadaye.' },
+    es: { title: 'Añade tu primer servicio', body: 'Toca tu trabajo, por ejemplo fontanería. Con eso basta para empezar. Después eliges los servicios exactos.' },
   },
   finish: {
     en: { title: 'You are almost done', body: 'Your service is saved, but clients cannot see you yet. Open your page and do the last step.' },

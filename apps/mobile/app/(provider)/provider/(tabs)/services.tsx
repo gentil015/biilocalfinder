@@ -11,7 +11,7 @@ import { resolvePricingMode, PricingModeCards, pricingModeLabelKey, usePricingLa
 import { Badge } from '@/src/components/ui/Badges';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
 import { Button } from '@/src/components/ui/Button';
-import { AddServicesSheet } from '@/src/components/domain/AddServicesSheet';
+import { AddServicesSheet, isGeneral } from '@/src/components/domain/AddServicesSheet';
 import { AttributeFields, missingAnswer, readAttributes, type AttributeValues } from '@/src/components/domain/AttributeFields';
 import { TradeTile } from '@/src/components/domain/TradeTile';
 import { Card, SectionHeader } from '@/src/components/ui/Card';
@@ -308,6 +308,12 @@ export default function ProviderServicesScreen() {
                       thumbColor={colors.white}
                     />
                   </View>
+                  {isGeneral(offering.service) ? (
+                    <View style={{ gap: spacing.xs }}>
+                      <Text style={[typography.small, { color: colors.textSecondary }]}>{t('choose.allKinds')}</Text>
+                      <Button label={t('choose.exact')} variant="secondary" size="sm" onPress={() => setAdding(true)} />
+                    </View>
+                  ) : null}
                   {offering.needsPermit ? (
                     <Button label={t('core.permitSend')} size="sm" onPress={() => router.push('/provider/permit')} fullWidth />
                   ) : null}

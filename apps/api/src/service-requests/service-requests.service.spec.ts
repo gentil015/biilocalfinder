@@ -8,6 +8,7 @@ function setup(overrides: Record<string, any> = {}) {
     provider: {
       findUniqueOrThrow: jest.fn().mockResolvedValue({ id: PROVIDER_ID, services: [{ serviceId: 'service-1' }] }),
     },
+    service: { findMany: jest.fn().mockResolvedValue([]) },
     clientProfile: { findUnique: jest.fn().mockResolvedValue(null) },
     serviceRequest: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn() },
     serviceRequestProviderMatch: { upsert: jest.fn().mockResolvedValue({}) },
@@ -42,6 +43,13 @@ describe('ServiceRequestsService', () => {
       prisma.serviceRequest.findFirst.mockResolvedValue({ id: 'r1', status });
       await expect(service.declineForProvider('r1', 'u1')).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.serviceRequestProviderMatch.upsert).not.toHaveBeenCalled();
+    });
+
+    it('counts exact jobs for someone who offers the work in general', async () => {
+      const { service, prisma } = setup({ service: { findMany: jest.fn().mockResolvedValue([{ id: 'leak-fixing' }]) } });
+      prisma.serviceRequest.findFirst.mockResolvedValue({ id: 'r1', status: 'OPEN' });
+      await service.declineForProvider('r1', 'u1');
+      expect(prisma.serviceRequest.findFirst.mock.calls[0][0].where.OR).toContainEqual({ providerId: null, serviceId: { in: ['service-1', 'leak-fixing'] } });
     });
 
     it('does not reveal requests the provider cannot see', async () => {

@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import { NotificationType, Prisma, RestrictionType } from '@prisma/client';
 import { BookingsService } from '../bookings/bookings.service';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
+import { sameWork } from '../common/general-service';
 import { visibleOwner, visibleProvider } from '../common/visible-provider';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -233,8 +234,9 @@ export class RegularService implements OnModuleInit {
 
   /** True when one of the two may not work here now, or the provider no longer offers this service. */
   private async whyNot(providerId: string, clientId: string, serviceId: string): Promise<boolean> {
+    const wanted = await sameWork(this.prisma, [serviceId]);
     const [provider, client] = await Promise.all([
-      this.prisma.provider.findFirst({ where: { ...visibleProvider(), id: providerId, services: { some: { serviceId, isActive: true } } }, select: { userId: true } }),
+      this.prisma.provider.findFirst({ where: { ...visibleProvider(), id: providerId, services: { some: { serviceId: { in: wanted }, isActive: true } } }, select: { userId: true } }),
       this.prisma.clientProfile.findFirst({ where: { id: clientId, user: visibleOwner() }, select: { userId: true } }),
     ]);
     if (!provider || !client) return true;

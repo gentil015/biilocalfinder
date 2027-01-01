@@ -21,6 +21,7 @@ describe('ServicesService', () => {
     prisma = {
       service: { findMany: jest.fn(), findUnique: jest.fn(), count: jest.fn() },
       serviceOffering: { groupBy: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     service = new ServicesService(prisma);
   });
@@ -45,11 +46,8 @@ describe('ServicesService', () => {
       buildService('s2', 'Plumbing installation'),
     ]);
     prisma.service.count.mockResolvedValue(2);
+    prisma.$queryRaw.mockResolvedValue([{ id: 's1', providers: 3 }, { id: 's2', providers: 1 }]);
     prisma.serviceOffering.groupBy
-      .mockResolvedValueOnce([
-        { serviceId: 's1', _count: { _all: 3 } },
-        { serviceId: 's2', _count: { _all: 1 } },
-      ])
       .mockResolvedValueOnce([
         { serviceId: 's1', currency: 'RWF', _count: { _all: 3 }, _min: { basePrice: 20000 } },
         { serviceId: 's1', currency: 'USD', _count: { _all: 1 }, _min: { basePrice: 15 } },

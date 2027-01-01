@@ -158,7 +158,8 @@ export function ServiceForm({ setup }: { setup?: ProviderOnboardingState }) {
         <>
           <ServiceChooser choice={choice} />
 
-          {alone && (
+          {/* Photos and details can wait until the page is online. */}
+          {alone && !setup && (
           <details className="group rounded-lg border border-ink-200">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-md font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
               {tr('Add photos and details (optional)')}

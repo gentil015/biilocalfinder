@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, Provider } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { GENERAL_SERVICE } from '../common/general-service';
 import { CategoriesService } from '../categories/categories.service';
 import { ALLOWED_LEAF_CATEGORY_SLUGS, isAllowedLeafCategorySlug } from '../categories/allowed-categories';
 import { InteractionService } from '../personalization/interactions/interaction.service';
@@ -75,7 +76,10 @@ export class ServiceOfferingsService {
     });
     if (existing) throw new BadRequestException('You already have an offering for this service');
 
-    const normalizedValues = await this.validateAttributeValues(service.categoryId, dto.attributeValues ?? {});
+    const normalizedValues = await this.validateAttributeValues(service.categoryId, dto.attributeValues ?? {}, {
+      // The questions are about exact work, which comes later.
+      partial: service.slug === GENERAL_SERVICE,
+    });
     const images = await this.normalizeImages(dto.images);
     const pricing = resolvePricing({
       pricingMode: dto.pricingMode,

@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { isNow, kigaliToday } from '../common/kigali-day';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { sameWork } from '../common/general-service';
 import { refreshChatCards } from '../messaging/refresh-cards';
 import { NotificationsService } from '../notifications/notifications.service';
 import { InteractionService } from '../personalization/interactions/interaction.service';
@@ -285,7 +286,7 @@ export class ServiceRequestsService {
       include: { services: { where: { OR: [{ isActive: true }, { service: { category: { slug: { notIn: LICENSED_CATEGORIES } } } }] } } },
     });
 
-    const serviceIds = provider.services.map((s: (typeof provider.services)[number]) => s.serviceId);
+    const serviceIds = await sameWork(this.prisma, provider.services.map((s: (typeof provider.services)[number]) => s.serviceId));
     const active = this.workspaceContext?.getForUser(providerUserId);
     const memberScope = active?.role === 'MEMBER' ? { assignedMembershipId: active.membershipId } : {};
 
@@ -351,7 +352,7 @@ export class ServiceRequestsService {
       where: { id: resolved.id },
       include: { services: { select: { serviceId: true } } },
     });
-    const serviceIds = provider.services.map((s) => s.serviceId);
+    const serviceIds = await sameWork(this.prisma, provider.services.map((s) => s.serviceId));
     const active = this.workspaceContext?.getForUser(providerUserId);
     const memberScope = active?.role === 'MEMBER' ? { assignedMembershipId: active.membershipId } : {};
 
@@ -623,8 +624,9 @@ export class ServiceRequestsService {
       where: { id: { in: providerIds } },
       select: { id: true, services: { select: { serviceId: true } } },
     });
+    const wanted = await sameWork(this.prisma, [request.serviceId]);
     for (const provider of providers) {
-      if (!provider.services.some((s) => s.serviceId === request.serviceId)) continue;
+      if (!provider.services.some((s) => wanted.includes(s.serviceId))) continue;
       if (request.isPublic && ACCEPTING_STATUSES.includes(request.status as AcceptingStatus)) return true;
       if (request.providerId === null && request.status === 'OPEN') return true;
     }

@@ -26,6 +26,9 @@ import type { ServiceWithCategory } from '@/src/types/api';
 /** What people offer most comes first. The website has the same order. */
 const GROUPS = ['home-services', 'events', 'technology', 'music-film', 'business'];
 
+/** Every trade has one general service. It lets someone start with "Plumbing" and choose exact services later. */
+export const isGeneral = (service?: { slug?: string | null } | null) => service?.slug === 'general';
+
 interface Props {
   /** Services this provider already offers. */
   taken: string[];
@@ -35,13 +38,15 @@ interface Props {
   onClose: () => void;
 }
 
-/** Tap your trade, tick what you do, add prices if you have them. */
+/** Tap your trade and that is enough. Exact services and prices are for those who want them. */
 export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
   const { t, workName } = useI18n();
   const { colors } = useTheme();
   const services = useQuery({ queryKey: ['services', 'to-offer'], queryFn: () => discoveryApi.services() as Promise<ServiceWithCategory[]> });
   const room = useSubscriptionUsage().data?.remainingServiceSlots ?? null;
   const [trade, setTrade] = useState<string | null>(null);
+  // After the first choice the pictures fold away, so the next step is in sight.
+  const [more, setMore] = useState(false);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ query: string; ids: string[] } | null>(null);
   // The price of each picked service. Empty: agreed with the client.
@@ -55,7 +60,9 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
 
   const all = useMemo(() => services.data ?? [], [services.data]);
   const picked = all.filter((service) => service.id in prices);
-  const pickedTrades = [...new Set(picked.map((service) => service.categoryId))];
+  const exact = picked.filter((service) => !isGeneral(service));
+  const generalOf = (id: string) => all.find((service) => isGeneral(service) && service.categoryId === id);
+  const pickedTrades = [...new Set(exact.map((service) => service.categoryId))];
   const full = room !== null && picked.length >= room;
   const questions = useQueries({
     queries: pickedTrades.map((id) => ({ queryKey: ['category-attributes', id], queryFn: () => discoveryApi.categoryAttributes(id) })),
@@ -92,15 +99,34 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
   const shown = all.filter((service) =>
     searching
       ? `${service.name} ${workName(service.name)} ${service.category?.name} ${workName(service.category?.name)}`.toLowerCase().includes(needle) || (!waiting && found!.ids.includes(service.id))
-      : service.categoryId === trade,
+      : service.categoryId === trade && !isGeneral(service),
   );
   // The closest first: a service whose own name has the words, then in the server's order.
   if (searching && !waiting) shown.sort((a, b) => found!.ids.indexOf(a.id) - found!.ids.indexOf(b.id));
+  // Someone who types "plumber" can tick the whole trade.
+  if (searching) shown.sort((a, b) => Number(isGeneral(b)) - Number(isGeneral(a)));
 
   const toggle = (id: string) => {
     setError(null);
-    setPrices(({ [id]: before, ...others }) => (before === undefined ? { ...others, [id]: '' } : others));
+    setPrices(({ [id]: before, ...others }) => {
+      if (before !== undefined) return others;
+      // An exact service takes the place of the general one of its trade.
+      const service = all.find((item) => item.id === id);
+      const general = service && !isGeneral(service) ? generalOf(service.categoryId) : undefined;
+      if (general && !saved.current.has(general.id)) delete others[general.id];
+      return { ...others, [id]: '' };
+    });
   };
+  /** One tap picks the trade. With exact services already there, it opens them. */
+  const tap = (id: string) => {
+    const general = generalOf(id);
+    if (!general || taken.includes(general.id) || saved.current.has(general.id) || exact.some((service) => service.categoryId === id)) setTrade(id);
+    else {
+      toggle(general.id);
+      setMore(false);
+    }
+  };
+  const folded = picked.length > 0 && !more && !trade && !searching;
 
   async function submit() {
     const wrong = picked.find(({ id }) => prices[id] !== '' && !(Number(prices[id]) > 0));
@@ -118,7 +144,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
     try {
       for (const service of picked) {
         if (saved.current.has(service.id)) continue;
-        const own = questions[pickedTrades.indexOf(service.categoryId)]!.filter(({ id }) => answers[id] !== undefined && answers[id] !== '');
+        const own = (isGeneral(service) ? [] : questions[pickedTrades.indexOf(service.categoryId)]!).filter(({ id }) => answers[id] !== undefined && answers[id] !== '');
         const price = prices[service.id];
         const result = await providerApi.createOffering({
           serviceId: service.id,
@@ -153,7 +179,10 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
     >
       <View style={{ gap: spacing.lg }}>
         <View style={{ gap: spacing.sm }}>
+          {folded ? null : (
+          <>
           <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('choose.what')}</Text>
+          <Text style={[typography.small, { color: colors.textSecondary }]}>{t('choose.one')}</Text>
           <SearchBar outlined value={query} onChangeText={setQuery} placeholder={t('choose.search')} />
 
           {services.isError ? (
@@ -164,19 +193,27 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
             <View style={styles.grid}>
               {trades.map((item) => {
                 const count = picked.filter((service) => service.categoryId === item.id).length;
+                const general = generalOf(item.id);
+                const closed = full && !count && !!general && !taken.includes(general.id);
                 return (
                   <Press
                     key={item.id}
                     accessibilityRole="button"
                     accessibilityLabel={count ? `${item.name}, ${t('choose.yours', { count })}` : item.name}
-                    onPress={() => setTrade(item.id)}
-                    style={[styles.trade, { backgroundColor: colors.surfaceAlt }]}
+                    accessibilityState={{ selected: count > 0, disabled: closed }}
+                    disabled={closed}
+                    onPress={() => tap(item.id)}
+                    style={[styles.trade, { backgroundColor: colors.surfaceAlt, borderColor: count ? colors.night : 'transparent' }, closed && { opacity: 0.5 }]}
                   >
                     <TradePicture of={[item.of]} size={56} />
                     <Text style={[typography.caption, { color: colors.text, textAlign: 'center', fontWeight: '600' }]}>{item.name}</Text>
                     {count ? (
                       <View style={[styles.count, { backgroundColor: colors.night }]}>
-                        <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>{count}</Text>
+                        {exact.some((service) => service.categoryId === item.id) ? (
+                          <Text style={[typography.caption, { color: colors.white, fontWeight: '700' }]}>{count}</Text>
+                        ) : (
+                          <Check size={14} color={colors.white} />
+                        )}
                       </View>
                     ) : null}
                   </Press>
@@ -195,7 +232,9 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
               {shown.map((service) => {
                 const has = taken.includes(service.id) && !(service.id in prices);
                 const on = has || service.id in prices;
-                const closed = has || saved.current.has(service.id) || (full && !on);
+                // It takes the place of the general service, so there is room for it.
+                const swaps = !isGeneral(service) && (generalOf(service.categoryId)?.id ?? '') in prices;
+                const closed = has || saved.current.has(service.id) || (full && !on && !swaps);
                 return (
                   <Press
                     key={service.id}
@@ -222,6 +261,8 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
               ) : null}
             </View>
           )}
+          </>
+          )}
           {full ? <Notice message={room === 0 ? t('choose.noRoom') : t('choose.room', { count: room! })} tone="info" /> : null}
         </View>
 
@@ -229,9 +270,35 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
           <View style={{ gap: spacing.md }}>
             <View style={{ gap: 2 }}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('choose.yours', { count: picked.length })}</Text>
-              <Text style={[typography.small, { color: colors.textSecondary }]}>{t('choose.priceHint')}</Text>
+              {exact.length ? <Text style={[typography.small, { color: colors.textSecondary }]}>{t('choose.priceHint')}</Text> : null}
             </View>
-            {picked.map((service) => (
+            {picked.filter(isGeneral).map((service) => {
+              const name = workName(service.category?.name ?? service.name);
+              return (
+                <View key={service.id} style={[styles.general, line]}>
+                  <View style={styles.row}>
+                    <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>{name}</Text>
+                    {saved.current.has(service.id) ? null : (
+                      <IconButton icon={<X size={18} />} label={t('choose.remove', { name })} variant="ghost" size={hit.min} onPress={() => toggle(service.id)} />
+                    )}
+                  </View>
+                  <Text style={[typography.small, { color: colors.textSecondary }]}>{t('choose.enough')}</Text>
+                  {saved.current.has(service.id) ? null : (
+                    <Button
+                      label={t('choose.exactNow')}
+                      accessibilityLabel={`${t('choose.exactNow')}: ${name}`}
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => {
+                        setQuery('');
+                        setTrade(service.categoryId);
+                      }}
+                    />
+                  )}
+                </View>
+              );
+            })}
+            {exact.map((service) => (
               <View key={service.id} style={styles.price}>
                 <Input
                   label={t('choose.price', { name: workName(service.name) })}
@@ -247,6 +314,7 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
                 )}
               </View>
             ))}
+            {folded && !full ? <Button label={t('choose.more')} variant="secondary" onPress={() => setMore(true)} /> : null}
             {pickedTrades.map((id, index) => (
               <AttributeFields
                 key={id}
@@ -264,10 +332,11 @@ export function AddServicesSheet({ taken, onSaved, onDone, onClose }: Props) {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  trade: { width: '31%', flexGrow: 1, alignItems: 'center', gap: spacing.xs, borderRadius: radius.lg, paddingHorizontal: 4, paddingVertical: spacing.sm },
+  trade: { width: '31%', flexGrow: 1, alignItems: 'center', gap: spacing.xs, borderRadius: radius.lg, paddingHorizontal: 4, paddingVertical: spacing.sm, borderWidth: 2 },
   count: { position: 'absolute', top: 6, right: 6, minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: hit.min, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  general: { gap: spacing.xs, borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
   price: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs },
 });

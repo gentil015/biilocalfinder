@@ -6,6 +6,7 @@ import { CreateServiceDto } from './dto/create-service.dto';
 import { SearchServicesDto } from './dto/search-services.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { ALLOWED_CATEGORY_SLUGS } from '../categories/allowed-categories';
+import { GENERAL_SERVICE } from '../common/general-service';
 import { nameCloseness } from '../common/utils/service-retrieval';
 import { jobsIn } from '../search/job-words';
 
@@ -117,11 +118,14 @@ export class ServicesService {
     if (serviceIds.length === 0) return { countBy, priceBy };
 
     const [counts, prices] = await Promise.all([
-      this.prisma.serviceOffering.groupBy({
-        by: ['serviceId'],
-        where: { serviceId: { in: serviceIds }, isActive: true },
-        _count: { _all: true },
-      }),
+      // The same people the provider search finds for it, each counted once.
+      this.prisma.$queryRaw<{ id: string; providers: number }[]>`
+        SELECT wanted.id, COUNT(DISTINCT so."providerId")::int AS providers
+        FROM services wanted
+        JOIN services s ON s.id = wanted.id OR (s."categoryId" = wanted."categoryId" AND ${GENERAL_SERVICE} IN (s.slug, wanted.slug))
+        JOIN service_offerings so ON so."serviceId" = s.id AND so."isActive" = true
+        WHERE wanted.id IN (${Prisma.join(serviceIds)})
+        GROUP BY wanted.id`,
       this.prisma.serviceOffering.groupBy({
         by: ['serviceId', 'currency'],
         where: { serviceId: { in: serviceIds }, isActive: true, basePrice: { not: null } },
@@ -130,7 +134,7 @@ export class ServicesService {
       }),
     ]);
 
-    for (const row of counts) countBy.set(row.serviceId, row._count._all);
+    for (const row of counts) countBy.set(row.id, row.providers);
     for (const row of prices) {
       const value = row._min.basePrice;
       if (value === null) continue;

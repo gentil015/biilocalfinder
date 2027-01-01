@@ -16,6 +16,13 @@ const KIGALI = { lat: -1.95, lng: 30.06 };
 /** About 22 km each way. */
 const AROUND = 0.2;
 
+/** Google's code for a refusal, such as BILLING_DISABLED. Only the code: the rest can repeat parts of the request. */
+async function reasonOf(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => null)) as { error?: { status?: unknown; details?: { reason?: unknown }[] } } | null;
+  const codes = [body?.error?.status, ...(Array.isArray(body?.error?.details) ? body.error.details.map((detail) => detail?.reason) : [])];
+  return codes.filter((code): code is string => typeof code === 'string' && /^[A-Z_]{3,60}$/.test(code)).join(' ') || 'without a reason';
+}
+
 export interface GoogleBusiness {
   id: string;
   name: string;
@@ -110,8 +117,7 @@ export class GoogleBusinessesService implements OnModuleDestroy {
         signal: AbortSignal.timeout(4000),
       });
       if (!res.ok) {
-        // Only the number: the answer can repeat parts of the request.
-        this.logger.warn(`Google Places answered ${res.status}`);
+        this.logger.warn(`Google Places answered ${res.status} ${await reasonOf(res)}`);
         return [];
       }
       return ((await res.json()) as { places?: Place[] }).places ?? [];

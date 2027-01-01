@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 const exec = jest.fn();
 jest.mock('ioredis', () => {
   const redis = { on: () => redis, disconnect: jest.fn(), multi: () => ({ incr: () => ({ expire: () => ({ exec }) }) }) };
@@ -104,6 +105,15 @@ describe('GoogleBusinessesService', () => {
     expect(await service.find({ q: 'plumber' })).toEqual([]);
     fetchMock.mockRejectedValue(new Error('timeout'));
     expect(await service.find({ q: 'plumber' })).toEqual([]);
+  });
+
+  it('writes down why Google refuses, and never the key', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const details = [{ reason: 'BILLING_DISABLED', metadata: { consumer: 'projects/1' } }, { reason: 'key secret-key' }];
+    fetchMock.mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: { status: 'PERMISSION_DENIED', message: 'secret-key', details } }) });
+    await service.find({ q: 'plumber' });
+    expect(warn.mock.calls).toEqual([['Google Places answered 403 PERMISSION_DENIED BILLING_DISABLED']]);
+    warn.mockRestore();
   });
 
   it.each(['cleaner', 'plumber', 'electrician', 'painter', 'wedding planner', 'decoration', 'catering', 'dj', 'mc', 'photographer', 'music studio', 'film', 'video editing', 'app developer', 'web design', 'logo', 'marketing', 'laptop repair', 'cctv', 'business plan', 'accountant'])(

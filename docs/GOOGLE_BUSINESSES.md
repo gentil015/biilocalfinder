@@ -40,3 +40,12 @@ Adding a phone number or a rating to the fields makes every search dearer.
 
 Add its slug and the words for Google in `src/google-businesses/trades.ts`.
 A category that is not in the list is never sent.
+
+## When nothing shows
+
+Look in the Vercel logs of the API project for `Google Places answered`:
+
+- `SERVICE_DISABLED`: enable Places API (New) in the project of the key.
+- `BILLING_DISABLED`: link an active billing account to that project.
+- `API_KEY_SERVICE_BLOCKED`: allow Places API (New) under the key's API restrictions.
+- `API_KEY_HTTP_REFERRER_BLOCKED` or `API_KEY_IP_ADDRESS_BLOCKED`: set the key's application restriction to None.

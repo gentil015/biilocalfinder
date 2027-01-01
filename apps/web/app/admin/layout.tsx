@@ -7,6 +7,7 @@ import {
   Bot,
   Banknote,
   Bug,
+  Cable,
   CreditCard,
   Flag,
   FolderTree,
@@ -67,6 +68,7 @@ const ADMIN_NAV: ShellNavGroup[] = [
     items: [
       { label: 'Search ranking', href: '/admin/personalization', icon: SlidersHorizontal },
       { label: 'AI', href: '/admin/ai', icon: Bot },
+      { label: 'AI assistants', href: '/admin/assistants', icon: Cable },
       { label: 'Faults', href: '/admin/faults', icon: Bug },
       { label: 'Activity history', href: '/admin/audit-logs', icon: History },
     ],

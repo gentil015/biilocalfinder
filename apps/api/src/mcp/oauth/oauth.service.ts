@@ -15,6 +15,8 @@ const ACCESS_LIFE = 60 * MINUTE;
 const RENEW_LIFE = 60 * DAY;
 /** An assistant that lost our answer may ask once more. Later, a used key means that someone copied it. */
 const RETRY_WINDOW = MINUTE;
+/** One customer, one assistant. A long chat uses perhaps 30. */
+export const CALLS_AN_HOUR = 300;
 const CLIENT_LIFE = 90 * DAY;
 const HISTORY_LIFE = 365 * DAY;
 
@@ -24,6 +26,8 @@ export interface AssistantAccess {
   userId: string;
   connectionId: string;
   scopes: string[];
+  /** Too many calls in this hour. */
+  limited: boolean;
 }
 
 /** An error in the words of OAuth, which assistants understand. */
@@ -115,10 +119,17 @@ export class OAuthService {
     if (!token || token.renews || token.expiresAt < new Date() || token.connection.endedAt) return null;
     const { connection } = token;
     if (!(await this.isCustomer(connection.userId))) return null;
-    if (!connection.lastUsedAt || Date.now() - connection.lastUsedAt.getTime() > 5 * MINUTE) {
-      await this.prisma.assistantConnection.update({ where: { id: connection.id }, data: { lastUsedAt: new Date() } });
+    // Counted in the database: two calls of one chat may reach two machines.
+    const now = new Date();
+    const sameHour = !!connection.hourStartedAt && now.getTime() - connection.hourStartedAt.getTime() < 60 * MINUTE;
+    const limited = sameHour && connection.hourCalls >= CALLS_AN_HOUR;
+    if (!limited) {
+      await this.prisma.assistantConnection.update({
+        where: { id: connection.id },
+        data: { lastUsedAt: now, ...(sameHour ? { hourCalls: { increment: 1 } } : { hourStartedAt: now, hourCalls: 1 }) },
+      });
     }
-    return { userId: connection.userId, connectionId: connection.id, scopes: connection.scopes };
+    return { userId: connection.userId, connectionId: connection.id, scopes: connection.scopes, limited };
   }
 
   async listFor(userId: string) {
@@ -132,6 +143,12 @@ export class OAuthService {
 
   async disconnect(userId: string, id: string) {
     if (!(await this.end(userId, id, 'customer'))) throw new NotFoundException('Connection not found');
+    return { success: true };
+  }
+
+  async disconnectByAdmin(adminId: string, id: string) {
+    const connection = await this.prisma.assistantConnection.findUnique({ where: { id }, select: { userId: true } });
+    if (!connection || !(await this.end(connection.userId, id, 'admin', adminId))) throw new NotFoundException('Connection not found');
     return { success: true };
   }
 
@@ -229,9 +246,9 @@ export class OAuthService {
     };
   }
 
-  private async end(userId: string, id: string, by: string) {
+  private async end(userId: string, id: string, by: string, actorId = userId) {
     const ended = await this.prisma.$transaction((tx) => endAssistants(tx, { userId, id }));
-    if (ended) await this.audit.log(userId, 'assistant.disconnected', 'AssistantConnection', id, { by });
+    if (ended) await this.audit.log(actorId, 'assistant.disconnected', 'AssistantConnection', id, { by });
     return ended > 0;
   }
 

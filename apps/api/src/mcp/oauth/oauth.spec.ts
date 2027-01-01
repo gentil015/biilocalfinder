@@ -17,13 +17,15 @@ import { ProvidersService } from '../../providers/providers.service';
 import { McpController } from '../mcp.controller';
 import { McpActionsService } from '../mcp-actions.service';
 import { McpCustomerService } from '../mcp-customer.service';
+import { McpUsageService } from '../mcp-usage.service';
 import { McpMarketplaceService } from '../mcp-marketplace.service';
 import { assistantAt, isRegistered } from './assistant-addresses';
 import { AssistantsController } from './assistants.controller';
 import { endAssistants } from './end-assistants';
 import { OAuthController, WellKnownController } from './oauth.controller';
 import { WELL_KNOWN } from './oauth-metadata';
-import { OAuthService } from './oauth.service';
+import { AdminAssistantsController } from './admin-assistants.controller';
+import { CALLS_AN_HOUR, OAuthService } from './oauth.service';
 
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
 const BOOKING = '11111111-1111-4111-8111-111111111111';
@@ -57,7 +59,11 @@ function fakeDatabase() {
       return row ? { ...row, connection: { ...rows.assistantConnection.find((c) => c.id === row.connectionId) } } : null;
     },
     findMany: async ({ where }: any) => rows[name].filter((row) => matches(row, where)),
-    update: async ({ where, data }: any) => Object.assign(rows[name].find((row) => matches(row, where)), data),
+    update: async ({ where, data }: any) => {
+      const row = rows[name].find((one) => matches(one, where));
+      for (const [key, value] of Object.entries<any>(data)) row[key] = value?.increment ? (row[key] ?? 0) + value.increment : value;
+      return row;
+    },
     updateMany: async ({ where, data }: any) => {
       const hit = rows[name].filter((row) => matches(row, where));
       hit.forEach((row) => Object.assign(row, data));
@@ -89,7 +95,7 @@ describe('Sign-in for AI assistants', () => {
   beforeAll(async () => {
     db.user = { findUnique: async ({ where }: any) => users[where.id] ?? null };
     const module = await Test.createTestingModule({
-      controllers: [McpController, OAuthController, WellKnownController, AssistantsController],
+      controllers: [McpController, OAuthController, WellKnownController, AssistantsController, AdminAssistantsController],
       providers: [
         OAuthService,
         McpCustomerService,
@@ -99,6 +105,7 @@ describe('Sign-in for AI assistants', () => {
         { provide: BookingsService, useValue: bookings },
         { provide: ProvidersService, useValue: providers },
         { provide: McpActionsService, useValue: actions },
+        { provide: McpUsageService, useValue: { count: jest.fn(), overview: async () => ({ ok: true }) } },
         { provide: ServiceRequestsService, useValue: requests },
         { provide: QuotesService, useValue: quotes },
         { provide: AuditLogService, useValue: audit },
@@ -260,6 +267,34 @@ describe('Sign-in for AI assistants', () => {
     expect(shown).toHaveLength(1);
     expect(shown[0]).toMatchObject({ request_id: 'r1', wanted_day: '2027-01-05', offers: [{ price: 9000, included: ['Parts'], accept_on_website_url: expect.stringMatching(/\/requests\/r1$/) }] });
     expect(quotes.openForClient).toHaveBeenCalledWith('client');
+  });
+
+  it('limits one customer, and starts again after an hour', async () => {
+    const { keys } = await connect();
+    const other = await connect('other');
+    for (let i = 0; i < 3; i++) await rpc('get_customer_bookings', {}, keys.access_token);
+    const mine = rows.assistantConnection.find((one) => one.userId === 'client');
+    expect(mine.hourCalls).toBe(3);
+    mine.hourCalls = CALLS_AN_HOUR;
+    const answer = await rpc('get_localfinder_information', {}, keys.access_token);
+    expect(answer.status).toBe(429);
+    expect(answer.headers.get('retry-after')).toBeTruthy();
+    expect((await rpc('get_customer_bookings', {}, other.keys.access_token)).status).toBe(200);
+    mine.hourStartedAt = new Date(Date.now() - 61 * MINUTE);
+    expect((await rpc('get_customer_bookings', {}, keys.access_token)).status).toBe(200);
+    expect(mine.hourCalls).toBe(1);
+  });
+
+  it('lets only an admin see the overview and end any connection', async () => {
+    const { keys } = await connect();
+    const { id } = rows.assistantConnection[0];
+    const as = (user: string, method = 'GET') => ({ method, headers: { 'x-test-user': user } });
+    expect((await json('/api/admin/assistants', as('client'))).status).toBe(403);
+    expect((await json(`/api/admin/assistants/${id}`, as('client', 'DELETE'))).status).toBe(403);
+    expect((await json('/api/admin/assistants', as('admin'))).data).toEqual({ ok: true });
+    expect((await json(`/api/admin/assistants/${id}`, as('admin', 'DELETE'))).status).toBe(200);
+    expect(audit.log).toHaveBeenLastCalledWith('admin', 'assistant.disconnected', 'AssistantConnection', id, { by: 'admin' });
+    expect((await rpc('get_customer_bookings', {}, keys.access_token)).status).toBe(401);
   });
 
   it('keeps only hashes of codes and keys', async () => {

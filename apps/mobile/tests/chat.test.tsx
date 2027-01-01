@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ChatScreen from '@/app/messages/[id]';
+import { connectSocket, getSocket } from '@/src/services/socket';
 import { fromPixels, mergeMessages, messagePreview, toPixels } from '@/src/features/messaging/chat';
 import { I18nProvider } from '@/src/i18n';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
@@ -116,6 +117,79 @@ describe('phone chat', () => {
     expect(screen.getByText('Text m2')).toBeTruthy();
     expect(screen.getAllByText('Text m1')).toHaveLength(1);
     expect(api.markRead).toHaveBeenCalledTimes(2);
+  });
+
+  describe('with a live connection', () => {
+    const handlers = new Map<string, Set<(payload: any) => void>>();
+    const socket = {
+      connected: true,
+      emit: jest.fn(),
+      on: (event: string, run: any) => void handlers.set(event, (handlers.get(event) ?? new Set()).add(run)),
+      off: (event: string, run: any) => void handlers.get(event)?.delete(run),
+    };
+    const live = (event: string, payload?: any) => act(async () => void handlers.get(event)?.forEach((run) => run(payload)));
+    const wait = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+    const calls = () => api.updates.mock.calls.length;
+
+    beforeEach(() => {
+      handlers.clear();
+      socket.connected = true;
+      (connectSocket as jest.Mock).mockResolvedValue(socket);
+      (getSocket as jest.Mock).mockReturnValue(socket);
+    });
+    afterEach(() => {
+      (connectSocket as jest.Mock).mockResolvedValue(null);
+      (getSocket as jest.Mock).mockReturnValue(null);
+    });
+
+    it('asks 3 times a minute instead of 15, and shows live messages at once', async () => {
+      await open();
+      const before = calls();
+      await wait(60_000);
+      expect(calls() - before).toBeLessThanOrEqual(3);
+      expect(calls() - before).toBeGreaterThanOrEqual(2);
+      await live('message:new', message('m1'));
+      expect(screen.getByText('Text m1')).toBeTruthy();
+    });
+
+    it('asks at once when the connection drops, and then every 4 seconds', async () => {
+      await open();
+      const before = calls();
+      socket.connected = false;
+      await live('disconnect', 'transport close');
+      expect(calls()).toBe(before + 1);
+      await wait(20_000);
+      expect(calls() - before).toBeGreaterThanOrEqual(5);
+    });
+
+    it('asks nothing when somebody logs out', async () => {
+      await open();
+      const before = calls();
+      await live('disconnect', 'io client disconnect');
+      expect(calls()).toBe(before);
+    });
+
+    it('stops trusting a connection that missed a message', async () => {
+      await open();
+      await wait(20_100);
+      api.updates.mockResolvedValueOnce(updates([message('m2')]));
+      await wait(20_000);
+      expect(screen.getByText('Text m2')).toBeTruthy();
+      await wait(8_000);
+      const before = calls();
+      await wait(20_000);
+      expect(calls() - before).toBeGreaterThanOrEqual(5);
+    });
+
+    it('keeps sending an unsent message every 4 seconds', async () => {
+      await open();
+      api.sendMessage.mockRejectedValueOnce(new ApiError(0, 'offline')).mockResolvedValueOnce(message('m3', { senderId: 'me' }) as any);
+      await fireEvent.changeText(screen.getByLabelText('Write a message…'), 'Hello');
+      await act(async () => void (await fireEvent.press(screen.getByLabelText('Send message'))));
+      expect(api.sendMessage).toHaveBeenCalledTimes(1);
+      await tick();
+      expect(api.sendMessage).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('shows an old chat without a request, but nothing to write in', async () => {

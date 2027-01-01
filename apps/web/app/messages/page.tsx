@@ -47,7 +47,12 @@ export default function ConversationsPage() {
     const refreshVisible = () => {
       if (document.visibilityState === 'visible') void refresh();
     };
-    const timer = setInterval(refreshVisible, 15_000);
+    let last = Date.now();
+    const timer = setInterval(() => {
+      if (getSocket()?.connected && Date.now() - last < 45_000) return;
+      last = Date.now();
+      refreshVisible();
+    }, 15_000);
     document.addEventListener('visibilitychange', refreshVisible);
     const socket = getSocket();
     socket?.on('conversation:updated', refreshVisible);

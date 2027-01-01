@@ -2195,4 +2195,6 @@ export const CORE_COPY: Record<string, string> = {
   "You let these assistants into your account. You can end a connection at any time.": "Uliwaruhusu wasaidizi hawa kufikia akaunti yako. Unaweza kusitisha muunganisho wakati wowote.",
   "Sees your bookings, asks for prices and cancels": "Anaona nafasi zako, anaomba bei na kughairi",
   "Only sees your bookings": "Anaona tu nafasi zako",
+  "Use it in Claude": "Itumie ndani ya Claude",
+  "How to connect": "Jinsi ya kuunganisha",
 };

@@ -45,6 +45,7 @@ export function SiteFooter() {
       title: 'Help and legal',
       links: [
         { href: '/assistant', label: 'Help' },
+        { href: '/ai-assistants', label: 'Use it in Claude' },
         { href: '/terms', label: 'Terms' },
         { href: '/privacy', label: 'Privacy' },
       ],

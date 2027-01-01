@@ -3428,15 +3428,18 @@ model AssistantClient {
 
 /// One customer let one assistant in. Ending it stops its keys at once.
 model AssistantConnection {
-  id         String    @id @default(uuid())
-  userId     String
-  clientId   String
+  id            String    @id @default(uuid())
+  userId        String
+  clientId      String
   /// Decided by us from the address it came from, never by the assistant.
-  name       String
-  scopes     String[]
-  createdAt  DateTime  @default(now())
-  lastUsedAt DateTime?
-  endedAt    DateTime?
+  name          String
+  scopes        String[]
+  createdAt     DateTime  @default(now())
+  lastUsedAt    DateTime?
+  endedAt       DateTime?
+  /// Calls in the hour that started at `hourStartedAt`, for the limit.
+  hourStartedAt DateTime?
+  hourCalls     Int       @default(0)
 
   user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   client AssistantClient  @relation(fields: [clientId], references: [id])
@@ -3507,4 +3510,16 @@ model AssistantDraft {
   @@index([userId, usedAt])
   @@index([expiresAt])
   @@map("assistant_drafts")
+}
+
+/// How often each tool was used on a day. No customer and no words, only numbers.
+model AssistantUsage {
+  day     DateTime @db.Date
+  tool    String
+  calls   Int      @default(0)
+  refused Int      @default(0)
+  failed  Int      @default(0)
+
+  @@id([day, tool])
+  @@map("assistant_usage")
 }

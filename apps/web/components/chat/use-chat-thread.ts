@@ -10,9 +10,9 @@ import {
   saveOutbox,
   type OutboxItem,
 } from '@/lib/chat';
+import { CHECK_EVERY_MS, LiveCheck } from '@/lib/live-check';
 import { getSocket, reviveSocket } from '@/lib/socket';
 
-const CHECK_EVERY_MS = 4_000;
 const PAGE = 50;
 
 /**
@@ -50,6 +50,8 @@ export function useChatThread({
   const cursor = useRef<string | undefined>(undefined);
   const checking = useRef(false);
   const checkAgain = useRef(false);
+  const unreached = useRef(false);
+  const live = useRef(new LiveCheck());
   const sending = useRef(false);
   const lastReadId = useRef<string | null>(null);
   const lastTypingSent = useRef(0);
@@ -159,6 +161,7 @@ export function useChatThread({
         return;
       }
       checking.current = true;
+      live.current.started();
       let pricing = false;
       try {
         const since = full ? undefined : cursor.current;
@@ -172,13 +175,20 @@ export function useChatThread({
           const fresh = new Map(result.messages.map((message) => [message.id, message]));
           applyMessages(messagesRef.current.map((message) => fresh.get(message.id) ?? message));
         }
+        const known = new Set(messagesRef.current.map((message) => message.id));
         pricing = receive(result.messages, jumped) && !first;
+        if (!first && !jumped) {
+          const found = result.messages.filter((message: any) => message.senderId !== userId && !known.has(message.id));
+          live.current.finished(found.map((message: any) => message.id), Boolean(getSocket()?.connected));
+        }
         if (result.partnerLastReadAt) setPartnerReadAt(result.partnerLastReadAt);
         setFailed(false);
         setOffline(false);
+        unreached.current = false;
         reviveSocket();
         void flush();
       } catch (error) {
+        unreached.current = true;
         if (cursor.current === undefined) setFailed(true);
         else if (isTemporary(error)) setOffline(true);
       } finally {
@@ -193,12 +203,13 @@ export function useChatThread({
         void check();
       }
     },
-    [applyMessages, flush, id, receive],
+    [applyMessages, flush, id, receive, userId],
   );
 
   useEffect(() => {
     if (!enabled || !userId) return;
     cursor.current = undefined;
+    live.current = new LiveCheck();
     lastReadId.current = null;
     applyMessages([]);
     setLoading(true);
@@ -207,7 +218,9 @@ export function useChatThread({
     void check();
 
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void check();
+      if (document.visibilityState !== 'visible') return;
+      const busy = unreached.current || outboxRef.current.some((item) => item.status !== 'failed');
+      if (live.current.due(Boolean(getSocket()?.connected), busy)) void check();
     }, CHECK_EVERY_MS);
     const wake = () => {
       if (document.visibilityState !== 'visible') return;
@@ -215,6 +228,8 @@ export function useChatThread({
       void check();
     };
     const lost = () => setOffline(true);
+    // We close it ourselves only when somebody logs out.
+    const dropped = (reason: string) => reason !== 'io client disconnect' && wake();
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
     window.addEventListener('offline', lost);
@@ -222,11 +237,13 @@ export function useChatThread({
     const socket = getSocket();
     let typingTimer: ReturnType<typeof setTimeout> | undefined;
     const join = () => {
+      live.current.connected();
       socket?.emit('conversation:join', id);
       void check();
     };
     const onMessage = (message: any) => {
       if (message?.conversationId !== id) return;
+      live.current.heard(message.id);
       if (message.senderId !== userId) setTyping(false);
       if (receive([message])) {
         pricingRef.current();
@@ -252,6 +269,7 @@ export function useChatThread({
       });
     const onSnapshot = ({ userIds }: any) => setOnlineIds(new Set(userIds));
     socket?.on('connect', join);
+    socket?.on('disconnect', dropped);
     socket?.on('message:new', onMessage);
     socket?.on('message:updated', onMessage);
     socket?.on('message:read', onRead);
@@ -268,6 +286,7 @@ export function useChatThread({
       window.removeEventListener('offline', lost);
       socket?.emit('conversation:leave', id);
       socket?.off('connect', join);
+      socket?.off('disconnect', dropped);
       socket?.off('message:new', onMessage);
       socket?.off('message:updated', onMessage);
       socket?.off('message:read', onRead);

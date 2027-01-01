@@ -28,6 +28,7 @@ ${SERVICE_PAGES.map((page) => `  - [${page.title}](${SITE_URL}/categories/${page
 - [Price guide](${SITE_URL}/prices): usual prices in Kigali, checked by the team.
 - [Post a request](${SITE_URL}/requests/new): describe a job and receive structured quotes.
 - [Become a provider](${SITE_URL}/join): sign up to offer services on the marketplace.
+- [Use it in AI assistants](${SITE_URL}/ai-assistants): an MCP server at https://api.biilocalfinder.com/api/mcp. Searching needs no account. A customer can connect their account to see bookings, ask for prices and cancel; accepting a price stays on the website.
 - [Terms and Conditions](${SITE_URL}/terms): booking, payment, refund and dispute terms.
 - [Privacy Policy](${SITE_URL}/privacy): what data is kept, who sees it and how to delete an account.
 - [Sitemap](${SITE_URL}/sitemap.xml): canonical list of public pages and provider profiles.

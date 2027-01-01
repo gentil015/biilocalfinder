@@ -9,7 +9,7 @@ import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/seo';
 
 export type LegalTexts = Partial<Record<LocaleCode, () => Promise<{ default: LegalText }>>>;
 
-/** The Terms and the Privacy Policy: English first, other languages when asked. */
+/** The Terms, the Privacy Policy and the page about AI assistants: English first, other languages when asked. */
 export function LegalPage({ english, texts, version, children }: { english: LegalText; texts: LegalTexts; version?: string; children?: ReactNode }) {
   const { locale } = useI18n();
   const [language, setLanguage] = useState<LocaleCode>(locale);
@@ -78,11 +78,15 @@ export function LegalPage({ english, texts, version, children }: { english: Lega
 
 const LINK = 'font-semibold underline underline-offset-4 [overflow-wrap:anywhere]';
 
+/** What an AI assistant connects to. */
+const MCP_ADDRESS = 'https://api.biilocalfinder.com/api/mcp';
+
 /** Puts our real email and phone number, as links, where the text names them. */
 function withContact(text: string): ReactNode[] {
-  return text.split(/(\{email\}|\{phone\})/).map((part, index) => {
+  return text.split(/(\{email\}|\{phone\}|\{address\})/).map((part, index) => {
     if (part === '{email}') return <a key={index} href={`mailto:${SUPPORT_EMAIL}`} className={LINK}>{SUPPORT_EMAIL}</a>;
     if (part === '{phone}') return <a key={index} href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`} className={`${LINK} whitespace-nowrap`}>{SUPPORT_PHONE}</a>;
+    if (part === '{address}') return <code key={index} className="rounded bg-ink-100 px-1.5 py-0.5 text-sm text-ink-950 [overflow-wrap:anywhere]">{MCP_ADDRESS}</code>;
     return part;
   });
 }

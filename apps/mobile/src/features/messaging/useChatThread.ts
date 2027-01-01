@@ -10,11 +10,11 @@ import { useMessagingSocket } from '@/src/features/messaging/useMessagingSocket'
 import { filesApi } from '@/src/services/api/endpoints/files';
 import { messagingApi } from '@/src/services/api/endpoints/messaging';
 import { toApiError } from '@/src/services/api/errors';
+import { CHECK_EVERY_MS, LiveCheck } from '@/src/features/messaging/live-check';
 import { connectSocket, getSocket } from '@/src/services/socket';
 import { cacheStore } from '@/src/services/storage/token-store';
 import type { ChatMessage } from '@/src/types/api';
 
-const CHECK_EVERY_MS = 4_000;
 const PAGE = 50;
 
 /**
@@ -51,6 +51,8 @@ export function useChatThread({
   const cursor = useRef<string | undefined>(undefined);
   const checking = useRef(false);
   const checkAgain = useRef(false);
+  const unreached = useRef(false);
+  const live = useRef(new LiveCheck());
   const sending = useRef(false);
   const lastReadId = useRef<string | null>(null);
   const lastTypingSent = useRef(0);
@@ -159,6 +161,7 @@ export function useChatThread({
         return;
       }
       checking.current = true;
+      live.current.started();
       let pricing = false;
       try {
         const since = full ? undefined : cursor.current;
@@ -173,16 +176,23 @@ export function useChatThread({
           const fresh = new Map(result.messages.map((message) => [message.id, message]));
           applyMessages(messagesRef.current.map((message) => fresh.get(message.id) ?? message));
         }
+        const known = new Set(messagesRef.current.map((message) => message.id));
         pricing = receive(result.messages, jumped) && !first;
+        if (!first && !jumped) {
+          const found = result.messages.filter((message) => message.senderId !== userId && !known.has(message.id));
+          live.current.finished(found.map((message) => message.id), Boolean(getSocket()?.connected));
+        }
         if (result.partnerLastReadAt) setPartnerReadAt(result.partnerLastReadAt);
         setError(null);
         setOffline(false);
+        unreached.current = false;
         // The server drops a live connection whose sign-in expired. By now the
         // sign-in has been renewed, so connecting again works.
         if (!getSocket()?.connected) void connectSocket().catch(() => undefined);
         void flush();
       } catch (reason) {
         if (!alive.current) return;
+        unreached.current = true;
         if (cursor.current === undefined) setError(reason);
         else if (isTemporary(toApiError(reason))) setOffline(true);
       } finally {
@@ -198,7 +208,7 @@ export function useChatThread({
         void check();
       }
     },
-    [applyMessages, flush, id, receive],
+    [applyMessages, flush, id, receive, userId],
   );
 
   const showTyping = useCallback((isTyping: boolean) => {
@@ -210,6 +220,7 @@ export function useChatThread({
 
   const onLive = (message: ChatMessage) => {
     if (message?.conversationId !== id) return;
+    live.current.heard(message.id);
     if (message.senderId !== userId) showTyping(false);
     if (receive([message])) {
       pricingRef.current();
@@ -234,8 +245,14 @@ export function useChatThread({
   useEffect(() => {
     if (!id || !userId) return;
     alive.current = true;
+    live.current = new LiveCheck();
     let joined: ReturnType<typeof getSocket> = null;
+    // We close it ourselves only when somebody logs out.
+    const dropped = (reason: string) => {
+      if (reason !== 'io client disconnect' && AppState.currentState !== 'background') void check();
+    };
     const join = () => {
+      live.current.connected();
       joined?.emit('conversation:join', id);
       void check();
     };
@@ -251,12 +268,15 @@ export function useChatThread({
         if (!socket || !alive.current) return;
         joined = socket;
         socket.on('connect', join);
+        socket.on('disconnect', dropped);
         if (socket.connected) socket.emit('conversation:join', id);
       })
       .catch(() => undefined);
 
     const timer = setInterval(() => {
-      if (AppState.currentState !== 'background') void check();
+      if (AppState.currentState === 'background') return;
+      const busy = unreached.current || outboxRef.current.some((item) => item.status !== 'failed');
+      if (live.current.due(Boolean(getSocket()?.connected), busy)) void check();
     }, CHECK_EVERY_MS);
     const appState = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
@@ -269,6 +289,7 @@ export function useChatThread({
       appState.remove();
       if (typingTimer.current) clearTimeout(typingTimer.current);
       joined?.off('connect', join);
+      joined?.off('disconnect', dropped);
       getSocket()?.emit('conversation:leave', id);
     };
   }, [applyOutbox, check, id, markRead, outboxKey, userId]);

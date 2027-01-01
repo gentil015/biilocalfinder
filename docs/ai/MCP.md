@@ -10,8 +10,9 @@ searches and decides. We pay for no AI model in this path.
 | --- | --- | --- |
 | 1 | MCP server and 9 read-only tools, without sign-in | Live and tested there with the official client. Not yet tried inside Claude |
 | 2 | Sign-in for assistants (OAuth 2.1), consent page, list of connected assistants, 4 tools for own bookings and contact details | Live. The addresses and refusals are tested there; the whole sign-in on a local copy, with the official client and a browser. Not yet tried inside Claude |
-| 3 | Ask a provider for a price, see the answers, cancel. The customer accepts a price on the website | Built and tested on a local copy, the whole way to a booking. Not live yet |
-| 4 | Limits per customer, audit page for admins, listing in the Claude directory | Planned |
+| 3 | Ask a provider for a price, see the answers, cancel. The customer accepts a price on the website | Live. Refusals are tested there; the whole way to a booking on a local copy. Not yet tried inside Claude |
+| 4 | Limit per customer, admin page, public help page | Built and tested on a local copy. Not live yet |
+| 5 | Listing in the Claude directory | Texts ready in `CLAUDE_DIRECTORY.md`. The owner sends it, Anthropic decides |
 
 ## What the code already had
 
@@ -46,8 +47,8 @@ Working days are what providers shared. No hour is held for anyone.
 | Gap | Answer |
 | --- | --- |
 | A normal login token can do everything its owner can | Never given to an assistant. It gets its own key with few rights, and a login does not open the MCP address |
-| Limits are counted per internet address, and all Claude users share a few addresses | The MCP address has its own limit now; phase 4 counts per customer |
-| Limits are counted in the memory of each server machine | Good enough for reading. Writes will be counted in the database |
+| Limits are counted per internet address, and all Claude users share a few addresses | The MCP address has its own limit, and each connection may make 300 calls an hour |
+| Limits are counted in the memory of each server machine | Good enough against floods. Calls per connection, drafts and requests are counted in the database |
 | Sending the same request twice makes two requests | Phase 3 uses a one-time draft, kept in the database |
 | A request can name a provider who does not offer that service | Phase 3 starts from a service of that provider (`serviceOfferingId`) |
 
@@ -84,10 +85,13 @@ flowchart LR
 | `mcp-marketplace.service.ts` | Open tools: calls the services of the marketplace and shapes the answer |
 | `mcp-customer.service.ts` | Private tools: bookings of the signed-in customer |
 | `mcp-actions.service.ts` | Changes in two steps: prepare, then carry out once |
+| `mcp-usage.service.ts` | Numbers for the admin page: calls per tool per day, without who or what |
 | `mcp-scopes.ts` | Which tools need a sign-in, and which right |
 | `oauth/` | Sign-in: metadata, registration, codes, keys, list of connections |
 | `apps/web/app/connect-ai` | The page where the customer says yes or no |
 | `apps/web/app/account/assistants` | Where the customer ends a connection |
+| `apps/web/app/admin/assistants` | Admins: who is connected, requests, bookings, calls that broke; can end a connection |
+| `apps/web/app/ai-assistants` | Help for customers, in five languages |
 
 ## Tools
 
@@ -168,6 +172,7 @@ sequenceDiagram
 - Codes and keys are random, and only their hashes are stored. They open nothing but `/api/mcp`.
 - Each call checks the account again: a suspended account, a new password, or "Disconnect" stops the keys at once.
 - Admin accounts cannot be connected. Providers see only what they ordered as a client.
+- One connection may make 300 calls an hour. After that the answer is 429 until the hour is over.
 - Connecting, disconnecting and every private read go to the audit log, without the content.
 - Old codes, keys and unused registrations are deleted each night. Ended connections are kept for a year.
 
@@ -210,7 +215,7 @@ sequenceDiagram
 | `MCP_ENABLED` | API | Optional. `false` switches the MCP address off |
 | `WEB_URL` | API | Already used for links in emails; also for links in answers |
 
-There is no secret to add. The database gets five new tables (`…_assistant_connections`, `…_assistant_drafts`); nothing old changes.
+There is no secret to add. The database gets six new tables (`…_assistant_connections`, `…_assistant_drafts`, `…_assistant_usage`); nothing old changes.
 
 ## Deploy
 
@@ -229,8 +234,7 @@ After it is live:
 Claude Code: `claude mcp add --transport http bii-localfinder https://api.biilocalfinder.com/api/mcp`
 
 This adds it for **one person**. Other people do not see it until they add it too, or until it is in the Claude directory.
-The directory needs: a paid Claude plan, OAuth for private tools, a title and hint on each tool (done), a documentation page,
-a privacy policy that mentions assistants (done), a support contact, and a test account for a verified listing. Anthropic decides.
+What the directory needs is in `CLAUDE_DIRECTORY.md`.
 Other assistants with remote MCP use the same address; each has its own steps and rules.
 
 ### Example
@@ -247,6 +251,18 @@ listed price, rating and whether they work that day.
 > Did they answer?
 
 `get_price_requests` → the price, and the link to accept it.
+
+## When something is wrong
+
+| What you see | Why, and what to do |
+| --- | --- |
+| The address answers 503 | `MCP_ENABLED` is `false` on the API project |
+| Claude keeps asking to sign in | The customer changed the password, was suspended, or ended it in Account. Sign in again |
+| "This assistant is not known" | The registration was deleted after long disuse. Remove the connector in Claude and add it again |
+| An assistant cannot register | The return address is not in `assistant-addresses.ts` |
+| 429 | More than 300 calls in an hour for one connection, or too many from one internet address |
+| "Calls that broke" on the admin page is not 0 | Look in the API logs for the name of the tool; the error is there |
+| A provider is missing in answers | Same rules as the website: finished profile, active service, not suspended |
 
 ## Test
 

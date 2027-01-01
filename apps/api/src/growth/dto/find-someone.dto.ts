@@ -1,6 +1,6 @@
 import { FindSomeoneStatus } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 const Trim = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
 
@@ -33,6 +33,12 @@ export class FindSomeoneDto {
   @IsString()
   @MaxLength(100)
   sessionId?: string;
+
+  /** The business on Google Maps they want us to call. Google lets us keep this id, and nothing else about it. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{10,300}$/)
+  googlePlaceId?: string;
 
   /** People never see this field; programs that fill in every field do. */
   @IsOptional()

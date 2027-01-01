@@ -15,6 +15,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui/Typography';
+import { ENOUGH_PROVIDERS, GoogleBusinesses } from '@/src/components/domain/GoogleBusinesses';
 import { ProviderMap } from '@/src/components/domain/ProviderMap';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { ServiceCard } from '@/src/components/domain/ServiceCard';
@@ -286,6 +287,8 @@ export default function ExploreScreen() {
     [debouncedQuery, categoryId, serviceId, lat, lng, radiusKm, minRating, minPrice, maxPrice, minExperience, availableNow, verifiedOnly, sort, attributes],
   );
   const results = useProviderSearch(searchParams);
+  // A strict filter makes our own list short: that is no reason to show strangers.
+  const strict = Boolean(verifiedOnly || availableNow || minRating || minPrice || maxPrice || minExperience || Object.keys(attributes).length);
 
   const serviceSearchEnabled = Boolean(debouncedQuery.trim() || categoryId);
   const serviceSearchParams = useMemo(
@@ -645,6 +648,10 @@ export default function ExploreScreen() {
             <Button label={t("ui.clear-filters")} variant="secondary" onPress={clearAll} />
             </>
           )}
+
+          {viewMode === 'list' && results.data && !results.isPlaceholderData && !results.isError && !strict && results.data.items.length < ENOUGH_PROVIDERS ? (
+            <GoogleBusinesses search={{ q: debouncedQuery, categoryId, serviceId, lat, lng }} need={debouncedQuery} place={selectedLocation?.label} />
+          ) : null}
 
           {resultTab === 'all' && viewMode === 'list' && serviceTotal > 0 ? (
             <View style={styles.servicesSection}>

@@ -8,8 +8,16 @@ import { PlaceInput } from '@/components/service-input';
 import { ApiError, growthApi } from '@/lib/api';
 import { visitId } from '@/lib/visit';
 
+interface Props {
+  need?: string;
+  place?: string;
+  className?: string;
+  /** They want us to call this business from Google Maps. */
+  business?: { id: string; name: string };
+}
+
 /** For someone who found nobody: they leave a number and we look for a person. */
-export function FindSomeone({ need = '', place = '', className = '' }: { need?: string; place?: string; className?: string }) {
+export function FindSomeone({ need = '', place = '', className = '', business }: Props) {
   const { translateMessage: tr } = useI18n();
   const id = useId();
   const [form, setForm] = useState({ need, place, phone: '', website: '' });
@@ -25,7 +33,7 @@ export function FindSomeone({ need = '', place = '', className = '' }: { need?: 
     setStep('busy');
     setError(null);
     try {
-      await growthApi.findSomeone({ ...form, website: form.website || undefined, sessionId: visitId() });
+      await growthApi.findSomeone({ ...form, website: form.website || undefined, sessionId: visitId(), googlePlaceId: business?.id });
       setStep('done');
     } catch (err) {
       setError(err instanceof ApiError && err.status === 400 ? 'Check your phone number.' : 'Could not send. Try again.');
@@ -38,7 +46,7 @@ export function FindSomeone({ need = '', place = '', className = '' }: { need?: 
       <section ref={(box) => box?.scrollIntoView({ block: 'center' })} className={`rounded-3xl bg-ink-100 p-6 text-center sm:p-8 ${className}`} role="status">
         <CheckCircle2 className="mx-auto h-10 w-10 text-ink-950" aria-hidden="true" />
         <h2 className="section-title mt-3">{tr('We got it')}</h2>
-        <p className="body-text mt-1">{tr('We look for someone and call you on this number:')} <span className="tabular font-semibold text-ink-950">{form.phone}</span></p>
+        <p className="body-text mt-1">{tr(business ? 'We contact them and call you on this number:' : 'We look for someone and call you on this number:')} <span className="tabular font-semibold text-ink-950">{form.phone}</span></p>
       </section>
     );
   }
@@ -48,8 +56,8 @@ export function FindSomeone({ need = '', place = '', className = '' }: { need?: 
       <div className="flex gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sun text-home-night" aria-hidden="true"><PhoneCall className="h-5 w-5" /></span>
         <div>
-          <h2 id={`${id}-title`} className="section-title">{tr('We will look for someone for you')}</h2>
-          <p className="body-text mt-1">{tr('Leave your number. We look for a person who can do it and call you. It is free.')}</p>
+          <h2 id={`${id}-title`} className="section-title">{business ? business.name : tr('We will look for someone for you')}</h2>
+          <p className="body-text mt-1">{tr(business ? 'Leave your number. We contact them for you and call you back. It is free.' : 'Leave your number. We look for a person who can do it and call you. It is free.')}</p>
         </div>
       </div>
       <form onSubmit={send} noValidate className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -69,7 +77,7 @@ export function FindSomeone({ need = '', place = '', className = '' }: { need?: 
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(event) => update({ website: event.target.value })} className="!hidden" />
         <div className="sm:col-span-2">
           {error && <p className="alert alert-error mb-3" role="alert">{tr(error)}</p>}
-          <button type="submit" disabled={step === 'busy'} className="btn-primary min-h-12 w-full sm:w-auto">{tr(step === 'busy' ? 'Sending…' : 'Find someone for me')}</button>
+          <button type="submit" disabled={step === 'busy'} className="btn-primary min-h-12 w-full sm:w-auto">{tr(step === 'busy' ? 'Sending…' : business ? 'Contact them for me' : 'Find someone for me')}</button>
           <p className="mt-2 text-sm text-ink-600">{tr('We use your number only for this job. A person who can do it may also call you.')} <Link href="/privacy" className="underline underline-offset-4">{tr('Privacy Policy')}</Link></p>
         </div>
       </form>

@@ -59,6 +59,7 @@ const text: LegalText = {
         'Google inatumika kwa kuingia na kwa arifa za Android. Expo inatuma arifa za programu. Kampuni ya kivinjari chako inatuma arifa za kivinjari.',
         'Tukikutumia SMS au ujumbe wa WhatsApp, Twilio au Meta (WhatsApp) wanautuma. Wanapata namba yako ya simu na ujumbe. Ujumbe wa kazi mpya hauna kamwe jina wala namba ya mteja.',
         'Mapbox inatafuta mahali. Picha za ramani zinatoka OpenStreetMap au ramani ya simu yako. Viwango vya fedha vinatoka kwenye huduma ya viwango. Kampuni hizi zinaweza kuona anwani yako ya intaneti.',
+        'Tukiwa na watoa huduma wachache kwa utafutaji, tunaomba Google Maps biashara zaidi. Google inapata aina ya huduma na eneo tu, kamwe si maneno yako, jina au namba. Inachoonyesha kinafuata masharti ya Google (google.com/terms) na sera yake ya faragha (policies.google.com/privacy).',
         'Ukilipia mpango mtandaoni, kampuni ya malipo inapokea malipo. Hatuoni wala kuhifadhi namba ya kadi yako.',
       ],
     },

@@ -2204,4 +2204,11 @@ export const CORE_COPY: Record<string, string> = {
   "Only sees your bookings": "Abona gusa ibyo wasabye",
   "Use it in Claude": "Yikoreshe muri Claude",
   "How to connect": "Uko bahuza",
+  "More businesses on Google Maps": "Abandi bakora ako kazi kuri Google Maps",
+  "These businesses are not on BII LocalFinder. We have not checked them.": "Aba ntibari kuri BII LocalFinder. Ntitwabagenzuye.",
+  "Open in Google Maps": "Fungura muri Google Maps",
+  "Ask BII to contact them": "Saba BII kubavugisha",
+  "We contact them and call you on this number:": "Turabavugisha, hanyuma tuguhamagare kuri iyi nimero:",
+  "Leave your number. We contact them for you and call you back. It is free.": "Siga nimero yawe. Turabakuvugishiriza, hanyuma tuguhamagare. Ni ubuntu.",
+  "Contact them for me": "Mubamvugishirize",
 };

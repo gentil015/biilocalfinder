@@ -53,6 +53,7 @@ import { BookingAssistModule } from './booking-assist/booking-assist.module';
 import { SearchAssistModule } from './search-assist/search-assist.module';
 import { CustomerAssistModule } from './customer-assist/customer-assist.module';
 import { FindForMeModule } from './find-for-me/find-for-me.module';
+import { GoogleBusinessesModule } from './google-businesses/google-businesses.module';
 import { HireModule } from './hire/hire.module';
 import { RegularModule } from './regular/regular.module';
 import { VoiceModule } from './voice/voice.module';
@@ -142,6 +143,7 @@ function parseRedisUrl(url: string) {
     // Find For Me: conversational discovery that runs the real marketplace
     // search and returns actual providers, with conversational refinement.
     FindForMeModule,
+    GoogleBusinessesModule,
     HireModule,
     RegularModule,
     VoiceModule,

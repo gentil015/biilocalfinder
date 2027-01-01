@@ -8,6 +8,7 @@ import { ProviderCardSkeleton } from '@/components/provider-card-skeleton';
 import { useCurrency } from '@/components/currency-provider';
 import { useI18n, useLocalPath } from '@/components/locale-provider';
 import { FindSomeone } from '@/components/find-someone';
+import { ENOUGH_PROVIDERS, GoogleBusinesses } from '@/components/google-businesses';
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/page';
 import { ServicePrices } from '@/components/price-guide';
 import { searchApi, type GuidePrice, type ProviderSearchItem } from '@/lib/api';
@@ -119,6 +120,10 @@ export function CategoryView({
     return [...providers].sort((a, b) => b.reviewCount - a.reviewCount || b.rating - a.rating);
   }, [providers, sort]);
 
+  const moreOnGoogle = !failed && everyone !== undefined && everyone < ENOUGH_PROVIDERS && (
+    <GoogleBusinesses search={{ categoryId }} need={tr(page.name)} className="mt-8" />
+  );
+
   return (
     <main className="page-shell py-6 md:py-10">
       <PageHeader title={page.title} description={page.intro} back={{ href: to('/categories'), label: 'All services' }} />
@@ -176,6 +181,7 @@ export function CategoryView({
             </div>
           }
         />
+        {moreOnGoogle}
         {filter === 'all' && <FindSomeone need={tr(page.name)} className="mt-5" />}
         </>
       ) : (
@@ -185,6 +191,7 @@ export function CategoryView({
           ))}
         </ul>
       )}
+      {shown && shown.length > 0 && moreOnGoogle}
 
       {jobs.length > 0 && (
         <section aria-labelledby="jobs-heading" className="mt-12 md:mt-16">

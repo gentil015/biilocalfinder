@@ -8,7 +8,7 @@ describe('FindSomeoneService', () => {
   let service: FindSomeoneService;
   beforeEach(() => {
     prisma = {
-      findSomeoneRequest: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({ id: 'f' }), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      findSomeoneRequest: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({ id: 'f' }), update: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       user: { findMany: jest.fn().mockResolvedValue([{ id: 'a' }, { id: 'b' }]) },
     };
     notifications = { notifyMany: jest.fn() };
@@ -28,6 +28,15 @@ describe('FindSomeoneService', () => {
     expect(await service.ask(need)).toEqual({ ok: true });
     expect(prisma.findSomeoneRequest.create).not.toHaveBeenCalled();
     expect(notifications.notifyMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps which Google business they chose, also when it is one more for the same job', async () => {
+    await service.ask({ ...need, googlePlaceId: 'ChIJ_first-place' });
+    expect(prisma.findSomeoneRequest.create.mock.calls[0][0].data.note).toContain('query_place_id=ChIJ_first-place');
+    prisma.findSomeoneRequest.findFirst.mockResolvedValue({ id: 'f', note: 'called once' });
+    await service.ask({ ...need, googlePlaceId: 'ChIJ_second-place' });
+    expect(prisma.findSomeoneRequest.update.mock.calls[0][0].data.note).toMatch(/^called once\nhttps:.*ChIJ_second-place$/);
+    expect(prisma.findSomeoneRequest.create).toHaveBeenCalledTimes(1);
   });
 
   it('drops what a program sent and refuses a wrong number', async () => {

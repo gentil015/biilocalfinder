@@ -59,6 +59,7 @@ const text: LegalText = {
         'Google ikoreshwa mu kwinjira no mu imenyesha rya Android. Expo yohereza imenyesha rya porogaramu. Ikigo cya mushakisha yawe cyohereza imenyesha ryayo.',
         'Iyo tukwoherereje SMS cyangwa ubutumwa bwa WhatsApp, bwoherezwa na Twilio cyangwa Meta (WhatsApp). Babona nimero yawe n’ubutumwa. Ubutumwa bw’akazi gashya ntibugira izina cyangwa nimero by’umukiriya.',
         'Mapbox ishaka ahantu. Amashusho y’ikarita ava kuri OpenStreetMap cyangwa ku ikarita ya telefoni yawe. Ibiciro by’amafaranga y’amahanga biva kuri serivisi ibitanga. Ibi bigo bishobora kubona aderesi yawe ya interineti.',
+        'Iyo dufite abatanga serivisi bake ku byo ushakisha, dusaba Google Maps abandi. Google imenya ubwoko bwa serivisi n’agace gusa, ntimenya amagambo yawe, izina cyangwa nimero. Ibyo yerekana bigengwa n’amategeko ya Google (google.com/terms) na politiki yayo y’ubuzima bwite (policies.google.com/privacy).',
         'Iyo wishyuye ifatabuguzi kuri interineti, ikigo cy’ubwishyu ni cyo cyakira amafaranga. Ntitubona kandi ntitubika nimero y’ikarita yawe.',
       ],
     },

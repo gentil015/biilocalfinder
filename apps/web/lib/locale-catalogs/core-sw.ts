@@ -2197,4 +2197,11 @@ export const CORE_COPY: Record<string, string> = {
   "Only sees your bookings": "Anaona tu nafasi zako",
   "Use it in Claude": "Itumie ndani ya Claude",
   "How to connect": "Jinsi ya kuunganisha",
+  "More businesses on Google Maps": "Biashara zaidi kwenye Google Maps",
+  "These businesses are not on BII LocalFinder. We have not checked them.": "Biashara hizi hazipo kwenye BII LocalFinder. Hatujazikagua.",
+  "Open in Google Maps": "Fungua kwenye Google Maps",
+  "Ask BII to contact them": "Omba BII iwasiliane nao",
+  "We contact them and call you on this number:": "Tunawasiliana nao kisha tunakupigia kwa namba hii:",
+  "Leave your number. We contact them for you and call you back. It is free.": "Acha namba yako. Tunawasiliana nao kwa niaba yako kisha tunakupigia. Ni bure.",
+  "Contact them for me": "Wasiliana nao kwa niaba yangu",
 };

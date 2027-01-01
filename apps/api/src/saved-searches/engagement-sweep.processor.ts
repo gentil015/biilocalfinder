@@ -7,8 +7,8 @@ import { SavedSearchesService } from './saved-searches.service';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 import { visibleProvider } from '../common/visible-provider';
 import { goalLine } from '../weekly-goal/goal-words';
-import { PROFILE, WeeklyGoalService, missingSteps } from '../weekly-goal/weekly-goal.service';
-import { ProviderStep, nextStep, providerTip } from '../notifications/provider-tips';
+import { RANKED, WeeklyGoalService, missingForTop } from '../weekly-goal/weekly-goal.service';
+import { TipStep, nextStep, providerTip } from '../notifications/provider-tips';
 import { setupStep, setupWords } from '../notifications/setup-reminders';
 import { runInBackground } from '../common/utils/background';
 
@@ -272,12 +272,12 @@ export class EngagementSweepProcessor implements OnModuleInit {
     return sent;
   }
 
-  /** One missing thing at a time, the most useful one first. */
+  /** One missing thing at a time on the phone, the most useful one first. The email lists all of them. */
   private async providerTips(campaign: any, now: Date) {
     const providers = await this.prisma.provider.findMany({
       where: { ...visibleProvider(), createdAt: { lte: new Date(now.getTime() - this.rule(campaign, 'minDays', 2) * DAY) } },
       select: {
-        ...PROFILE,
+        ...RANKED,
         userId: true,
         user: { select: { locale: true, avatarUrl: true } },
       },
@@ -285,14 +285,14 @@ export class EngagementSweepProcessor implements OnModuleInit {
     });
     let sent = 0;
     for (const provider of providers) {
-      const missing = missingSteps(provider);
+      const missing = missingForTop(provider);
       if (!missing.length || !(await this.welcome(provider.userId, 'PROVIDER_TIP', campaign, now))) continue;
 
       const earlier = await this.prisma.notificationOutbox.findMany({
         where: { userId: provider.userId, type: 'PROVIDER_TIP' },
         select: { payload: true },
       });
-      const told = earlier.map((row) => (row.payload as any)?.data?.step as ProviderStep);
+      const told = earlier.map((row) => (row.payload as any)?.data?.step as TipStep);
       const step = nextStep(missing, told, this.rule(campaign, 'maxPerStep', 2));
       if (!step) continue;
       const tip = providerTip(step, provider.user.locale);
@@ -301,7 +301,7 @@ export class EngagementSweepProcessor implements OnModuleInit {
         type: 'PROVIDER_TIP',
         ...this.campaigns.render(campaign, provider.user.locale, { tipTitle: tip.title, tipBody: tip.body }),
         campaignKey: campaign.key,
-        data: { step },
+        data: { step, steps: missing },
         eventKey: `engagement:${campaign.key}:${provider.userId}:${now.toISOString().slice(0, 10)}`,
       });
       sent++;

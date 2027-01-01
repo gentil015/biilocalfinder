@@ -20,6 +20,10 @@ const TIP_PATHS: Record<string, string> = {
   photo: '/provider/profile',
   work: '/provider/portfolio',
   city: '/provider/service-areas',
+  available: '/provider/profile',
+  verify: '/provider/verification',
+  experience: '/provider/profile',
+  review: '/provider/reviews',
 };
 const tipPath = (step?: string) => TIP_PATHS[step ?? ''] ?? '/provider/dashboard';
 

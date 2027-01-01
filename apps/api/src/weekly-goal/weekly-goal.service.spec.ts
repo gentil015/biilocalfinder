@@ -1,5 +1,5 @@
 import { goalLine } from './goal-words';
-import { WeeklyGoalService } from './weekly-goal.service';
+import { WeeklyGoalService, missingForTop } from './weekly-goal.service';
 
 describe('WeeklyGoalService', () => {
   const ready = {
@@ -33,5 +33,30 @@ describe('WeeklyGoalService', () => {
   it('says it in the language of the reader', () => {
     expect(goalLine({ step: 'photos', left: 2 }, 'rw')).toContain('2');
     expect(goalLine({ step: 'reply', left: 1 }, 'de')).toContain('1');
+  });
+});
+
+describe('missingForTop', () => {
+  const ready: any = {
+    logoUrl: 'x',
+    locationId: 'l',
+    user: { avatarUrl: null },
+    services: [{ basePrice: 1, _count: { images: 1 } }],
+    _count: { availabilities: 1, portfolios: 1, serviceAreas: 1 },
+    availabilityStatus: 'AVAILABLE',
+    verificationStatus: 'VERIFIED',
+    yearsOfExperience: 2,
+    reviewCount: 1,
+  };
+
+  it('has nothing to say to a provider who did it all', () => {
+    expect(missingForTop(ready)).toEqual([]);
+    expect(missingForTop({ ...ready, verificationStatus: 'PENDING' })).toEqual([]);
+  });
+
+  it('names what search counts as well as what clients look at', () => {
+    const fresh = { ...ready, availabilityStatus: 'BUSY', verificationStatus: 'UNVERIFIED', yearsOfExperience: 0, reviewCount: 0 };
+    expect(missingForTop(fresh)).toEqual(['available', 'verify', 'experience', 'review']);
+    expect(missingForTop({ ...fresh, _count: { ...ready._count, availabilities: 0 } })[0]).toBe('hours');
   });
 });

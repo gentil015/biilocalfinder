@@ -4,7 +4,7 @@ const text: LegalText = {
   title: 'Sera ya Faragha',
   intro: 'Ukurasa huu unasema BII LocalFinder inajua nini kukuhusu, kwa nini, nani anaweza kuona, na jinsi ya kufuta. Ni kwa tovuti na programu ya simu.',
   updated: 'Imesasishwa',
-  date: '30 Desemba 2026',
+  date: '1 Januari 2027',
   contents: 'Kwenye ukurasa huu',
   language: 'Soma kwa',
   write: 'Tuandikie',
@@ -65,7 +65,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'Msaidizi wa AI',
-      text: 'Unapotumia msaidizi wa AI au utafutaji wa AI, maneno yako, na picha ukiiweka, huenda kwa kampuni ya AI: Google, Anthropic au Groq. Voyage AI inatusaidia kulinganisha utafutaji na kurasa za watoa huduma. Tunaondoa namba za simu, barua pepe na viungo tunavyovitambua, lakini si majina, wala kilichomo kwenye picha. Ukitumia “Zungumza Kinyarwanda”, kompyuta yetu wenyewe hubadilisha sauti yako kuwa maandishi. Hatuhifadhi sauti hiyo. Usiandike siri hapo. AI inaweza kukosea. Kama hutaki hili, tumia utafutaji wa kawaida na fomu ya kawaida.',
+      text: 'Unapotumia msaidizi wa AI au utafutaji wa AI, maneno yako, na picha ukiiweka, huenda kwa kampuni ya AI: Google, Anthropic au Groq. Voyage AI inatusaidia kulinganisha utafutaji na kurasa za watoa huduma. Tunaondoa namba za simu, barua pepe na viungo tunavyovitambua, lakini si majina, wala kilichomo kwenye picha. Ukitumia “Zungumza Kinyarwanda”, kompyuta yetu wenyewe hubadilisha sauti yako kuwa maandishi. Hatuhifadhi sauti hiyo. Usiandike siri hapo. AI inaweza kukosea. Kama hutaki hili, tumia utafutaji wa kawaida na fomu ya kawaida. Ukiunganisha msaidizi wako, kama Claude, na akaunti yako, anaweza kusoma nafasi zako ulizoweka na mawasiliano ya mtoa huduma uliyemwajiri. Hayo huenda kwa kampuni ya msaidizi huyo, kwa sheria zake. Tunaandika anaposoma kitu. Unaweza kusitisha katika Akaunti, kisha “Wasaidizi wa AI waliounganishwa”.',
     },
     { id: 'abroad', title: 'Data nje ya Rwanda', text: 'Nyingi ya kampuni hizi zinahifadhi data kwenye kompyuta zilizo nje ya Rwanda, kwa mfano Ulaya au Marekani. Tunazitumia tu kinachohitajika kwa kazi iliyotajwa hapo juu.' },
     {

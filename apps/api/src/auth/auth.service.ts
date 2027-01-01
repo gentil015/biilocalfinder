@@ -16,6 +16,7 @@ import { Prisma, RestrictionType, type User } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { endAssistants } from '../mcp/oauth/end-assistants';
 import { slugify } from '../common/utils/slugify';
 import { RegisterDto, REGISTERABLE_ROLES, type RegisterableRole } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -934,6 +935,8 @@ export class AuthService {
         where: { userId: stored.userId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
+      // An assistant that a thief connected must not outlive the old password.
+      await endAssistants(tx, { userId: stored.userId });
     });
 
     await this.passwords.forget(stored.userId);

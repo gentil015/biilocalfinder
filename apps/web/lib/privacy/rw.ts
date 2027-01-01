@@ -4,7 +4,7 @@ const text: LegalText = {
   title: 'Politiki y’ubuzima bwite',
   intro: 'Uru rupapuro ruvuga amakuru BII LocalFinder ikumenyaho, impamvu iyakoresha, abashobora kuyabona n’uko wayasiba. Rureba urubuga na porogaramu yo kuri telefoni.',
   updated: 'Ryavuguruwe ku wa',
-  date: '30 Ukuboza 2026',
+  date: '1 Mutarama 2027',
   contents: 'Ibiri kuri uru rupapuro',
   language: 'Soma mu',
   write: 'Twandikire',
@@ -65,7 +65,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'Umufasha wa AI',
-      text: 'Iyo ukoresheje umufasha wa AI cyangwa gushakisha na AI, amagambo yawe, n’ifoto iyo uyishyizeho, bijya ku kigo cya AI: Google, Anthropic cyangwa Groq. Voyage AI idufasha guhuza ibyo ushakisha n’impapuro z’abatanga serivisi. Dukuramo nimero za telefoni, imeyili n’imiyoboro tumenye, ariko ntidukuramo amazina cyangwa ibiri ku ifoto. Iyo ukoresheje “Vuga mu Kinyarwanda”, mudasobwa yacu bwite ihindura ijwi ryawe mu nyandiko. Ntitubika iryo jwi. Ntukahandike amabanga. AI ishobora kwibeshya. Niba utabishaka, koresha gushakisha bisanzwe n’ifishi isanzwe yo gusaba.',
+      text: 'Iyo ukoresheje umufasha wa AI cyangwa gushakisha na AI, amagambo yawe, n’ifoto iyo uyishyizeho, bijya ku kigo cya AI: Google, Anthropic cyangwa Groq. Voyage AI idufasha guhuza ibyo ushakisha n’impapuro z’abatanga serivisi. Dukuramo nimero za telefoni, imeyili n’imiyoboro tumenye, ariko ntidukuramo amazina cyangwa ibiri ku ifoto. Iyo ukoresheje “Vuga mu Kinyarwanda”, mudasobwa yacu bwite ihindura ijwi ryawe mu nyandiko. Ntitubika iryo jwi. Ntukahandike amabanga. AI ishobora kwibeshya. Niba utabishaka, koresha gushakisha bisanzwe n’ifishi isanzwe yo gusaba. Niba uhuje umufasha wawe wa AI, nka Claude, na konti yawe, ashobora gusoma ibyo wasabye n’uko wavugana n’utanga serivisi wemeranyije na we. Ibyo bijya ku kigo nyiri uwo mufasha, gikurikiza amategeko yacyo. Twandika igihe yagize icyo asoma. Ushobora kubihagarika muri Konti, hanyuma “Abafasha ba AI bahujwe”.',
     },
     { id: 'abroad', title: 'Amakuru ari hanze y’u Rwanda', text: 'Byinshi muri ibi bigo bibika amakuru kuri mudasobwa ziri hanze y’u Rwanda, urugero mu Burayi cyangwa muri Amerika. Tubiha gusa ibyo bikeneye ku mirimo yavuzwe haruguru.' },
     {

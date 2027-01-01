@@ -11,6 +11,7 @@ import { FaultsService } from './faults/faults.service';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 import { ScheduledTasksService } from './common/services/scheduled-tasks.service';
 import { isAllowedOrigin } from './common/utils/cors';
+import { WELL_KNOWN } from './mcp/oauth/oauth-metadata';
 import { isLive } from './common/utils/is-live';
 
 // Monitoring integration points (spec §Monitoring — "prepare integration
@@ -61,7 +62,7 @@ async function bootstrap() {
   // out themselves with `Cache-Control: no-transform`.
   app.use(
     compression({
-      filter: (req, res) => !req.originalUrl.startsWith('/api/auth/') && compression.filter(req, res),
+      filter: (req, res) => !/^\/api\/(auth|oauth)\//.test(req.originalUrl) && compression.filter(req, res),
     }),
   );
   app.use(requestIdMiddleware);
@@ -93,7 +94,8 @@ async function bootstrap() {
     }),
   );
   app.useGlobalFilters(new HttpExceptionFilter(app.get(FaultsService)));
-  app.setGlobalPrefix('api');
+  // Assistants look for the sign-in rules at the root of the address.
+  app.setGlobalPrefix('api', { exclude: WELL_KNOWN });
 
   // A list of every address of the API is only for people building it.
   if (!isLive()) {

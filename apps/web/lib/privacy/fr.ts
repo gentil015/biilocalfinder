@@ -4,7 +4,7 @@ const text: LegalText = {
   title: 'Politique de confidentialité',
   intro: 'Cette page dit ce que BII LocalFinder sait de vous, pourquoi, qui peut le voir et comment le supprimer. Elle vaut pour le site et l’application.',
   updated: 'Dernière mise à jour',
-  date: '30 décembre 2026',
+  date: '1er janvier 2027',
   contents: 'Sur cette page',
   language: 'Lire en',
   write: 'Nous écrire',
@@ -65,7 +65,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'L’assistant IA',
-      text: 'Quand vous utilisez l’assistant IA ou une recherche IA, vos mots, et une photo si vous en ajoutez une, vont à une entreprise d’IA : Google, Anthropic ou Groq. Voyage AI nous aide à relier les recherches aux pages des prestataires. Nous enlevons les numéros, e-mails et liens que nous reconnaissons, mais pas les noms ni ce qui est sur une photo. Si vous utilisez « Parler en kinyarwanda », notre propre ordinateur transforme votre enregistrement en texte. Nous ne gardons pas l’enregistrement. N’y écrivez pas de secrets. L’IA peut se tromper. Si vous ne voulez pas cela, utilisez la recherche normale et le formulaire normal.',
+      text: 'Quand vous utilisez l’assistant IA ou une recherche IA, vos mots, et une photo si vous en ajoutez une, vont à une entreprise d’IA : Google, Anthropic ou Groq. Voyage AI nous aide à relier les recherches aux pages des prestataires. Nous enlevons les numéros, e-mails et liens que nous reconnaissons, mais pas les noms ni ce qui est sur une photo. Si vous utilisez « Parler en kinyarwanda », notre propre ordinateur transforme votre enregistrement en texte. Nous ne gardons pas l’enregistrement. N’y écrivez pas de secrets. L’IA peut se tromper. Si vous ne voulez pas cela, utilisez la recherche normale et le formulaire normal. Si vous connectez votre propre assistant, comme Claude, à votre compte, il peut lire vos réservations et les coordonnées d’un prestataire que vous avez réservé. Cela va à l’entreprise de l’assistant, selon ses propres règles. Nous notons quand il lit quelque chose. Vous pouvez arrêter dans Compte, puis « Assistants IA connectés ».',
     },
     { id: 'abroad', title: 'Données hors du Rwanda', text: 'Beaucoup de ces entreprises gardent les données sur des ordinateurs hors du Rwanda, par exemple en Europe ou aux États-Unis. Nous leur envoyons seulement ce qu’il faut pour le travail décrit plus haut.' },
     {

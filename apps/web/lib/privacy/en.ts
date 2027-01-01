@@ -6,7 +6,7 @@ const text: LegalText = {
   title: 'Privacy Policy',
   intro: 'This page says what BII LocalFinder knows about you, why, who can see it, and how to delete it. It is for the website and the app.',
   updated: 'Last updated',
-  date: '30 December 2026',
+  date: '1 January 2027',
   contents: 'On this page',
   language: 'Read in',
   write: 'Write to us',
@@ -67,7 +67,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'The AI helper',
-      text: 'When you use the AI helper or an AI search, your words, and a photo if you add one, go to an AI company: Google, Anthropic or Groq. Voyage AI helps us match searches with provider pages. We take out phone numbers, emails and links that we recognise, but not names, and not what is in a photo. If you use “Speak Kinyarwanda”, our own speech computer turns your recording into text. We do not keep the recording. Do not write secrets there. AI can make mistakes. If you do not want this, use the normal search and the normal request form.',
+      text: 'When you use the AI helper or an AI search, your words, and a photo if you add one, go to an AI company: Google, Anthropic or Groq. Voyage AI helps us match searches with provider pages. We take out phone numbers, emails and links that we recognise, but not names, and not what is in a photo. If you use “Speak Kinyarwanda”, our own speech computer turns your recording into text. We do not keep the recording. Do not write secrets there. AI can make mistakes. If you do not want this, use the normal search and the normal request form. If you connect your own assistant, such as Claude, to your account, it can read your bookings and the contact details of a provider you booked. That goes to the company behind the assistant, under its own rules. We note when it reads something. You can end it in Account, then “Connected AI assistants”.',
     },
     { id: 'abroad', title: 'Data outside Rwanda', text: 'Many of these companies keep data on computers outside Rwanda, for example in Europe or the United States. We send them only what they need for the work above.' },
     {

@@ -1067,6 +1067,17 @@ export const interactionsApi = {
     ),
 };
 
+export type AssistantConnection = { id: string; name: string; createdAt: string; lastUsedAt: string | null };
+
+/** AI assistants, such as Claude, that a customer lets see their bookings. */
+export const assistantsApi = {
+  list: () => authRequest<AssistantConnection[]>('/assistants'),
+  disconnect: (id: string) => authRequest<{ success: boolean }>(`/assistants/${id}`, { method: 'DELETE' }),
+  request: (query: string) => authRequest<{ assistant: string; scopes: string[]; declineUrl: string }>(`/assistants/request${query}`),
+  approve: (params: Record<string, string>) =>
+    authRequest<{ redirectTo: string }>('/assistants/approve', { method: 'POST', body: JSON.stringify(params) }),
+};
+
 export const usersApi = {
   me: () =>
     authRequest<{

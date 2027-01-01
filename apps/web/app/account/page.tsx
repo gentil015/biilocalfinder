@@ -2,7 +2,7 @@
 
 import Link from '@/components/link';
 import { useState } from 'react';
-import { Bell, Bookmark, ChevronDown, ChevronRight, Coins, Download, Flag, UserCheck, HelpCircle, Languages, LayoutDashboard, LogOut, MailCheck, MapPin, ShieldCheck, Smartphone, Sparkles, Store, Trash2, type LucideIcon } from 'lucide-react';
+import { Bell, Bookmark, Bot, ChevronDown, ChevronRight, Coins, Download, Flag, UserCheck, HelpCircle, Languages, LayoutDashboard, LogOut, MailCheck, MapPin, ShieldCheck, Smartphone, Sparkles, Store, Trash2, type LucideIcon } from 'lucide-react';
 import { useAuth, useSession } from '@/components/auth-provider';
 import { ConnectedAccounts } from '@/components/connected-accounts';
 import { useI18n } from '@/components/locale-provider';
@@ -150,6 +150,7 @@ export default function AccountPage() {
           <Row href="/settings/notifications" label={tr('Notifications')} icon={Bell} />
           <Row href="/settings/app" label={tr('App and data')} icon={Smartphone} />
           <Row href="/settings/personalization" label={tr('Recommendations')} icon={Sparkles} />
+          {!isAdmin && <Row href="/account/assistants" label={tr('Connected AI assistants')} icon={Bot} />}
           <li className="flex min-h-14 flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3">
             <Coins className="h-5 w-5 shrink-0 text-ink-500" aria-hidden="true" />
             <label htmlFor="displayCurrency" className="flex-1 whitespace-nowrap text-md font-semibold text-ink-900">

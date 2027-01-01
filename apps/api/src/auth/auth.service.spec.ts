@@ -614,6 +614,9 @@ describe('AuthService', () => {
         user: { update: jest.fn().mockResolvedValue({}) },
         passwordResetToken: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
         refreshToken: { updateMany: jest.fn().mockResolvedValue({}) },
+        assistantCode: { deleteMany: jest.fn() },
+        assistantConnection: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        assistantToken: { deleteMany: jest.fn() },
       };
       prisma.user.findUnique.mockResolvedValue({ id: 'user-1' });
       prisma.passwordResetToken.findFirst.mockResolvedValue({ id: 'prt-1', userId: 'user-1', tokenHash: hashFor('user-1', '123456') });
@@ -640,6 +643,7 @@ describe('AuthService', () => {
         where: { userId: 'user-1', revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
+      expect(tx.assistantToken.deleteMany).toHaveBeenCalledWith({ where: { connection: { userId: 'user-1' } } });
       expect(notifications.notify).toHaveBeenCalledWith(
         expect.objectContaining({
           userId: 'user-1',

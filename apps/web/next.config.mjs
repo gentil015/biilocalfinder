@@ -54,6 +54,7 @@ const PRIVATE_ROUTES = [
   '/bookings',
   '/bookings/:path*',
   '/compare',
+  '/connect-ai',
   '/dashboard',
   '/dashboard/:path*',
   '/disputes',

@@ -62,7 +62,26 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     this.registry.setServer(server);
   }
 
-  async handleConnection(socket: AuthedSocket) {
+  private readonly signIns = new WeakMap<Socket, Promise<void>>();
+
+  handleConnection(socket: AuthedSocket) {
+    const signIn = this.signIn(socket);
+    this.signIns.set(socket, signIn);
+    return signIn;
+  }
+
+  /**
+   * Phones and browsers say which chat they opened as soon as they are
+   * connected, before we have checked who they are. Without this wait the join
+   * failed and that chat got no live messages.
+   */
+  private async signedIn(socket: AuthedSocket) {
+    await this.signIns.get(socket);
+    if (!socket.data?.userId) throw new UnauthorizedException();
+    return socket.data.userId;
+  }
+
+  private async signIn(socket: AuthedSocket) {
     try {
       const token =
         (socket.handshake.auth?.token as string | undefined) ??
@@ -151,7 +170,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
   @SubscribeMessage('conversation:join')
   async onJoinConversation(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
     if (typeof conversationId !== 'string') throw new Error('Invalid conversation');
-    await this.messagingService.assertParticipant(conversationId, socket.data.userId);
+    await this.messagingService.assertParticipant(conversationId, await this.signedIn(socket));
     socket.join(SocketServerRegistry.conversationRoom(conversationId));
     socket.data.activeConversationId = conversationId;
     this.registry.setActiveConversation(socket.data.userId, conversationId);
@@ -166,7 +185,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
       throw new Error('Invalid typing payload');
     }
     if (!allow(typingRate, socket.id, 20, 10_000)) throw new Error('Too many typing updates');
-    await this.messagingService.assertParticipant(payload.conversationId, socket.data.userId);
+    await this.messagingService.assertParticipant(payload.conversationId, await this.signedIn(socket));
 
     const key = `${socket.id}:${payload.conversationId}`;
     const existing = typingTimers.get(key);
@@ -192,8 +211,9 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
   }
 
   @SubscribeMessage('conversation:leave')
-  onLeaveConversation(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
+  async onLeaveConversation(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
     if (typeof conversationId !== 'string') return;
+    await this.signIns.get(socket);
     socket.leave(SocketServerRegistry.conversationRoom(conversationId));
     if (socket.data.activeConversationId === conversationId) socket.data.activeConversationId = undefined;
     this.registry.clearActiveConversation(socket.data?.userId, conversationId);
@@ -227,7 +247,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
         : undefined;
     return this.messagingService.sendMessage(
       payload.conversationId,
-      socket.data.userId,
+      await this.signedIn(socket),
       body,
       attachments.map(({ storageKey }) => ({ storageKey })),
       { clientMessageId },
@@ -237,6 +257,6 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
   @SubscribeMessage('message:read')
   async onMessageRead(@ConnectedSocket() socket: AuthedSocket, @MessageBody() conversationId: string) {
     if (typeof conversationId !== 'string') throw new Error('Invalid conversation');
-    return this.messagingService.markRead(conversationId, socket.data.userId);
+    return this.messagingService.markRead(conversationId, await this.signedIn(socket));
   }
 }

@@ -6,6 +6,7 @@ import { isFeatureEnabled } from '../common/feature-flags';
 import { getLaunchRegion, isLiveRegion } from '../common/launch-regions';
 import { SearchProvidersDto } from './dto/search-providers.dto';
 import {
+  ProviderSearchOptions,
   ProviderSearchResult,
   ProviderSearchService,
 } from './provider-search.interface';
@@ -304,7 +305,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
     return this.trigramSupportProbe;
   }
 
-  async search(params: SearchProvidersDto): Promise<ProviderSearchResult> {
+  async search(params: SearchProvidersDto, { ignorePlans = false }: ProviderSearchOptions = {}): Promise<ProviderSearchResult> {
     const page = params.page ?? 1;
     const limit = params.limit ?? 20;
     const offset = (page - 1) * limit;
@@ -623,7 +624,7 @@ export class PostgresProviderSearchService implements ProviderSearchService {
         availabilityStatus: r.availabilityStatus,
         yearsOfExperience: r.yearsOfExperience,
         verificationStatus: r.verificationStatus,
-        subscriptionVisibilityMultiplier: Number(r.subscription_visibility_multiplier ?? 1),
+        subscriptionVisibilityMultiplier: ignorePlans ? 1 : Number(r.subscription_visibility_multiplier ?? 1),
         semanticScore,
         nameScore,
       });

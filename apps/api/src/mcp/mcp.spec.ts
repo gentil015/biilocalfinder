@@ -111,7 +111,7 @@ describe('MCP server', () => {
     const { data } = await call('search_providers', { query: 'plumber', place: 'Kigali', verified_only: true, max_price: 20000 });
     expect(search.search).toHaveBeenCalledWith(expect.objectContaining({
       q: 'plumber', lat: KIGALI.latitude, lng: KIGALI.longitude, radiusKm: 25, verifiedOnly: true, maxPrice: 20000, countryCode: 'RW', page: 1, limit: 8,
-    }));
+    }), { ignorePlans: true });
     expect(data.providers[0]).toMatchObject({
       provider_id: A, distance_km: 1.2, rating: null, lowest_listed_price: null, currency: null, identity_checked: false, team_badge: true,
       on_date: { status: 'open' },
@@ -143,7 +143,7 @@ describe('MCP server', () => {
 
   it('finds the nearest first from a shared position', async () => {
     await call('find_nearby_providers', { query: 'electrician', latitude: -1.5, longitude: 29.6 });
-    expect(search.search).toHaveBeenCalledWith(expect.objectContaining({ lat: -1.5, lng: 29.6, sort: 'nearest', radiusKm: 15 }));
+    expect(search.search).toHaveBeenCalledWith(expect.objectContaining({ lat: -1.5, lng: 29.6, sort: 'nearest', radiusKm: 15 }), { ignorePlans: true });
     expect(map.geocode).not.toHaveBeenCalled();
   });
 

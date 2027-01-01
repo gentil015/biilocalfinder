@@ -21,7 +21,7 @@ Read them again before sending: they change.
 | Tried inside Claude | **Missing.** Do this first |
 | A test account with sample data | **Missing.** A normal customer account with one open request and one booking. Never write its password in the form: a reviewer asks for it by email |
 | A paid Claude plan (Pro, Max, Ultra, Team or Enterprise) | **The owner's task.** A free account cannot send |
-| No sponsored content or paid placement | **To decide.** A paid provider plan gives a better place in search, and assistants get the same order. Either give assistants an order without plans, or ask Anthropic (mcp-review@anthropic.com) |
+| No sponsored content or paid placement | Ready. Paid plans change the order on the website and in the app, never for assistants |
 
 ## Send it
 

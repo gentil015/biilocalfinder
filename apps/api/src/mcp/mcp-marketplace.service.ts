@@ -193,7 +193,7 @@ export class McpMarketplaceService {
       ],
       payment: 'The client pays the provider directly. BII LocalFinder does not take or hold the money for the job.',
       identity_check: 'identity_checked means that the team checked a document, and team_badge that the team gave this provider a badge. Neither is a promise about the quality of the work.',
-      search_order: 'By how well a provider fits, distance, rating and checks. Providers with a paid plan can get a better place.',
+      search_order: 'By how well a provider fits, distance, rating, experience and checks. Nobody can pay for a better place here. On the website and in the app, a paid plan can give one.',
       when_a_job_goes_wrong: 'For a job booked on BII LocalFinder, tell the team within 7 days. They help to find another provider for free. It is not a refund.',
       languages: ['Kinyarwanda', 'English', 'French', 'Swahili', 'Spanish'],
       links: {
@@ -222,7 +222,7 @@ export class McpMarketplaceService {
       page: query.page,
       limit: query.limit,
       countryCode: 'RW',
-    });
+    }, { ignorePlans: true });
     const date = query.available_on ?? kigaliToday();
     const days = await this.availabilityService.summariesForProviders(result.items.map((item) => item.id), middayOf(date));
     const providers = result.items

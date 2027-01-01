@@ -20,8 +20,9 @@ const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
  * Businesses from Google Maps, under a short list of our own. They never get
  * our badges, prices or booking button: they did not join. Each search counts
  * against a daily limit, so it waits until the person has stopped typing.
+ * Without a list there is a button to the search in Google Maps.
  */
-export function GoogleBusinesses({ search, need, place }: { search: GoogleBusinessSearch; need?: string; place?: string }) {
+export function GoogleBusinesses({ search, need, place, askBii = false }: { search: GoogleBusinessSearch; need?: string; place?: string; /** Also offer to look for someone, where the screen has no button for it. */ askBii?: boolean }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
@@ -44,7 +45,18 @@ export function GoogleBusinesses({ search, need, place }: { search: GoogleBusine
     staleTime: 5 * 60_000,
   });
   const items = found.data?.items ?? [];
-  if (!items.length) return null;
+  const mapsUrl = found.data?.mapsUrl;
+  const about = { ...(need ? { need } : {}), ...(place ? { place } : {}) };
+  if (!items.length) {
+    if (!mapsUrl) return null;
+    return (
+      <View style={styles.section}>
+        <SectionHeader title={t('google.more')} subtitle={t('google.moreBody')} />
+        {askBii ? <Button label={t('someone.send')} onPress={() => router.push({ pathname: '/find-someone', params: about })} /> : null}
+        <Button label={t('google.search')} variant="secondary" onPress={() => open(mapsUrl)} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.section}>
@@ -63,7 +75,7 @@ export function GoogleBusinesses({ search, need, place }: { search: GoogleBusine
             onPress={() =>
               router.push({
                 pathname: '/find-someone',
-                params: { googlePlaceId: item.id, business: item.name, ...(need ? { need } : {}), ...(place ? { place } : {}) },
+                params: { googlePlaceId: item.id, business: item.name, ...about },
               })
             }
           />

@@ -10,10 +10,10 @@ export class GoogleBusinessesController {
   constructor(private businesses: GoogleBusinessesService) {}
 
   /** Google does not allow us to keep these, so no browser or CDN may either. */
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Header('Cache-Control', 'no-store')
   @Get()
-  async find(@Query() dto: GoogleBusinessesDto) {
-    return { items: await this.businesses.find(dto) };
+  find(@Query() dto: GoogleBusinessesDto) {
+    return this.businesses.find(dto);
   }
 }

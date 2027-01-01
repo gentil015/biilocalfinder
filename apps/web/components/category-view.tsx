@@ -121,7 +121,7 @@ export function CategoryView({
   }, [providers, sort]);
 
   const moreOnGoogle = !failed && everyone !== undefined && everyone < ENOUGH_PROVIDERS && (
-    <GoogleBusinesses search={{ categoryId }} need={tr(page.name)} className="mt-8" />
+    <GoogleBusinesses search={{ categoryId }} need={tr(page.name)} askBii={Boolean(shown?.length) || filter !== 'all'} className="mt-8" />
   );
 
   return (

@@ -60,6 +60,7 @@ import { TrustSafetyModule } from './trust-safety/trust-safety.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { BusinessModule } from './business/business.module';
 import { PaymentsModule } from './payments/payments.module';
+import { McpModule } from './mcp/mcp.module';
 import { AiModule } from './ai/ai.module';
 
 function parseRedisUrl(url: string) {
@@ -152,6 +153,8 @@ function parseRedisUrl(url: string) {
     PaymentsModule,
     BusinessModule,
     AiModule,
+    // AI assistants outside our app, such as Claude
+    McpModule,
   ],
   providers: [
     ThrottlerGuard,

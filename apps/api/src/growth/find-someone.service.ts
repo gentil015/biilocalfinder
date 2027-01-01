@@ -4,6 +4,9 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FindSomeoneDto, UpdateFindSomeoneDto } from './dto/find-someone.dto';
 
+/** A page that opens the business. The admin list turns it into a button. */
+const googleLink = (placeId: string) => `https://www.google.com/maps/search/?api=1&query=Google&query_place_id=${placeId}`;
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Someone found nobody and left a number. An admin looks for a person by hand. */
@@ -17,12 +20,19 @@ export class FindSomeoneService {
     // Pressing twice, or asking again on another page, is one job for us.
     const same = await this.prisma.findSomeoneRequest.findFirst({
       where: { phone, need: { equals: dto.need, mode: 'insensitive' }, status: { in: ['NEW', 'LOOKING'] }, createdAt: { gte: new Date(Date.now() - DAY) } },
-      select: { id: true },
+      select: { id: true, note: true },
     });
-    if (same) return { ok: true };
+    const link = dto.googlePlaceId && googleLink(dto.googlePlaceId);
+    if (same) {
+      // The same job, but one more business they want us to call.
+      if (link && !same.note?.includes(link)) {
+        await this.prisma.findSomeoneRequest.update({ where: { id: same.id }, data: { note: [same.note, link].filter(Boolean).join('\n') } });
+      }
+      return { ok: true };
+    }
 
     const { id } = await this.prisma.findSomeoneRequest.create({
-      data: { need: dto.need, place: dto.place, phone, name: dto.name || null, sessionId: dto.sessionId, userId },
+      data: { need: dto.need, place: dto.place, phone, name: dto.name || null, note: link || null, sessionId: dto.sessionId, userId },
       select: { id: true },
     });
     const admins = await this.prisma.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } });

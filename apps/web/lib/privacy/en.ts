@@ -61,6 +61,7 @@ const text: LegalText = {
         'Google is used for sign-in and for alerts on Android. Expo sends the app alerts. Your browser’s company sends the browser alerts.',
         'If we send you an SMS or a WhatsApp message, Twilio or Meta (WhatsApp) sends it. They get your phone number and the message. A message about a new job never has the name or number of the client.',
         'Mapbox finds places. Map pictures come from OpenStreetMap or your phone’s map. Exchange rates come from a rates service. These companies can see your internet address.',
+        'When we have few providers for a search, we ask Google Maps for more businesses. Google gets the kind of service and the area, never your words, name or number. Google’s terms (google.com/terms) and privacy policy (policies.google.com/privacy) are for what it shows.',
         'If you pay for a plan online, a payment company takes the payment. We do not see or keep your card number.',
       ],
     },

@@ -21,6 +21,7 @@ import { CompareTray, useCompareSelection } from '@/components/compare-tray';
 import { SearchResultsMap } from '@/components/search-results-map';
 import { PlaceInput, ServiceInput } from '@/components/service-input';
 import { FindSomeone } from '@/components/find-someone';
+import { ENOUGH_PROVIDERS, GoogleBusinesses } from '@/components/google-businesses';
 import { EmptyState, ErrorState } from '@/components/ui/page';
 import { trackSearch } from '@/lib/visit';
 import { Sheet } from '@/components/ui/sheet';
@@ -459,6 +460,24 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
     setUserLocation(null);
   }
 
+  // A strict filter makes our own list short: that is no reason to show strangers.
+  const strict = Boolean(minRating || maxPrice || verifiedOnly || availableNow);
+  const aiFilters = aiState === 'ready' && aiHasCriteria ? aiParsed?.filters : undefined;
+  const moreOnGoogle = !loading && !error && !strict && total < ENOUGH_PROVIDERS && (
+    <GoogleBusinesses
+      search={{
+        q: query || aiFilters?.q,
+        serviceId: serviceId ?? aiFilters?.serviceId,
+        categoryId: categoryId ?? aiFilters?.categoryId,
+        lat: userLocation?.lat ?? locationCenter?.lat ?? aiFilters?.lat,
+        lng: userLocation?.lng ?? locationCenter?.lng ?? aiFilters?.lng,
+      }}
+      need={query || urlQuery}
+      place={locationText}
+      className="mt-8"
+    />
+  );
+
   const money = (value: number) => formatMoney(value, filterBaseCurrency, { maximumFractionDigits: 0 });
   const around = userLocation ? tr('your location') : locationCenter?.label;
   const pinnedProvider = items.find((item) => item.id === pinned);
@@ -626,6 +645,7 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
                     </div>
                   }
                 />
+                {moreOnGoogle}
                 <FindSomeone key={query || urlQuery} need={query || urlQuery} place={locationText} className="mt-5" />
                 </>
               ) : (
@@ -638,6 +658,7 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
                     ))}
                   </ul>
                   <p className="meta-text mt-5">{tr('Prices are where each provider starts. Ask for a price to know the cost of your job.')}</p>
+                  {moreOnGoogle}
                 </>
               )}
             </>

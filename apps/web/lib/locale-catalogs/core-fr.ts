@@ -2416,4 +2416,11 @@ export const CORE_COPY: Record<string, string> = {
   "Only sees your bookings": "Voit seulement vos réservations",
   "Use it in Claude": "L’utiliser dans Claude",
   "How to connect": "Comment connecter",
+  "More businesses on Google Maps": "Plus d’entreprises sur Google Maps",
+  "These businesses are not on BII LocalFinder. We have not checked them.": "Ces entreprises ne sont pas sur BII LocalFinder. Nous ne les avons pas vérifiées.",
+  "Open in Google Maps": "Ouvrir dans Google Maps",
+  "Ask BII to contact them": "Demander à BII de les contacter",
+  "We contact them and call you on this number:": "Nous les contactons et vous appelons à ce numéro :",
+  "Leave your number. We contact them for you and call you back. It is free.": "Laissez votre numéro. Nous les contactons pour vous et vous rappelons. C’est gratuit.",
+  "Contact them for me": "Les contacter pour moi",
 };

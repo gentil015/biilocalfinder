@@ -2623,6 +2623,35 @@ export const ideasApi = {
     request<IdeaList>(`/ideas?${new URLSearchParams({ limit: '24', page: String(page), ...(category ? { category } : {}) })}`),
 };
 
+/** A business on Google Maps that is not on our platform. Google does not let us keep it: show it, never store it. */
+export interface GoogleBusiness {
+  id: string;
+  name: string;
+  address: string;
+  url: string;
+}
+
+export interface GoogleBusinessSearch {
+  q?: string;
+  serviceId?: string;
+  categoryId?: string;
+  lat?: number;
+  lng?: number;
+}
+
+export const googleBusinessesApi = {
+  find: (search: GoogleBusinessSearch) => {
+    const params = new URLSearchParams();
+    for (const key of ['q', 'serviceId', 'categoryId'] as const) if (search[key]) params.set(key, search[key]!.slice(0, 200));
+    // About a kilometre is enough to find who is near.
+    if (search.lat != null && search.lng != null) {
+      params.set('lat', search.lat.toFixed(2));
+      params.set('lng', search.lng.toFixed(2));
+    }
+    return request<{ items: GoogleBusiness[] }>(`/search/google-businesses?${params}`);
+  },
+};
+
 export interface FindSomeoneRequest {
   id: string;
   need: string;
@@ -2642,7 +2671,7 @@ export interface AdvertResults {
 }
 
 export const growthApi = {
-  findSomeone: (data: { need: string; place: string; phone: string; website?: string; sessionId?: string }) =>
+  findSomeone: (data: { need: string; place: string; phone: string; website?: string; sessionId?: string; googlePlaceId?: string }) =>
     request<{ ok: boolean }>('/find-someone', { method: 'POST', body: JSON.stringify(data) }),
   peopleToFind: (done: boolean) => authRequest<FindSomeoneRequest[]>(`/admin/find-someone${done ? '?done=1' : ''}`),
   changePersonToFind: (id: string, data: { status?: FindSomeoneRequest['status']; note?: string }) =>

@@ -59,6 +59,7 @@ const text: LegalText = {
         'Google sert à la connexion et aux alertes sur Android. Expo envoie les alertes de l’application. L’entreprise de votre navigateur envoie les alertes du navigateur.',
         'Si nous vous envoyons un SMS ou un message WhatsApp, Twilio ou Meta (WhatsApp) l’envoie. Ils reçoivent votre numéro et le message. Un message sur un nouveau travail n’a jamais le nom ni le numéro du client.',
         'Mapbox trouve les lieux. Les images de carte viennent d’OpenStreetMap ou de la carte de votre téléphone. Les taux de change viennent d’un service de taux. Ces entreprises peuvent voir votre adresse internet.',
+        'Quand nous avons peu de prestataires pour une recherche, nous demandons d’autres entreprises à Google Maps. Google reçoit le type de service et la zone, jamais vos mots, votre nom ou votre numéro. Ce que Google montre suit ses conditions (google.com/terms) et sa politique de confidentialité (policies.google.com/privacy).',
         'Si vous payez un abonnement en ligne, une entreprise de paiement prend le paiement. Nous ne voyons pas et ne gardons pas votre numéro de carte.',
       ],
     },

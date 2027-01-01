@@ -1,4 +1,4 @@
-import { apiRequest } from '../client';
+import { apiRequest, toQueryString } from '../client';
 
 export const EVERY_MONTHS = [1, 3, 6, 12] as const;
 export type EveryMonths = (typeof EVERY_MONTHS)[number];
@@ -28,8 +28,29 @@ export interface Invites {
   booked: number;
 }
 
+/** A business on Google Maps that is not on our platform. Google does not let us keep it: show it, never store it. */
+export interface GoogleBusiness {
+  id: string;
+  name: string;
+  address: string;
+  url: string;
+}
+
+export interface GoogleBusinessSearch {
+  q?: string;
+  serviceId?: string;
+  categoryId?: string;
+  lat?: number;
+  lng?: number;
+}
+
 export const growthApi = {
-  findSomeone: (data: { need: string; place: string; phone: string }) =>
+  /** The place is rounded to about a kilometre: enough to find who is near. */
+  googleBusinesses: ({ lat, lng, ...search }: GoogleBusinessSearch) =>
+    apiRequest<{ items: GoogleBusiness[] }>(
+      `/search/google-businesses${toQueryString({ ...search, ...(lat != null && lng != null ? { lat: lat.toFixed(2), lng: lng.toFixed(2) } : {}) })}`,
+    ),
+  findSomeone: (data: { need: string; place: string; phone: string; googlePlaceId?: string }) =>
     apiRequest('/find-someone', { method: 'POST', body: JSON.stringify(data) }),
   reminders: () => apiRequest<HomeReminder[]>('/home-reminders'),
   addReminder: (reminder: { title: string; everyMonths: EveryMonths; bookingId?: string }) =>

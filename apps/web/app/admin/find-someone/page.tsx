@@ -1,12 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { MapPin, MessageCircle, Phone, Trash2 } from 'lucide-react';
 import { JoinLinkMaker } from '@/components/join-link';
 import { EmptyState, ErrorState, LoadingBlock, PageHeader } from '@/components/ui/page';
 import { growthApi, type FindSomeoneRequest } from '@/lib/api';
 
 const STATUS: Record<FindSomeoneRequest['status'], string> = { NEW: 'New', LOOKING: 'Looking', FOUND: 'Found someone', CLOSED: 'Closed' };
+
+/** The businesses from Google Maps they want us to call. The website writes the links into the note. */
+const businessLinks = (note: string | null) => note?.match(/https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Google&query_place_id=[\w-]+/g) ?? [];
 
 export default function AdminFindSomeonePage() {
   const [done, setDone] = useState(false);
@@ -62,6 +65,9 @@ export default function AdminFindSomeonePage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <a href={`tel:${item.phone}`} className="btn-primary"><Phone className="h-4 w-4" aria-hidden="true" />{item.phone}</a>
               <a href={`https://wa.me/${item.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="btn-secondary"><MessageCircle className="h-4 w-4" aria-hidden="true" />WhatsApp</a>
+              {businessLinks(item.note).map((link, index, all) => (
+                <a key={link} href={link} target="_blank" rel="noreferrer" className="btn-secondary"><MapPin className="h-4 w-4" aria-hidden="true" />Business to call{all.length > 1 ? ` ${index + 1}` : ''}</a>
+              ))}
               <button type="button" className="btn-ghost" onClick={() => window.confirm('Delete this request and the phone number?') && void change(growthApi.removePersonToFind(item.id))}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />Delete
               </button>

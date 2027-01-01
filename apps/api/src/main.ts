@@ -8,6 +8,7 @@ import * as Sentry from '@sentry/node';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { FaultsService } from './faults/faults.service';
+import { QuietStartLogger } from './common/quiet-start-logger';
 import { requestIdMiddleware } from './common/middleware/request-id.middleware';
 import { ScheduledTasksService } from './common/services/scheduled-tasks.service';
 import { isAllowedOrigin } from './common/utils/cors';
@@ -51,7 +52,7 @@ function assertProductionSecrets() {
 
 async function bootstrap() {
   assertProductionSecrets();
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, isLive() ? { logger: new QuietStartLogger() } : {});
   // nginx terminates TLS and forwards the client address; without this the
   // global throttler would see every request coming from the proxy IP.
   app.getHttpAdapter().getInstance().set('trust proxy', 1);

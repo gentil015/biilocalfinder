@@ -139,6 +139,7 @@ With the right `bookings:write` (it includes reading):
 **Now**
 - Only what every visitor of the website can see. Suspended and unfinished providers are hidden.
 - Phone numbers, emails and links are taken out of text written by people. Text that gives orders to an assistant is left out.
+- Nobody can pay for a better place: paid plans do not change the order here, as they do on the website and in the app.
 - Every argument is checked on our side, with limits on length, number and range.
 - A browser on another website is refused (403). Assistants do not send an origin.
 - Inner errors are logged and answered with a general sentence. What people ask for is not logged.

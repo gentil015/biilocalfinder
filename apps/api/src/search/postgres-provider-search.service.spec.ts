@@ -1,3 +1,4 @@
+import { RuleBasedRankingService } from './rule-based-ranking.service';
 import { buildOrTsQuery, nameMatchScore, PostgresProviderSearchService } from './postgres-provider-search.service';
 
 describe('buildOrTsQuery', () => {
@@ -186,5 +187,29 @@ describe('PostgresProviderSearchService (optional DB capability probes)', () => 
     // that has nowhere to store the vector.
     await (service as any).search({ q: 'dus' }).catch(() => undefined);
     expect(embed).not.toHaveBeenCalled();
+  });
+});
+
+describe('PostgresProviderSearchService (paid plans)', () => {
+  const row = (id: string, rating: number, multiplier: number) => ({
+    id, businessName: id, rating, reviewCount: 3, availabilityStatus: 'AVAILABLE', yearsOfExperience: 2,
+    verificationStatus: 'VERIFIED', subscription_visibility_multiplier: multiplier, total_count: 2,
+  });
+  const service = () =>
+    new PostgresProviderSearchService(
+      { $queryRaw: jest.fn().mockResolvedValue([row('paid', 3, 1.5), row('better', 5, 1)]) } as any,
+      new RuleBasedRankingService(),
+      { embed: jest.fn() } as any,
+    );
+  const ids = (found: { items: { id: string }[] }) => found.items.map((item) => item.id);
+
+  it('give a better place on the website and in the app', async () => {
+    expect(ids(await service().search({}))).toEqual(['paid', 'better']);
+  });
+
+  it('change nothing for who asks without them', async () => {
+    const found = await service().search({}, { ignorePlans: true });
+    expect(ids(found)).toEqual(['better', 'paid']);
+    expect(found.total).toBe(2);
   });
 });

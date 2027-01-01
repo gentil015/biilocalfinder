@@ -42,8 +42,17 @@ export interface ProviderSearchResult {
 // is the MVP implementation (Postgres full-text + PostGIS radius search);
 // `OpenSearchProviderSearchService` can implement the same interface later
 // (spec §51) without the controller or frontend changing at all.
+export interface ProviderSearchOptions {
+  /**
+   * Paid plans do not change the order. For AI assistants outside our own
+   * website and app, which do not allow paid places. Not part of the DTO, so
+   * visitors cannot ask for it.
+   */
+  ignorePlans?: boolean;
+}
+
 export interface ProviderSearchService {
-  search(params: SearchProvidersDto): Promise<ProviderSearchResult>;
+  search(params: SearchProvidersDto, options?: ProviderSearchOptions): Promise<ProviderSearchResult>;
 }
 
 export const PROVIDER_SEARCH_SERVICE = 'PROVIDER_SEARCH_SERVICE';

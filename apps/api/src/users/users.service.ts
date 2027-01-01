@@ -387,6 +387,8 @@ export class UsersService {
       await tx.recommendationCache.deleteMany({ where: { userId: id } });
 
       await tx.refreshToken.deleteMany({ where: { userId: id } });
+      await tx.assistantCode.deleteMany({ where: { userId: id } });
+      await tx.assistantConnection.deleteMany({ where: { userId: id } });
       await tx.passwordResetToken.deleteMany({ where: { userId: id } });
       await tx.contactVerificationCode.deleteMany({ where: { userId: id } });
 

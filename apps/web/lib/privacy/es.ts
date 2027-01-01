@@ -4,7 +4,7 @@ const text: LegalText = {
   title: 'Política de privacidad',
   intro: 'Esta página dice qué sabe BII LocalFinder de ti, por qué, quién puede verlo y cómo borrarlo. Vale para la web y la aplicación.',
   updated: 'Última actualización',
-  date: '30 de diciembre de 2026',
+  date: '1 de enero de 2027',
   contents: 'En esta página',
   language: 'Leer en',
   write: 'Escríbenos',
@@ -65,7 +65,7 @@ const text: LegalText = {
     {
       id: 'ai',
       title: 'El ayudante de IA',
-      text: 'Cuando usas el ayudante de IA o una búsqueda con IA, tus palabras, y una foto si la añades, van a una empresa de IA: Google, Anthropic o Groq. Voyage AI nos ayuda a unir las búsquedas con las páginas de proveedores. Quitamos los teléfonos, correos y enlaces que reconocemos, pero no los nombres ni lo que sale en una foto. Si usas «Habla en kiñaruanda», nuestro propio ordenador convierte tu grabación en texto. No guardamos la grabación. No escribas secretos ahí. La IA puede equivocarse. Si no quieres esto, usa la búsqueda normal y el formulario normal.',
+      text: 'Cuando usas el ayudante de IA o una búsqueda con IA, tus palabras, y una foto si la añades, van a una empresa de IA: Google, Anthropic o Groq. Voyage AI nos ayuda a unir las búsquedas con las páginas de proveedores. Quitamos los teléfonos, correos y enlaces que reconocemos, pero no los nombres ni lo que sale en una foto. Si usas «Habla en kiñaruanda», nuestro propio ordenador convierte tu grabación en texto. No guardamos la grabación. No escribas secretos ahí. La IA puede equivocarse. Si no quieres esto, usa la búsqueda normal y el formulario normal. Si conectas tu propio asistente, como Claude, a tu cuenta, puede leer tus reservas y los datos de contacto de un proveedor que has reservado. Eso va a la empresa del asistente, con sus propias reglas. Anotamos cuándo lee algo. Puedes terminarlo en Cuenta, luego «Asistentes de IA conectados».',
     },
     { id: 'abroad', title: 'Datos fuera de Ruanda', text: 'Muchas de estas empresas guardan los datos en ordenadores fuera de Ruanda, por ejemplo en Europa o Estados Unidos. Les enviamos solo lo que necesitan para el trabajo descrito arriba.' },
     {

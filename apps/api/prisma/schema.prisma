@@ -601,6 +601,8 @@ model User {
   eventPlans      EventPlan[]
   homeReminders   HomeReminder[]
 
+  assistantConnections AssistantConnection[]
+
   @@index([email])
   @@index([phone])
   @@index([role])
@@ -3409,4 +3411,74 @@ model RegularBooking {
   @@index([providerId])
   @@index([firstBookingId])
   @@map("regular_bookings")
+}
+
+/// An AI assistant that may ask customers for access (OAuth client). It has no
+/// secret: a customer's permission and PKCE protect each connection.
+model AssistantClient {
+  id           String   @id @default(uuid())
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+
+  connections AssistantConnection[]
+  codes       AssistantCode[]
+
+  @@map("assistant_clients")
+}
+
+/// One customer let one assistant in. Ending it stops its keys at once.
+model AssistantConnection {
+  id         String    @id @default(uuid())
+  userId     String
+  clientId   String
+  /// Decided by us from the address it came from, never by the assistant.
+  name       String
+  scopes     String[]
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  endedAt    DateTime?
+
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client AssistantClient  @relation(fields: [clientId], references: [id])
+  tokens AssistantToken[]
+  codes  AssistantCode[]
+
+  @@index([userId, endedAt])
+  @@index([clientId])
+  @@map("assistant_connections")
+}
+
+/// Handed over once after the customer said yes. Works for a few minutes.
+model AssistantCode {
+  hash         String    @id
+  clientId     String
+  userId       String
+  redirectUri  String
+  challenge    String
+  scopes       String[]
+  expiresAt    DateTime
+  usedAt       DateTime?
+  connectionId String?
+
+  client     AssistantClient      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  connection AssistantConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("assistant_codes")
+}
+
+/// Keys of a connection. Only their hashes are kept.
+model AssistantToken {
+  hash         String    @id
+  connectionId String
+  /// True for the long one-time key that gets new keys.
+  renews       Boolean
+  expiresAt    DateTime
+  usedAt       DateTime?
+
+  connection AssistantConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([connectionId])
+  @@index([expiresAt])
+  @@map("assistant_tokens")
 }

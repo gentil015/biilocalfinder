@@ -29,7 +29,7 @@ const within = (pathname: string, bases: string[]) =>
 
 /** Pages that bring their own frame. */
 const APP_SHELL = ['/dashboard', '/provider', '/admin'];
-const AUTH = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/auth'];
+const AUTH = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/auth', '/connect-ai'];
 /** Pages clients and providers share; providers see them inside their workspace. */
 const SHARED = ['/messages', '/bookings', '/notifications', '/disputes'];
 /** Personal pages: a signed-out visitor logs in first, then comes back here. */

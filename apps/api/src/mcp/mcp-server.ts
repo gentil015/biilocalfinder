@@ -1,7 +1,9 @@
-import { HttpException, Logger } from '@nestjs/common';
+import { HttpException, Logger, UnauthorizedException } from '@nestjs/common';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import type { McpCustomerService } from './mcp-customer.service';
 import { MAX_COMPARE, McpMarketplaceService } from './mcp-marketplace.service';
+import type { AssistantAccess } from './oauth/oauth.service';
 
 const id = (what: string) => z.guid().describe(what);
 const day = z.iso.date().describe('A day in Rwanda, as YYYY-MM-DD');
@@ -34,7 +36,7 @@ const ABOUT = [
  * A server for one request. Each tool is a thin door to a service the website
  * and the app use too; no rule of the marketplace lives here.
  */
-export function buildMcpServer(market: McpMarketplaceService, logger: Logger) {
+export function buildMcpServer(market: McpMarketplaceService, customer: McpCustomerService, access: AssistantAccess | null, logger: Logger) {
   const server = new McpServer(
     { name: 'bii-localfinder', title: 'BII LocalFinder', version: '1.0.0', websiteUrl: 'https://biilocalfinder.com' },
     { instructions: ABOUT },
@@ -146,6 +148,45 @@ export function buildMcpServer(market: McpMarketplaceService, logger: Logger) {
     'Returns facts about BII LocalFinder: where it works, how asking for a price and booking work, how people pay, what the identity check means, help when a job goes wrong, and how to reach the team.',
     {},
     async () => market.information(),
+  );
+
+  // Listed for everyone; `mcp-scopes.ts` says which need the customer to sign in.
+  const signedIn = () => {
+    if (!access) throw new UnauthorizedException('Sign in to BII LocalFinder first.');
+    return access;
+  };
+  const booking = { booking_id: id('A booking id from get_customer_bookings') };
+  readOnly(
+    'get_customer_bookings',
+    'See my bookings',
+    'Lists the bookings of the signed-in customer, newest first: the job, provider, day, agreed price and status.',
+    {
+      show: z.enum(['open', 'finished', 'all']).default('open').describe('open: still to be done. finished: done or cancelled'),
+      page: z.number().int().min(1).max(50).default(1),
+      limit: z.number().int().min(1).max(20).default(10),
+    },
+    (args) => customer.list(signedIn(), args),
+  );
+  readOnly(
+    'get_booking_details',
+    'See one booking',
+    'Returns one booking of the signed-in customer: the job, provider, day, agreed price, status and history.',
+    booking,
+    (args) => customer.details(signedIn(), args.booking_id),
+  );
+  readOnly(
+    'get_booking_status',
+    'Check the status of a booking',
+    'Returns the status of one booking of the signed-in customer, and if the provider is on the way or has arrived.',
+    booking,
+    (args) => customer.status(signedIn(), args.booking_id),
+  );
+  readOnly(
+    'get_provider_contact_information',
+    'See the phone number of my provider',
+    'Returns the phone number and email of a provider. Works only for the signed-in customer, while they have an open booking with that provider.',
+    { provider_id: id('The provider id of an open booking') },
+    (args) => customer.contact(signedIn(), args.provider_id),
   );
 
   return server;

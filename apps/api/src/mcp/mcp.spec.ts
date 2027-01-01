@@ -13,7 +13,9 @@ import { PROVIDER_SEARCH_SERVICE } from '../search/provider-search.interface';
 import { ServiceOfferingsService } from '../service-offerings/service-offerings.service';
 import { ServicesService } from '../services/services.service';
 import { McpController } from './mcp.controller';
+import { McpCustomerService } from './mcp-customer.service';
 import { McpMarketplaceService } from './mcp-marketplace.service';
+import { OAuthService } from './oauth/oauth.service';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -48,6 +50,8 @@ describe('MCP server', () => {
       providers: [
         McpMarketplaceService,
         AiSafetyService,
+        { provide: McpCustomerService, useValue: {} },
+        { provide: OAuthService, useValue: {} },
         { provide: PROVIDER_SEARCH_SERVICE, useValue: search },
         { provide: MAP_PROVIDER, useValue: map },
         { provide: AvailabilityService, useValue: availability },
@@ -87,8 +91,8 @@ describe('MCP server', () => {
   it('shows its tools, all of them read-only and with a title', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
-      'check_provider_availability', 'compare_providers', 'find_nearby_providers', 'get_localfinder_information',
-      'get_provider_availability', 'get_provider_details', 'get_provider_services', 'search_providers', 'search_services',
+      'check_provider_availability', 'compare_providers', 'find_nearby_providers', 'get_booking_details', 'get_booking_status',
+      'get_customer_bookings', 'get_localfinder_information', 'get_provider_availability', 'get_provider_contact_information', 'get_provider_details', 'get_provider_services', 'search_providers', 'search_services',
     ]);
     for (const tool of tools) {
       expect(tool.annotations).toMatchObject({ title: expect.any(String), readOnlyHint: true, destructiveHint: false });
@@ -214,7 +218,7 @@ describe('MCP server', () => {
       const answer = await post();
       expect(answer.status).toBe(200);
       expect(answer.headers.get('mcp-session-id')).toBeNull();
-      expect((await answer.json()).result.tools).toHaveLength(9);
+      expect((await answer.json()).result.tools).toHaveLength(13);
     });
 
     it('has nothing to listen to or to delete', async () => {

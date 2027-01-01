@@ -3,13 +3,27 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { isAllowedOrigin } from '../common/utils/cors';
+import { McpCustomerService } from './mcp-customer.service';
 import { McpMarketplaceService } from './mcp-marketplace.service';
+import { scopesNeeded } from './mcp-scopes';
+import { resourceMetadataUrl, SCOPES } from './oauth/oauth-metadata';
+import { OAuthService } from './oauth/oauth.service';
 
 /** Claude reaches us for all its users from a few addresses, so one address is many people. */
 const PER_ADDRESS = { default: { limit: 600, ttl: 60_000 } };
 
 const refuse = (res: Response, status: number, message: string) =>
   res.status(status).json({ jsonrpc: '2.0', error: { code: -32000, message }, id: null });
+
+/** The header tells an assistant where the customer can sign in. Claude then shows its own button. */
+const askToSignIn = (res: Response, status: number, error: string, why: string, needed: readonly string[]) => {
+  const scope = (needed.length ? needed : SCOPES).join(' ');
+  res.setHeader(
+    'WWW-Authenticate',
+    `Bearer error="${error}", error_description="${why}", resource_metadata="${resourceMetadataUrl()}", scope="${scope}"`,
+  );
+  return refuse(res, status, why);
+};
 
 /**
  * The MCP address: https://api.biilocalfinder.com/api/mcp (Streamable HTTP).
@@ -21,7 +35,11 @@ const refuse = (res: Response, status: number, message: string) =>
 export class McpController {
   private readonly logger = new Logger(McpController.name);
 
-  constructor(private marketplace: McpMarketplaceService) {}
+  constructor(
+    private marketplace: McpMarketplaceService,
+    private customer: McpCustomerService,
+    private oauth: OAuthService,
+  ) {}
 
   @Throttle(PER_ADDRESS)
   @Post()
@@ -30,12 +48,21 @@ export class McpController {
     // Assistants send no Origin. A browser does, and a strange website must not use a visitor's browser to get here.
     if (!isAllowedOrigin(req.headers.origin)) return refuse(res, 403, 'This website may not connect.');
 
+    const key = /^Bearer (.+)$/i.exec(req.headers.authorization ?? '')?.[1].trim();
+    const access = key ? await this.oauth.access(key) : null;
+    const needed = scopesNeeded(req.body);
+    // Searching is open to all. A key that stopped working is always reported, so the assistant gets a new one.
+    if (!access && (key || needed.length)) return askToSignIn(res, 401, 'invalid_token', key ? 'The sign-in ended.' : 'Sign in to BII LocalFinder first.', needed);
+    if (access && needed.some((scope) => !access.scopes.includes(scope))) {
+      return askToSignIn(res, 403, 'insufficient_scope', 'The customer did not allow this.', needed);
+    }
+
     // Loaded on first use, so the rest of the API does not start slower.
     const [{ buildMcpServer }, { StreamableHTTPServerTransport }] = await Promise.all([
       import('./mcp-server'),
       import('@modelcontextprotocol/sdk/server/streamableHttp.js'),
     ]);
-    const server = buildMcpServer(this.marketplace, this.logger);
+    const server = buildMcpServer(this.marketplace, this.customer, access, this.logger);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on('close', () => {
       void transport.close();

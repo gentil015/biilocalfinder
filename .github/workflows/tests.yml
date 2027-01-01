@@ -62,6 +62,9 @@ jobs:
       - name: Types
         run: npx tsc --noEmit
       - name: Build
+        env:
+          # Nothing answers here. Without it this build asks the live API.
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:9
         run: npm run build
 
   mobile:

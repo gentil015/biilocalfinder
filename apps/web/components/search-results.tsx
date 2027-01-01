@@ -474,6 +474,7 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
       }}
       need={query || urlQuery}
       place={locationText}
+      askBii={items.length > 0}
       className="mt-8"
     />
   );

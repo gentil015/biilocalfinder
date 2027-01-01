@@ -5,7 +5,7 @@ import { ExternalLink, MapPin, PhoneCall } from 'lucide-react';
 import { FindSomeone } from '@/components/find-someone';
 import { useI18n } from '@/components/locale-provider';
 import { Sheet } from '@/components/ui/sheet';
-import { googleBusinessesApi, type GoogleBusiness, type GoogleBusinessSearch } from '@/lib/api';
+import { googleBusinessesApi, type FoundOnGoogle, type GoogleBusiness, type GoogleBusinessSearch } from '@/lib/api';
 
 const FIRST = 3;
 /** With this many of our own, nobody needs more. */
@@ -15,14 +15,16 @@ export const ENOUGH_PROVIDERS = 3;
  * Businesses from Google Maps, under a short list of our own. They never get
  * our badges, prices or booking button: they did not join. Each search counts
  * against a daily limit, so it waits until the list is near the screen and the
- * visitor has stopped typing.
+ * visitor has stopped typing. Without a list there is a link to the search in
+ * Google Maps.
  */
-export function GoogleBusinesses({ search, need, place, className = '' }: { search: GoogleBusinessSearch; need?: string; place?: string; className?: string }) {
+export function GoogleBusinesses({ search, need, place, askBii = false, className = '' }: { search: GoogleBusinessSearch; need?: string; place?: string; /** Also offer to look for someone, where the page has no form for it. */ askBii?: boolean; className?: string }) {
   const { translateMessage: tr } = useI18n();
   const top = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
-  const [found, setFound] = useState<{ key: string; items: GoogleBusiness[] } | null>(null);
+  const [found, setFound] = useState<(FoundOnGoogle & { key: string }) | null>(null);
   const [all, setAll] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [chosen, setChosen] = useState<GoogleBusiness | null>(null);
   const { q, serviceId, categoryId, lat, lng } = search;
   const key = JSON.stringify([q?.trim().toLowerCase(), serviceId, categoryId, lat?.toFixed(2), lng?.toFixed(2)]);
@@ -40,7 +42,7 @@ export function GoogleBusinesses({ search, need, place, className = '' }: { sear
     let gone = false;
     const timer = window.setTimeout(() => {
       // An extra: when it fails, the page is as it was.
-      googleBusinessesApi.find({ q, serviceId, categoryId, lat, lng }).then(({ items }) => !gone && setFound({ key, items }), () => undefined);
+      googleBusinessesApi.find({ q, serviceId, categoryId, lat, lng }).then((answer) => !gone && setFound({ key, ...answer }), () => undefined);
     }, 900);
     return () => {
       gone = true;
@@ -51,6 +53,7 @@ export function GoogleBusinesses({ search, need, place, className = '' }: { sear
   }, [near, key]);
 
   const items = found?.key === key ? found.items : [];
+  const mapsUrl = found?.key === key ? found.mapsUrl : null;
   return (
     <div ref={top}>
       {items.length > 0 && (
@@ -86,6 +89,27 @@ export function GoogleBusinesses({ search, need, place, className = '' }: { sear
             <a href="https://maps.google.com/help/terms_maps" target="_blank" rel="noreferrer nofollow" translate="no" className="whitespace-nowrap font-[Roboto,sans-serif] font-normal">Google Maps</a>
           </p>
         </section>
+      )}
+      {!items.length && mapsUrl && (
+        <section aria-labelledby="google-link" className={className}>
+          <h2 id="google-link" className="section-title">{tr('Need more choices?')}</h2>
+          <p className="body-text mt-1">{tr('You can also look on Google Maps. We have not checked the businesses there.')}</p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {askBii && (
+              <button type="button" onClick={() => setAsking(true)} className="btn-primary min-h-12">
+                <PhoneCall className="h-4 w-4" aria-hidden="true" /> {tr('Find someone for me')}
+              </button>
+            )}
+            <a href={mapsUrl} target="_blank" rel="noreferrer nofollow" className="btn-secondary min-h-12">
+              <ExternalLink className="h-4 w-4" aria-hidden="true" /> {tr('Search on Google Maps')}
+            </a>
+          </div>
+        </section>
+      )}
+      {asking && (
+        <Sheet title={tr('Find someone for me')} onClose={() => setAsking(false)}>
+          <FindSomeone need={need} place={place} className="!bg-transparent !p-0" />
+        </Sheet>
       )}
       {chosen && (
         <Sheet title={tr('Ask BII to contact them')} onClose={() => setChosen(null)}>

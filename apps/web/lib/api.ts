@@ -2631,6 +2631,12 @@ export interface GoogleBusiness {
   url: string;
 }
 
+export interface FoundOnGoogle {
+  items: GoogleBusiness[];
+  /** The same search in Google Maps. */
+  mapsUrl?: string | null;
+}
+
 export interface GoogleBusinessSearch {
   q?: string;
   serviceId?: string;
@@ -2648,7 +2654,7 @@ export const googleBusinessesApi = {
       params.set('lat', search.lat.toFixed(2));
       params.set('lng', search.lng.toFixed(2));
     }
-    return request<{ items: GoogleBusiness[] }>(`/search/google-businesses?${params}`);
+    return request<FoundOnGoogle>(`/search/google-businesses?${params}`);
   },
 };
 

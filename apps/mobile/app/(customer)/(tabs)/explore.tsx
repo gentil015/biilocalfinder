@@ -650,7 +650,7 @@ export default function ExploreScreen() {
           )}
 
           {viewMode === 'list' && results.data && !results.isPlaceholderData && !results.isError && !strict && results.data.items.length < ENOUGH_PROVIDERS ? (
-            <GoogleBusinesses search={{ q: debouncedQuery, categoryId, serviceId, lat, lng }} need={debouncedQuery} place={selectedLocation?.label} />
+            <GoogleBusinesses search={{ q: debouncedQuery, categoryId, serviceId, lat, lng }} need={debouncedQuery} place={selectedLocation?.label} askBii={results.data.items.length > 0} />
           ) : null}
 
           {resultTab === 'all' && viewMode === 'list' && serviceTotal > 0 ? (

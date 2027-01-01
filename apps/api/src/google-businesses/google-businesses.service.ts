@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
+import { haversineKm } from '../common/utils/geo';
 import { withinRedisTime } from '../common/utils/within-redis-time';
+import { RWANDA_DISTRICTS } from '../locations/rwanda-places.data';
 import { PrismaService } from '../prisma/prisma.service';
 import { jobsIn } from '../search/job-words';
 import { GoogleBusinessesDto } from './google-businesses.dto';
@@ -30,6 +32,12 @@ export interface GoogleBusiness {
   url: string;
 }
 
+export interface FoundOnGoogle {
+  items: GoogleBusiness[];
+  /** Opens the same search in Google Maps. Free: it needs no key. Null when we cannot name the work. */
+  mapsUrl: string | null;
+}
+
 interface Place {
   id?: string;
   displayName?: { text?: string };
@@ -40,10 +48,17 @@ interface Place {
 
 const inRwanda = (lat: number, lng: number) => lat > -2.9 && lat < -1 && lng > 28.8 && lng < 31;
 
+/** https://developers.google.com/maps/documentation/urls/get-started */
+function mapsLink(words: string, { lat, lng }: typeof KIGALI): string {
+  const far = ({ town }: (typeof RWANDA_DISTRICTS)[number]) => haversineKm(lat, lng, ...town);
+  const district = RWANDA_DISTRICTS.reduce((nearest, next) => (far(next) < far(nearest) ? next : nearest));
+  return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${words} near ${district.inKigali ? 'Kigali' : district.name}, Rwanda` })}`;
+}
+
 /**
  * Businesses from Google Maps, for a search where we have few providers.
  * Google allows us to show them, but to keep only the id: nothing here is
- * stored or cached. Without GOOGLE_PLACES_API_KEY it finds nothing.
+ * stored or cached. Without GOOGLE_PLACES_API_KEY there is only the free link.
  */
 @Injectable()
 export class GoogleBusinessesService implements OnModuleDestroy {
@@ -56,16 +71,18 @@ export class GoogleBusinessesService implements OnModuleDestroy {
     this.redis?.disconnect();
   }
 
-  async find(dto: GoogleBusinessesDto): Promise<GoogleBusiness[]> {
-    const key = process.env.GOOGLE_PLACES_API_KEY?.trim();
-    if (!key) return [];
+  async find(dto: GoogleBusinessesDto): Promise<FoundOnGoogle> {
     const words = await this.wordsFor(dto);
-    if (!words) return [];
+    if (!words) return { items: [], mapsUrl: null };
     // Two decimals is about a kilometre: Google does not learn the exact place.
     const center = dto.lat != null && dto.lng != null ? { lat: Number(dto.lat.toFixed(2)), lng: Number(dto.lng.toFixed(2)) } : KIGALI;
-    if (!inRwanda(center.lat, center.lng)) return [];
-    if (!(await this.maySearch())) return [];
+    if (!inRwanda(center.lat, center.lng)) return { items: [], mapsUrl: null };
+    return { items: await this.list(words, center), mapsUrl: mapsLink(words, center) };
+  }
 
+  private async list(words: string, center: typeof KIGALI): Promise<GoogleBusiness[]> {
+    const key = process.env.GOOGLE_PLACES_API_KEY?.trim();
+    if (!key || !(await this.maySearch())) return [];
     const places = await this.ask(key, words, center);
     const found = places
       .filter((place) => (place.businessStatus ?? 'OPERATIONAL') === 'OPERATIONAL' && /\bRwanda\b/i.test(place.formattedAddress ?? ''))

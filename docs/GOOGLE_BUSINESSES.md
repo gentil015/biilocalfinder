@@ -1,11 +1,20 @@
 # More businesses on Google Maps
 
 When a search finds fewer than 3 of our own providers, the website and the app
-show businesses from Google Maps below them. They are marked as not on
-BII LocalFinder and not checked. They never get a badge, a price or a booking
-button. Without a key nothing is shown.
+help the visitor look further.
 
-## Turn it on
+**Without a key (free, what we use now):** a button opens the same search in
+Google Maps, such as "plumber near Musanze, Rwanda". This is a
+[Maps URL](https://developers.google.com/maps/documentation/urls/get-started):
+no key, no billing, no limit. The words are ours, never the visitor's, and the
+town is the nearest district. Beside it the visitor can ask BII to find someone.
+
+**With a key (paid account needed):** a list of businesses from Google Maps
+takes the place of the button. They are marked as not on BII LocalFinder and
+not checked. They never get a badge, a price or a booking button. When Google
+does not answer, or the searches of the day are used up, the button is back.
+
+## Turn on the list
 
 1. In Google Cloud, make a project with billing and turn on **Places API (New)**.
 2. Make an API key. Limit it to **Places API (New)** only.
@@ -15,7 +24,7 @@ button. Without a key nothing is shown.
 5. In Vercel, on the API project, add `GOOGLE_PLACES_API_KEY` for Production,
    then press Redeploy.
 
-To turn it off, remove the key and redeploy.
+To turn it off, remove the key and redeploy. The free button stays.
 
 ## Rules we follow
 
@@ -27,7 +36,8 @@ To turn it off, remove the key and redeploy.
 - **Google's name** stands under the list and is not translated.
 - **Privacy.** Google gets the kind of work (`src/google-businesses/trades.ts`)
   and the area rounded to about a kilometre. It never gets the visitor's words,
-  name, number or internet address.
+  name, number or internet address. Who opens the button is on Google's own
+  site, where Google sees their internet address.
 
 ## Cost
 
@@ -39,9 +49,9 @@ Adding a phone number or a rating to the fields makes every search dearer.
 ## New category
 
 Add its slug and the words for Google in `src/google-businesses/trades.ts`.
-A category that is not in the list is never sent.
+A category that is not in the list is never sent, and has no button.
 
-## When nothing shows
+## When the list does not show
 
 Look in the Vercel logs of the API project for `Google Places answered`:
 

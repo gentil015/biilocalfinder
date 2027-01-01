@@ -47,7 +47,7 @@ export interface GoogleBusinessSearch {
 export const growthApi = {
   /** The place is rounded to about a kilometre: enough to find who is near. */
   googleBusinesses: ({ lat, lng, ...search }: GoogleBusinessSearch) =>
-    apiRequest<{ items: GoogleBusiness[] }>(
+    apiRequest<{ items: GoogleBusiness[]; mapsUrl?: string | null }>(
       `/search/google-businesses${toQueryString({ ...search, ...(lat != null && lng != null ? { lat: lat.toFixed(2), lng: lng.toFixed(2) } : {}) })}`,
     ),
   findSomeone: (data: { need: string; place: string; phone: string; googlePlaceId?: string }) =>

@@ -181,7 +181,7 @@ export default function ServiceDetailScreen() {
               />
             )}
             {providers.data && !providers.isPlaceholderData && !providers.isError && !verifiedOnly && providers.data.items.length < ENOUGH_PROVIDERS ? (
-              <GoogleBusinesses search={{ serviceId: id, lat: selectedLocation?.latitude, lng: selectedLocation?.longitude }} need={title} place={selectedLocation?.label} />
+              <GoogleBusinesses search={{ serviceId: id, lat: selectedLocation?.latitude, lng: selectedLocation?.longitude }} need={title} place={selectedLocation?.label} askBii />
             ) : null}
           </View>
 

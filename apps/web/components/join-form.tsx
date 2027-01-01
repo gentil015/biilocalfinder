@@ -209,12 +209,17 @@ export function JoinForm() {
       </main>
     );
   }
-  if (!ready) return <main className="page-narrow py-10"><LoadingBlock label={tr('Loading…')} /></main>;
+  const heading = (
+    <>
+        <h1 className="page-title">{tr('Put your work online')}</h1>
+        <p className="mt-2 text-ink-700">{tr('One page, about 3 minutes. Free for up to 3 services. Clients pay you directly.')}</p>
+    </>
+  );
+  if (!ready) return <main className="page-narrow py-6 md:py-10">{heading}<LoadingBlock label={tr('Loading…')} /></main>;
 
   return (
     <main className="page-narrow py-6 md:py-10">
-      <h1 className="page-title">{tr('Put your work online')}</h1>
-      <p className="mt-2 text-ink-700">{tr('One page, about 3 minutes. Free for up to 3 services. Clients pay you directly.')}</p>
+      {heading}
 
       <form onSubmit={submit} noValidate className="mt-6 space-y-6">
         <section className="surface-card space-y-5 p-5 sm:p-6">

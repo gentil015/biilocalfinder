@@ -1678,6 +1678,8 @@ export const CORE_COPY: Record<string, string> = {
   "You agree the price together and pay the provider directly, not on this site.": "Mwumvikana igiciro, ukishyura utanga serivisi ubwe, atari kuri uru rubuga.",
   "What if I find nobody?": "Nimbura umuntu nakora iki?",
   "Describe your job. Providers can see it and send you a price.": "Sobanura akazi kawe. Abatanga serivisi barakabona bakakoherereza igiciro.",
+  "Jobs you can ask for": "Imirimo ushobora gusaba",
+  "Choose one to describe it and get a price for free.": "Hitamo umwe uwusobanure, uhabwe igiciro ku buntu.",
   "Ask before you agree": "Baza mbere yo kwemera",
   "Good to know": "Ibyo ukwiye kumenya",
   "Other services": "Izindi serivisi",

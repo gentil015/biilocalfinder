@@ -54,11 +54,13 @@ function hasMeaningfulInnerCase(value: string): boolean {
   });
 }
 
-function capitalizePart(part: string, isFirst: boolean): string {
+function capitalizePart(part: string, isFirst: boolean, keepCapitals: boolean): string {
   if (!part) return part;
   const upper = part.toUpperCase();
   if (ACRONYMS.has(upper)) return upper;
   if (/\d/.test(part) && /[A-Z]/.test(part)) return part;
+  // Short capitals among other words are meant: "KD & Co", "DJ Eric".
+  if (keepCapitals && part.length <= 4 && part === upper) return part;
   const body = part.slice(1);
   if (/[a-z]/.test(body) && /[A-Z]/.test(body)) return part;
   const lower = part.toLowerCase();
@@ -69,13 +71,13 @@ function capitalizePart(part: string, isFirst: boolean): string {
   return `${first?.toUpperCase() ?? ''}${rest.join('')}`;
 }
 
-function capitalizeWord(word: string, isFirst: boolean): string {
+function capitalizeWord(word: string, isFirst: boolean, keepCapitals: boolean): string {
   const parts = word.split(/([-'’/])/);
   let partIndex = 0;
   return parts
     .map((part) => {
       if (part === '-' || part === "'" || part === '’' || part === '/') return part;
-      const capitalized = capitalizePart(part, isFirst && partIndex === 0);
+      const capitalized = capitalizePart(part, isFirst && partIndex === 0, keepCapitals);
       partIndex += 1;
       return capitalized;
     })
@@ -83,10 +85,11 @@ function capitalizeWord(word: string, isFirst: boolean): string {
 }
 
 function toTitleCase(value: string): string {
+  const keepCapitals = /[a-z]/.test(value);
   return value
     .split(/\s+/)
     .filter(Boolean)
-    .map((word, index) => capitalizeWord(word, index === 0))
+    .map((word, index) => capitalizeWord(word, index === 0, keepCapitals))
     .join(' ');
 }
 

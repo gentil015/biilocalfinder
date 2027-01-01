@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { formatBusinessName } from '@/lib/format';
+import { formatBusinessName, formatServiceTitle } from '@/lib/format';
 import { kinyarwandaPath, languagePair } from '@/lib/page-language';
 
 export const PRODUCTION_SITE_URL = 'https://biilocalfinder.com';
@@ -96,11 +96,34 @@ export function providerTitle(provider: any) {
   return `${name}: ${servicesOf(provider)[0] ?? 'local provider'} in ${placeOf(provider)}`;
 }
 
+const PRICE_NOTE = `See their work, prices and reviews, and ask for a price for free on ${SITE_NAME}.`;
+
+/** Their own words when those say enough, or else with ours after them. */
+function describe(own: string | null | undefined, ours: string) {
+  const words = own?.replace(/\s+/g, ' ').trim() ?? '';
+  if (words.length >= 70) return truncateText(words);
+  return truncateText(words.length >= 25 ? `${words.replace(/[\s.]+$/, '')}. ${ours}` : ours);
+}
+
 export function providerDescription(provider: any) {
-  const explicit = provider.description?.trim() || provider.bio?.trim();
-  if (explicit) return truncateText(explicit);
-  const does = servicesOf(provider).slice(0, 4).join(', ') || 'local services';
-  return truncateText(
-    `${formatBusinessName(provider.businessName)} offers ${does} in ${placeOf(provider)}. See their work, prices and reviews, and ask for a price for free on ${SITE_NAME}.`,
+  const all = servicesOf(provider).slice(0, 4);
+  const does = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : all[0] ?? 'local services';
+  return describe(
+    provider.description?.trim() || provider.bio,
+    `${formatBusinessName(provider.businessName)} offers ${does} in ${placeOf(provider)}. ${PRICE_NOTE}`,
+  );
+}
+
+/** A service's name for people: no shouting, and no form words left at the end. */
+export const offeringName = (offering: any): string =>
+  formatServiceTitle((offering.title || offering.service?.name || 'Local service').replace(/(\s+Description)?[\s:.–-]+$/i, ''));
+
+export const offeringTitle = (offering: any) =>
+  `${offeringName(offering)} by ${formatBusinessName(offering.provider.businessName)} in ${placeOf(offering.provider)}`;
+
+export function offeringDescription(offering: any) {
+  return describe(
+    offering.description,
+    `${offeringTitle(offering)}. ${PRICE_NOTE}`,
   );
 }

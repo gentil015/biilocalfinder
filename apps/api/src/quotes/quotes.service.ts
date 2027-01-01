@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { MessageKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { sameWork } from '../common/general-service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { refreshChatCards } from '../messaging/refresh-cards';
 import { BookingsService } from '../bookings/bookings.service';
@@ -652,7 +653,9 @@ export class QuotesService {
         },
       },
     });
-    return !!provider?.services.some((s) => s.serviceId === serviceId);
+    if (!provider) return false;
+    const wanted = await sameWork(this.prisma, [serviceId]);
+    return provider.services.some((s) => wanted.includes(s.serviceId));
   }
 
   private async providerMatchedRequest(providerId: string, requestId: string): Promise<boolean> {
@@ -686,8 +689,9 @@ export class QuotesService {
       where: { id: { in: providerIds } },
       select: { id: true, services: { select: { serviceId: true } } },
     });
+    const wanted = await sameWork(this.prisma, [request.serviceId]);
     for (const provider of providers) {
-      if (!provider.services.some((s) => s.serviceId === request.serviceId)) continue;
+      if (!provider.services.some((s) => wanted.includes(s.serviceId))) continue;
       if (request.isPublic && ACCEPTING_STATUSES.includes(request.status as AcceptingStatus)) return true;
       if (request.providerId === null && request.status === 'OPEN') return true;
     }

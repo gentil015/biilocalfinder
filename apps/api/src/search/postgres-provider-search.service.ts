@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { GENERAL_SERVICE } from '../common/general-service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_COUNTRY_CODE, normalizeCountryCode } from '../common/country';
 import { isFeatureEnabled } from '../common/feature-flags';
@@ -446,7 +447,14 @@ export class PostgresProviderSearchService implements ProviderSearchService {
     if (params.serviceId) {
       conditions.push(
         // No ::uuid cast — this schema stores ids as text.
-        Prisma.sql`EXISTS (SELECT 1 FROM service_offerings ps2 WHERE ps2."providerId" = p.id AND ps2."serviceId" = ${params.serviceId} AND ps2."isActive" = true)`,
+        // A general plumber also fixes leaks, and "any plumbing" finds every plumber.
+        Prisma.sql`EXISTS (
+          SELECT 1 FROM service_offerings ps2
+          JOIN services s2 ON s2.id = ps2."serviceId"
+          JOIN services wanted ON wanted.id = ${params.serviceId}
+          WHERE ps2."providerId" = p.id AND ps2."isActive" = true
+            AND (s2.id = wanted.id OR (s2."categoryId" = wanted."categoryId" AND ${GENERAL_SERVICE} IN (s2.slug, wanted.slug)))
+        )`,
       );
     }
     if (params.categoryId) {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from '@/components/link';
 import { Clock, Package, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ApiError, offeringsApi, subscriptionsApi, getActiveWorkspaceId } from '@/lib/api';
+import { isGeneral } from '@/components/service-chooser';
 import { PriceFields, needsAmount, type PriceType } from '@/components/price-fields';
 import { OfferingPriceLabel } from '@/components/pricing';
 import { useI18n } from '@/components/locale-provider';
@@ -119,6 +120,12 @@ export default function MyServicesPage() {
                   </p>
                 )}
                 <p className="mt-0.5 font-semibold text-brand-700"><OfferingPriceLabel offering={offering} /></p>
+                {isGeneral(offering.service) && (
+                  <p className="mt-1.5 text-sm text-ink-600">
+                    {tr('Clients find you for all work of this kind.')}{' '}
+                    {!full && <Link href="/provider/offerings/new" className="text-link">{tr('Choose exact services')}</Link>}
+                  </p>
+                )}
                 {offering.description && <p className="mt-1.5 line-clamp-2 text-sm text-ink-600">{offering.description}</p>}
               </div>
               <div className="mt-3 flex gap-2 sm:mt-0">

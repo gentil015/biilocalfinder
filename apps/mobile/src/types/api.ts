@@ -583,7 +583,7 @@ export interface OfferingItem {
   isActive: boolean;
   images?: OfferingImage[];
   attributeValues?: Record<string, unknown> | Array<Record<string, unknown>>;
-  service?: { id: string; name: string; category?: { id: string; name: string } | null } | null;
+  service?: { id: string; name: string; slug?: string; category?: { id: string; name: string } | null } | null;
 }
 
 export interface WorkspaceDetails extends WorkspaceSummary {

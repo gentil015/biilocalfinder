@@ -22,8 +22,8 @@ export default function ProviderSetupServicePage() {
   return (
     <>
       <OnboardingProgress step={2} total={2} />
-      <h1 className="page-title">{tr(state.hasActiveOffering ? 'Where do you work?' : 'Your first service')}</h1>
-      <p className="mb-5 mt-1.5 text-ink-600">{tr('Then clients can find you. You can add more services later.')}</p>
+      <h1 className="page-title">{tr(state.hasActiveOffering ? 'Where do you work?' : 'Your work')}</h1>
+      <p className="mb-5 mt-1.5 text-ink-600">{tr(state.hasActiveOffering ? 'Then clients can find you. You can add more services later.' : 'Tap your work and say where you are. You can choose exact services later.')}</p>
       <SetupReviewNote state={state} />
       <ServiceForm setup={state} />
       <p className="mt-4 text-center text-sm">

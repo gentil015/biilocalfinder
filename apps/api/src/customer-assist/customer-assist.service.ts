@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { sameWork } from '../common/general-service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ServicesService } from '../services/services.service';
 import { redactPII } from '../common/utils/pii-redaction';
@@ -499,7 +500,7 @@ export class CustomerAssistService {
       orderBy: { createdAt: 'desc' },
       take: 20,
     });
-    const serviceIds = offerings.map((o) => o.serviceId);
+    const serviceIds = await sameWork(this.prisma, offerings.map((o) => o.serviceId));
 
     const [incomingRequests, bookings, quotes, weekly, exceptions] = await Promise.all([
       this.prisma.serviceRequest.findMany({

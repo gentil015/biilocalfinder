@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { sameWork } from '../common/general-service';
 import { CreateSavedSearchDto } from './dto/create-saved-search.dto';
 import { visibleProvider } from '../common/visible-provider';
 
@@ -74,7 +75,7 @@ export class SavedSearchesService {
       services: {
         some: {
           isActive: true,
-          ...(search.serviceId ? { serviceId: search.serviceId } : {}),
+          ...(search.serviceId ? { serviceId: { in: await sameWork(this.prisma, [search.serviceId]) } } : {}),
           ...(search.categoryId ? { service: { categoryId: search.categoryId } } : {}),
           ...(search.maxPrice != null ? { basePrice: { lte: search.maxPrice } } : {}),
         },

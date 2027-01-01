@@ -439,8 +439,10 @@ export async function seedTaxonomy(prisma: PrismaClient) {
       });
 
       const desiredSlugs = new Set();
-      for (const serviceName of child.services) {
-        const serviceSlug = slugify(serviceName);
+      // First a general one, for providers who choose exact services later
+      // (see src/common/general-service.ts).
+      for (const serviceName of [`${child.name} (general)`, ...child.services]) {
+        const serviceSlug = serviceName.endsWith(' (general)') ? 'general' : slugify(serviceName);
         desiredSlugs.add(serviceSlug);
         await prisma.service.upsert({
           where: { categoryId_slug: { categoryId: subcategory.id, slug: serviceSlug } },

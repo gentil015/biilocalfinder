@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Search, X } from 'lucide-react';
+import { ArrowLeft, Check, Plus, Search, X } from 'lucide-react';
 import { DynamicAttributeForm } from '@/components/attributes/dynamic-attribute-form';
 import { useI18n } from '@/components/locale-provider';
 import { AMOUNT_TYPES, type PriceType } from '@/components/price-fields';
@@ -12,6 +12,9 @@ import { tradeFor } from '@/lib/trades';
 
 /** What people offer most comes first. */
 const GROUPS = ['home-services', 'events', 'technology', 'music-film', 'business'];
+
+/** Every trade has one general service. It lets someone start with "Plumbing" and choose exact services later. */
+export const isGeneral = (service: { slug?: string | null } | undefined) => service?.slug === 'general';
 
 interface Pick {
   amount: string;
@@ -41,7 +44,7 @@ export function useServiceChoice({ slots = null, taken = [] }: Options = {}) {
   useEffect(load, [load]);
 
   const picked = useMemo(() => (services ?? []).filter((service) => picks[service.id]), [services, picks]);
-  const trades = useMemo(() => [...new Set(picked.map((service): string => service.categoryId))], [picked]);
+  const trades = useMemo(() => [...new Set(picked.filter((service) => !isGeneral(service)).map((service): string => service.categoryId))], [picked]);
 
   const asked = useRef(new Set<string>());
   useEffect(() => {
@@ -72,7 +75,14 @@ export function useServiceChoice({ slots = null, taken = [] }: Options = {}) {
     full: slots != null && picked.length >= slots,
     required,
     toggle: (id: string) =>
-      setPicks(({ [id]: before, ...others }) => (before ? others : { ...others, [id]: { amount: '', priceType: 'STARTING_FROM' } })),
+      setPicks(({ [id]: before, ...others }) => {
+        if (before) return others;
+        // An exact service takes the place of the general one of its trade.
+        const { slug, categoryId } = (services ?? []).find((service) => service.id === id) ?? {};
+        const general = slug !== 'general' && (services ?? []).find((service) => isGeneral(service) && service.categoryId === categoryId);
+        if (general) delete others[general.id];
+        return { ...others, [id]: { amount: '', priceType: 'STARTING_FROM' } };
+      }),
     price: (id: string, patch: Partial<Pick>) => setPicks((now) => ({ ...now, [id]: { ...(now[id] ?? { amount: '', priceType: 'STARTING_FROM' }), ...patch } })),
     answer: (id: string, value: unknown) => setAnswers((now) => ({ ...now, [id]: value })),
     /** What is still missing, in the reader's language. */
@@ -87,7 +97,7 @@ export function useServiceChoice({ slots = null, taken = [] }: Options = {}) {
     offerings: () =>
       picked.map((service) => {
         const { amount, priceType } = picks[service.id];
-        const own = (questions[service.categoryId] ?? []).filter((question) => answers[question.id] != null && answers[question.id] !== '');
+        const own = (isGeneral(service) ? [] : (questions[service.categoryId] ?? [])).filter((question) => answers[question.id] != null && answers[question.id] !== '');
         return {
           serviceId: service.id as string,
           priceType: amount ? priceType : ('CUSTOM_QUOTE' as const),
@@ -100,11 +110,14 @@ export function useServiceChoice({ slots = null, taken = [] }: Options = {}) {
 
 export type ServiceChoice = ReturnType<typeof useServiceChoice>;
 
-/** Tap your trade, tick what you do, add prices if you have them. */
+/** Tap your trade and that is enough. Exact services and prices are for those who want them. */
 export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
   const { translateMessage: tr } = useI18n();
   const { services, picks, picked, trades, taken, full, slots } = choice;
   const [trade, setTrade] = useState<string | null>(null);
+  // After the first choice the pictures fold away, so the next step is in sight.
+  const [more, setMore] = useState(false);
+  const yours = useRef<HTMLElement>(null);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ query: string; ids: string[] } | null>(null);
   const needle = query.trim().toLowerCase();
@@ -141,10 +154,26 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
   const shown = (services ?? []).filter((service) =>
     searching
       ? `${service.name} ${tr(service.name)} ${service.category?.name} ${tr(service.category?.name ?? '')}`.toLowerCase().includes(needle) || (!waiting && found!.ids.includes(service.id))
-      : service.categoryId === trade,
+      : service.categoryId === trade && !isGeneral(service),
   );
   // The closest first: a service whose own name has the words, then in the server's order.
   if (searching && !waiting) shown.sort((a, b) => found!.ids.indexOf(a.id) - found!.ids.indexOf(b.id));
+  // Someone who types "plumber" can tick the whole trade.
+  if (searching) shown.sort((a, b) => Number(isGeneral(b)) - Number(isGeneral(a)));
+  const generalOf = (id: string) => (services ?? []).find((service) => isGeneral(service) && service.categoryId === id);
+  const exact = picked.filter((service) => !isGeneral(service));
+
+  /** One tap picks the trade. With exact services already there, it opens them. */
+  function tap(id: string) {
+    const general = generalOf(id);
+    if (!general || taken.includes(general.id) || exact.some((service) => service.categoryId === id)) setTrade(id);
+    else {
+      choice.toggle(general.id);
+      setMore(false);
+      if (!picks[general.id]) requestAnimationFrame(() => yours.current?.scrollIntoView({ block: 'center' }));
+    }
+  }
+  const folded = picked.length > 0 && !more && !trade && !searching;
 
   if (choice.failed) {
     return (
@@ -160,7 +189,9 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
   return (
     <div className="space-y-6">
       <div>
+        <div hidden={folded}>
         <label htmlFor="service-search" className="mb-1.5 block text-sm font-semibold text-ink-900">{tr('What work do you do?')}</label>
+        <p className="mb-2 text-sm text-ink-600">{tr('Tap your work. One is enough to start.')}</p>
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" aria-hidden="true" />
           <input
@@ -189,13 +220,19 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
               const count = picked.filter((service) => service.categoryId === item.id).length;
               return (
                 <li key={item.id}>
-                  <button type="button" onClick={() => setTrade(item.id)} className="relative flex h-full w-full flex-col items-center gap-1 rounded-2xl bg-ink-100 px-0.5 py-2.5 text-center text-xs font-semibold leading-tight text-ink-950 hover:bg-ink-200">
+                  <button
+                    type="button"
+                    aria-pressed={count > 0}
+                    disabled={full && !count && !!generalOf(item.id) && !taken.includes(generalOf(item.id).id)}
+                    onClick={() => tap(item.id)}
+                    className={`relative flex h-full w-full flex-col items-center gap-1 rounded-2xl bg-ink-100 px-0.5 py-2.5 text-center text-xs font-semibold leading-tight text-ink-950 hover:bg-ink-200 disabled:opacity-50 ${count ? 'ring-2 ring-inset ring-ink-950' : ''}`}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={tradeFor(item.name)} alt="" width={420} height={420} loading="lazy" className="h-14 w-14 object-contain" />
                     {tr(item.name)}
                     {count > 0 && (
                       <span className="absolute right-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-ink-950 px-1 text-white">
-                        {count}
+                        {exact.some((service) => service.categoryId === item.id) ? count : <Check className="h-4 w-4" aria-hidden="true" />}
                         <span className="sr-only"> {tr('chosen')}</span>
                       </span>
                     )}
@@ -221,10 +258,12 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
               {shown.map((service) => {
                 const on = !!picks[service.id];
                 const has = taken.includes(service.id);
+                // It takes the place of the general service, so there is room for it.
+                const closed = full && !on && !(!isGeneral(service) && picks[generalOf(service.categoryId)?.id]);
                 return (
                   <li key={service.id}>
-                    <label className={`flex min-h-12 items-center gap-3 px-4 py-2.5 text-md ${has || (full && !on) ? 'text-ink-500' : 'cursor-pointer text-ink-950'}`}>
-                      <input type="checkbox" checked={on || has} disabled={has || (full && !on)} onChange={() => choice.toggle(service.id)} className="h-5 w-5 shrink-0" />
+                    <label className={`flex min-h-12 items-center gap-3 px-4 py-2.5 text-md ${has || closed ? 'text-ink-500' : 'cursor-pointer text-ink-950'}`}>
+                      <input type="checkbox" checked={on || has} disabled={has || closed} onChange={() => choice.toggle(service.id)} className="h-5 w-5 shrink-0" />
                       <span className="min-w-0 flex-1">
                         {tr(service.name)}
                         {searching && service.category && <span className="block text-sm text-ink-600">{tr(service.category.name)}</span>}
@@ -238,6 +277,7 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
             {searching && shown.length === 0 && <p className="text-sm text-ink-700" role="status">{tr(waiting ? 'Searching…' : 'No matching service')}</p>}
           </fieldset>
         )}
+        </div>
         {full && (
           <p className="mt-3 rounded-lg bg-home-mist px-4 py-3 text-sm text-ink-800" role="status">
             {slots === 0 ? (
@@ -256,15 +296,41 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
       </div>
 
       {picked.length > 0 && (
-        <section aria-labelledby="picked-heading">
+        <section ref={yours} aria-labelledby="picked-heading">
           <h3 id="picked-heading" className="flex items-center gap-2 text-md font-semibold text-ink-950">
             <Check className="h-5 w-5" aria-hidden="true" />
             {tr('Your choice')} ({picked.length})
           </h3>
-          <p className="mt-1 text-sm text-ink-600">{tr('Write a price if you have one. If you leave it empty, you agree on it with the client.')}</p>
+          {exact.length > 0 && <p className="mt-1 text-sm text-ink-600">{tr('Write a price if you have one. If you leave it empty, you agree on it with the client.')}</p>}
           <ul className="mt-3 space-y-3">
             {picked.map((service) => {
               const { amount, priceType } = picks[service.id];
+              if (isGeneral(service)) {
+                const name = tr(service.category?.name ?? service.name);
+                return (
+                  <li key={service.id} className="rounded-2xl border border-ink-200 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 font-semibold text-ink-950">{name}</p>
+                      <button type="button" aria-label={`${tr('Remove')}: ${name}`} onClick={() => choice.toggle(service.id)} className="icon-btn -mr-2 h-11 w-11 shrink-0 rounded-lg">
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="text-sm text-ink-600">{tr('This is enough to start. You can choose exact services later.')}</p>
+                    <button
+                      type="button"
+                      aria-label={`${tr('Choose exact services now')}: ${name}`}
+                      onClick={() => {
+                        setQuery('');
+                        setTrade(service.categoryId);
+                        document.getElementById('service-search')?.scrollIntoView({ block: 'center' });
+                      }}
+                      className="btn-link mt-1 inline-flex min-h-11 items-center text-sm"
+                    >
+                      {tr('Choose exact services now')}
+                    </button>
+                  </li>
+                );
+              }
               return (
                 <li key={service.id} className="rounded-2xl border border-ink-200 p-4">
                   <div className="flex items-center justify-between gap-2">
@@ -297,6 +363,12 @@ export function ServiceChooser({ choice }: { choice: ServiceChoice }) {
               );
             })}
           </ul>
+          {folded && !full && (
+            <button type="button" onClick={() => { setMore(true); requestAnimationFrame(() => search.current?.scrollIntoView({ block: 'center' })); }} className="btn-secondary mt-3">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {tr('Add other work')}
+            </button>
+          )}
         </section>
       )}
 

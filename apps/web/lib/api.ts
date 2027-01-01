@@ -1067,7 +1067,7 @@ export const interactionsApi = {
     ),
 };
 
-export type AssistantConnection = { id: string; name: string; createdAt: string; lastUsedAt: string | null };
+export type AssistantConnection = { id: string; name: string; scopes: string[]; createdAt: string; lastUsedAt: string | null };
 
 /** AI assistants, such as Claude, that a customer lets see their bookings. */
 export const assistantsApi = {

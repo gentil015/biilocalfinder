@@ -6,7 +6,7 @@ import { AuditLogService } from '../../common/services/audit-log.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assistantAt, isRegistered } from './assistant-addresses';
 import { endAssistants } from './end-assistants';
-import { apiBaseUrl, AssistantScope, mcpAddress, SCOPES } from './oauth-metadata';
+import { apiBaseUrl, AssistantScope, mcpAddress, SCOPES, withReading } from './oauth-metadata';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -138,6 +138,8 @@ export class OAuthService {
   async cleanUp(now = Date.now()) {
     await this.prisma.assistantCode.deleteMany({ where: { expiresAt: { lt: new Date(now - DAY) } } });
     await this.prisma.assistantToken.deleteMany({ where: { expiresAt: { lt: new Date(now) } } });
+    // Used drafts count towards the daily limit, so they stay a little longer than a day.
+    await this.prisma.assistantDraft.deleteMany({ where: { expiresAt: { lt: new Date(now - 2 * DAY) } } });
     // Nothing can renew it any more, so the customer's list should not call it connected.
     await this.prisma.assistantConnection.updateMany({
       where: { endedAt: null, createdAt: { lt: new Date(now - DAY) }, tokens: { none: {} } },
@@ -176,6 +178,12 @@ export class OAuthService {
         data: { usedAt: new Date(), connectionId: connection.id },
       });
       if (claimed.count !== 1) throw badGrant();
+      // Signing in again, for example to allow more, replaces the old connection.
+      const older = await tx.assistantConnection.findMany({
+        where: { userId: found.userId, clientId: found.clientId, id: { not: connection.id }, endedAt: null },
+        select: { id: true },
+      });
+      for (const { id } of older) await endAssistants(tx, { userId: found.userId, id });
       return { connection, keys: await this.issue(tx, connection) };
     });
     await this.audit.log(found.userId, 'assistant.connected', 'AssistantConnection', connection.id, { name, scopes: found.scopes });
@@ -242,7 +250,7 @@ export class OAuthService {
     }
     this.assertOurs(params.resource);
     const asked = text(params.scope)?.split(' ') ?? [];
-    const scopes: AssistantScope[] = SCOPES.filter((scope) => asked.includes(scope));
+    const scopes = withReading(asked);
     return {
       clientId: client.id,
       redirectUri,

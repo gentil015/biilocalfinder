@@ -4,21 +4,24 @@ import { BookingsModule } from '../bookings/bookings.module';
 import { ScheduledTasksService } from '../common/services/scheduled-tasks.service';
 import { LocationsModule } from '../locations/locations.module';
 import { ProvidersModule } from '../providers/providers.module';
+import { QuotesModule } from '../quotes/quotes.module';
 import { SearchModule } from '../search/search.module';
 import { ServiceOfferingsModule } from '../service-offerings/service-offerings.module';
+import { ServiceRequestsModule } from '../service-requests/service-requests.module';
 import { ServicesModule } from '../services/services.module';
 import { McpController } from './mcp.controller';
+import { McpActionsService } from './mcp-actions.service';
 import { McpCustomerService } from './mcp-customer.service';
 import { McpMarketplaceService } from './mcp-marketplace.service';
 import { AssistantsController } from './oauth/assistants.controller';
 import { OAuthController, WellKnownController } from './oauth/oauth.controller';
 import { OAuthService } from './oauth/oauth.service';
 
-/** Lets AI assistants outside our app search the marketplace, and see a customer's bookings if that customer agrees. See docs/ai/MCP.md. */
+/** Lets AI assistants outside our app search the marketplace, and book for a customer if that customer agrees. See docs/ai/MCP.md. */
 @Module({
-  imports: [AvailabilityModule, BookingsModule, LocationsModule, ProvidersModule, SearchModule, ServiceOfferingsModule, ServicesModule],
+  imports: [AvailabilityModule, BookingsModule, LocationsModule, ProvidersModule, QuotesModule, SearchModule, ServiceOfferingsModule, ServiceRequestsModule, ServicesModule],
   controllers: [McpController, OAuthController, WellKnownController, AssistantsController],
-  providers: [McpMarketplaceService, McpCustomerService, OAuthService],
+  providers: [McpMarketplaceService, McpCustomerService, McpActionsService, OAuthService],
 })
 export class McpModule implements OnModuleInit {
   constructor(

@@ -2169,7 +2169,6 @@ export const CORE_COPY: Record<string, string> = {
   "Stock counting": "Kubara ibiri mu bubiko",
   "Accounting software setup": "Gushyiraho porogaramu y’ibaruramari",
   "Connected AI assistants": "Abafasha ba AI bahujwe",
-  "These assistants can see your bookings. You can end a connection at any time.": "Aba bafasha bashobora kubona ibyo wasabye. Ushobora guhagarika uko guhuzwa igihe cyose.",
   "No assistant is connected": "Nta mufasha wahujwe",
   "When you connect Claude or another AI assistant to BII LocalFinder, you see it here.": "Nuhuza Claude cyangwa undi mufasha wa AI na BII LocalFinder, uzamubona hano.",
   "Connected on {date}": "Yahujwe ku wa {date}",
@@ -2197,4 +2196,10 @@ export const CORE_COPY: Record<string, string> = {
   "An admin account cannot be connected to an assistant.": "Konti y’umuyobozi ntishobora guhuzwa n’umufasha wa AI.",
   "Checking the connection…": "Turimo kugenzura…",
   "Could not connect. Try again.": "Guhuza ntibyakunze. Ongera ugerageze.",
+  "Ask a provider for a price, after you agree": "Gusaba utanga serivisi igiciro, umaze kubyemera",
+  "Cancel a request or a booking, after you agree": "Guhagarika ubusabe cyangwa akazi, umaze kubyemera",
+  "Accept a price or pay. Only you can do that": "Kwemera igiciro cyangwa kwishyura. Ni wowe wenyine ubikora",
+  "You let these assistants into your account. You can end a connection at any time.": "Aba bafasha wabemereye kugera kuri konti yawe. Ushobora guhagarika uko guhuzwa igihe cyose.",
+  "Sees your bookings, asks for prices and cancels": "Abona ibyo wasabye, asaba ibiciro kandi ahagarika",
+  "Only sees your bookings": "Abona gusa ibyo wasabye",
 };

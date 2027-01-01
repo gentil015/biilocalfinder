@@ -3,10 +3,11 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { isAllowedOrigin } from '../common/utils/cors';
+import { McpActionsService } from './mcp-actions.service';
 import { McpCustomerService } from './mcp-customer.service';
 import { McpMarketplaceService } from './mcp-marketplace.service';
 import { scopesNeeded } from './mcp-scopes';
-import { resourceMetadataUrl, SCOPES } from './oauth/oauth-metadata';
+import { resourceMetadataUrl, SCOPES, withReading } from './oauth/oauth-metadata';
 import { OAuthService } from './oauth/oauth.service';
 
 /** Claude reaches us for all its users from a few addresses, so one address is many people. */
@@ -17,7 +18,7 @@ const refuse = (res: Response, status: number, message: string) =>
 
 /** The header tells an assistant where the customer can sign in. Claude then shows its own button. */
 const askToSignIn = (res: Response, status: number, error: string, why: string, needed: readonly string[]) => {
-  const scope = (needed.length ? needed : SCOPES).join(' ');
+  const scope = (needed.length ? withReading(needed) : SCOPES).join(' ');
   res.setHeader(
     'WWW-Authenticate',
     `Bearer error="${error}", error_description="${why}", resource_metadata="${resourceMetadataUrl()}", scope="${scope}"`,
@@ -38,6 +39,7 @@ export class McpController {
   constructor(
     private marketplace: McpMarketplaceService,
     private customer: McpCustomerService,
+    private actions: McpActionsService,
     private oauth: OAuthService,
   ) {}
 
@@ -62,7 +64,7 @@ export class McpController {
       import('./mcp-server'),
       import('@modelcontextprotocol/sdk/server/streamableHttp.js'),
     ]);
-    const server = buildMcpServer(this.marketplace, this.customer, access, this.logger);
+    const server = buildMcpServer(this.marketplace, this.customer, this.actions, access, this.logger);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on('close', () => {
       void transport.close();

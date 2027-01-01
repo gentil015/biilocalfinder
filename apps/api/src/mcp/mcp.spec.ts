@@ -13,6 +13,7 @@ import { PROVIDER_SEARCH_SERVICE } from '../search/provider-search.interface';
 import { ServiceOfferingsService } from '../service-offerings/service-offerings.service';
 import { ServicesService } from '../services/services.service';
 import { McpController } from './mcp.controller';
+import { McpActionsService } from './mcp-actions.service';
 import { McpCustomerService } from './mcp-customer.service';
 import { McpMarketplaceService } from './mcp-marketplace.service';
 import { OAuthService } from './oauth/oauth.service';
@@ -51,6 +52,7 @@ describe('MCP server', () => {
         McpMarketplaceService,
         AiSafetyService,
         { provide: McpCustomerService, useValue: {} },
+        { provide: McpActionsService, useValue: {} },
         { provide: OAuthService, useValue: {} },
         { provide: PROVIDER_SEARCH_SERVICE, useValue: search },
         { provide: MAP_PROVIDER, useValue: map },
@@ -88,14 +90,16 @@ describe('MCP server', () => {
     return { refused: !!answer.isError, text, data: answer.isError ? null : JSON.parse(text) };
   };
 
-  it('shows its tools, all of them read-only and with a title', async () => {
+  it('shows its tools, each with a title, and says which ones act', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual([
+    const acting = ['cancel_booking', 'create_booking'];
+    const preparing = ['prepare_booking', 'prepare_cancellation'];
+    expect(tools.map((tool) => tool.name).filter((name) => ![...acting, ...preparing].includes(name)).sort()).toEqual([
       'check_provider_availability', 'compare_providers', 'find_nearby_providers', 'get_booking_details', 'get_booking_status',
-      'get_customer_bookings', 'get_localfinder_information', 'get_provider_availability', 'get_provider_contact_information', 'get_provider_details', 'get_provider_services', 'search_providers', 'search_services',
+      'get_customer_bookings', 'get_localfinder_information', 'get_price_requests', 'get_provider_availability', 'get_provider_contact_information', 'get_provider_details', 'get_provider_services', 'search_providers', 'search_services',
     ]);
     for (const tool of tools) {
-      expect(tool.annotations).toMatchObject({ title: expect.any(String), readOnlyHint: true, destructiveHint: false });
+      expect(tool.annotations).toMatchObject({ title: expect.any(String), readOnlyHint: ![...acting, ...preparing].includes(tool.name), destructiveHint: acting.includes(tool.name) });
       expect(tool.inputSchema.additionalProperties).toBe(false);
     }
   });
@@ -218,7 +222,7 @@ describe('MCP server', () => {
       const answer = await post();
       expect(answer.status).toBe(200);
       expect(answer.headers.get('mcp-session-id')).toBeNull();
-      expect((await answer.json()).result.tools).toHaveLength(13);
+      expect((await answer.json()).result.tools).toHaveLength(18);
     });
 
     it('has nothing to listen to or to delete', async () => {

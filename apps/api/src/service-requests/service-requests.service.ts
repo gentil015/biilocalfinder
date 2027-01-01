@@ -73,7 +73,7 @@ function withConversationId<T extends WithConversation>(
 
 // A request can still take quotes (new ones, or negotiation on existing
 // ones) in these statuses. BOOKED/CANCELLED leave the marketplace.
-const ACCEPTING_STATUSES = ['OPEN', 'QUOTED', 'NEGOTIATING'] as const;
+export const ACCEPTING_STATUSES = ['OPEN', 'QUOTED', 'NEGOTIATING'] as const;
 type AcceptingStatus = (typeof ACCEPTING_STATUSES)[number];
 const DECLINED_MATCH_TYPE = 'PROVIDER_DECLINED';
 

@@ -3,6 +3,8 @@ import { AiSafetyService } from '../ai/safety/ai-safety.service';
 import { BookingsService } from '../bookings/bookings.service';
 import { AuditLogService } from '../common/services/audit-log.service';
 import { emailWebBaseUrl } from '../common/utils/email-web-url';
+import { QuotesService } from '../quotes/quotes.service';
+import { ACCEPTING_STATUSES, ServiceRequestsService } from '../service-requests/service-requests.service';
 import { ProvidersService } from '../providers/providers.service';
 import type { AssistantAccess } from './oauth/oauth.service';
 
@@ -29,6 +31,8 @@ export class McpCustomerService {
   constructor(
     private bookings: BookingsService,
     private providers: ProvidersService,
+    private requests: ServiceRequestsService,
+    private quotes: QuotesService,
     private safety: AiSafetyService,
     private audit: AuditLogService,
   ) {}
@@ -72,6 +76,46 @@ export class McpCustomerService {
     };
   }
 
+  /** Requests without a booking yet. The link is the only way to accept: that stays in the customer's own hands. */
+  async priceRequests(access: AssistantAccess) {
+    const [requests, offers] = await Promise.all([
+      this.requests.findMine(access.userId).catch((error) => {
+        if (error instanceof ForbiddenException) return [];
+        throw error;
+      }) as Promise<any[]>,
+      this.quotes.openForClient(access.userId),
+    ]);
+    await this.note(access, 'price_requests');
+    return {
+      requests: requests
+        .filter((request) => ACCEPTING_STATUSES.includes(request.status))
+        .slice(0, 20)
+        .map((request) => ({
+          request_id: request.id,
+          job: this.words(request.title, 160),
+          service: request.service?.name ?? null,
+          provider: this.words(request.provider?.businessName, 120),
+          wanted_day: request.preferredDate?.toISOString().slice(0, 10) ?? null,
+          sent_at: request.createdAt,
+          request_url: this.requestUrl(request.id),
+          offers: offers
+            .filter((offer) => offer.requestId === request.id)
+            .map((offer) => ({
+              provider: this.words(offer.providerName, 120),
+              price: offer.price,
+              currency: offer.currency,
+              proposed_date: offer.proposedDate,
+              duration: this.words(offer.estimatedDuration, 60),
+              provider_text: this.words(offer.description, 400),
+              included: offer.includedItems.map((item) => this.words(item, 100)).filter(Boolean),
+              not_included: offer.excludedItems.map((item) => this.words(item, 100)).filter(Boolean),
+              waiting_for_provider: offer.state === 'ASKED',
+              accept_on_website_url: this.requestUrl(request.id),
+            })),
+        })),
+    };
+  }
+
   /** The rule of the website decides: only while a job with an accepted price is open. */
   async contact(access: AssistantAccess, providerId: string) {
     const contact = await this.providers.getContactForViewer(providerId, access.userId);
@@ -79,7 +123,8 @@ export class McpCustomerService {
     return { provider_id: providerId, phone: contact.phone, email: contact.email };
   }
 
-  private async mine(access: AssistantAccess, id: string): Promise<any> {
+  /** Also for cancelling: the same check decides whose booking it is. */
+  async mine(access: AssistantAccess, id: string): Promise<any> {
     const booking = await this.bookings.findOne(id, access.userId).catch((error) => {
       // The same answer for another person's booking as for none at all.
       if (error instanceof ForbiddenException) throw new NotFoundException('Booking not found');
@@ -109,6 +154,8 @@ export class McpCustomerService {
   private note(access: AssistantAccess, what: string, id?: string) {
     return this.audit.log(access.userId, 'assistant.read', 'AssistantConnection', access.connectionId, { what, ...(id ? { id } : {}) });
   }
+
+  private requestUrl = (id: string) => `${emailWebBaseUrl()}/requests/${id}`;
 
   private url = (id: string) => `${emailWebBaseUrl()}/bookings/${id}`;
 

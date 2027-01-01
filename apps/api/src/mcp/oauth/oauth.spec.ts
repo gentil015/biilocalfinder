@@ -11,8 +11,11 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { BookingsService } from '../../bookings/bookings.service';
 import { AuditLogService } from '../../common/services/audit-log.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { QuotesService } from '../../quotes/quotes.service';
+import { ServiceRequestsService } from '../../service-requests/service-requests.service';
 import { ProvidersService } from '../../providers/providers.service';
 import { McpController } from '../mcp.controller';
+import { McpActionsService } from '../mcp-actions.service';
 import { McpCustomerService } from '../mcp-customer.service';
 import { McpMarketplaceService } from '../mcp-marketplace.service';
 import { assistantAt, isRegistered } from './assistant-addresses';
@@ -32,13 +35,14 @@ const MINUTE = 60_000;
 /** Just enough of the database for these four tables. */
 function fakeDatabase() {
   let next = 0;
-  const rows: Record<string, any[]> = { assistantClient: [], assistantConnection: [], assistantCode: [], assistantToken: [] };
+  const rows: Record<string, any[]> = { assistantClient: [], assistantConnection: [], assistantCode: [], assistantToken: [], assistantDraft: [] };
   const matches = (row: any, where: any = {}): boolean =>
     Object.entries(where).every(([key, want]: [string, any]) => {
       if (key === 'connection') return matches(rows.assistantConnection.find((c) => c.id === row.connectionId), want);
       if (key === 'connections') return !rows.assistantConnection.some((c) => c.clientId === row.id);
       if (key === 'tokens') return !rows.assistantToken.some((t) => t.connectionId === row.id);
       if (want && typeof want === 'object' && 'lt' in want) return row[key] != null && row[key] < want.lt;
+      if (want && typeof want === 'object' && 'not' in want) return row[key] !== want.not;
       return (row[key] ?? null) === want;
     });
   const table = (name: string) => ({
@@ -75,6 +79,9 @@ describe('Sign-in for AI assistants', () => {
   const users: Record<string, any> = {};
   const bookings = { findMine: jest.fn(), findOne: jest.fn() };
   const providers = { getContactForViewer: jest.fn() };
+  const actions = { send: jest.fn() };
+  const requests = { findMine: jest.fn() };
+  const quotes = { openForClient: jest.fn() };
   const audit = { log: jest.fn() };
   let app: INestApplication;
   let base: string;
@@ -91,6 +98,9 @@ describe('Sign-in for AI assistants', () => {
         { provide: McpMarketplaceService, useValue: { information: () => ({ where: 'Rwanda' }) } },
         { provide: BookingsService, useValue: bookings },
         { provide: ProvidersService, useValue: providers },
+        { provide: McpActionsService, useValue: actions },
+        { provide: ServiceRequestsService, useValue: requests },
+        { provide: QuotesService, useValue: quotes },
         { provide: AuditLogService, useValue: audit },
       ],
     })
@@ -180,7 +190,7 @@ describe('Sign-in for AI assistants', () => {
     expect(website.pathname).toBe('/connect-ai');
 
     const shown = await json(`/api/assistants/request${website.search}`, { headers: { 'x-test-user': 'client' } });
-    expect(shown.data).toMatchObject({ assistant: 'Claude', scopes: ['bookings:read'] });
+    expect(shown.data).toMatchObject({ assistant: 'Claude', scopes: ['bookings:read', 'bookings:write'] });
     const back = new URL((await approve(Object.fromEntries(website.searchParams))).data.redirectTo);
     expect(back.origin + back.pathname).toBe(CLAUDE);
     expect(back.searchParams.get('iss')).toBe(base);
@@ -219,6 +229,37 @@ describe('Sign-in for AI assistants', () => {
     const answer = await rpc('get_customer_bookings', {}, keys.access_token);
     expect(answer.status).toBe(403);
     expect(answer.headers.get('www-authenticate')).toContain('insufficient_scope');
+  });
+
+  it('asks again before an assistant that may only read can act, and then replaces the old connection', async () => {
+    const { client, keys } = await connect();
+    const draft = { draft_id: BOOKING };
+    const answer = await rpc('create_booking', draft, keys.access_token);
+    expect(answer.status).toBe(403);
+    // Both rights, or the new key could not read any more.
+    expect(answer.headers.get('www-authenticate')).toContain('scope="bookings:read bookings:write"');
+    const more = params(client, { scope: 'bookings:write' });
+    expect((await json(`/api/assistants/request?${new URLSearchParams(more as any)}`, { headers: { 'x-test-user': 'client' } })).data.scopes).toEqual(['bookings:read', 'bookings:write']);
+    const code = new URL((await approve(more)).data.redirectTo).searchParams.get('code')!;
+    const wider = (await exchange(client, code)).data;
+    actions.send.mockResolvedValue({ sent: true });
+    expect((await rpc('create_booking', draft, wider.access_token)).status).toBe(200);
+    expect(actions.send).toHaveBeenCalledWith(expect.objectContaining({ userId: 'client' }), BOOKING);
+    expect((await rpc('get_customer_bookings', {}, keys.access_token)).status).toBe(401);
+    expect((await json('/api/assistants', { headers: { 'x-test-user': 'client' } })).data).toHaveLength(1);
+  });
+
+  it('shows open requests with prices and a link to accept, and no way to accept here', async () => {
+    const { keys } = await connect();
+    requests.findMine.mockResolvedValue([
+      { id: 'r1', title: 'Fix pipe', status: 'QUOTED', preferredDate: new Date('2027-01-05'), createdAt: new Date() },
+      { id: 'r2', title: 'Old', status: 'CANCELLED', createdAt: new Date() },
+    ]);
+    quotes.openForClient.mockResolvedValue([{ id: 'q1', requestId: 'r1', providerName: 'Aline', price: 9000, currency: 'RWF', includedItems: ['Parts'], excludedItems: [], state: 'NEW' }]);
+    const { requests: shown } = JSON.parse(answerOf(await rpc('get_price_requests', {}, keys.access_token)).text);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toMatchObject({ request_id: 'r1', wanted_day: '2027-01-05', offers: [{ price: 9000, included: ['Parts'], accept_on_website_url: expect.stringMatching(/\/requests\/r1$/) }] });
+    expect(quotes.openForClient).toHaveBeenCalledWith('client');
   });
 
   it('keeps only hashes of codes and keys', async () => {

@@ -2162,7 +2162,6 @@ export const CORE_COPY: Record<string, string> = {
   "Stock counting": "Kuhesabu bidhaa za stoo",
   "Accounting software setup": "Kuweka programu ya uhasibu",
   "Connected AI assistants": "Wasaidizi wa AI waliounganishwa",
-  "These assistants can see your bookings. You can end a connection at any time.": "Wasaidizi hawa wanaweza kuona nafasi zako ulizoweka. Unaweza kusitisha muunganisho wakati wowote.",
   "No assistant is connected": "Hakuna msaidizi aliyeunganishwa",
   "When you connect Claude or another AI assistant to BII LocalFinder, you see it here.": "Ukiunganisha Claude au msaidizi mwingine wa AI na BII LocalFinder, utamwona hapa.",
   "Connected on {date}": "Iliunganishwa {date}",
@@ -2190,4 +2189,10 @@ export const CORE_COPY: Record<string, string> = {
   "An admin account cannot be connected to an assistant.": "Akaunti ya msimamizi haiwezi kuunganishwa na msaidizi.",
   "Checking the connection…": "Inakagua muunganisho…",
   "Could not connect. Try again.": "Haikuweza kuunganisha. Jaribu tena.",
+  "Ask a provider for a price, after you agree": "Kumwomba mtoa huduma bei, baada ya wewe kukubali",
+  "Cancel a request or a booking, after you agree": "Kughairi ombi au nafasi, baada ya wewe kukubali",
+  "Accept a price or pay. Only you can do that": "Kukubali bei au kulipa. Ni wewe tu unayeweza",
+  "You let these assistants into your account. You can end a connection at any time.": "Uliwaruhusu wasaidizi hawa kufikia akaunti yako. Unaweza kusitisha muunganisho wakati wowote.",
+  "Sees your bookings, asks for prices and cancels": "Anaona nafasi zako, anaomba bei na kughairi",
+  "Only sees your bookings": "Anaona tu nafasi zako",
 };

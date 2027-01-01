@@ -13,8 +13,10 @@ import { ApiError, assistantsApi } from '@/lib/api';
 
 type Asked = Awaited<ReturnType<typeof assistantsApi.request>>;
 
-const CAN = ['See your bookings: the job, day, price and status', 'See the phone number and email of a provider you booked'];
-const CANNOT = ['Book, cancel or pay', 'See your password or messages, or change your account'];
+/** What the customer allows, in their words. The rights are in the API: mcp/oauth/oauth-metadata.ts. */
+const READ = ['See your bookings: the job, day, price and status', 'See the phone number and email of a provider you booked'];
+const WRITE = ['Ask a provider for a price, after you agree', 'Cancel a request or a booking, after you agree'];
+const PRIVATE = 'See your password or messages, or change your account';
 
 /** Where an assistant sends a customer to say yes or no. The server checks the request again on "yes". */
 export default function ConnectAiPage() {
@@ -61,6 +63,7 @@ export default function ConnectAiPage() {
 
   const name = assistantName(asked.assistant, tr);
   const ownComputer = name !== asked.assistant;
+  const writes = asked.scopes.includes('bookings:write');
 
   return (
     <AuthShell
@@ -68,8 +71,8 @@ export default function ConnectAiPage() {
       subtitle={tr('You are logged in as {name}.').replace('{name}', `${user.firstName} ${user.lastName}`.trim())}
     >
       <form onSubmit={connect} className="space-y-6">
-        <Rights title={tr('It can')} items={CAN.map(tr)} yes />
-        <Rights title={tr('It cannot')} items={CANNOT.map(tr)} />
+        <Rights title={tr('It can')} items={(writes ? [...READ, ...WRITE] : READ).map(tr)} yes />
+        <Rights title={tr('It cannot')} items={[writes ? 'Accept a price or pay. Only you can do that' : 'Book, cancel or pay', PRIVATE].map(tr)} />
         {ownComputer && <p className="alert alert-warning">{tr('Only continue if you started this yourself, on your own computer.')}</p>}
         <p className="text-sm text-ink-600">
           {tr('What it sees goes to the company behind the assistant. You can end this in Account, then Connected AI assistants.')}

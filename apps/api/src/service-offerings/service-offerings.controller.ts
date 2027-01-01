@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { keepOnCdn } from '../common/utils/cache-control';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { RequireWorkspacePermission } from '../common/workspace/require-workspace-permission.decorator';
@@ -14,37 +16,43 @@ export class ServiceOfferingsController {
   constructor(private offeringsService: ServiceOfferingsService) {}
 
   @Get('service-offerings')
-  listPublic(
+  async listPublic(
+    @Res({ passthrough: true }) res: Response,
     @Query('providerId') providerId?: string,
     @Query('serviceId') serviceId?: string,
     @Query('categoryId') categoryId?: string,
     @Query('q') q?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.offeringsService.listPublic({
+    const items = await this.offeringsService.listPublic({
       providerId,
       serviceId,
       categoryId,
       q,
       limit: limit ? Number(limit) : undefined,
     });
+    keepOnCdn(res);
+    return items;
   }
 
   @Get('catalog/offerings')
-  listCatalogue(
+  async listCatalogue(
+    @Res({ passthrough: true }) res: Response,
     @Query('providerId') providerId?: string,
     @Query('serviceId') serviceId?: string,
     @Query('categoryId') categoryId?: string,
     @Query('q') q?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.offeringsService.listPublic({
+    const items = await this.offeringsService.listPublic({
       providerId,
       serviceId,
       categoryId,
       q,
       limit: limit ? Number(limit) : undefined,
     });
+    keepOnCdn(res);
+    return items;
   }
 
   // Public — the dedicated service offering page (spec §19). Stays public

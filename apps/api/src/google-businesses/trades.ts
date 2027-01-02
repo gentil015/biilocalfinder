@@ -35,4 +35,5 @@ export const GOOGLE_WORDS: Record<string, string> = {
   'lessons-languages': 'language school',
   'lessons-music-and-dance': 'music school',
   'animals-veterinary': 'veterinary clinic',
+  'transport-drivers': 'car hire with driver',
 };

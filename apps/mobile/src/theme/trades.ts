@@ -31,6 +31,7 @@ export interface Trade {
 
 /** Every trade has its own picture, so people recognise it before they read. */
 const TRADES: [RegExp, Trade][] = [
+  [/\bdriv(er|ers|ing)\b|airport pick-up/i, { icon: Car, image: require('../../assets/trades/car.webp') }],
   [/lesson|tutoring|exam preparation/i, { icon: GraduationCap, image: require('../../assets/trades/teaching.webp') }],
   [/danc|intore|drummer|inanga|\bpoet\b|cultur|family speaker/i, { icon: Music, image: require('../../assets/trades/drum.webp') }],
   [/carpent|furniture|cabinet|wardrobe|bed making|sofa making|door and window fitting|wooden floor/i, { icon: Hammer, image: require('../../assets/trades/carpentry.webp') }],

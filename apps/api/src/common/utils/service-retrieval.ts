@@ -55,6 +55,7 @@ const CONCEPTS: Array<{ triggers: string[]; expand: string[] }> = [
   { triggers: ['car', 'vehicle', 'auto', 'automotive', 'mechanic', 'garage', 'imodoka', 'voiture', 'coche', 'auto', 'gari'], expand: ['automotive', 'car', 'repair'] },
   { triggers: ['build', 'building', 'construction', 'mason', 'masonry', 'builder', 'amakaro', 'ubwubatsi', 'construction', 'albanileria', 'ujenzi'], expand: ['construction', 'building', 'bricklaying'] },
   { triggers: ['vet', 'veterinary', 'veterinarian', 'veterineri', 'animal', 'livestock', 'cow', 'goat', 'pig', 'chicken', 'dog', 'cat', 'amatungo', 'inka', 'ihene', 'ingurube', 'inkoko', 'imbwa', 'veterinaire', 'vache', 'veterinario', 'vaca', 'mifugo', 'kuku'], expand: ['veterinary', 'treatment', 'animal'] },
+  { triggers: ['driver', 'driving', 'chauffeur', 'umushoferi', 'abashoferi', 'shoferi', 'gutwara', 'dereva', 'madereva', 'conductor', 'chofer'], expand: ['driver', 'driving'] },
   { triggers: ['makeup', 'manicure', 'pedicure', 'nail', 'nails', 'maquillage', 'maquillaje', 'ibirungo', 'inzara', 'vipodozi', 'kucha'], expand: ['make', 'up', 'nails'] },
   { triggers: ['hair', 'haircut', 'barber', 'salon', 'beauty', 'umusatsi', 'coiffure', 'coiffeur', 'peluqueria', 'nywele'], expand: ['beauty', 'hair', 'barber'] },
   { triggers: ['food', 'catering', 'cook', 'chef', 'caterer', 'ibiryo', 'nourriture', 'comida', 'chakula'], expand: ['catering', 'food', 'cook'] },

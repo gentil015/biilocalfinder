@@ -11,7 +11,7 @@ import { categoriesApi, servicesApi } from '@/lib/api';
 import { tradeFor } from '@/lib/trades';
 
 /** What people offer most comes first. */
-const GROUPS = ['home-services', 'events', 'technology', 'animals', 'beauty', 'lessons', 'music-film', 'business'];
+const GROUPS = ['home-services', 'events', 'transport', 'technology', 'animals', 'beauty', 'lessons', 'music-film', 'business'];
 
 /** Every trade has one general service. It lets someone start with "Plumbing" and choose exact services later. */
 export const isGeneral = (service: { slug?: string | null } | undefined) => service?.slug === 'general';

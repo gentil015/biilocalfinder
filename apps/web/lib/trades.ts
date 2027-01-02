@@ -2,6 +2,7 @@ const picture = (name: string) => `/images/trades/${name}.webp`;
 
 /** The same list as the app's `src/theme/trades.ts`; keep the two alike. */
 const TRADES: [RegExp, string][] = [
+  [/\bdriv(er|ers|ing)\b|airport pick-up/i, picture('car')],
   [/lesson|tutoring|exam preparation/i, picture('teaching')],
   [/danc|intore|drummer|inanga|\bpoet\b|cultur|family speaker/i, picture('drum')],
   [/carpent|furniture|cabinet|wardrobe|bed making|sofa making|door and window fitting|wooden floor/i, picture('carpentry')],

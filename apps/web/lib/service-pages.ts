@@ -405,6 +405,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     intro: 'Find someone to treat or vaccinate your cows, goats, pigs, poultry or pets. Say which animal it is, what you see and where you are.',
     ask: ['Can I see your licence from the Rwanda Council of Veterinary Doctors?', 'Are the medicine and the transport in the price?', 'How soon can you come?'],
   },
+  {
+    slug: 'drivers',
+    category: 'transport-drivers',
+    name: 'Drivers',
+    title: 'Drivers in Rwanda',
+    metaTitle: {
+      en: 'Drivers in Rwanda: for your car, weddings, trips and lessons',
+      rw: 'Abashoferi mu Rwanda: imodoka yawe, ubukwe, ingendo no kwiga gutwara',
+    },
+    intro: 'Find a driver for your car, a car with a driver or someone to teach you to drive. Say the day, where you start and where you go.',
+    ask: ['Can I see your driving licence, and your permit if you carry people or teach?', 'Is the fuel in the price?', 'Is the car insured, and who pays if there is an accident?'],
+  },
 ];
 
 /** The page of an API category, or null when it has none. */

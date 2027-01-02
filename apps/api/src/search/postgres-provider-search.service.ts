@@ -10,6 +10,7 @@ import {
   ProviderSearchOptions,
   ProviderSearchResult,
   ProviderSearchService,
+  SearchedTrade,
 } from './provider-search.interface';
 import { RuleBasedRankingService } from './rule-based-ranking.service';
 import { EMBEDDING_PROVIDER, EmbeddingProvider } from './embedding/embedding-provider.interface';
@@ -685,7 +686,27 @@ export class PostgresProviderSearchService implements ProviderSearchService {
       total: rows.length ? Number(rows[0].total_count) : 0,
       page,
       limit,
+      ...(rows.length || page > 1 ? {} : { trades: await this.tradesOf(params) }),
     };
+  }
+
+  /** What a search is about, so that nobody found is not the end of it. */
+  private async tradesOf({ q, categoryId, serviceId }: SearchProvidersDto): Promise<SearchedTrade[]> {
+    const slugs = q ? (jobsIn(q)?.categories ?? []) : [];
+    const chosen: Prisma.ServiceCategoryWhereInput[] = [
+      ...(serviceId ? [{ services: { some: { id: serviceId } } }] : []),
+      ...(categoryId ? [{ id: categoryId }] : []),
+    ];
+    if (!chosen.length && !slugs.length) return [];
+    const found = await this.prisma.serviceCategory.findMany({
+      where: { isActive: true, OR: chosen.length ? chosen : [{ slug: { in: slugs } }] },
+      select: { slug: true, name: true, services: { where: { slug: 'general', isActive: true }, select: { id: true }, take: 1 } },
+    });
+    return found
+      .filter((trade) => trade.services.length)
+      .sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug))
+      .slice(0, 3)
+      .map(({ slug, name, services }) => ({ slug, name, serviceId: services[0].id }));
   }
 
   // Resolves attributes[slug]=value query params into validated EXISTS

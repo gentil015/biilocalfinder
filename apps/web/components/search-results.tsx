@@ -11,6 +11,7 @@ import {
   interactionsApi,
   isLoggedIn,
   type ProviderSearchItem,
+  type SearchedTrade,
   type ParsedSearchResult,
   type SearchChip,
 } from '@/lib/api';
@@ -22,6 +23,7 @@ import { SearchResultsMap } from '@/components/search-results-map';
 import { PlaceInput, ServiceInput } from '@/components/service-input';
 import { FindSomeone } from '@/components/find-someone';
 import { ENOUGH_PROVIDERS, GoogleBusinesses } from '@/components/google-businesses';
+import { SearchedTrades } from '@/components/searched-trades';
 import { EmptyState, ErrorState } from '@/components/ui/page';
 import { trackSearch } from '@/lib/visit';
 import { Sheet } from '@/components/ui/sheet';
@@ -116,6 +118,7 @@ function useWideScreen() {
 export interface FirstResults {
   items: ProviderSearchItem[];
   total: number;
+  trades?: SearchedTrade[];
   /** The place in the address, already looked up. */
   center?: { text: string; lat: number; lng: number; label: string };
 }
@@ -229,6 +232,7 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
 
   const [items, setItems] = useState<ProviderSearchItem[]>(initial?.items ?? []);
   const [total, setTotal] = useState(initial?.total ?? 0);
+  const [trades, setTrades] = useState(initial?.trades ?? []);
   const [loading, setLoading] = useState(!initial);
   // The first request only brings the server's list up to date, out of sight.
   const quiet = useRef(Boolean(initial));
@@ -338,6 +342,7 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
           if (cancelled) return;
           setItems(res.items);
           setTotal(res.total);
+          setTrades(res.trades ?? []);
           // With a strict filter an empty list says nothing about who we have.
           if (!minRating && !maxPrice && !verifiedOnly && !availableNow) trackSearch([query || urlQuery, locationText.trim()].filter(Boolean).join(' – '), res.total);
         })
@@ -633,6 +638,12 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
                 </div>
               ) : items.length === 0 ? (
                 <>
+                {trades.length > 0 && !strict ? (
+                  <>
+                    <SearchedTrades trades={trades} />
+                    <button type="button" onClick={clearAll} className="btn-ghost mt-3">{tr('Clear the search')}</button>
+                  </>
+                ) : (
                 <EmptyState
                   title={tr('No provider matches this search')}
                   body={tr('Remove a filter or search a wider area. You can also post the job and let providers write to you.')}
@@ -646,6 +657,7 @@ export function SearchResults({ initial = null }: { initial?: FirstResults | nul
                     </div>
                   }
                 />
+                )}
                 {moreOnGoogle}
                 <FindSomeone key={query || urlQuery} need={query || urlQuery} place={locationText} className="mt-5" />
                 </>

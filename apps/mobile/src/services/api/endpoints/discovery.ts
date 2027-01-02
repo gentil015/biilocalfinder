@@ -93,6 +93,14 @@ export interface FindForMeResult {
   exact: boolean;
 }
 
+/** A kind of work we have, for a search that found nobody. */
+export interface SearchedTrade {
+  slug: string;
+  name: string;
+  /** The service to ask for when the exact one is not known. */
+  serviceId: string;
+}
+
 export const discoveryApi = {
   categories: (flat = false) => apiRequest<Category[]>(`/categories${flat ? '?flat=true' : ''}`),
   categoryAttributes: (id: string) => apiRequest<unknown[]>(`/categories/${id}/attributes`),
@@ -106,7 +114,7 @@ export const discoveryApi = {
     return rows.map(normalizeOffering);
   },
   searchProviders: async (params: ProviderSearchParams) => {
-    const result = await apiRequest<Paginated<ProviderDetail>>(`/search/providers${toQueryString({ ...params })}`);
+    const result = await apiRequest<Paginated<ProviderDetail> & { trades?: SearchedTrade[] }>(`/search/providers${toQueryString({ ...params })}`);
     return { ...result, items: result.items.map(normalizeProvider) };
   },
   provider: async (id: string, location?: { lat?: number; lng?: number }) =>

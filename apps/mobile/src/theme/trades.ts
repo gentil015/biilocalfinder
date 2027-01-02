@@ -6,11 +6,13 @@ import {
   Droplets,
   Film,
   GraduationCap,
+  Hammer,
   Laptop,
   Leaf,
   Mic,
   Music,
   PaintRoller,
+  PawPrint,
   Pencil,
   Scissors,
   Smartphone,
@@ -29,6 +31,14 @@ export interface Trade {
 
 /** Every trade has its own picture, so people recognise it before they read. */
 const TRADES: [RegExp, Trade][] = [
+  [/lesson|tutoring|exam preparation/i, { icon: GraduationCap, image: require('../../assets/trades/teaching.webp') }],
+  [/danc|intore|drummer|inanga|\bpoet\b|cultur|family speaker/i, { icon: Music, image: require('../../assets/trades/drum.webp') }],
+  [/carpent|furniture|cabinet|wardrobe|bed making|sofa making|door and window fitting|wooden floor/i, { icon: Hammer, image: require('../../assets/trades/carpentry.webp') }],
+  [/building and repairs|bricklay|tiling|plaster|roof (install|repair)|paving|weld|metal gate and|aluminium|house repairs/i, { icon: Hammer, image: require('../../assets/trades/building.webp') }],
+  [/garden|lawn|grass|\btrees?\b|hedge|flower planting/i, { icon: Leaf, image: require('../../assets/trades/garden.webp') }],
+  [/\bhair|dreadlock|beard|beauty|make-up|\bnails?\b|manicure|pedicure|eyelash|eyebrow|henna/i, { icon: Scissors, image: require('../../assets/trades/hair.webp') }],
+  [/tailor|dress making|suit making|mushanana|kitenge|uniform|clothes|curtain/i, { icon: Scissors, image: require('../../assets/trades/tailoring.webp') }],
+  [/veterinar|animal|livestock|\b(cow|goat|pig|rabbit|dog|cat|pet)s?\b|poultry|deworming|insemination|hoof/i, { icon: PawPrint, image: require('../../assets/trades/vet.webp') }],
   // The narrow ones first: "Music video filming" is a film, not music.
   [/account|bookkeep|\btax\b|audit|payroll|financ|budget|\bvat\b|\bebm\b|social security|year-end|stock counting/i, { icon: Laptop, image: require('../../assets/trades/accounts.webp') }],
   [/business (advice|plan|regis)|advis|consult|proposal|market research|\bhr\b|staff|loan|tender|ngo regis|\bcv\b|translat/i, { icon: Laptop, image: require('../../assets/trades/advice.webp') }],

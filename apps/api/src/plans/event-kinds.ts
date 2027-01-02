@@ -12,8 +12,8 @@ export const THINGS = {
   dj: 'events-dj',
   planner: 'events-event-planning',
   car: null,
-  cake: null,
-  clothes: null,
+  cake: 'events-catering',
+  clothes: 'beauty-tailoring-and-clothes',
   invitations: null,
   cleaning: 'home-services-cleaning',
 } as const satisfies Record<string, string | null>;
@@ -30,8 +30,8 @@ export const EVENT_KINDS = {
 } as const satisfies Record<string, readonly Thing[]>;
 export type EventKind = keyof typeof EVENT_KINDS;
 
-/** A category can hold more than the thing asked for: a band is not an MC. */
-export const ONLY: Partial<Record<Thing, RegExp>> = { mc: /\bMC\b/ };
+/** A category can hold more than the thing asked for: a band is not an MC, a buffet is not a cake. */
+export const ONLY: Partial<Record<Thing, RegExp>> = { mc: /\bMC\b/, cake: /\bcakes?\b/i, clothes: /clothes hire|dress|suit|mushanana/i };
 
 /** The words in a service's name that fit an event, such as "Wedding DJ". */
 const FITS: Record<EventKind, RegExp> = {

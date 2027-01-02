@@ -4,19 +4,19 @@
  * so "web design" is not also read as "design".
  */
 const WORDS: [categories: string[], words: string][] = [
-  [['home-services-cleaning'], 'laundry and iron*, ironing, water tank clean*, carpet clean*, sofa clean*, kumesa, gufura, lessive, repassage, lavanderia, lavado de ropa, kufua, clean*, laundry, housekeep*, maid, maids, isuku, gusukura, gukubura, menage, nettoy*, limpi*, usafi, msafishaji, kusafisha'],
+  [['home-services-cleaning'], 'wash clothes, clothes wash*, washing clothes, laundry and iron*, ironing, water tank clean*, carpet clean*, sofa clean*, kumesa, gufura, lessive, repassage, lavanderia, lavado de ropa, kufua, clean*, laundry, housekeep*, maid, maids, isuku, gusukura, gukubura, menage, nettoy*, limpi*, usafi, msafishaji, kusafisha'],
   [['home-services-plumbing'], 'shower*, bathroom*, water tank*, pump, pumps, dushe, robine, ikigega, ibigega, imiyoboro, douche*, plumb*, plumm*, plumer*, plomb*, umuplomb*, abaplomb*, umupulomb*, abapulomb*, fontaner*, pipe, pipes, leak*, tap, taps, toilet*, sink, sinks, drain*, water, amazi, umusarani, ubwiherero, eau, robinet*, fuite*, tuyau*, agua, fuga, fugas, grifo*, maji, bomba, mabomba, choo'],
   [['home-services-electrical'], 'solar panel*, generator*, inverter*, battery backup*, ceiling fan*, electric cooker*, switches, prize, imirasire, panneau solaire, panneaux solaires, jenereta, sola, electri*, elektri*, wiring, wire, wires, socket*, light, lights, lighting, bulb*, breaker*, solar, power, amashanyarazi, umuriro, amatara, courant, umeme, stima'],
-  [['home-services-painting'], 'wallpaper*, varnish*, verini, vernis*, papier peint, paint*, peint*, pintor*, pintur*, irangi, amarangi, gusiga amarangi, rangi'],
+  [['home-services-painting'], 'roof paint*, gate paint*, door paint*, wallpaper*, varnish*, verini, vernis*, papier peint, paint*, peint*, pintor*, pintur*, irangi, amarangi, gusiga amarangi, rangi'],
   [['events-event-planning'], 'baby shower*, concert plan*, graduation part*, traditional wedding plan*, usher*, event usher*, protocol, abakira abashyitsi, event plan*, wedding plan*, party plan*, conference plan*, launch plan*, planner*, event organi*, organisateur*, organizador*, gutegura ibirori, gutegura ubukwe, mpangaji*'],
   [['events-decoration'], 'baby shower decor*, tent, tents, tent and chair*, tent hire, chair hire, amahema, decor*, balloon*, ballon*, flower*, floral, fleur*, flores, globos, imitako, gutaka, indabo, mapambo, maua'],
   [['events-catering'], 'cake*, gato, keki, gateau*, tarta, tartas, barbecue, bbq, brochette*, amaburusheti, nyama choma, snack*, waiter*, waitress*, serveur*, drinks, bartender*, cater*, food, cook, cooks, cooking, chef, chefs, buffet*, ibiryo, ibiribwa, umutetsi, abatetsi, guteka, traiteur*, cuisin*, nourriture, comida, cociner*, chakula, mpishi, upishi'],
   [['events-dj'], 'karaoke, dj, djs, deejay*, disc jockey*, sound system*, stage light*'],
   [
     ['events-mc-entertainment'],
-    'mc, mcs, piano*, violin*, inanga, comedian*, umunyarwenya, emcee*, host, hosts, umushyushyarugamba, abashyushyarugamba, umusangiza w amagambo, maitre de ceremonie*, animateur*, maestro de ceremonia*, presentador*, mshereheshaji, ' +
-      'band, bands, live music, singer*, musician*, choir*, orchestra*, orchestre*, dance*, dancing, drummer*, guitar*, saxophon*, pianist*, umuririmbyi, abaririmbyi, abacuranzi, umucuranzi, ababyinnyi, intore, abakaraza, ' +
-      'chanteur*, chanteuse*, musicien*, chorale*, danseu*, cantante*, musico, musicos, coro, bailarin*, bendi, mwimbaji, waimbaji, kwaya, wachezaji ngoma',
+    'mc, mcs, piano*, violin*, comedian*, umunyarwenya, emcee*, host, hosts, umushyushyarugamba, abashyushyarugamba, umusangiza w amagambo, maitre de ceremonie*, animateur*, maestro de ceremonia*, presentador*, mshereheshaji, ' +
+      'band, bands, live music, singer*, musician*, choir*, orchestra*, orchestre*, guitar*, saxophon*, pianist*, umuririmbyi, abaririmbyi, abacuranzi, umucuranzi, ' +
+      'chanteur*, chanteuse*, musicien*, chorale*, cantante*, musico, musicos, coro, bendi, mwimbaji, waimbaji, kwaya',
   ],
   [['events-photography'], 'photo*, foto*, photgr*, portrait*, picture, pictures, umufotozi, abafotozi, gufotora, amafoto, ifoto, picha, mpiga picha, wapiga picha'],
   [['events-photography', 'technology-wifi-and-cctv'], 'camera*, kamera'],
@@ -50,8 +50,52 @@ const WORDS: [categories: string[], words: string][] = [
     'account*, bookkeep*, tax, taxes, tax declaration*, tax advi*, audit, audits, auditor, auditors, payroll, financial report*, financial advi*, budget and money advice, cpa, vat, ebm, tva, social security*, year end account*, stock count*, ' +
       'ibaruramari, umucungamari, abacungamari, imisoro, umusoro, comptab*, impot, impots, fiscalite, contador, contadora, contabil*, impuesto*, mhasibu, wahasibu, uhasibu, kodi ya mapato',
   ],
+  [
+    ['events-dance-and-culture'],
+    'dance*, dancing, dancer*, drummer*, inanga, intore, abakaraza, ababyinnyi, imbyino, itorero, amatorero, danse*, danseu*, bailarin*, baile, bailes, danza, wachezaji ngoma, wacheza ngoma, choreograph*, traditional poet*, umusizi, umusangwa, abasangwa, cultural show*, traditional dance*, music video danc*, dancers for a music video, traditional wedding danc*, family speaker*',
+  ],
+  [
+    ['home-services-carpentry'],
+    'carpent*, wooden door*, door lock*, sofa, sofas, furniture*, cabinet*, wardrobe*, cupboard*, sofa making*, sofa repair*, bed making, wooden floor*, window fitting*, door fitting*, door and window fitting*, umubaji, ababaji, intebe, utubati, akabati, menuis*, meuble*, mueble*, carpinter*, seremala, maseremala, samani',
+  ],
+  [
+    ['home-services-building'],
+    'building, builder*, build a house, build house*, build a wall, mason, masons, masonry, bricklay*, tile, tiles, tiling, tiler*, plaster*, roof*, paving, pavers, weld*, metal gate*, metal door*, aluminium*, aluminum*, house repair*, handyman, construction*, umwubatsi, abubatsi, kubaka, ubwubatsi, amakaro, gusakara, igisenge, gusudira, umusudizi, abasudizi, macon, macons, maconnerie, carrel*, toiture*, soudeur*, soudure*, albanil*, soldad*, tejado*, mjenzi, wajenzi, vigae, kuchomelea',
+  ],
+  [
+    ['home-services-gardening'],
+    'garden*, lawn*, grass, grass cut*, tree cut*, tree plant*, hedge*, flower plant*, landscap*, ubusitani, ibyatsi, pasipalumu, jardin*, gazon, cesped, bustani',
+  ],
+  [
+    ['beauty-hair-and-barber'],
+    'hair*, haircut*, hairdress*, barber*, braid*, dreadlock*, dreads, wig, wigs, beard*, salon, salons, umusatsi, gusuka, kogosha, umwogoshi, abogoshi, umusutsi, coiff*, tresse*, peluquer*, trenza*, nywele, kinyozi, vinyozi, kusuka, msusi',
+  ],
+  [
+    ['beauty-makeup-and-nails'],
+    'make up*, makeup*, nail, nails, manicure*, pedicure*, eyelash*, lashes, eyebrow*, henna, ibirungo by ubwiza, inzara, ingohe, maquill*, maquilla*, ongle*, unas, vipodozi, kucha',
+  ],
+  [
+    ['beauty-tailoring-and-clothes'],
+    'tailor*, sew*, seamstress*, dress, dresses, suit, suits, mushanana, umushanana, imishanana, kitenge, ibitenge, uniform*, clothes, fashion design*, curtain*, amarido, umudozi, abadozi, kudoda, imyenda, couturi*, couture, vetement*, rideau*, sastre*, modista*, costura, cortina*, ropa, fundi cherehani, mshonaji, cherehani, nguo',
+  ],
+  [
+    ['lessons-school-tutoring'],
+    'tutor*, teacher*, computer teacher*, home teacher*, math, maths, mathematics, mathematique*, science lesson*, exam prep*, computer lesson*, coding lesson*, school lesson*, gusubirishamo, umwarimu, abarimu, imibare, professeur*, soutien scolaire, cours particulier*, profesor*, clases particulares, mwalimu, walimu',
+  ],
+  [
+    ['lessons-languages'],
+    'language lesson*, language teach*, language school*, english lesson*, english teach*, english class*, learn english, french lesson*, french teach*, french class*, learn french, kinyarwanda lesson*, kinyarwanda teach*, kinyarwanda class*, learn kinyarwanda, swahili lesson*, swahili teach*, swahili class*, learn swahili, german lesson*, german teach*, german class*, learn german, chinese lesson*, chinese teach*, chinese class*, learn chinese, sign language*, kwiga icyongereza, kwiga igifaransa, umwarimu w icyongereza, umwarimu w igifaransa, cours d anglais, cours de francais, clases de ingles, clases de frances',
+  ],
+  [
+    ['lessons-music-and-dance'],
+    'music and dance lesson*, music and dance teach*, music lesson*, music teach*, guitar lesson*, piano lesson*, singing lesson*, drum lesson*, violin lesson*, inanga lesson*, dance lesson*, dance teach*, dance class*, traditional dance lesson*, modern dance lesson*, cours de musique, cours de danse, cours de guitare, cours de piano, clases de musica, clases de baile',
+  ],
+  [
+    ['animals-veterinary'],
+    'vet, vets, veterinar*, animal*, livestock, cow, cows, cattle, goat*, sheep, pig, pigs, poultry, rabbit*, dog, dogs, cat, cats, pets, sick cow*, deworm*, hoof*, artificial inseminat*, insemination*, ubuvuzi bw amatungo, umuvuzi w amatungo, abavuzi b amatungo, muganga w amatungo, umuganga w amatungo, kuvura amatungo, veterineri, amatungo, ubworozi, inka, ihene, intama, ingurube, inkoko, inkwavu, imbwa, injangwe, gutera intanga, gukingira amatungo, eleveur*, elevage, vache*, chevre*, porc, porcs, volaille*, chien*, animaux, vaca*, cabra*, cerdo*, mascota*, ganad*, mifugo, ng ombe, mbuzi, nguruwe, kuku, mbwa, daktari wa mifugo',
+  ],
   // Not offered here. Without this line, "interior designer" would find web designers.
-  [[], 'interior design*, fashion design*, web host*'],
+  [[], 'interior design*, web host*'],
 ];
 
 const ENTRIES = WORDS.flatMap(([categories, words]) =>

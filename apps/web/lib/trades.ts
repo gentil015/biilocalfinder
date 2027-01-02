@@ -2,6 +2,14 @@ const picture = (name: string) => `/images/trades/${name}.webp`;
 
 /** The same list as the app's `src/theme/trades.ts`; keep the two alike. */
 const TRADES: [RegExp, string][] = [
+  [/lesson|tutoring|exam preparation/i, picture('teaching')],
+  [/danc|intore|drummer|inanga|\bpoet\b|cultur|family speaker/i, picture('drum')],
+  [/carpent|furniture|cabinet|wardrobe|bed making|sofa making|door and window fitting|wooden floor/i, picture('carpentry')],
+  [/building and repairs|bricklay|tiling|plaster|roof (install|repair)|paving|weld|metal gate and|aluminium|house repairs/i, picture('building')],
+  [/garden|lawn|grass|\btrees?\b|hedge|flower planting/i, picture('garden')],
+  [/\bhair|dreadlock|beard|beauty|make-up|\bnails?\b|manicure|pedicure|eyelash|eyebrow|henna/i, picture('hair')],
+  [/tailor|dress making|suit making|mushanana|kitenge|uniform|clothes|curtain/i, picture('tailoring')],
+  [/veterinar|animal|livestock|\b(cow|goat|pig|rabbit|dog|cat|pet)s?\b|poultry|deworming|insemination|hoof/i, picture('vet')],
   // The narrow ones first: "Music video filming" is a film, not music.
   [/account|bookkeep|\btax\b|audit|payroll|financ|budget|\bvat\b|\bebm\b|social security|year-end|stock counting/i, picture('accounts')],
   [/business (advice|plan|regis)|advis|consult|proposal|market research|\bhr\b|staff|loan|tender|ngo regis|\bcv\b|translat/i, picture('advice')],

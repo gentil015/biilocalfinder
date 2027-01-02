@@ -94,6 +94,10 @@ const WORDS: [categories: string[], words: string][] = [
     ['animals-veterinary'],
     'vet, vets, veterinar*, animal*, livestock, cow, cows, cattle, goat*, sheep, pig, pigs, poultry, rabbit*, dog, dogs, cat, cats, pets, sick cow*, deworm*, hoof*, artificial inseminat*, insemination*, ubuvuzi bw amatungo, umuvuzi w amatungo, abavuzi b amatungo, muganga w amatungo, umuganga w amatungo, kuvura amatungo, veterineri, amatungo, ubworozi, inka, ihene, intama, ingurube, inkoko, inkwavu, imbwa, injangwe, gutera intanga, gukingira amatungo, eleveur*, elevage, vache*, chevre*, porc, porcs, volaille*, chien*, animaux, vaca*, cabra*, cerdo*, mascota*, ganad*, mifugo, ng ombe, mbuzi, nguruwe, kuku, mbwa, daktari wa mifugo',
   ],
+  [
+    ['transport-drivers'],
+    'driver, drivers, driving, chauffeur*, truck driver*, driving lesson*, driving school*, driving teacher*, learn to drive, car with a driver, car and driver, wedding car*, airport pick*, school run*, umushoferi, abashoferi, shoferi, gutwara imodoka, kwiga gutwara, imodoka y ubukwe, cours de conduite, auto ecole, voiture avec chauffeur, voiture de mariage, dereva, madereva, kuendesha gari, gari la harusi, conductor, conductores, chofer*, clases de conducir, coche de boda',
+  ],
   // Not offered here. Without this line, "interior designer" would find web designers.
   [[], 'interior design*, web host*'],
 ];

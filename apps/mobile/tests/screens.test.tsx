@@ -130,6 +130,16 @@ describe('client home', () => {
   });
 });
 
+describe('search with nobody found', () => {
+  it('offers to ask for the work the search is about', async () => {
+    mockParams = { q: 'imbyino' };
+    mockData.useProviderSearch = { items: [], total: 0, trades: [{ slug: 'events-dance-and-culture', name: 'Dance and culture', serviceId: 's1' }] };
+    await open(Search);
+    await fireEvent.press(screen.getByLabelText('Ask for a price: Dance and culture'));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/request/new', params: { serviceId: 's1' } });
+  });
+});
+
 describe('provider home', () => {
   it('puts the people waiting for a reply first', async () => {
     mockData.useIncomingRequests = [fresh, finished];

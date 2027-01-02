@@ -82,6 +82,18 @@ export const SERVICE_PAGES: ServicePage[] = [
     ask: ['How many edited photos will I get, and when?', 'Is travel in the price?', 'Are you free on my date?'],
   },
   {
+    slug: 'dance-and-culture',
+    category: 'events-dance-and-culture',
+    name: 'Dance and culture',
+    title: 'Traditional dancers and culture in Rwanda',
+    metaTitle: {
+      en: 'Traditional dancers in Rwanda: Intore, drummers and dance groups',
+      rw: 'Ababyinnyi gakondo mu Rwanda: Intore, abakaraza n’amatorero',
+    },
+    intro: 'Find Intore dancers, drummers or a modern dance group for a wedding or another event. Say the date, the place and how many dancers you want.',
+    ask: ['How many dancers and drummers will come?', 'Are the costumes and transport in the price?', 'Can I see a video of your dances?'],
+  },
+  {
     slug: 'event-planning',
     category: 'events-event-planning',
     name: 'Event planning',
@@ -274,18 +286,6 @@ export const SERVICE_PAGES: ServicePage[] = [
     ask: ['Are you a certified accountant?', 'What does it cost each month?', 'Who answers if the tax office has a question?'],
   },
   {
-    slug: 'dance-and-culture',
-    category: 'events-dance-and-culture',
-    name: 'Dance and culture',
-    title: 'Traditional dancers and culture in Rwanda',
-    metaTitle: {
-      en: 'Traditional dancers in Rwanda: Intore, drummers and dance groups',
-      rw: 'Ababyinnyi gakondo mu Rwanda: Intore, abakaraza n’amatorero',
-    },
-    intro: 'Find Intore dancers, drummers or a modern dance group for a wedding or another event. Say the date, the place and how many dancers you want.',
-    ask: ['How many dancers and drummers will come?', 'Are the costumes and transport in the price?', 'Can I see a video of your dances?'],
-  },
-  {
     slug: 'carpentry',
     category: 'home-services-carpentry',
     name: 'Carpentry and furniture',
@@ -405,7 +405,50 @@ export const SERVICE_PAGES: ServicePage[] = [
     intro: 'Find someone to treat or vaccinate your cows, goats, pigs, poultry or pets. Say which animal it is, what you see and where you are.',
     ask: ['Can I see your licence from the Rwanda Council of Veterinary Doctors?', 'Are the medicine and the transport in the price?', 'How soon can you come?'],
   },
+  {
+    slug: 'drivers',
+    category: 'transport-drivers',
+    name: 'Drivers',
+    title: 'Drivers in Rwanda',
+    metaTitle: {
+      en: 'Drivers in Rwanda: for your car, weddings, trips and lessons',
+      rw: 'Abashoferi mu Rwanda: imodoka yawe, ubukwe, ingendo no kwiga gutwara',
+    },
+    intro: 'Find a driver for your car, a car with a driver or someone to teach you to drive. Say the day, where you start and where you go.',
+    ask: ['Can I see your driving licence, and your permit if you carry people or teach?', 'Is the fuel in the price?', 'Is the car insured, and who pays if there is an accident?'],
+  },
 ];
+
+/** The API's groups, those people look for most first. The app's home has its own short list. */
+export const SERVICE_GROUPS = [
+  { slug: 'home-services', name: 'Home Services' },
+  { slug: 'events', name: 'Events' },
+  { slug: 'transport', name: 'Transport' },
+  { slug: 'beauty', name: 'Beauty and fashion' },
+  { slug: 'lessons', name: 'Lessons' },
+  { slug: 'animals', name: 'Animals' },
+  { slug: 'technology', name: 'Technology' },
+  { slug: 'music-film', name: 'Music and film' },
+  { slug: 'business', name: 'Business services' },
+];
+
+/** Under the question on the home page. The same list as POPULAR in the app's home. */
+export const POPULAR_SERVICES = [
+  'photography',
+  'dance-and-culture',
+  'drivers',
+  'hair-and-barber',
+  'plumbing',
+  'veterinary',
+  'tailoring-and-clothes',
+  'electrical',
+  'building-and-repairs',
+  'cleaning',
+  'carpentry',
+  'catering',
+]
+  .map((slug) => SERVICE_PAGES.find((page) => page.slug === slug))
+  .filter((page): page is ServicePage => Boolean(page));
 
 /** The page of an API category, or null when it has none. */
 export function servicePath(categorySlug?: string | null): string | null {

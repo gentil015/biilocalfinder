@@ -422,6 +422,21 @@ const NAMES: Record<string, [string, string, string, string]> = {
   "animal pregnancy check and birth help": ["Gusuzuma amatungo ahaka no kuyabyaza", "Suivi de gestation et aide à la mise bas", "Kupima mimba na kusaidia mifugo kuzaa", "Control de preñez y ayuda en el parto de animales"],
   "hoof trimming": ["Guca inzara z’amatungo", "Parage des sabots", "Kukata kwato", "Recorte de pezuñas"],
   "livestock farming advice": ["Inama ku bworozi", "Conseils en élevage", "Ushauri wa ufugaji", "Asesoría ganadera"],
+  "transport": ["Ubwikorezi", "Transport", "Usafiri", "Transporte"],
+  "drivers": ["Abashoferi", "Chauffeurs", "Madereva", "Conductores"],
+  "drivers (general)": ["Abashoferi (rusange)", "Chauffeurs (général)", "Madereva (kwa jumla)", "Conductores (general)"],
+  "driver for your car": ["Umushoferi utwara imodoka yawe", "Chauffeur pour votre voiture", "Dereva wa gari lako", "Conductor para tu coche"],
+  "driver for one day": ["Umushoferi w’umunsi umwe", "Chauffeur pour une journée", "Dereva wa siku moja", "Conductor por un día"],
+  "driver every month": ["Umushoferi uhembwa ku kwezi", "Chauffeur au mois", "Dereva wa kila mwezi", "Conductor por meses"],
+  "driver for a long trip": ["Umushoferi w’urugendo rurerure", "Chauffeur pour un long trajet", "Dereva wa safari ndefu", "Conductor para un viaje largo"],
+  "driver to take you home at night": ["Umushoferi ugucyura nijoro", "Chauffeur pour rentrer le soir", "Dereva wa kukurudisha nyumbani usiku", "Conductor para volver a casa de noche"],
+  "school run driver": ["Umushoferi ujyana abana ku ishuri", "Chauffeur pour l’école", "Dereva wa kupeleka watoto shule", "Conductor para llevar a los niños al colegio"],
+  "car with a driver": ["Imodoka n’umushoferi wayo", "Voiture avec chauffeur", "Gari pamoja na dereva", "Coche con conductor"],
+  "wedding car with a driver": ["Imodoka y’ubukwe n’umushoferi", "Voiture de mariage avec chauffeur", "Gari la harusi pamoja na dereva", "Coche de boda con conductor"],
+  "airport pick-up": ["Kuvana umuntu ku kibuga cy’indege", "Accueil à l’aéroport", "Kupokelewa uwanja wa ndege", "Recogida en el aeropuerto"],
+  "tour driver": ["Umushoferi utembereza abantu", "Chauffeur pour visites", "Dereva wa watalii", "Conductor para visitas turísticas"],
+  "truck driver": ["Umushoferi w’ikamyo", "Chauffeur de camion", "Dereva wa lori", "Conductor de camión"],
+  "driving lessons": ["Kwigisha gutwara imodoka", "Cours de conduite", "Masomo ya udereva", "Clases de conducir"],
 };
 
 /** The reader's word for a trade or service. Undefined for a name people wrote themselves. */

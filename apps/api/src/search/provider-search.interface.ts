@@ -31,11 +31,21 @@ export interface ProviderSearchResultItem {
   matchReasons?: string[];
 }
 
+/** A kind of work we have, for a search that found nobody. */
+export interface SearchedTrade {
+  slug: string;
+  name: string;
+  /** The service to ask for when the exact one is not known. */
+  serviceId: string;
+}
+
 export interface ProviderSearchResult {
   items: ProviderSearchResultItem[];
   total: number;
   page: number;
   limit: number;
+  /** Only when nobody was found: the work the search is about. */
+  trades?: SearchedTrade[];
 }
 
 // The controller depends on this interface only. `PostgresProviderSearchService`

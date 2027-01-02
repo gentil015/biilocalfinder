@@ -23,7 +23,7 @@ async function firstResults(query: Query): Promise<FirstResults | null> {
     params.set('lng', String(center.lng));
     params.set('radiusKm', '25');
   }
-  const list = await readPublic<Pick<FirstResults, 'items' | 'total'>>(`/search/providers?${params}`, 1500);
+  const list = await readPublic<Pick<FirstResults, 'items' | 'total' | 'trades'>>(`/search/providers?${params}`, 1500);
   return list && { ...list, center };
 }
 

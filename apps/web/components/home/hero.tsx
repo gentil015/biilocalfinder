@@ -4,14 +4,17 @@ import Link from '@/components/link';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { AskAi } from '@/components/home/ask-ai';
-import { useI18n } from '@/components/locale-provider';
+import { useI18n, useLocalPath } from '@/components/locale-provider';
+import { TradePicture } from '@/components/trade-picture';
 import { Avatar } from '@/components/ui/avatar';
 import type { ProviderSearchItem } from '@/lib/api';
 import { formatBusinessName } from '@/lib/format';
+import { POPULAR_SERVICES } from '@/lib/service-pages';
 
 /** The question and the box on the left; a warm room with real providers on the right. */
 export function HomeHero({ firstName, providers }: { firstName?: string; providers: ProviderSearchItem[] }) {
   const { translateMessage: tr } = useI18n();
+  const to = useLocalPath();
   // The job in the box right now, so the people who do it can light up.
   const [topic, setTopic] = useState<RegExp | null>(null);
   const does = (provider: ProviderSearchItem) => Boolean(topic && provider.serviceNames?.some((name) => topic.test(name)));
@@ -32,6 +35,22 @@ export function HomeHero({ firstName, providers }: { firstName?: string; provide
           {tr('Real people across Rwanda. See their prices and reviews, then ask. It is free for clients.')}
         </p>
         <AskAi onTopic={setTopic} />
+        <nav aria-labelledby="popular-services" className="mt-7">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="popular-services" className="text-md font-semibold text-ink-950">{tr('Choose a service')}</h2>
+            <Link href={to('/categories')} className="text-link shrink-0">{tr('See all')}</Link>
+          </div>
+          <ul className="scroll-x -mx-4 mt-3 flex gap-3 px-4 sm:mx-0 sm:px-0">
+            {POPULAR_SERVICES.map((page) => (
+              <li key={page.slug} className="w-20 shrink-0">
+                <Link href={to(`/categories/${page.slug}`)} className="group flex flex-col items-center gap-2 rounded-2xl text-center">
+                  <TradePicture words={[page.name]} className="h-[4.5rem] w-[4.5rem] rounded-full transition-colors group-hover:bg-ink-200" />
+                  <span className="text-xs font-semibold text-ink-950">{tr(page.name)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <p className="mt-6 text-md text-ink-600">{tr('Not sure who to ask?')}</p>
         <Link href="/requests/new" className="btn-secondary mt-2 h-auto min-h-12 whitespace-normal py-2 text-left max-sm:w-full">
           <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />

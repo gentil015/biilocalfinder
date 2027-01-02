@@ -17,6 +17,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { Text } from '@/src/components/ui/Typography';
 import { ENOUGH_PROVIDERS, GoogleBusinesses } from '@/src/components/domain/GoogleBusinesses';
 import { ProviderMap } from '@/src/components/domain/ProviderMap';
+import { SearchedTrades } from '@/src/components/domain/SearchedTrades';
 import { ProviderCard } from '@/src/components/domain/ProviderCard';
 import { ServiceCard } from '@/src/components/domain/ServiceCard';
 import { BottomSheet } from '@/src/components/ui/BottomSheet';
@@ -635,7 +636,7 @@ export default function ExploreScreen() {
             })
           ) : (
             <>
-            <EmptyState
+            {results.data?.trades?.length && !strict ? <SearchedTrades trades={results.data.trades} /> : <EmptyState
               title={serviceTotal ? t("ui.no-professionals-match-yet") : t("ui.no-professionals-found")}
               message={
                 serviceTotal
@@ -644,7 +645,7 @@ export default function ExploreScreen() {
               }
               actionLabel={t('someone.send')}
               onAction={() => router.push({ pathname: '/find-someone', params: { ...(debouncedQuery ? { need: debouncedQuery } : {}), ...(selectedLocation?.label ? { place: selectedLocation.label } : {}) } })}
-            />
+            />}
             <Button label={t("ui.clear-filters")} variant="secondary" onPress={clearAll} />
             </>
           )}

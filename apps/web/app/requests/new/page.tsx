@@ -161,11 +161,11 @@ function NewServiceRequestForm() {
       .filter((service) => !provider || titles.has(service.id))
       .map((service) => ({
         value: service.id,
-        label: titles.get(service.id) || service.name,
+        label: titles.get(service.id) || tr(service.name),
         group: service.category?.name ?? undefined,
         keywords: service.name,
       }));
-  }, [services, provider]);
+  }, [services, provider, tr]);
 
   useEffect(() => {
     if (provider && options.length === 1) {
@@ -246,7 +246,9 @@ function NewServiceRequestForm() {
 
     setSending(true);
     try {
-      const serviceName = options.find((option) => option.value === form.serviceId)?.label ?? offering?.service?.name;
+      // What the provider calls it, or our English name: both are translated where they are shown.
+      const named = (provider?.services ?? []).find((o: any) => o?.service?.id === form.serviceId)?.title;
+      const serviceName = named || services.find((service) => service.id === form.serviceId)?.name || offering?.service?.name;
       const request = await requestsApi.create({
         serviceId: form.serviceId || undefined,
         providerId,

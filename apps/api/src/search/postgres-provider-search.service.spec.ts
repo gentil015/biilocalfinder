@@ -213,3 +213,35 @@ describe('PostgresProviderSearchService (paid plans)', () => {
     expect(found.total).toBe(2);
   });
 });
+
+describe('PostgresProviderSearchService (nobody found)', () => {
+  const findMany = jest.fn();
+  const search = (params: object, rows: unknown[] = []) =>
+    new PostgresProviderSearchService(
+      { $queryRaw: jest.fn().mockResolvedValue(rows), serviceCategory: { findMany } } as any,
+      new RuleBasedRankingService(),
+      { embed: jest.fn() } as any,
+    ).search(params);
+  const trade = (slug: string, general = true) => ({ slug, name: slug, services: general ? [{ id: `${slug}-general` }] : [] });
+  beforeEach(() => findMany.mockReset().mockResolvedValue([]));
+
+  it('says what work the search is about', async () => {
+    findMany.mockResolvedValue([trade('events-dance-and-culture')]);
+    expect((await search({ q: 'imbyino' })).trades).toEqual([
+      { slug: 'events-dance-and-culture', name: 'events-dance-and-culture', serviceId: 'events-dance-and-culture-general' },
+    ]);
+    expect(findMany.mock.calls[0][0].where.OR).toEqual([{ slug: { in: ['events-dance-and-culture'] } }]);
+  });
+
+  it('leaves out work nobody can ask for', async () => {
+    findMany.mockResolvedValue([trade('events-dj', false)]);
+    expect((await search({ q: 'dj' })).trades).toEqual([]);
+  });
+
+  it('does not guess for a name, and asks nothing when somebody was found', async () => {
+    expect((await search({ q: 'Dushime Gentil' })).trades).toEqual([]);
+    const row = { id: 'a', businessName: 'a', rating: 4, reviewCount: 1, availabilityStatus: 'AVAILABLE', yearsOfExperience: 1, verificationStatus: 'VERIFIED', total_count: 1 };
+    expect(await search({ q: 'dj' }, [row])).not.toHaveProperty('trades');
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});

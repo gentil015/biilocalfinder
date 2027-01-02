@@ -41,6 +41,7 @@ describe('portfolio styles', () => {
       'lessons-languages': 'PHOTOS',
       'lessons-music-and-dance': 'PHOTOS',
       'animals-veterinary': 'PHOTOS',
+      'transport-drivers': 'PHOTOS',
     });
   });
 

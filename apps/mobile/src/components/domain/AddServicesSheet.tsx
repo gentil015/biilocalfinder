@@ -24,7 +24,7 @@ import { hit, radius, spacing, typography } from '@/src/theme/metrics';
 import type { ServiceWithCategory } from '@/src/types/api';
 
 /** What people offer most comes first. The website has the same order. */
-const GROUPS = ['home-services', 'events', 'technology', 'animals', 'beauty', 'lessons', 'music-film', 'business'];
+const GROUPS = ['home-services', 'events', 'transport', 'technology', 'animals', 'beauty', 'lessons', 'music-film', 'business'];
 
 /** Every trade has one general service. It lets someone start with "Plumbing" and choose exact services later. */
 export const isGeneral = (service?: { slug?: string | null } | null) => service?.slug === 'general';

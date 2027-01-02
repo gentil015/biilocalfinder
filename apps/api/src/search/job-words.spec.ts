@@ -62,6 +62,10 @@ describe('jobsIn', () => {
     ['umuganga w’amatungo', 'animals-veterinary'],
     ['inka irwaye', 'animals-veterinary'],
     ['vet', 'animals-veterinary'],
+    ['umushoferi', 'transport-drivers'],
+    ['driving lessons', 'transport-drivers'],
+    ['imodoka y’ubukwe', 'transport-drivers'],
+    ['wedding car', 'transport-drivers'],
     ['guitar lessons', 'lessons-music-and-dance'],
   ])('%s', (text, slug) => expect(first(text)).toBe(slug));
 

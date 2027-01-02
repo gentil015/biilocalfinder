@@ -16,7 +16,8 @@ import { EmptyState, ErrorState } from '@/components/ui/page';
 import { categoriesApi, requestsApi, searchApi, type ProviderSearchItem } from '@/lib/api';
 import { categoryGroups, type CategoryNode } from '@/lib/categories';
 import { formatServiceTitle } from '@/lib/format';
-import { servicePath } from '@/lib/service-pages';
+import { SERVICE_GROUPS, servicePath } from '@/lib/service-pages';
+import { tradeFor } from '@/lib/trades';
 
 const STEPS = [
   { title: 'Say what you need', body: 'Search for a provider, or post the job and let providers write to you.' },
@@ -36,12 +37,14 @@ const CHECKS = [
 const ENOUGH_IDEAS = 6;
 
 /** A photo for a group of services. */
-const roomFor = (group: string) => `/images/rooms/${/home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : /tech/i.test(group) ? 'tech' : /music|film/i.test(group) ? 'studio' : /business/i.test(group) ? 'office' : 'work'}.webp`;
+const roomFor = (group: string) => {
+  const room = /home/i.test(group) ? 'home' : /event/i.test(group) ? 'party' : /tech/i.test(group) ? 'tech' : /music|film/i.test(group) ? 'studio' : /business/i.test(group) ? 'office' : null;
+  return room && `/images/rooms/${room}.webp`;
+};
 
 /** What people look for most leads; the other groups keep their order. */
-const LEADING = ['events', 'home-services'];
-const everydayFirst = (tree: CategoryNode[]) =>
-  [...tree].sort((a: any, b: any) => LEADING.indexOf(b.slug) - LEADING.indexOf(a.slug));
+const placeOf = ({ slug }: CategoryNode) => SERVICE_GROUPS.findIndex((group) => group.slug === slug) + 1 || SERVICE_GROUPS.length + 1;
+const everydayFirst = (tree: CategoryNode[]) => [...tree].sort((a, b) => placeOf(a) - placeOf(b));
 
 export function MarketplaceHome({
   categories: initialCategories,
@@ -113,9 +116,17 @@ export function MarketplaceHome({
                 ? groups.map((group) => (
                     <div key={group.group} className="grid gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-center lg:gap-10">
                       <div className="relative isolate flex h-32 items-end overflow-hidden rounded-3xl bg-home-night p-5 sm:h-44">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={roomFor(group.group)} alt="" width={1200} height={640} loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover object-right" />
-                        <div className="photo-shade absolute inset-0 -z-10" aria-hidden="true" />
+                        {roomFor(group.group) ? (
+                          <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={roomFor(group.group)!} alt="" width={1200} height={640} loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover object-right" />
+                            <div className="photo-shade absolute inset-0 -z-10" aria-hidden="true" />
+                          </>
+                        ) : (
+                          // No photo of this group yet: the picture of its first service.
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={tradeFor(group.options[0].name)} alt="" width={420} height={420} loading="lazy" className="absolute inset-y-0 right-3 -z-10 h-full w-auto object-contain py-2" />
+                        )}
                         <h3 className="max-w-[60%] font-display text-h2 !text-white">{tr(group.group)}</h3>
                       </div>
                       <ul className="scroll-x -mx-4 flex gap-4 px-4 sm:mx-0 sm:flex-wrap sm:gap-6 sm:px-0 lg:grid lg:grid-cols-6 lg:gap-3">

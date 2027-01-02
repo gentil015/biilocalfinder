@@ -34,11 +34,26 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { layout, spacing, typography } from '@/src/theme/metrics';
 import type { Category } from '@/src/types/api';
 
-/** The categories that own services; home repairs lead because they are needed most. */
+/** Shown first. The same list as POPULAR_SERVICES on the website. */
+const POPULAR = [
+  'events-photography',
+  'events-dance-and-culture',
+  'transport-drivers',
+  'beauty-hair-and-barber',
+  'home-services-plumbing',
+  'animals-veterinary',
+  'beauty-tailoring-and-clothes',
+  'home-services-electrical',
+  'home-services-building',
+  'home-services-cleaning',
+  'home-services-carpentry',
+  'events-catering',
+];
+const placeOf = ({ slug }: Category) => (POPULAR.indexOf(slug ?? '') + 1 || POPULAR.length + 1);
+
+/** The categories that own services, the popular ones first. */
 function leaves(tree: Category[]): Category[] {
-  return [...tree]
-    .sort((a, b) => Number(b.slug === 'home-services') - Number(a.slug === 'home-services'))
-    .flatMap((root) => (root.children?.length ? root.children : [root]));
+  return tree.flatMap((root) => (root.children?.length ? root.children : [root])).sort((a, b) => placeOf(a) - placeOf(b));
 }
 
 export default function CustomerHomeScreen() {

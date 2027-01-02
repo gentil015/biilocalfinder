@@ -363,11 +363,19 @@ export interface ProviderSearchItem {
   longitude: number | null;
 }
 
+/** A kind of work we have, for a search that found nobody. */
+export interface SearchedTrade {
+  slug: string;
+  name: string;
+  serviceId: string;
+}
+
 export interface ProviderSearchResponse {
   items: ProviderSearchItem[];
   total: number;
   page: number;
   limit: number;
+  trades?: SearchedTrade[];
 }
 
 export interface GeocodeResult {

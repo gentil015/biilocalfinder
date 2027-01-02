@@ -540,6 +540,30 @@ export const CATEGORY_TREE: ParentCategorySeed[] = [
       },
     ],
   },
+  {
+    name: 'Transport',
+    slug: 'transport',
+    children: [
+      {
+        name: 'Drivers',
+        slug: 'transport-drivers',
+        services: [
+          'Driver for your car',
+          'Driver for one day',
+          'Driver every month',
+          'Driver for a long trip',
+          'Driver to take you home at night',
+          'School run driver',
+          'Car with a driver',
+          'Wedding car with a driver',
+          'Airport pick-up',
+          'Tour driver',
+          'Truck driver',
+          'Driving lessons',
+        ],
+      },
+    ],
+  },
 ];
 
 /**

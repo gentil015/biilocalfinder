@@ -104,6 +104,22 @@ describe('NotificationsProcessor.dispatchEmail', () => {
     expect(sent[0].body).toContain('You have a new message.');
   });
 
+  it('lists all that is left for a provider, each with its own button, in their language', async () => {
+    const { processor, user } = build();
+    const data = { step: 'price', steps: ['review', 'hours', 'price', 'nonsense'] };
+    await (processor as any).dispatchEmail({ userId: 'u1', type: 'PROVIDER_TIP', title: 'x', data }, { ...user, locale: 'rw' }, 'x', 'y', notificationLink('PROVIDER_TIP', data), 'n1');
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0].subject).toBe('Ibisigaye gukora kuri paji yawe: 3');
+    expect([...sent[0].html.matchAll(/href="https:\/\/app\.bii\.example(\/provider[^"]*)"/g)].map((match: RegExpMatchArray) => match[1])).toEqual([
+      '/provider/availability?n=n1',
+      '/provider/offerings?n=n1',
+      '/provider/reviews?n=n1',
+    ]);
+    expect(sent[0].html).toContain('Muraho Aline,');
+    expect(sent[0].html).not.toContain('Do it now');
+  });
+
   it('never emails an unverified address', async () => {
     const { processor, user } = build({ emailVerified: false });
     await (processor as any).dispatchEmail(

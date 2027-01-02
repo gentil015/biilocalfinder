@@ -78,6 +78,8 @@ const BY_CATEGORY: Record<string, PortfolioGuide> = {
     link: true,
     fields: [MUSIC, EVENT, GUESTS],
   },
+  'events-dance-and-culture': { style: 'SHOW', link: true, fields: [EVENT, GUESTS] },
+  'home-services-carpentry': { style: 'PHOTOS', link: false, fields: [PLACE, TIME] },
   'music-film-music-production': { style: 'SHOW', link: true, fields: [MUSIC] },
   'events-photography': {
     style: 'ALBUM',

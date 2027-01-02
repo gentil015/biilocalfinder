@@ -175,15 +175,19 @@ describe('EngagementSweepProcessor targeting', () => {
         user: { locale: 'rw', avatarUrl: null },
         services: [{ basePrice: null, _count: { images: 1 } }],
         _count: { availabilities: 0, portfolios: 1, serviceAreas: 1 },
+        availabilityStatus: 'AVAILABLE',
+        verificationStatus: 'PENDING',
+        yearsOfExperience: 3,
+        reviewCount: 2,
       },
     ]);
     const tips = { ...campaign, key: 'provider_tips' };
     await (processor as any).providerTips(tips, new Date());
-    expect(notifications.notify).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'PROVIDER_TIP', data: { step: 'hours' } }));
+    expect(notifications.notify).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'PROVIDER_TIP', data: { step: 'hours', steps: ['hours', 'price'] } }));
 
     prisma.notificationOutbox.findMany.mockResolvedValue([{ payload: { data: { step: 'hours' } } }]);
     await (processor as any).providerTips(tips, new Date());
-    expect(notifications.notify).toHaveBeenLastCalledWith(expect.objectContaining({ data: { step: 'price' } }));
+    expect(notifications.notify).toHaveBeenLastCalledWith(expect.objectContaining({ data: { step: 'price', steps: ['hours', 'price'] } }));
 
     const both = ['hours', 'price', 'hours', 'price'].map((step) => ({ payload: { data: { step } } }));
     prisma.notificationOutbox.findMany.mockResolvedValue(both);

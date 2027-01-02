@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { ProviderStep } from '../notifications/provider-tips';
+import { TIP_STEPS, type ProviderStep, type TipStep } from '../notifications/provider-tips';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
@@ -34,6 +34,26 @@ export function missingSteps(provider: Prisma.ProviderGetPayload<{ select: typeo
   if (!provider._count.portfolios && provider.services.every((service) => !service._count.images)) missing.push('work');
   if (!provider.locationId && !provider._count.serviceAreas) missing.push('city');
   return missing;
+}
+
+/** Also what our search counts when it puts people in order. */
+export const RANKED = {
+  ...PROFILE,
+  availabilityStatus: true,
+  verificationStatus: true,
+  yearsOfExperience: true,
+  reviewCount: true,
+} satisfies Prisma.ProviderSelect;
+
+/** All that is left for a better place in search, most useful first. */
+export function missingForTop(provider: Prisma.ProviderGetPayload<{ select: typeof RANKED }>): TipStep[] {
+  const missing = new Set<TipStep>(missingSteps(provider));
+  if (provider.availabilityStatus !== 'AVAILABLE') missing.add('available');
+  // While we look at the papers there is nothing for them to do.
+  if (['UNVERIFIED', 'REJECTED', 'EXPIRED'].includes(provider.verificationStatus)) missing.add('verify');
+  if (!provider.yearsOfExperience) missing.add('experience');
+  if (!provider.reviewCount) missing.add('review');
+  return TIP_STEPS.filter((step) => missing.has(step));
 }
 
 /** How many people looked, and the one thing that helps most this week. */

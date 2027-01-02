@@ -18,6 +18,7 @@ import { SMS_SENDER, SmsSender } from './channels/sms-sender';
 import { WHATSAPP_SENDER, WhatsAppSender } from './channels/whatsapp-sender';
 import { notificationEmail } from './email-templates';
 import { notificationLink } from './notification-links';
+import { stepsOf, tipList } from './provider-tips';
 import { translateNotification } from './notification-templates';
 import { NotificationContextService } from './notification-context.service';
 import { NotificationAction, notificationActions, phoneChannel } from './notification-actions';
@@ -230,7 +231,7 @@ export class NotificationsProcessor extends WorkerHost {
       if (suppressRemote) {
         await this.skip(data, 'email', 'quiet-hours');
       } else {
-        retryNeeded = !(await this.attempt(data, 'email', 'smtp', () => this.dispatchEmail(data, user, copy.title, copy.body, link))) || retryNeeded;
+        retryNeeded = !(await this.attempt(data, 'email', 'smtp', () => this.dispatchEmail(data, user, copy.title, copy.body, link, notification?.id))) || retryNeeded;
       }
     }
 
@@ -406,9 +407,23 @@ export class NotificationsProcessor extends WorkerHost {
     title: string,
     body: string | undefined,
     link: ReturnType<typeof notificationLink>,
+    notificationId?: string,
   ): Promise<DeliveryResult> {
     if (!isEmailConfigured()) return { status: 'SKIPPED', error: 'smtp-not-configured' };
     if (!user.emailVerified) return { status: 'SKIPPED', error: 'email-not-verified' };
+
+    const left = data.type === 'PROVIDER_TIP' ? stepsOf(data.data) : [];
+    if (left.length) {
+      const list = tipList(left, user.locale);
+      const steps = list.steps.map(({ step, title, body }) => {
+        const [todo] = notificationActions(data.type, { step }, user.role, user.locale);
+        return { title, body, link: { label: todo.label, href: tracked(todo.href, notificationId) } };
+      });
+      await this.emailSender.send(
+        notificationEmail({ to: user.email, title: list.subject, body: list.intro, recipientName: user.firstName, steps, locale: user.locale }),
+      );
+      return { status: 'ACCEPTED' };
+    }
 
     const message: EmailMessage = link
       ? notificationEmail({

@@ -2,7 +2,7 @@
  * The marketplace is intentionally limited to these core categories.
  * Keep this list in sync with prisma/taxonomy.ts.
  */
-export const ALLOWED_PARENT_CATEGORY_SLUGS = new Set(['home-services', 'events', 'technology', 'music-film', 'business']);
+export const ALLOWED_PARENT_CATEGORY_SLUGS = new Set(['home-services', 'events', 'technology', 'music-film', 'business', 'beauty', 'lessons', 'animals']);
 
 export const ALLOWED_LEAF_CATEGORY_SLUGS = new Set([
   'home-services-cleaning',
@@ -27,6 +27,17 @@ export const ALLOWED_LEAF_CATEGORY_SLUGS = new Set([
   'music-film-film-making',
   'business-business-advice',
   'business-accounting-and-tax',
+  'events-dance-and-culture',
+  'home-services-carpentry',
+  'home-services-building',
+  'home-services-gardening',
+  'beauty-hair-and-barber',
+  'beauty-makeup-and-nails',
+  'beauty-tailoring-and-clothes',
+  'lessons-school-tutoring',
+  'lessons-languages',
+  'lessons-music-and-dance',
+  'animals-veterinary',
 ]);
 
 export const ALLOWED_CATEGORY_SLUGS = new Set([

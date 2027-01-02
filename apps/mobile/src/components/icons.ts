@@ -39,6 +39,8 @@ export { default as FileWarning } from 'lucide-react-native/icons/file-warning';
 export { default as Film } from 'lucide-react-native/icons/film';
 export { default as Flag } from 'lucide-react-native/icons/flag';
 export { default as GraduationCap } from 'lucide-react-native/icons/graduation-cap';
+export { default as PawPrint } from 'lucide-react-native/icons/paw-print';
+export { default as Hammer } from 'lucide-react-native/icons/hammer';
 export { default as Heart } from 'lucide-react-native/icons/heart';
 export { default as Home } from 'lucide-react-native/icons/home';
 export { default as Image } from 'lucide-react-native/icons/image';

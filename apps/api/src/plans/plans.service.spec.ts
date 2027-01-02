@@ -57,6 +57,16 @@ describe('PlansService', () => {
     expect((await service.one('me', 'p')).items[0].category).toMatchObject({ providers: 1, service: { name: 'Wedding MC' } });
   });
 
+  it('offers a cake and clothes, but not a buffet or curtains', async () => {
+    prisma.eventPlan.findFirst.mockResolvedValue(plan([item('cake'), item('clothes')]));
+    const asked = async (...offers: unknown[]) => {
+      prisma.serviceOffering.findMany.mockResolvedValue(offers);
+      return (await service.one('me', 'p')).items.map(({ category }) => category?.service.name ?? null);
+    };
+    expect(await asked(offer('a', 'Buffet service', 'events-catering'), offer('b', 'Curtain making', 'beauty-tailoring-and-clothes'))).toEqual([null, null]);
+    expect(await asked(offer('a', 'Wedding cakes', 'events-catering'), offer('b', 'Wedding clothes hire', 'beauty-tailoring-and-clothes'))).toEqual(['Wedding cakes', 'Wedding clothes hire']);
+  });
+
   it('starts with the usual things for the event', async () => {
     prisma.eventPlan.findFirst.mockResolvedValue(plan([]));
     await service.create('me', { kind: 'BIRTHDAY', date: '2027-03-20' });

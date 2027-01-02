@@ -30,6 +30,17 @@ describe('portfolio styles', () => {
       'music-film-film-making': 'PHOTOS',
       'business-business-advice': 'PHOTOS',
       'business-accounting-and-tax': 'PHOTOS',
+      'events-dance-and-culture': 'SHOW',
+      'home-services-carpentry': 'PHOTOS',
+      'home-services-building': 'BEFORE_AFTER',
+      'home-services-gardening': 'BEFORE_AFTER',
+      'beauty-hair-and-barber': 'PHOTOS',
+      'beauty-makeup-and-nails': 'PHOTOS',
+      'beauty-tailoring-and-clothes': 'PHOTOS',
+      'lessons-school-tutoring': 'PHOTOS',
+      'lessons-languages': 'PHOTOS',
+      'lessons-music-and-dance': 'PHOTOS',
+      'animals-veterinary': 'PHOTOS',
     });
   });
 

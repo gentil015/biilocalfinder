@@ -1,15 +1,23 @@
-import type { NotificationLocale } from './notification-templates';
+import { localeOf, type NotificationLocale } from './notification-templates';
 
 /** What a client looks for first comes first. */
 export const PROVIDER_STEPS = ['hours', 'price', 'photo', 'work', 'city'] as const;
 export type ProviderStep = (typeof PROVIDER_STEPS)[number];
+
+/**
+ * Everything that puts a provider higher, most useful first. Search counts
+ * distance, being available, experience, the check of the ID and ratings (see
+ * `rule-based-ranking.service.ts`); the rest is what clients look at.
+ */
+export const TIP_STEPS = ['hours', 'available', 'price', 'photo', 'city', 'verify', 'experience', 'work', 'review'] as const;
+export type TipStep = (typeof TIP_STEPS)[number];
 
 interface Tip {
   title: string;
   body: string;
 }
 
-const TIPS: Record<ProviderStep, Record<NotificationLocale, Tip>> = {
+const TIPS: Record<TipStep, Record<NotificationLocale, Tip>> = {
   hours: {
     en: { title: 'When do you work?', body: 'Clients cannot see your working hours yet. Add them, so they know when to book you.' },
     rw: { title: 'Ukora ryari?', body: 'Abakiriya ntibarabona amasaha ukoreraho. Yongereho, bamenye igihe baguha akazi.' },
@@ -45,16 +53,62 @@ const TIPS: Record<ProviderStep, Record<NotificationLocale, Tip>> = {
     sw: { title: 'Unafanya kazi wapi?', body: 'Ongeza mahali pako ili wateja walio karibu wakupate.' },
     es: { title: '¿Dónde trabajas?', body: 'Añade tu lugar para que los clientes cercanos te encuentren.' },
   },
+  available: {
+    en: { title: 'Can you take work now?', body: 'Your page says that you are busy or not available, so you show lower in search. Change it when you can work.' },
+    rw: { title: 'Waboneka ngo ukore?', body: 'Paji yawe ivuga ko uhuze cyangwa utaboneka, bigatuma ugaragara hasi mu gushakisha. Bihindure igihe ubonetse.' },
+    fr: { title: 'Pouvez-vous travailler en ce moment ?', body: 'Votre page dit que vous êtes occupé ou indisponible : vous apparaissez plus bas dans la recherche. Changez-le quand vous pouvez travailler.' },
+    sw: { title: 'Unaweza kufanya kazi sasa?', body: 'Ukurasa wako unasema una shughuli au hupatikani, kwa hiyo unaonekana chini kwenye utafutaji. Badilisha ukiweza kufanya kazi.' },
+    es: { title: '¿Puedes trabajar ahora?', body: 'Tu página dice que estás ocupado o no disponible, así que sales más abajo en la búsqueda. Cámbialo cuando puedas trabajar.' },
+  },
+  verify: {
+    en: { title: 'Get the “Verified” badge', body: 'Send your ID or your business papers. Verified people show higher in search, and clients trust them more.' },
+    rw: { title: 'Bona ikimenyetso cy’uko wagenzuwe', body: 'Ohereza indangamuntu cyangwa ibyangombwa by’ubucuruzi. Abagenzuwe bagaragara hejuru mu gushakisha, kandi abakiriya barabizera kurushaho.' },
+    fr: { title: 'Obtenez le badge « Vérifié »', body: 'Envoyez votre pièce d’identité ou les papiers de votre entreprise. Les personnes vérifiées apparaissent plus haut et inspirent plus confiance.' },
+    sw: { title: 'Pata alama ya “Amethibitishwa”', body: 'Tuma kitambulisho chako au karatasi za biashara. Waliothibitishwa huonekana juu zaidi, na wateja huwaamini zaidi.' },
+    es: { title: 'Consigue la insignia «Verificado»', body: 'Envía tu documento de identidad o los papeles de tu negocio. Las personas verificadas salen más arriba y dan más confianza.' },
+  },
+  experience: {
+    en: { title: 'How many years have you done this work?', body: 'Your page shows no years of experience. If you have some, add them: they help you show higher in search.' },
+    rw: { title: 'Umaze imyaka ingahe ukora aka kazi?', body: 'Paji yawe ntigaragaza imyaka y’uburambe. Niba uyifite, yongereho: ituma ugaragara hejuru mu gushakisha.' },
+    fr: { title: 'Depuis combien d’années faites-vous ce travail ?', body: 'Votre page n’indique aucune année d’expérience. Si vous en avez, ajoutez-les : elles vous font apparaître plus haut.' },
+    sw: { title: 'Umefanya kazi hii kwa miaka mingapi?', body: 'Ukurasa wako hauonyeshi miaka ya uzoefu. Kama unayo, iongeze: inakusaidia kuonekana juu zaidi.' },
+    es: { title: '¿Cuántos años llevas en este trabajo?', body: 'Tu página no muestra años de experiencia. Si los tienes, añádelos: te ayudan a salir más arriba.' },
+  },
+  review: {
+    en: { title: 'Get your first review', body: 'Good ratings count a lot in search. Ask people you already worked for to say how it went.' },
+    rw: { title: 'Bona igitekerezo cya mbere', body: 'Amanota meza afite agaciro kanini mu gushakisha. Saba abo wakoreye kuvuga uko byagenze.' },
+    fr: { title: 'Obtenez votre premier avis', body: 'Les bonnes notes comptent beaucoup dans la recherche. Demandez à vos anciens clients de dire comment cela s’est passé.' },
+    sw: { title: 'Pata maoni yako ya kwanza', body: 'Alama nzuri zina uzito mkubwa kwenye utafutaji. Waombe watu uliowafanyia kazi waseme ilivyokuwa.' },
+    es: { title: 'Consigue tu primera opinión', body: 'Las buenas notas cuentan mucho en la búsqueda. Pide a tus clientes anteriores que digan cómo fue.' },
+  },
 };
 
-export function providerTip(step: ProviderStep, locale: string): Tip {
+export function providerTip(step: TipStep, locale: string): Tip {
   return TIPS[step][locale as NotificationLocale] ?? TIPS[step].en;
 }
 
+const LIST: Record<NotificationLocale, { subject: string; intro: string }> = {
+  en: { subject: 'Left to do on your page: {count}', intro: 'We looked at your page. Do these to show higher in search and help clients choose you. The most useful one is first.' },
+  rw: { subject: 'Ibisigaye gukora kuri paji yawe: {count}', intro: 'Twarebye paji yawe. Kora ibi kugira ngo ugaragare hejuru mu gushakisha kandi abakiriya baguhitemo. Ikigufasha cyane ni cyo kibanza.' },
+  fr: { subject: 'À faire sur votre page : {count}', intro: 'Nous avons regardé votre page. Faites ceci pour apparaître plus haut et aider les clients à vous choisir. Le plus utile est en premier.' },
+  sw: { subject: 'Yaliyobaki kwenye ukurasa wako: {count}', intro: 'Tumeangalia ukurasa wako. Fanya haya ili uonekane juu zaidi na wateja wakuchague. La muhimu zaidi ni la kwanza.' },
+  es: { subject: 'Pendiente en tu página: {count}', intro: 'Hemos mirado tu página. Haz esto para salir más arriba y ayudar a los clientes a elegirte. Lo más útil va primero.' },
+};
+
+/** The steps that a message carries, for its email. */
+export const stepsOf = (data?: Record<string, unknown>): TipStep[] =>
+  Array.isArray(data?.steps) ? TIP_STEPS.filter((step) => (data.steps as unknown[]).includes(step)) : [];
+
+/** The words of the email with everything that is left. */
+export function tipList(steps: TipStep[], locale: string) {
+  const { subject, intro } = LIST[localeOf(locale)];
+  return { subject: subject.replace('{count}', String(steps.length)), intro, steps: steps.map((step) => ({ step, ...providerTip(step, locale) })) };
+}
+
 /** The missing step told least often, or none when each was told enough. */
-export function nextStep(missing: ProviderStep[], told: ProviderStep[], maxPerStep: number): ProviderStep | undefined {
-  const times = (step: ProviderStep) => told.filter((value) => value === step).length;
-  return PROVIDER_STEPS.filter((step) => missing.includes(step) && times(step) < maxPerStep).sort(
+export function nextStep(missing: TipStep[], told: TipStep[], maxPerStep: number): TipStep | undefined {
+  const times = (step: TipStep) => told.filter((value) => value === step).length;
+  return TIP_STEPS.filter((step) => missing.includes(step) && times(step) < maxPerStep).sort(
     (a, b) => times(a) - times(b),
   )[0];
 }

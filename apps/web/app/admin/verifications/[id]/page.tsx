@@ -114,6 +114,12 @@ export default function AdminVerificationDetailPage() {
                 <dt className="detail-key">Type</dt>
                 <dd className="detail-value">{record.type.replace(/_/g, ' ').toLowerCase()}</dd>
               </div>
+              {record.serviceOffering && (
+                <div className="detail-row">
+                  <dt className="detail-key">Service</dt>
+                  <dd className="detail-value">{record.serviceOffering.title || record.serviceOffering.service.name}</dd>
+                </div>
+              )}
               {record.legalName && (
                 <div className="detail-row">
                   <dt className="detail-key">Legal name</dt>
@@ -222,19 +228,24 @@ export default function AdminVerificationDetailPage() {
 
         <div className="lg:sticky lg:top-6">
           <Panel title="Decision">
-            {record.status === 'PENDING' && (
+            {record.type === 'SERVICE' && (
+              <p className="prose-copy mb-4">
+                This licence is optional. Your decision does not hide the provider or change their Verified mark. They see it on their own page.
+              </p>
+            )}
+            {record.type !== 'SERVICE' && record.status === 'PENDING' && (
               <p className="prose-copy mb-4">
                 Approving publishes a trust badge on the provider&apos;s listings. Rejecting is terminal
                 until they submit again.
               </p>
             )}
-            {record.status === 'VERIFIED' && (
+            {record.type !== 'SERVICE' && record.status === 'VERIFIED' && (
               <p className="prose-copy mb-4">
                 Suspending withdraws the trust badge immediately and hides the provider from search until
                 it&apos;s reinstated.
               </p>
             )}
-            {record.status === 'SUSPENDED' && (
+            {record.type !== 'SERVICE' && record.status === 'SUSPENDED' && (
               <p className="prose-copy mb-4">Reinstate to restore the trust badge and its benefits.</p>
             )}
 

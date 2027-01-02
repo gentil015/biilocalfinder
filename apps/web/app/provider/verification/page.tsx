@@ -17,6 +17,13 @@ const BUSINESS_DOC_OPTIONS = [
   { value: 'BUSINESS_REGISTRATION', label: 'Business registration' },
   { value: 'TAX_CERTIFICATE', label: 'Tax certificate' },
 ];
+const LICENCE_DOC_OPTIONS = [
+  { value: 'PROFESSIONAL_LICENSE', label: 'Professional licence' },
+  { value: 'CERTIFICATE', label: 'Certificate' },
+];
+
+// A second licence for the same service waits until we decided on the first.
+const KEEPS_ITS_LICENCE = ['PENDING', 'VERIFIED', 'SUSPENDED'];
 
 // Overall + per-record status → badge tone, grouped by meaning rather than
 // by enum order: verified is green, awaiting review is amber, anything
@@ -41,15 +48,19 @@ function statusBadge(status: string, tr: (text: string) => string) {
 function SubmitForm({
   type,
   docOptions,
+  services = [],
   onSubmitted,
 }: {
-  type: 'IDENTITY' | 'BUSINESS';
+  type: 'IDENTITY' | 'BUSINESS' | 'SERVICE';
   docOptions: { value: string; label: string }[];
+  /** The services a licence can be for. */
+  services?: { id: string; name: string }[];
   onSubmitted: () => void;
 }) {
   const { translateMessage: tr } = useI18n();
   const [legalName, setLegalName] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('');
+  const [serviceId, setServiceId] = useState(services[0]?.id ?? '');
   const [docType, setDocType] = useState(docOptions[0].value);
   const [documents, setDocuments] = useState<{ storageKey: string; documentType: string; name: string }[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -80,6 +91,7 @@ function SubmitForm({
     try {
       await verificationApi.submit({
         type,
+        ...(type === 'SERVICE' ? { serviceOfferingId: serviceId } : {}),
         legalName: legalName.trim() || undefined,
         referenceNumber: referenceNumber.trim() || undefined,
         documents: documents.map(({ storageKey, documentType }) => ({ storageKey, documentType })),
@@ -94,6 +106,20 @@ function SubmitForm({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      {type === 'SERVICE' && (
+        <div className="field sm:col-span-2">
+          <label htmlFor="licence-service" className="label">
+            {tr('Which service is it for?')}
+          </label>
+          <select id="licence-service" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+            {services.map((service) => (
+              <option key={service.id} value={service.id}>
+                {tr(service.name)}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="field sm:col-span-2">
         <label htmlFor={`${type}-legal-name`} className="label">
           {tr("Legal name")} <span className="font-normal text-ink-500">{tr('(as on document)')}</span>
@@ -105,13 +131,14 @@ function SubmitForm({
         />
       </div>
 
-      {type === 'BUSINESS' && (
+      {type !== 'IDENTITY' && (
         <div className="field sm:col-span-2">
-          <label htmlFor="business-ref" className="label">
-            {tr("Business registration number")}
+          <label htmlFor={`${type}-ref`} className="label">
+            {tr(type === 'BUSINESS' ? 'Business registration number' : 'Licence number')}
           </label>
           <input
-            id="business-ref"
+            id={`${type}-ref`}
+            maxLength={100}
             value={referenceNumber}
             onChange={(e) => setReferenceNumber(e.target.value)}
           />
@@ -129,7 +156,7 @@ function SubmitForm({
         >
           {docOptions.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {tr(o.label)}
             </option>
           ))}
         </select>
@@ -151,7 +178,7 @@ function SubmitForm({
           {documents.map((d, i) => (
             <li key={i} className="flex items-center gap-1.5 text-sm text-ink-600">
               <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-success-600" aria-hidden="true" />
-              {d.documentType.replace(/_/g, ' ').toLowerCase()} — {d.name}
+              {tr(docOptions.find((o) => o.value === d.documentType)?.label ?? d.documentType)} — {d.name}
             </li>
           ))}
         </ul>
@@ -223,6 +250,11 @@ export default function ProviderVerificationPage() {
 
   const identity = data.records.find((r: any) => r.type === 'IDENTITY' && !r.offering);
   const business = data.records.find((r: any) => r.type === 'BUSINESS' && !r.offering);
+
+  const licences = data.records.filter((r: any) => r.type === 'SERVICE' && r.offering);
+  const open = (data.offerings as { id: string; name: string }[]).filter(
+    ({ id }) => !licences.some((r: any) => r.offering.id === id && !r.expiringSoon && KEEPS_ITS_LICENCE.includes(r.status)),
+  );
 
   const contactDone = data.emailVerified;
   const steps: { label: string; hint: string; icon: LucideIcon; iconClass: string; tone: 'done' | 'required' | 'neutral' }[] = [
@@ -369,6 +401,35 @@ export default function ProviderVerificationPage() {
           <SubmitForm type="BUSINESS" docOptions={BUSINESS_DOC_OPTIONS} onSubmitted={refresh} />
         )}
       </Panel>
+
+      {(open.length > 0 || licences.length > 0) && (
+        <Panel
+          title={tr('Professional licence')}
+          description={tr('Optional. Does your work have a licence, such as for animal doctors? Send it and we will check it. Only we see the paper, and clients find you without it too.')}
+          className="mb-6"
+        >
+          {licences.length > 0 && (
+            <ul className="mb-5 space-y-3">
+              {licences.map((licence: any) => (
+                <li key={licence.id}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-ink-900">{tr(licence.offering.name)}</span>
+                    {statusBadge(licence.status, tr)}
+                  </div>
+                  {licence.status === 'VERIFIED' && licence.expiresAt && (
+                    <p className="text-sm text-ink-600">{tr('Valid until')} {formats.date(licence.expiresAt)}</p>
+                  )}
+                  {licence.decisionNote && <p className="prose-copy">{licence.decisionNote}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* A new form after each licence, so nothing of the last one stays. */}
+          {open.length > 0 && (
+            <SubmitForm key={licences.length} type="SERVICE" docOptions={LICENCE_DOC_OPTIONS} services={open} onSubmitted={refresh} />
+          )}
+        </Panel>
+      )}
     </main>
   );
 }

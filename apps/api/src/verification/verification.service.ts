@@ -17,6 +17,7 @@ import { ProviderReviewService } from '../providers/provider-review.service';
 import { ProviderContextService } from '../providers/provider-context.service';
 import { ProviderFraudDetectionService } from '../trust-safety/provider-fraud-detection.service';
 import { SubmitVerificationDto } from './dto/submit-verification.dto';
+import { LICENSED_CATEGORIES } from '../providers/provider-review.service';
 import {
   ApproveVerificationDto,
   ReinstateVerificationDto,
@@ -307,7 +308,8 @@ export class VerificationService {
         orderBy: { submittedAt: 'desc' },
       }),
       this.prisma.serviceOffering.findMany({
-        where: { providerId: provider.id, isActive: true },
+        // Work that needs a permit sends it on the permit page.
+        where: { providerId: provider.id, isActive: true, service: { category: { slug: { notIn: LICENSED_CATEGORIES } } } },
         select: { id: true, title: true, service: { select: { name: true } } },
       }),
     ]);
